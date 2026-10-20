@@ -435,3 +435,6 @@ Draggable
 detailset
 detailsets
 retain
+
+accessor
+accessors
