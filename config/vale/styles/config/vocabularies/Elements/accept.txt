@@ -432,3 +432,6 @@ fullscreen
 fullscreenable
 textareas
 retain
+
+accessor
+accessors
