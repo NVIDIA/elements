@@ -1,4 +1,5 @@
-import { readdirSync } from 'fs';
+import { existsSync, readdirSync } from 'fs';
+import { join } from 'path';
 import { archiveStarter } from '@internals/tools/project';
 import { cwd } from 'process';
 
@@ -8,7 +9,8 @@ import { cwd } from 'process';
  * - inline wireit scripts
  * - zip compress for easy download
  */
-const dirs = readdirSync(cwd(), { withFileTypes: true });
+const root = cwd();
+const dirs = readdirSync(root, { withFileTypes: true });
 for (const dir of dirs) {
   if (dir.isDirectory() && !dir.name.startsWith('.') && dir.name !== 'dist' && dir.name !== 'node_modules') {
     await archiveStarter(dir.name, 'dist');
