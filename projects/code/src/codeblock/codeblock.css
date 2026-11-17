@@ -8,7 +8,7 @@
   --padding: var(--nve-ref-space-sm);
   --border-radius: var(--nve-ref-border-radius-md);
   --white-space: initial;
-  --border: 0;
+  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
   all: initial;
   display: block;
   visibility: inherit;
@@ -23,6 +23,7 @@
 }
 
 [internal-host] {
+  box-sizing: border-box;
   scrollbar-color: var(--nve-sys-scrollbar-thumb-color) var(--nve-sys-scrollbar-track-color);
   scrollbar-width: var(--nve-sys-scrollbar-width);
   background: var(--background);
@@ -53,10 +54,12 @@ code {
 }
 
 :host([container='flat']) {
+  --border: 0;
   --background: none;
 }
 
 :host([container='inline']) {
+  --border: 0;
   --background: none;
   --padding: 0;
 }

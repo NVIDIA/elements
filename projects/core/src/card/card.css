@@ -8,13 +8,13 @@
   --color: var(--nve-sys-layer-canvas-color);
   --border-radius: var(--nve-ref-border-radius-lg);
   --box-shadow: var(--nve-ref-shadow-100);
-  --border-bottom: none;
-  --border: 0;
+  --border-bottom: var(--border);
+  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
   border-radius: var(--border-radius);
   box-shadow: var(--box-shadow);
-  border-bottom: var(--border-bottom);
   background: var(--background);
   border: var(--border);
+  border-bottom: var(--border-bottom);
   color: var(--color);
   display: flex;
   flex-direction: column;
@@ -34,11 +34,13 @@
 }
 
 :host([container='full']) {
-  --border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border: 0;
+  --border-bottom: none;
   --border-radius: 0;
 }
 
 :host([container='flat']) {
+  --border: 0;
   --nve-sys-interaction-background: unset;
   --nve-sys-interaction-field-background: unset;
   --background: transparent;
