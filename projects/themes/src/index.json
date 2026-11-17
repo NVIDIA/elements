@@ -1954,6 +1954,11 @@
           "value": "18%",
           "type": "percentage",
           "description": "Use when calculating color-mix ratios for muted states"
+        },
+        "border-ratio": {
+          "value": "40%",
+          "type": "percentage",
+          "description": "Use when mixing colors for muted status borders"
         }
       }
     },

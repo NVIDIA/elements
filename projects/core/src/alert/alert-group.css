@@ -79,3 +79,12 @@
 :host([color]) ::slotted(nve-alert) {
   --status-color: var(--state-color-base) !important;
 }
+
+:host(:not([prominence='emphasis'])) {
+  --border: var(--nve-ref-border-width-sm) solid var(--state-color-border);
+}
+
+:host([container='full']:not([prominence='emphasis'])) [internal-host] {
+  border-top: 0;
+  border-inline: 0;
+}
