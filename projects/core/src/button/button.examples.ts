@@ -66,7 +66,8 @@ export const Container = {
  */
 export const Size = {
   render: () => html`
-    <div nve-layout="row gap:xs">
+    <div nve-layout="row gap:xs align:bottom">
+      <nve-button size="xs">extra small button</nve-button>
       <nve-button size="sm">small button</nve-button>
       <nve-button>standard button</nve-button>
       <nve-button size="lg">large button</nve-button>

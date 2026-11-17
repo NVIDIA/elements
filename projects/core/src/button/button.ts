@@ -48,8 +48,9 @@ export class Button extends ButtonFormControlMixin(LitElement) {
 
   /**
    * Determines size of the button.
+   * - `xs` - Extra small size with a 24px height and unchanged text and icon sizes.
    */
-  @property({ type: String, reflect: true }) size?: Size;
+  @property({ type: String, reflect: true }) size?: Size | 'xs';
 
   /**
    * The Interaction type provides a way to show the intended use case for a button or other interactive element. This can help users quickly understand what each interaction will do and reduce the potential for confusion or errors.
