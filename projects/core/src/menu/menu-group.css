@@ -9,7 +9,7 @@
   --border-radius: var(--nve-ref-border-radius-xs);
   --color: var(--nve-sys-interaction-color);
   --width: 100%;
-  --min-height: var(--nve-ref-size-800);
+  --min-height: var(--nve-ref-size-700);
   --nve-sys-interaction-state-base: var(--background, var(--nve-sys-layer-canvas-background));
   display: block;
   width: var(--width);
