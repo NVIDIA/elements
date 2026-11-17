@@ -7,7 +7,7 @@
   --box-shadow: var(--nve-ref-shadow-100);
   display: block;
   pointer-events: none;
-  border-radius: var(--_workspace-border-radius, var(--nve-ref-border-radius-lg));
+  border-radius: var(--_workspace-border-radius, var(--nve-ref-border-radius-md));
 }
 
 [internal-host] {
