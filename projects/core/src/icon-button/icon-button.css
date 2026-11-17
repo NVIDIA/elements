@@ -3,7 +3,6 @@
 
 :host {
   --color: var(--nve-sys-text-muted-color);
-  --border-radius: var(--nve-ref-border-radius-full);
   --padding: 0;
   --line-height: 0;
   --gap: 0;

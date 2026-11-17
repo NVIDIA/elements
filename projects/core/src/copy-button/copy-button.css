@@ -4,7 +4,6 @@
 :host {
   --nve-sys-interaction-state-base: var(--background, var(--nve-sys-layer-canvas-background));
   --color: var(--nve-sys-text-muted-color);
-  --border-radius: var(--nve-ref-border-radius-full);
   --line-height: 0;
   --padding: 0;
   --height: var(--nve-ref-size-800);
@@ -38,7 +37,6 @@
 
 :host([container*='flat']) {
   --background: transparent;
-  --border-radius: var(--nve-ref-border-radius-xs);
 }
 
 :host([container*='flat']:state(disabled)) {
