@@ -14,8 +14,6 @@ import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 import '@nvidia-elements/monaco/input/define.js';
-import '@nvidia-elements/code/languages/html.js';
-import '@nvidia-elements/code/code-block/define.js';
 import { PlaygroundService } from '@internals/tools/playground';
 import { PackagesService } from '@internals/tools/packages';
 
@@ -31,9 +29,7 @@ declare global {
 @customElement('nvd-canvas-editable')
 export class CanvasEditable extends LitElement {
   @property({ type: String }) source: string = '';
-  @property({ type: Boolean }) readonly: boolean = false;
   @property({ type: Boolean, attribute: 'horizontal-layout' }) horizontalLayout: boolean = false;
-  @property({ type: String }) tag: string = '';
 
   @state() private theme = '';
   @state() private showSource = false;
@@ -88,7 +84,7 @@ export class CanvasEditable extends LitElement {
       <div class="resizer">
         <div class="preview-wrapper" style=${!this.horizontalLayout ? `width: ${this.previewWidth}px` : ''}>
           <div class="preview" style=${this.horizontalLayout ? `width: ${this.previewWidth}px` : ''}>
-            ${this.readonly && !this.#isPopoverElement(this.tag) ? this.#renderInlinePreview() : this.#renderSandboxedPreview()}
+            ${this.#renderSandboxedPreview()}
           </div>
           ${this.#renderVerticalResizeHandle()}
         </div>
@@ -128,16 +124,12 @@ export class CanvasEditable extends LitElement {
   #renderCodeSection() {
     return html`
       <div class="code" .hidden=${!this.horizontalLayout && !this.showSource}>
-        ${
-          !this.readonly
-            ? html`<nve-monaco-input 
-                language="html" 
-                .value=${this.editableSource}
-                line-numbers="on"
-                @input=${this.#handleInput}
-                @change=${this.#handleChange}></nve-monaco-input>`
-            : html`<nve-code-block language="html" .code=${this.editableSource}></nve-code-block>`
-        }
+        <nve-monaco-input
+          language="html"
+          .value=${this.editableSource}
+          line-numbers="on"
+          @input=${this.#handleInput}
+          @change=${this.#handleChange}></nve-monaco-input>
         <nve-copy-button container="flat" @click=${this.#handleCopyClick} behavior-copy .value=${this.editableSource}></nve-copy-button>
         <nve-button .hidden=${!this.horizontalLayout} @click=${this.#handlePlaygroundClick}>Open in Playground</nve-button>
       </div>
@@ -213,16 +205,6 @@ export class CanvasEditable extends LitElement {
     });
   }
 
-  #renderInlinePreview() {
-    try {
-      const template = globalThis.document.createElement('template');
-      template.innerHTML = this.source;
-      return template.content.cloneNode(true);
-    } catch (error) {
-      console.error('Error rendering preview:', error);
-      return html`<div class="error">Error rendering preview</div>`;
-    }
-  }
   #handleThemeChange = () => {
     this.theme = globalThis.document.documentElement.getAttribute('nve-theme') ?? '';
   };
@@ -280,23 +262,5 @@ export class CanvasEditable extends LitElement {
     if (globalThis.gtag) {
       globalThis.gtag('event', eventName, { tag: this.id });
     }
-  }
-
-  #isPopoverElement(tag: string): boolean {
-    const popoverElements = [
-      'nve-dialog',
-      'nve-drawer',
-      'nve-dropdown',
-      'nve-input-group',
-      'nve-menu',
-      'nve-notification',
-      'nve-page',
-      'nve-page-loader',
-      'nve-toast',
-      'nve-toolbar',
-      'nve-toggletip',
-      'nve-tooltip'
-    ];
-    return popoverElements.includes(tag);
   }
 }

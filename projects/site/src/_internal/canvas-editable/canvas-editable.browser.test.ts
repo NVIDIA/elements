@@ -187,13 +187,12 @@ describe('nvd-canvas-editable', () => {
     ).toContain('350px');
   });
 
-  it('keeps readonly examples inline except for popover examples', async () => {
-    element.readonly = true;
-    globalThis.document.body.append(element);
-    await element.updateComplete;
-    expect(element.shadowRoot?.querySelector('nve-iframe')).toBeNull();
-    expect(element.shadowRoot?.querySelector('.preview p')?.textContent).toBe('Initial preview');
-    element.tag = 'nve-dialog';
-    await expect.poll(() => preview().iframe.srcdoc).toContain('Initial preview');
+  it('should include the utility stylesheet in the preview document', async () => {
+    await mount();
+    const previewDocument = new DOMParser().parseFromString(preview().iframe.srcdoc, 'text/html');
+    const utilityStylesheet = previewDocument.head.querySelector(
+      'link[rel="stylesheet"][href*="/styles"][href$="/index.css"]'
+    );
+    expect(utilityStylesheet).not.toBeNull();
   });
 });

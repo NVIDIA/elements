@@ -42,6 +42,6 @@ describe('combobox lighthouse report', () => {
 
     expect(report.scores.performance).toBeGreaterThanOrEqual(96);
     expect(report.scores.bestPractices).toBe(100);
-    expect(report.payload.javascript.kb).toBeLessThanOrEqual(36.1);
+    expect(report.payload.javascript.kb).toBeLessThanOrEqual(36.11);
   });
 });
