@@ -101,7 +101,7 @@ export async function render(data) {
         </nve-menu>`
         : ''
     }
-      <nvd-canvas-editable id="cycling-example" tag="${componentData.tag}" horizontal-layout></nvd-canvas-editable>
+      <nvd-canvas-editable id="cycling-example" horizontal-layout></nvd-canvas-editable>
     </div>
 
     <div nve-layout="column gap:lg">
