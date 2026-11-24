@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { elementLoaderTransform, getIconImports } from './element-loader.js';
+import { elementLoaderTransform, getStaticImports } from './element-loader.js';
 
-describe('element loader icon imports', () => {
+describe('element loader static imports', () => {
   it('should register unique static icons and requested solid variants', () => {
     expect(
-      getIconImports(
+      getStaticImports(
         '<nve-icon name="person"></nve-icon><nve-icon-button icon-name="person" appearance="solid"></nve-icon-button>'
       )
     ).toEqual([
@@ -15,16 +15,23 @@ describe('element loader icon imports', () => {
 
   it('should ignore URLs, unknown names, and escaped example content', () => {
     expect(
-      getIconImports(
+      getStaticImports(
         '<nve-icon name="custom.svg"></nve-icon><nve-icon name="unknown-icon"></nve-icon><textarea><nve-icon name="person"></nve-icon></textarea>'
       )
     ).toEqual([]);
   });
 
   it('should retain outline fallback when no solid asset exists', () => {
-    expect(getIconImports('<nve-icon name="drag" appearance="solid"></nve-icon>')).toEqual([
+    expect(getStaticImports('<nve-icon name="drag" appearance="solid"></nve-icon>')).toEqual([
       "import '@nvidia-elements/core/icon/icons/drag.js';"
     ]);
+  });
+
+  it('should import the canvas once on pages that render examples', () => {
+    expect(getStaticImports('<nvd-canvas></nvd-canvas><nvd-canvas></nvd-canvas>')).toEqual([
+      "import '/_internal/canvas/canvas.js';"
+    ]);
+    expect(getStaticImports('<pre>&lt;nvd-canvas&gt;&lt;/nvd-canvas&gt;</pre>')).toEqual([]);
   });
 
   it('should import glyphs before component registrations', async () => {
