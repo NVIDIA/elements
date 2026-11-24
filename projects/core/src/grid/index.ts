@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export * from './grid.js';
-export * from './column/column.js';
+export { GridColumn } from './column/column.js';
 export * from './cell/cell.js';
 export * from './footer/footer.js';
 export * from './header/header.js';

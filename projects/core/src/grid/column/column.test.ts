@@ -84,7 +84,7 @@ describe(GridColumn.metadata.tag, () => {
     await elementIsStable(columns[0]);
     const sheets = (grid.getRootNode() as Document).adoptedStyleSheets;
     expect(sheets[sheets.length - 1].cssRules[0].cssText.includes('--justify-content: center')).toBe(true);
-    expect(sheets[sheets.length - 1].cssRules[0].cssText.includes('nve-grid-column:nth-of-type(1)')).toBe(true);
+    expect(getComputedStyle(columns[0]).getPropertyValue('--justify-content').trim()).toBe('center');
   });
 
   it('should update fixed left column position', async () => {
@@ -204,6 +204,56 @@ describe(GridColumn.metadata.tag, () => {
     expect(sheets[sheets.length - 1].cssRules[0].cssText.includes('position: sticky')).toBe(true);
   });
 
+  it('should keep both columns fixed when the second fixed column moves before the first', async () => {
+    const [first, second] = columns;
+    const header = grid.querySelector('nve-grid-header')!;
+    first.width = second.width = '120px';
+    first.position = second.position = 'fixed';
+    await Promise.all([elementIsStable(first), elementIsStable(second), elementIsStable(header)]);
+
+    header.prepend(second);
+    await Promise.all([elementIsStable(first), elementIsStable(second), elementIsStable(header)]);
+
+    expect(second.ariaColIndex).toBe('1');
+    expect(first.ariaColIndex).toBe('2');
+    expect(getComputedStyle(second).position).toBe('sticky');
+    expect(getComputedStyle(first).position).toBe('sticky');
+  });
+
+  it('should update the neighboring fixed column shadow when a column becomes unfixed', async () => {
+    const [first, second] = columns;
+    const header = grid.querySelector('nve-grid-header')!;
+    grid.style.width = '600px';
+    grid.style.setProperty('--scroll-shadow', '0 0 2px black');
+    first.width = second.width = '120px';
+    first.position = second.position = 'fixed';
+    await Promise.all([elementIsStable(first), elementIsStable(second), elementIsStable(header)]);
+    expect(getComputedStyle(first).boxShadow).toBe('none');
+
+    second.position = '';
+    await elementIsStable(second);
+    await elementIsStable(header);
+
+    expect(getComputedStyle(first).boxShadow).not.toBe('none');
+    expect(getComputedStyle(second).position).toBe('static');
+  });
+
+  it('should keep both columns aligned when the second aligned column moves before the first', async () => {
+    const [first, second] = columns;
+    const header = grid.querySelector('nve-grid-header')!;
+    first.columnAlign = second.columnAlign = 'end';
+    await Promise.all([elementIsStable(first), elementIsStable(second), elementIsStable(header)]);
+
+    header.prepend(second);
+    await Promise.all([elementIsStable(first), elementIsStable(second), elementIsStable(header)]);
+
+    const cells = grid.querySelectorAll('nve-grid-cell');
+    expect(getComputedStyle(second).getPropertyValue('--justify-content').trim()).toBe('end');
+    expect(getComputedStyle(first).getPropertyValue('--justify-content').trim()).toBe('end');
+    expect(getComputedStyle(cells[0]).getPropertyValue('--justify-content').trim()).toBe('end');
+    expect(getComputedStyle(cells[1]).getPropertyValue('--justify-content').trim()).toBe('end');
+  });
+
   it('should update column alignment when ariaColIndex changes', async () => {
     columns[0].columnAlign = 'center';
     await elementIsStable(columns[0]);
@@ -263,9 +313,7 @@ describe(GridColumn.metadata.tag, () => {
     const sheets = (grid.getRootNode() as Document).adoptedStyleSheets;
     const positionRule = sheets[sheets.length - 1].cssRules[0].cssText;
 
-    expect(positionRule).toContain('nve-grid-column:nth-of-type(1)');
     expect(positionRule).toContain('nve-grid-cell:nth-of-type(1)');
-    expect(positionRule).not.toContain('nth-child');
     expect(positionRule).toContain('position: sticky');
     expect(getComputedStyle(columns[0]).position).toBe('sticky');
     expect(getComputedStyle(cells[0]).position).toBe('sticky');

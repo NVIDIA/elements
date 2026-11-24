@@ -8,13 +8,23 @@ import { DragHandle } from '@nvidia-elements/core/drag-handle';
 import '@nvidia-elements/core/drag-handle/define.js';
 
 describe(DragHandle.metadata.tag, () => {
-  it.each(['default', 'pressed', 'disabled'])('should render the fixed grip in the %s state', async state => {
-    const result = await ssrRunner.render(html`
-      <nve-drag-handle ?pressed=${state === 'pressed'} ?disabled=${state === 'disabled'} aria-label="Move item"></nve-drag-handle>
-    `);
-    expect(result).toContain('shadowroot="open"');
-    expect(result).toContain('nve-drag-handle');
-    expect(result).toContain('name="drag"');
-    expect(result).toContain('aria-hidden="true"');
+  it('should render the fixed grip in the default state', async () => {
+    await verifyRenderedGrip(html`<nve-drag-handle aria-label="Move item"></nve-drag-handle>`);
+  });
+
+  it('should render the fixed grip when pressed', async () => {
+    await verifyRenderedGrip(html`<nve-drag-handle pressed aria-label="Move item"></nve-drag-handle>`);
+  });
+
+  it('should render the fixed grip when disabled', async () => {
+    await verifyRenderedGrip(html`<nve-drag-handle disabled aria-label="Move item"></nve-drag-handle>`);
   });
 });
+
+async function verifyRenderedGrip(template: ReturnType<typeof html>) {
+  const result = await ssrRunner.render(template);
+  expect(result).toContain('shadowroot="open"');
+  expect(result).toContain('nve-drag-handle');
+  expect(result).toContain('name="drag"');
+  expect(result).toContain('aria-hidden="true"');
+}
