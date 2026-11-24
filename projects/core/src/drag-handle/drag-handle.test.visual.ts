@@ -5,8 +5,13 @@ import { describe, expect, test } from 'vitest';
 import { visualRunner } from '@internals/vite';
 
 describe('drag-handle visual', () => {
-  test.each(['light', 'dark'] as const)('should match the %s theme baseline', async theme => {
-    const report = await visualRunner.render(`drag-handle.${theme}`, template(theme), { network: true });
+  test('should match the light theme baseline', async () => {
+    const report = await visualRunner.render('drag-handle.light', template('light'), { network: true });
+    expect(report.maxDiffPercentage).toBeLessThan(1);
+  });
+
+  test('should match the dark theme baseline', async () => {
+    const report = await visualRunner.render('drag-handle.dark', template('dark'), { network: true });
     expect(report.maxDiffPercentage).toBeLessThan(1);
   });
 });

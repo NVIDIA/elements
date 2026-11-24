@@ -20,6 +20,10 @@
   grid-template-columns: var(--grid-template-column);
 }
 
+:host([nve-draggable~='lifted']) [internal-host] {
+  opacity: 0;
+}
+
 :host(:hover) ::slotted(nve-grid-cell) {
   --interaction-state-ratio: var(--nve-sys-interaction-state-ratio-hover);
 }

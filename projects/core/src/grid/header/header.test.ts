@@ -147,6 +147,54 @@ describe(GridHeader.metadata.tag, () => {
 
     setPropertySpy.mockRestore();
   });
+
+  it('should set stacked fixed-column offsets on headers and cells in LTR', async () => {
+    grid.style.width = '360px';
+    grid.dir = 'ltr';
+    columns.forEach(column => (column.width = '80px'));
+    columns[0].position = 'fixed';
+    columns[1].position = 'fixed';
+    await elementIsStable(element);
+
+    const cells = grid.querySelectorAll('nve-grid-cell');
+    for (const [index, offset] of ['0px', '80px'].entries()) {
+      expect(columns[index].hasAttribute('left')).toBe(true);
+      expect(getComputedStyle(columns[index]).left).toBe(offset);
+      expect(getComputedStyle(cells[index]).left).toBe(offset);
+    }
+
+    const measurements = columns.map(column => vi.spyOn(column, 'getBoundingClientRect'));
+    columns[0].dispatchEvent(new CustomEvent('nve-grid-column-resize', { bubbles: true, composed: true }));
+    await elementIsStable(element);
+    for (const measurement of measurements) {
+      expect(measurement).toHaveBeenCalledOnce();
+      measurement.mockRestore();
+    }
+  });
+
+  it('should set stacked fixed-column offsets on headers and cells in RTL', async () => {
+    grid.style.width = '360px';
+    grid.dir = 'rtl';
+    columns.forEach(column => (column.width = '80px'));
+    columns[0].position = 'fixed';
+    columns[1].position = 'fixed';
+    await elementIsStable(element);
+
+    const cells = grid.querySelectorAll('nve-grid-cell');
+    for (const [index, offset] of ['0px', '80px'].entries()) {
+      expect(columns[index].hasAttribute('right')).toBe(true);
+      expect(getComputedStyle(columns[index]).right).toBe(offset);
+      expect(getComputedStyle(cells[index]).right).toBe(offset);
+    }
+
+    const measurements = columns.map(column => vi.spyOn(column, 'getBoundingClientRect'));
+    columns[0].dispatchEvent(new CustomEvent('nve-grid-column-resize', { bubbles: true, composed: true }));
+    await elementIsStable(element);
+    for (const measurement of measurements) {
+      expect(measurement).toHaveBeenCalledOnce();
+      measurement.mockRestore();
+    }
+  });
 });
 
 describe(`${GridHeader.metadata.tag}: validation check`, () => {

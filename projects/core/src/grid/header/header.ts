@@ -3,13 +3,12 @@
 
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
-import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import { debounce, LogService, audit } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
 import styles from './header.css?inline';
-import { GridColumn } from '../column/column.js';
+import { GridColumn, getGridHeaderColumns, measureFixedColumnPositions } from '../column/column.js';
 import type { Grid } from '../grid.js';
 import { GridRow } from '../row/row.js';
 import { GridCell } from '../cell/cell.js';
@@ -40,11 +39,9 @@ export class GridHeader extends LitElement {
   declare _internals: ElementInternals;
 
   /** @private */
-  @queryAssignedElements({
-    selector: GridColumn.metadata.tag,
-    flatten: true
-  })
-  columns!: GridColumn[];
+  get columns(): GridColumn[] {
+    return getGridHeaderColumns(this);
+  }
 
   get #grid() {
     return this.parentElement as Grid;
@@ -53,7 +50,7 @@ export class GridHeader extends LitElement {
   render() {
     return html`
       <div internal-host>
-        <slot @slotchange=${() => this.#computeColumnWidths()}></slot>
+        <slot @slotchange=${this.#onSlotChange}></slot>
       </div>
     `;
   }
@@ -74,6 +71,14 @@ export class GridHeader extends LitElement {
   }
 
   #onColumnResize = () => {
+    void this.#computeColumnWidths();
+  };
+
+  #onSlotChange = () => {
+    const assigned = new Set(this.columns);
+    for (const column of this.querySelectorAll<GridColumn>(':scope > nve-grid-column[aria-colindex]')) {
+      if (!assigned.has(column)) column.removeAttribute('aria-colindex');
+    }
     void this.#computeColumnWidths();
   };
 
@@ -98,8 +103,14 @@ export class GridHeader extends LitElement {
     // compute column width based on content
     await this.updateComplete;
     if (!this.isConnected || !this.parentElement) return;
-    const widths = this.columns.map(c => (c.width ? c.width : `minmax(auto, ${c.getBoundingClientRect().width}px)`));
-    widths.forEach((w, i) => this.#grid.style.setProperty(`--c${i}`, w));
+    const columns = this.columns;
+    const grid = this.#grid;
+    const widths = columns.map(c => c.width || `minmax(auto, ${c.getBoundingClientRect().width}px)`);
+    widths.forEach((width, index) => grid.style.setProperty(`--c${index}`, width));
+
+    const layout = columns[0]?.assignedSlot?.parentElement ?? this;
+    const positions = measureFixedColumnPositions(columns, layout, grid);
+    columns.forEach(column => column.refreshLayout(positions?.get(column)));
   }
 
   #validateColumns() {
