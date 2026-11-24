@@ -33,6 +33,10 @@
   white-space: nowrap;
 }
 
+:host([nve-draggable~='lifted']) [internal-host] {
+  opacity: 0;
+}
+
 :host([width='max-content']) {
   --padding: var(--nve-ref-size-300);
 }

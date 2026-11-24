@@ -74,16 +74,6 @@
       "count": 3
     }
   },
-  "src/drag-handle/drag-handle.test.ssr.ts": {
-    "local-typescript/no-it-each": {
-      "count": 1
-    }
-  },
-  "src/drag-handle/drag-handle.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 6
-    }
-  },
   "src/drawer/drawer.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1
