@@ -106,10 +106,6 @@ export class ViewportAutoFitController implements ReactiveController {
 
   #waitForLayout(generation: number): void {
     if (!this.#isCurrent(generation)) return;
-    if (typeof ResizeObserver === 'undefined') {
-      queueMicrotask(() => this.#fit(generation));
-      return;
-    }
     this.#observer?.disconnect();
     this.#observer = new ResizeObserver(() => this.#scheduleFit(generation));
     this.#observer.observe(this.#host);

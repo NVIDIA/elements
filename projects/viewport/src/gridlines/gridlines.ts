@@ -119,10 +119,8 @@ export class ViewportGridlines extends ViewportAccessoryMixin(LitElement) {
   protected override viewportConnected(viewport: ViewportTarget): void {
     if (this.#viewport) this.viewportDisconnected();
     this.#viewport = viewport;
-    if (typeof ResizeObserver !== 'undefined') {
-      this.#resizeObserver = new ResizeObserver(this.#handleViewportResize);
-      this.#resizeObserver.observe(viewport);
-    }
+    this.#resizeObserver = new ResizeObserver(this.#handleViewportResize);
+    this.#resizeObserver.observe(viewport);
     this.style.setProperty('--_scale', `${viewport.scale}`);
     this.#updateProjection({ forceCoverage: true, resetInterval: true });
     this.requestUpdate();
