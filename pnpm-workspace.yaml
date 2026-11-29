@@ -76,7 +76,7 @@ overrides:
 # version ranges for published package dependencies
 catalogs:
   publish:
-    '@lezer/common': ^1.5.2
+    '@lezer/common': ^1.5.7
     '@lezer/css': ^1.3.3
     '@lezer/go': ^1.0.1
     '@lezer/highlight': ^1.2.3
