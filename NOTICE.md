@@ -25,7 +25,7 @@ This product includes the following bundled third-party software:
 - @inquirer/prompts v8.7.5 [MIT] (used by: @nvidia-elements/cli)
   Copyright: Simon Boudrias <admin@simonboudrias.com>
 
-- @lezer/common v1.5.5 [MIT] (used by: @nvidia-elements/code)
+- @lezer/common v1.5.7 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/css v1.3.9 [MIT] (used by: @nvidia-elements/code)
@@ -376,7 +376,7 @@ The following bundled components are provided under the MIT license:
 @html-eslint/eslint-plugin v0.68.0 - Copyright yeonjuan (https://github.com/yeonjuan)
 @html-eslint/parser v0.68.0 - Copyright yeonjuan (https://github.com/yeonjuan)
 @inquirer/prompts v8.7.5 - Copyright Simon Boudrias <admin@simonboudrias.com>
-@lezer/common v1.5.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/common v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/css v1.3.9 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/go v1.0.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/highlight v1.2.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>

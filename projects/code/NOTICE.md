@@ -5,7 +5,7 @@ Copyright 2024-2026 NVIDIA Corporation
 
 This project includes the following bundled third-party software:
 
-- @lezer/common v1.5.5 [MIT]
+- @lezer/common v1.5.7 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/css v1.3.9 [MIT]
@@ -84,7 +84,7 @@ MIT
 
 The following bundled components are provided under the MIT license:
 
-@lezer/common v1.5.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/common v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/css v1.3.9 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/go v1.0.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/highlight v1.2.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
