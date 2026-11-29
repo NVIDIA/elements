@@ -305,7 +305,16 @@ describe('generateTestSummary', () => {
     const reports = new Map([
       [new URL('../../coverage/unit/summary.json', import.meta.url).href, JSON.stringify(testReport)],
       [new URL('../../coverage/ssr/summary.json', import.meta.url).href, JSON.stringify(testReport)],
-      [new URL('../../../../themes/coverage/visual/summary.json', import.meta.url).href, JSON.stringify(testReport)]
+      [new URL('../../../../themes/coverage/visual/summary.json', import.meta.url).href, JSON.stringify(testReport)],
+      [new URL('../../coverage/axe/summary.json', import.meta.url).href, JSON.stringify(testReport)],
+      [
+        new URL('../../static/lighthouse.json', import.meta.url).href,
+        JSON.stringify({ '@internals/metadata': { home: { url: '/home', score: 0.9 } } })
+      ],
+      [
+        new URL('../../../../core/coverage/unit/coverage-summary.json', import.meta.url).href,
+        JSON.stringify({ total: completeCoverage, 'generated.css': partialCoverage })
+      ]
     ]);
     vi.mocked(existsSync).mockImplementation(path => path instanceof URL && reports.has(path.href));
     vi.mocked(readFileSync).mockImplementation(path => {
@@ -418,6 +427,29 @@ describe('generateTestSummary', () => {
   it('should use empty summaries for missing reports', () => {
     expect(summary.projects['@nvidia-elements/styles']?.visual.testResults).toEqual([]);
     expect(summary.projects['@nvidia-elements/styles']?.visual.numTotalTests).toBe(0);
+  });
+
+  it('should read and normalize the axe report', () => {
+    expect(summary.projects['@internals/metadata']?.axe.testResults).toEqual([
+      { name: '/projects/core/src/iframe/iframe.test.ts', assertionResults: [] }
+    ]);
+  });
+
+  it('should read lighthouse results for the matching project only', () => {
+    expect(summary.projects['@internals/metadata']?.lighthouse.testResults).toEqual([{ url: '/home', score: 0.9 }]);
+    expect(summary.projects['@nvidia-elements/styles']?.lighthouse.testResults).toEqual([]);
+  });
+
+  it('should read coverage entries and totals from the coverage summary', () => {
+    expect(summary.projects['@nvidia-elements/core']?.coverage.testResults).toEqual([
+      { file: 'generated.css', ...partialCoverage }
+    ]);
+    expect(summary.projects['@nvidia-elements/core']?.coverage.total.lines).toEqual({
+      total: 2,
+      covered: 1,
+      skipped: 0,
+      pct: 50
+    });
   });
 
   it('should have coverageMap set to undefined in unit test results', () => {
