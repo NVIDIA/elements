@@ -157,8 +157,6 @@ export class FormatTruncate extends LitElement {
   }
 
   #observeAvailableWidth(): void {
-    if (typeof ResizeObserver === 'undefined') return;
-
     this.#resizeObserver ??= new ResizeObserver(entries => {
       const entry = entries[0];
       if (this.isConnected && entry) {
