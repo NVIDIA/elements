@@ -1238,7 +1238,6 @@ describe(Viewport.metadata.tag, () => {
     });
 
     it('cancels an active animation when initial autofit applies', async () => {
-      vi.stubGlobal('ResizeObserver', undefined);
       vi.spyOn(viewportFrame(element), 'getBoundingClientRect').mockReturnValue(
         DOMRect.fromRect({ height: 300, width: 400, x: 100, y: 50 })
       );
@@ -1247,7 +1246,7 @@ describe(Viewport.metadata.tag, () => {
         DOMRect.fromRect({ height: 100, width: 200, x: 150, y: 100 })
       );
       element.append(content);
-      vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(42);
+      vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValueOnce(42);
       const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {});
 
       element.animateTo({ x: 25 });
@@ -1259,7 +1258,6 @@ describe(Viewport.metadata.tag, () => {
     });
 
     it('rebases an active pointer drag when initial autofit is enabled afterward', async () => {
-      vi.stubGlobal('ResizeObserver', undefined);
       vi.spyOn(viewportFrame(element), 'getBoundingClientRect').mockReturnValue(
         DOMRect.fromRect({ height: 300, width: 400, x: 100, y: 50 })
       );

@@ -278,7 +278,7 @@ export class ViewportMinimap extends ViewportAccessoryMixin(LitElement) {
 
   #connectResizeObservers(): void {
     const viewport = this.#viewport;
-    if (!viewport || typeof ResizeObserver === 'undefined') return;
+    if (!viewport) return;
     this.#layoutResizeObserver = new ResizeObserver(entries => {
       this.#scheduleProjectionUpdate({
         measureRoots: entries.some(entry => entry.target === viewport || entry.target === this)
