@@ -1,6 +1,8 @@
 import { resolve } from 'path';
 import { writeFileSync, readFileSync } from 'fs';
 
+const litLibraries = ['lit', 'lit-html', 'lit-element', '@lit/reactive-element'];
+
 /**
  * Generates bundled type definition files for published package
  */
@@ -18,7 +20,8 @@ export function dtsBundle() {
           {
             filePath: resolve(process.cwd(), 'src/bundle.ts'),
             libraries: {
-              inlinedLibraries: dependencies
+              inlinedLibraries: dependencies.filter(dependency => !litLibraries.includes(dependency)),
+              importedLibraries: litLibraries
             }
           }
         ],

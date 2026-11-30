@@ -196,7 +196,7 @@
     "@vitest/coverage-istanbul": "catalog:",
     "axe-core": "catalog:",
     "colorjs.io": "0.7.1",
-    "dts-bundle-generator": "9.5.1",
+    "dts-bundle-generator": "catalog:",
     "esbuild": "catalog:",
     "eslint": "catalog:",
     "lit": "catalog:",
