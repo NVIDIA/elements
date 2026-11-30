@@ -9,6 +9,12 @@ export default [
   ...litConfig,
   ...jsonConfig,
   {
+    files: ['src/bundle.ts'],
+    rules: {
+      'local/no-missing-bundle-registration': ['error']
+    }
+  },
+  {
     files: ['src/internal/mixins/**/*.ts'],
     rules: {
       // mixin factory functions

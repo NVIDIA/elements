@@ -51,6 +51,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./bundles/*": {
+      "default": "./dist/bundles/*"
+    },
     "./gridlines": {
       "types": "./dist/gridlines/index.d.ts",
       "default": "./dist/gridlines/index.js"
@@ -85,6 +88,7 @@
     }
   },
   "sideEffects": [
+    "./dist/bundles/*.js",
     "./src/**/define.ts",
     "./**/define.js"
   ],
@@ -170,6 +174,8 @@
       "files": [
         "../foundations/dist/**/*.js",
         "!../foundations/dist/**/*.examples.js",
+        "../core/dist/**/*.js",
+        "!../core/dist/**/*.examples.js",
         "../forms/dist/**/*.js",
         "!../forms/dist/**/*.examples.js",
         "src/**",
@@ -181,7 +187,8 @@
         "package.json",
         "tsconfig.json",
         "tsconfig.lib.json",
-        "vite.config.ts"
+        "vite.config.ts",
+        "vite.bundle.ts"
       ],
       "output": [
         "dist/**"
@@ -262,6 +269,7 @@
       "files": [
         "src/**/*.ts",
         "tsconfig.json",
+        "dist/bundles/**/*.d.ts",
         "../core/dist/**/*.d.ts",
         "../forms/dist/**/*.d.ts",
         "../internals/testing/dist/**/*.d.ts",
@@ -270,15 +278,11 @@
       "output": [],
       "dependencies": [
         {
-          "script": "../core:build",
+          "script": "build",
           "cascade": false
         },
         {
           "script": "../internals/testing:build",
-          "cascade": false
-        },
-        {
-          "script": "../forms:build",
           "cascade": false
         }
       ]
