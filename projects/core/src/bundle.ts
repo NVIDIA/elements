@@ -161,5 +161,25 @@ export * from '@nvidia-elements/core/tooltip';
 export * from '@nvidia-elements/core/tree';
 export * from '@nvidia-elements/core/week';
 export * from '@nvidia-elements/core/workspace';
+/** @public */
+export type {
+  Container,
+  ContainerElement,
+  DataElement,
+  Density,
+  Interaction,
+  Interpolation,
+  PopoverAlign,
+  PopoverPosition,
+  PopoverType,
+  Prominence,
+  Size,
+  SizeExpanded,
+  SparklineMark,
+  SupportStatus,
+  TaskStatus
+} from '@nvidia-elements/core';
+/** @public */
+export type { ValidityStateError } from './forms/utils/types.js';
 
 globalThis.NVE_ELEMENTS.state.bundle = true;

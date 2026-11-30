@@ -1274,6 +1274,7 @@
         ".stub/vue.d.ts",
         "dist/icon/**/*.d.ts",
         "dist/icon-button/**/*.d.ts",
+        "dist/bundles/index.d.ts",
         "dist/custom-elements-jsx.d.ts",
         "dist/custom-elements-vue.d.ts",
         "tsconfig.types.json"
