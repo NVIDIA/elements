@@ -5,4 +5,18 @@
 export const VERSION = '0.0.0';
 
 /** @public */
-export * from './internal/types.js';
+export type {
+  ArraySchema,
+  BooleanSchema,
+  EnumSchema,
+  FormControl,
+  FormControlInstance,
+  FormControlMetadata,
+  FormControlValue,
+  NumberSchema,
+  ObjectSchema,
+  Schema,
+  StringSchema,
+  Validator,
+  ValidatorResult
+} from './internal/types.js';

@@ -1,9 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { MixinConstructorArguments } from '../types.js';
+
 export type ButtonType = 'button' | 'submit' | 'reset';
 export type CurrentState = 'page' | 'step';
 export type PopoverTargetAction = 'show' | 'hide' | 'toggle';
+
+export interface ButtonFormControlHost {
+  connectedCallback?(): void;
+  disconnectedCallback?(): void;
+  attributeChangedCallback?(name: string, oldValue: string | null, newValue: string | null): void;
+  requestUpdate?(name?: string, oldValue?: unknown): void;
+  updateComplete?: Promise<unknown>;
+}
+
+export type Constructor = (new (...args: MixinConstructorArguments) => HTMLElement & ButtonFormControlHost) & {
+  observedAttributes?: string[];
+};
+
+export type ButtonFormControlConstructor<TBase extends Constructor> = new (
+  ...args: ConstructorParameters<TBase>
+) => InstanceType<TBase> & ButtonFormControlMixinInstance;
 
 export interface ButtonFormControlMixinInstance {
   /**

@@ -24,8 +24,9 @@ import {
   setAttributeValue
 } from '../internal/utils.js';
 import type {
-  ButtonFormControlMixinInstance,
+  ButtonFormControlConstructor,
   ButtonType,
+  Constructor,
   CurrentState,
   PopoverTargetAction
 } from '../internal/types/button.js';
@@ -38,16 +39,6 @@ export type {
 } from '../internal/types/button.js';
 
 type ChangedProperties = Map<PropertyKey, unknown>;
-interface ButtonFormControlHost {
-  connectedCallback?(): void;
-  disconnectedCallback?(): void;
-  attributeChangedCallback?(name: string, oldValue: string | null, newValue: string | null): void;
-  requestUpdate?(name?: string, oldValue?: unknown): void;
-  updateComplete?: Promise<unknown>;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Constructor = (new (...args: any[]) => HTMLElement & ButtonFormControlHost) & { observedAttributes?: string[] };
 
 interface BooleanStateOptions {
   property: string;
@@ -71,9 +62,6 @@ const ELEMENT_TARGET_PROPERTIES = {
 type ElementTargetAttribute = keyof typeof ELEMENT_TARGET_PROPERTIES;
 type ElementTargetProperty = (typeof ELEMENT_TARGET_PROPERTIES)[ElementTargetAttribute];
 
-type ButtonFormControlConstructor<TBase extends Constructor> = new (
-  ...args: ConstructorParameters<TBase>
-) => InstanceType<TBase> & ButtonFormControlMixinInstance;
 /** @public
  * @public
  */

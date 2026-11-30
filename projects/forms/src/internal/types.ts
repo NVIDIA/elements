@@ -3,7 +3,18 @@
 
 export type FormControlValue = string | number | boolean | File | File[] | FormData | null | object;
 
-interface SchemaBase {
+export type MixinConstructorArguments = any[]; // eslint-disable-line @typescript-eslint/no-explicit-any -- TypeScript mixin constructors require any[].
+
+export type Constructor = (new (...args: MixinConstructorArguments) => HTMLElement & {
+  connectedCallback?(): void;
+  disconnectedCallback?(): void;
+  attributeChangedCallback?(name: string, oldValue: string | null, newValue: string | null): void;
+  requestUpdate?(name?: string, oldValue?: unknown): void;
+}) & {
+  observedAttributes?: string[];
+};
+
+export interface SchemaBase {
   type: string;
   description?: string;
   format?: string;
