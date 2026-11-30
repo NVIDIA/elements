@@ -1,3 +1,10 @@
+## [2.4.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.0...@nvidia-elements/code-v2.4.1) (2026-11-30)
+
+### Bug Fixes
+
+* **cli:** update bun to 1.4.5 ([6a5fa40](https://github.com/NVIDIA/elements/commit/6a5fa40a5ecac6740828c49a48ce6163e5bfdbfb))
+* **code:** update @lezer/common to 1.5.7 ([d84cd11](https://github.com/NVIDIA/elements/commit/d84cd1152dfcefd6816acf5240f87ad494cb2180))
+
 ## [2.4.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.3.0...@nvidia-elements/code-v2.4.0) (2026-11-23)
 
 ### Features
