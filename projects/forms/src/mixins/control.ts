@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
+  Constructor,
   FormControl,
   FormControlInstance,
   FormControlMetadata,
@@ -11,16 +12,6 @@ import type {
 import { FormControlError } from '../internal/errors.js';
 import { parseValueSchema } from '../internal/schema.js';
 import { attachInternals, isObjectLiteral, toggleState } from '../internal/utils.js';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Constructor = (new (...args: any[]) => HTMLElement & {
-  connectedCallback?(): void;
-  disconnectedCallback?(): void;
-  attributeChangedCallback?(name: string, oldValue: string | null, newValue: string | null): void;
-  requestUpdate?(name?: string, oldValue?: unknown): void;
-}) & {
-  observedAttributes?: string[];
-};
 
 export interface FormControlMixinInstance<T extends FormControlValue> {
   /**
