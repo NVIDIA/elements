@@ -46,12 +46,15 @@
       "files": [
         "ci-profile.js",
         "ci-profile.test.js",
+        "ci-validate.js",
         "coverage-projects.js",
         "coverage.js",
         "lighthouse-projects.js",
         "lighthouse-summary.js",
         "metrics.lighthouse.js",
         "release-notes.test.js",
+        "../../../.nvmrc",
+        "../../../mise.toml",
         "../../../package.json",
         "package.json"
       ],
