@@ -128,6 +128,7 @@ catalog:
   '@vitest/istanbul-lib-report': 2.1.1
   'adm-zip': 0.6.1
   axe-core: 4.14.0
+  dts-bundle-generator: 10.0.0
   eslint: 10.15.0
   fast-glob: 3.3.3
   glob: 14.0.6
