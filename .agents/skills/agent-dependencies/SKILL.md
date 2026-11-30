@@ -20,7 +20,7 @@ These constraints apply to every scheduled run:
 5. Preserve dependency sections, catalog references, version range styles, overrides, patches, and build permissions. Never edit `minimumReleaseAge`, `minimumReleaseAgeExclude`, `overrides`, `patchedDependencies`, or `allowBuilds` to force an update through.
 6. Do not change source code, tests, snapshots, generated visual baselines, public APIs, or unrelated configuration. If the new version requires a migration or compatibility fix, stop and leave that upgrade for a supervised task.
 7. Every changed non-generated line must be necessary for the selected dependency. Do not accept package manifest normalization, opportunistic formatting, or a lockfile rewritten by a different pnpm version.
-8. Full local CI must pass before you open a pull request. Never dismiss a failure as unrelated.
+8. Full local CI and Lighthouse must pass before you open a pull request. Never dismiss a failure as unrelated.
 9. Update only GitHub Actions in the `actions/*` namespace. Treat actions from every other owner as ineligible, including actions in other GitHub-owned namespaces.
 
 Stopping is a successful nightly run. Do not widen the candidate merely to produce a pull request.
@@ -141,6 +141,7 @@ Then validate the final repository state from the root:
 mise exec -- node .agents/skills/agent-dependencies/scripts/verify-update.js --type=<fix|chore> --scope=<scope>
 CI=1 mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm run ci
+mise exec -- pnpm run lighthouse
 git diff --check
 ```
 

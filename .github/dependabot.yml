@@ -10,25 +10,37 @@ updates:
     versioning-strategy: 'increase-if-necessary'
     commit-message:
       prefix: 'chore(deps)'
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     groups:
-      lint:
+      angular:
+        patterns:
+          - '@angular/*'
+      eslint:
         patterns:
           - 'eslint'
           - '@eslint/*'
+      typescript-eslint:
+        patterns:
           - 'typescript-eslint'
+          - '@typescript-eslint/*'
+      html-eslint:
+        patterns:
           - '@html-eslint/*'
+      lezer:
+        patterns:
+          - '@lezer/*'
       vite:
         patterns:
           - 'vite'
           - '@vitejs/*'
-          - 'vite-plugin-*'
-          - 'vitest'
-          - '@vitest/*'
-      build:
+      vitest:
         patterns:
-          - 'esbuild'
-          - 'typescript'
-          - 'wireit'
+          - 'vitest'
+          - '@vitest/browser'
+          - '@vitest/browser-playwright'
+          - '@vitest/coverage-istanbul'
 
   - package-ecosystem: 'github-actions'
     directory: '/'
@@ -38,7 +50,11 @@ updates:
       time: '13:00'
     commit-message:
       prefix: 'chore(ci)'
+    ignore:
+      - dependency-name: 'jdx/mise-action'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
     groups:
-      github-actions:
+      artifact-actions:
         patterns:
-          - '*'
+          - 'actions/upload-artifact'
+          - 'actions/download-artifact'
