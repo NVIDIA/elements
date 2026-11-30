@@ -24,7 +24,7 @@
   "devDependencies": {
     "@nvidia-elements/lint": "workspace:*",
     "eslint": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "catalog:typescript-native",
     "vite": "catalog:"
   },
   "wireit": {

@@ -1,15 +1,12 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "noEmitOnError": true,
     "rootDir": "./src",
     "types": []
   },
-  "exclude": [
-    "**/*.test.ts",
-    "**/*.test.axe.ts",
-    "**/*.test.ssr.ts",
-    "**/*.test.visual.ts",
-    "**/*.test.lighthouse.ts",
-    "**/*.examples.ts"
-  ]
+  "exclude": ["**/*.test.ts", "**/*.test.*.ts", "**/*.examples.ts"]
 }

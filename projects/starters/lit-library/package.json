@@ -81,8 +81,7 @@
     "eslint": "catalog:",
     "glob": "catalog:",
     "rollup-plugin-html-literals": "catalog:",
-    "typescript": "catalog:",
-    "unplugin-dts": "1.1.2",
+    "typescript": "catalog:typescript-native",
     "vite": "catalog:",
     "vitest": "catalog:"
   },
@@ -98,7 +97,7 @@
       ]
     },
     "build": {
-      "command": "NODE_ENV=production tsc -p tsconfig.lib.json && vite build",
+      "command": "vite build",
       "files": [
         "../../core/dist/**/*.js",
         "src/**",
@@ -106,6 +105,7 @@
         "!src/**/*.test.ts",
         "!src/**/*.test.*.ts",
         "package.json",
+        "tsconfig.json",
         "tsconfig.lib.json",
         "vite.config.ts"
       ],

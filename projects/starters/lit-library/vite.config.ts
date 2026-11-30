@@ -1,12 +1,16 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import { resolve as resolvePath } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, resolve as resolvePath } from 'node:path';
 import process from 'node:process';
 import { defineConfig } from 'vite';
 import minifyHTML from 'rollup-plugin-html-literals';
-import dts from 'unplugin-dts/vite';
 import { globSync } from 'glob';
 
 const getAbsolutePath = (file: string) => resolvePath(process.cwd(), file);
+const require = createRequire(import.meta.url);
+const compilerPath = resolvePath(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
+const declarationConfig = getAbsolutePath('tsconfig.lib.json');
 const packageFile = JSON.parse(fs.readFileSync(getAbsolutePath('./package.json'), 'utf-8'));
 const index = process.argv.findIndex(i => i === '--outDir') + 1;
 const dist = (p = '') => `${index ? process.argv[index] : './dist'}/${p}`;
@@ -21,12 +25,22 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       {
-        ...dts({
-          root: getAbsolutePath('.'),
-          entryRoot: getAbsolutePath('./src'),
-          exclude: ['**/*.test.ts', '**/*.test.*.ts', '**/*.examples.ts']
-        }),
-        enforce: 'pre'
+        name: 'typescript-declarations',
+        apply: 'build',
+        buildStart() {
+          if (this.meta.watchMode) {
+            this.addWatchFile(declarationConfig);
+            this.addWatchFile(getAbsolutePath('tsconfig.json'));
+            globSync('src/**/*.ts', {
+              ignore: ['**/*.test.ts', '**/*.test.*.ts', '**/*.examples.ts']
+            }).forEach(file => this.addWatchFile(getAbsolutePath(file)));
+          }
+        },
+        writeBundle({ dir }) {
+          execFileSync(process.execPath, [compilerPath, '--project', declarationConfig, '--outDir', dir ?? dist()], {
+            stdio: 'inherit'
+          });
+        }
       }
     ],
     build: {
