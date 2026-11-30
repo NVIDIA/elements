@@ -280,6 +280,7 @@ const createConfig = production => ({
         ...EXAMPLE_ENTRIES,
         ...TEST_ENTRIES,
         ...TEST_VARIANT_ENTRIES,
+        ...BUNDLE_ENTRIES,
         ...VITE_CONFIGS,
         ...VITEST_CONFIGS
       ],
