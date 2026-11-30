@@ -94,6 +94,8 @@ catalogs:
     lit-html: ^3.3.3
     markdown-it: ^15.0.3
     minisearch: 7.2.0
+  typescript-native:
+    typescript: 7.0.2
 
 catalog:
   esbuild: 0.28.2

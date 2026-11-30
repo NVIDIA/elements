@@ -1104,13 +1104,11 @@
     "axe-core": "catalog:",
     "eslint": "catalog:",
     "lit": "catalog:",
-    "lit-analyzer": "2.0.3",
     "lit-html": "catalog:",
     "publint": "catalog:",
     "stylelint": "catalog:",
     "stylelint-config-standard": "catalog:",
     "svgo": "4.1.0",
-    "ts-lit-plugin": "2.0.2",
     "typescript": "catalog:",
     "typescript-7": "catalog:",
     "vite": "catalog:",
@@ -1410,8 +1408,7 @@
     "lint": {
       "dependencies": [
         "lint:eslint",
-        "lint:style",
-        "lint:analyzer"
+        "lint:style"
       ]
     },
     "lint:eslint": {
@@ -1444,18 +1441,6 @@
         "../internals/eslint:ci",
         "../lint:build"
       ]
-    },
-    "lint:analyzer": {
-      "command": "lit-analyzer src/**/*.ts --strict --rules.no-unknown-slot off",
-      "files": [
-        "src/**/*.ts",
-        "tsconfig.json",
-        "!src/icon/{server,icons}.ts",
-        "!src/**/__screenshots__/**",
-        "!src/icon/icons/*.ts",
-        "!src/icon/names.ts"
-      ],
-      "output": []
     },
     "test:render": {
       "command": "playwright-lock \"vitest run --config=vitest.render.ts\"",

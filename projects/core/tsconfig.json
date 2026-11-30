@@ -23,24 +23,7 @@
       "@nvidia-elements/core": ["./src/index.js"],
       "@nvidia-elements/core/*": ["./src/*"],
       "@nvidia-elements/core/*.js": ["./src/*.js"]
-    },
-    "plugins": [
-      {
-        "name": "ts-lit-plugin",
-        "strict": true,
-        "globalAttributes": ["nve-text", "nve-layout", "nve-theme"],
-        "rules": {
-          "no-unknown-tag-name": "off",
-          "no-unknown-attribute": "off",
-          "no-missing-import": "off",
-          "no-unknown-property": "off",
-          "no-property-visibility-mismatch": "off",
-          "no-complex-attribute-binding": "off",
-          "no-incompatible-type-binding": "off",
-          "no-invalid-css": "off"
-        }
-      }
-    ]
+    }
   },
   "include": ["src/**/*.ts"]
 }
