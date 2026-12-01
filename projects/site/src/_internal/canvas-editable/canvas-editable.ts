@@ -20,6 +20,7 @@ import { PlaygroundService } from '@internals/tools/playground';
 import { PackagesService } from '@internals/tools/packages';
 
 import styles from './canvas-editable.css?inline';
+import { previewBundles, previewBundleVersions } from './preview-bundles.js';
 
 declare const __ELEMENTS_CDN_BASE_URL__: string;
 
@@ -38,15 +39,7 @@ export class CanvasEditable extends LitElement {
   @state() private showSource = false;
   @state() private editableSource: string = '';
   @state() private previewWidth: number = 500;
-  @state() private packageVersions: {
-    elements: string;
-    themes: string;
-    styles: string;
-  } = {
-    elements: '1.65.6',
-    themes: '1.12.1',
-    styles: '1.13.3'
-  };
+  @state() private packageVersions = previewBundleVersions;
 
   protected firstUpdated() {
     // Set previewWidth after determining if the layout is horizontal or not
@@ -166,7 +159,6 @@ export class CanvasEditable extends LitElement {
   }
 
   #renderSandboxedPreview() {
-    const { elements, themes, styles: stylesUrl } = this.#bundleUrls;
     const head = `
       <style>
         :root { color-scheme: light dark; }
@@ -175,9 +167,7 @@ export class CanvasEditable extends LitElement {
         body:has(:not(:defined)) { opacity: 0; }
         body:has([nve-popover]) { display: flex; align-items: center; justify-content: center; height: 100vh; width: 100vw; }
       </style>
-      <script async type="module" src="${elements}"></script>
-      <link rel="stylesheet" href="${themes}" />
-      <link rel="stylesheet" href="${stylesUrl}" />
+      ${this.#bundleUrlsAsHtml}
       ${this.theme.includes('classic') ? `<link id="classic-theme-stylesheet" rel="stylesheet" href="${new URL('static/themes/classic.css', globalThis.document.baseURI).href}" />` : ''}
     `;
     return html`
@@ -188,26 +178,39 @@ export class CanvasEditable extends LitElement {
     `;
   }
 
+  get #bundleUrlsAsHtml() {
+    return this.#bundleUrls
+      .map(url => {
+        if (url.endsWith('.js')) {
+          return `<script async type="module" src="${url}"></script>`;
+        }
+        return `<link rel="stylesheet" href="${url}" />`;
+      })
+      .join('');
+  }
+
   /**
-   * On localhost, loads bundles from the local Eleventy dev server
-   * (passthrough-copied from dist/bundles/) so iframe previews reflect
-   * local builds. In production, falls back to the versioned CDN.
+   * Selects bundles for the preview's elements. Uses local builds on localhost
+   * and versioned CDN URLs in production.
    */
   get #bundleUrls() {
+    const template = globalThis.document.createElement('template');
+    template.innerHTML = this.editableSource;
+    const tags = [...template.content.querySelectorAll('*')].map(element => element.localName);
+    const matchingBundles = previewBundles.filter(({ prefix }) => !prefix || tags.some(tag => tag.startsWith(prefix)));
+
     if (globalThis.location?.hostname === 'localhost') {
       const base = globalThis.document.querySelector('base')?.getAttribute('href') ?? '/elements/';
-      return {
-        elements: `${base}local-bundles/elements/index.js`,
-        themes: `${base}local-bundles/themes/index.css`,
-        styles: `${base}local-bundles/styles/index.css`
-      };
+      return matchingBundles.flatMap(bundle => {
+        const directory = bundle.package.replace('@nvidia-elements/', '');
+        return bundle.files.map(file => `${base}local-bundles/${directory}/${file}`);
+      });
     }
 
-    return {
-      elements: `${__ELEMENTS_CDN_BASE_URL__}/@nvidia-elements/core@${this.packageVersions.elements}/dist/bundles/index.js`,
-      themes: `${__ELEMENTS_CDN_BASE_URL__}/@nvidia-elements/themes@${this.packageVersions.themes}/dist/bundles/index.css`,
-      styles: `${__ELEMENTS_CDN_BASE_URL__}/@nvidia-elements/styles@${this.packageVersions.styles}/dist/bundles/index.css`
-    };
+    return matchingBundles.flatMap(bundle => {
+      const version = this.packageVersions[bundle.package];
+      return bundle.files.map(file => `${__ELEMENTS_CDN_BASE_URL__}/${bundle.package}@${version}/dist/bundles/${file}`);
+    });
   }
 
   #renderInlinePreview() {
@@ -250,12 +253,13 @@ export class CanvasEditable extends LitElement {
 
   async #loadPackageVersions() {
     try {
-      const versions = await PackagesService.versions();
-      this.packageVersions = {
-        elements: versions['@nvidia-elements/core'] ?? this.packageVersions.elements,
-        themes: versions['@nvidia-elements/themes'] ?? this.packageVersions.themes,
-        styles: versions['@nvidia-elements/styles'] ?? this.packageVersions.styles
-      };
+      const versions: Readonly<Record<string, string | undefined>> = { ...(await PackagesService.versions()) };
+      this.packageVersions = Object.fromEntries(
+        previewBundles.map(bundle => {
+          const version = versions[bundle.package];
+          return [bundle.package, version && version !== '0.0.0' ? version : bundle.version];
+        })
+      );
     } catch (error) {
       console.warn('Unable to load latest package versions for canvas preview.', error);
     }
