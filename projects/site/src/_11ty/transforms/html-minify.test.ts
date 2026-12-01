@@ -49,6 +49,21 @@ describe('htmlMinifyTransform', () => {
     expect(result).toContain('<html lang=en>');
   });
 
+  it('should remove default type attributes and keep the module type', async () => {
+    const html = [
+      '<style type="text/css">p { color: red; }</style>',
+      '<link rel="stylesheet" href="/styles.css" type="text/css">',
+      '<script type="text/javascript">start()</script>',
+      '<script type="module">startModule()</script>'
+    ].join('\n');
+    const result = await htmlMinifyTransform.call({ page: {} }, html, '/index.html');
+
+    expect(result).toContain('<style>p{color:red}</style>');
+    expect(result).toContain('<link rel=stylesheet href=/styles.css>');
+    expect(result).toContain('<script>start()</script>');
+    expect(result).toContain('<script type=module>startModule()</script>');
+  });
+
   it('should preserve authored template content before script cleanup and minification', async () => {
     const content = '<script type="module">\n\nconst value = 1;\n\n</script><textarea>\n\n&amp;\n</textarea>';
     const html = `<div class="ordinary" >  text   content </div><template id="sample">${content}</template>`;

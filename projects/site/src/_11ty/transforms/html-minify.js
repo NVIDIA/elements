@@ -2,7 +2,7 @@
 /* global process */
 
 import { randomUUID } from 'node:crypto';
-import htmlMinify from 'html-minifier-next';
+import htmlMinify from 'html-minifier';
 import { parse, parseFragment } from 'parse5';
 import { replaceTextRanges } from '../utils/string.js';
 
@@ -50,9 +50,7 @@ async function minifyHTML(html) {
     removeAttributeQuotes: true,
     removeComments: true,
     removeRedundantAttributes: true,
-    removeScriptTypeAttributes: true,
-    removeStyleLinkTypeAttributes: true,
-    sortClassName: true,
+    removeDefaultTypeAttributes: true,
     useShortDoctype: true,
     collapseWhitespace: true,
     conservativeCollapse: true,
