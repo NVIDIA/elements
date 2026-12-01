@@ -49,6 +49,7 @@ import markdown from './src/_11ty/libraries/markdown.js';
 import { ApiService } from '@internals/metadata';
 import { ELEMENTS_SITE_ORIGIN } from './src/_11ty/utils/site-url.js';
 import { lintRules } from './src/docs/lint/rules.js';
+import { previewBundles } from './src/_internal/canvas-editable/preview-bundles.ts';
 
 const apis = await ApiService.getData();
 
@@ -122,9 +123,10 @@ export default function (eleventyConfig) {
   // instead of fetching from the CDN. Allows testing local component changes in
   // the editable canvas without a publish cycle. See canvas-editable.ts #bundleUrls.
   if (process.env.ELEVENTY_RUN_MODE !== 'build') {
-    eleventyConfig.addPassthroughCopy({ '../core/dist/bundles': 'local-bundles/elements' });
-    eleventyConfig.addPassthroughCopy({ '../themes/dist/bundles': 'local-bundles/themes' });
-    eleventyConfig.addPassthroughCopy({ '../styles/dist/bundles': 'local-bundles/styles' });
+    for (const bundle of previewBundles) {
+      const directory = bundle.package.replace('@nvidia-elements/', '');
+      eleventyConfig.addPassthroughCopy({ [`../${directory}/dist/bundles`]: `local-bundles/${directory}` });
+    }
   }
 
   // Configure Lit SSR plugin for web components

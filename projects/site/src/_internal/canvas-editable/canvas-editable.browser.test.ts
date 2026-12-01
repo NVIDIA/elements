@@ -9,6 +9,8 @@ import { CanvasEditable } from './canvas-editable.js';
 vi.mock('@internals/tools/packages', () => ({ PackagesService: { versions: vi.fn() } }));
 vi.mock('@internals/tools/playground', () => ({ PlaygroundService: { create: vi.fn() } }));
 
+const defaultScripts = ['/elements/local-bundles/core/index.js', '/elements/local-bundles/foundations/index.js'];
+
 describe('nvd-canvas-editable', () => {
   let element: CanvasEditable;
   let initialTheme: string | null;
@@ -40,8 +42,10 @@ describe('nvd-canvas-editable', () => {
       '@nvidia-elements/cli': '0.0.0',
       '@nvidia-elements/lint': '0.0.0',
       '@nvidia-elements/forms': '0.0.0',
+      '@nvidia-elements/foundations': '0.0.0',
       '@nvidia-elements/markdown': '0.0.0',
-      '@nvidia-elements/monaco': '0.0.0'
+      '@nvidia-elements/monaco': '0.0.0',
+      '@nvidia-elements/viewport': '0.0.0'
     });
     initialTheme = globalThis.document.documentElement.getAttribute('nve-theme');
     setTheme('light');
@@ -54,6 +58,59 @@ describe('nvd-canvas-editable', () => {
     if (initialTheme === null) globalThis.document.documentElement.removeAttribute('nve-theme');
     else globalThis.document.documentElement.setAttribute('nve-theme', initialTheme);
     vi.restoreAllMocks();
+  });
+
+  function scripts() {
+    const head = preview().component.querySelector<HTMLTemplateElement>('template[slot="head"]');
+    if (!head) throw new Error('Expected preview resources');
+    return [...head.content.querySelectorAll('script[src]')].map(script => script.getAttribute('src') ?? '');
+  }
+
+  it('always loads Core and Foundations without optional packages', async () => {
+    await mount();
+    expect(scripts()).toEqual(defaultScripts);
+  });
+
+  it.each([
+    { package: 'code', tag: 'nve-code-future-element' },
+    { package: 'monaco', tag: 'nve-monaco-future-element' },
+    { package: 'viewport', tag: 'nve-viewport-future-element' }
+  ])('updates preview dependencies when editing introduces $package elements', async ({ package: name, tag }) => {
+    await mount();
+    const source = `<${tag}></${tag}>`;
+    const editor = element.shadowRoot?.querySelector('nve-monaco-input');
+    if (!editor) throw new Error('Expected the editor');
+    editor.value = source;
+    editor.dispatchEvent(new Event('input'));
+    await expect.poll(() => preview().iframe.srcdoc).toContain(source);
+    expect(scripts()).toEqual([...defaultScripts, `/elements/local-bundles/${name}/index.js`]);
+    if (name === 'monaco') expect(preview().iframe.srcdoc).toContain('/elements/local-bundles/monaco/index.css');
+    element.source = '<p>Plain HTML again</p>';
+    await expect.poll(scripts).toEqual(defaultScripts);
+  });
+
+  it('loads Code for the legacy tag without the separator', async () => {
+    element.source = '<nve-codeblock></nve-codeblock>';
+    await mount();
+    expect(scripts()).toEqual([...defaultScripts, '/elements/local-bundles/code/index.js']);
+  });
+
+  it('deduplicates package imports in mixed markup', async () => {
+    element.source =
+      '<nve-code-block></nve-code-block><nve-code-textarea></nve-code-textarea><nve-monaco-input></nve-monaco-input>';
+    await mount();
+    expect(scripts()).toEqual([
+      ...defaultScripts,
+      '/elements/local-bundles/code/index.js',
+      '/elements/local-bundles/monaco/index.js'
+    ]);
+  });
+
+  it('ignores unrelated tags, comments, and inert template content', async () => {
+    element.source =
+      '<nve-unrelated-element></nve-unrelated-element><!-- <nve-monaco-input> --><template><nve-code-block></nve-code-block></template><textarea>&lt;nve-monaco-input&gt;</textarea>';
+    await mount();
+    expect(scripts()).toEqual(defaultScripts);
   });
 
   it('updates isolated content from source and editor events', async () => {
@@ -113,6 +170,9 @@ describe('nvd-canvas-editable', () => {
   it.each([false, true])('preserves viewport dimensions with horizontal layout %s', async horizontal => {
     element.horizontalLayout = horizontal;
     await mount();
+    await expect.poll(() => preview().iframe.contentDocument?.URL).toBe('about:srcdoc');
+    await expect.poll(() => preview().iframe.contentDocument?.readyState, { timeout: 5000 }).toBe('complete');
+    await new Promise(requestAnimationFrame);
     await expect.poll(() => preview().iframe.getBoundingClientRect().height).toBe(400);
     element.style.setProperty('--height', '240px');
     await expect.poll(() => preview().iframe.getBoundingClientRect().height).toBe(240);

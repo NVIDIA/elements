@@ -189,8 +189,10 @@ export interface ElementVersions {
   '@nvidia-elements/cli': string;
   '@nvidia-elements/lint': string;
   '@nvidia-elements/forms': string;
+  '@nvidia-elements/foundations': string;
   '@nvidia-elements/markdown': string;
   '@nvidia-elements/monaco': string;
+  '@nvidia-elements/viewport': string;
 }
 
 const NPM_REGISTRY_URL = __ELEMENTS_REGISTRY_URL__;

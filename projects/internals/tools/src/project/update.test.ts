@@ -38,7 +38,9 @@ function createMockElementVersions(versions: Partial<ElementVersions>): ElementV
     '@nvidia-elements/themes': '1.0.0',
     '@nvidia-elements/code': '1.0.0',
     '@nvidia-elements/forms': '1.0.0',
+    '@nvidia-elements/foundations': '1.0.0',
     '@nvidia-elements/monaco': '1.0.0',
+    '@nvidia-elements/viewport': '1.0.0',
     ...versions
   };
 }
