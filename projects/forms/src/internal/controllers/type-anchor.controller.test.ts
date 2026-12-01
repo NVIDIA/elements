@@ -127,7 +127,9 @@ describe('AnchorBehaviorController', () => {
 
     element.sync();
 
-    expect(anchor.slot).toBe('anchor');
+    expect(anchor.assignedSlot?.name).toBe('anchor');
+    expect(element.readOnly).toBe(true);
+    expect(element.matches(':state(anchor)')).toBe(true);
     expect(
       [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === '')
     ).toHaveLength(0);
@@ -167,5 +169,28 @@ describe('AnchorBehaviorController', () => {
     expect(anchor.style.textDecoration).toBe('none');
     expect(element.style.cursor).toBe('pointer');
     expect(element.matches(':state(anchor)')).toBe(true);
+  });
+
+  it('should cancel parent anchor activation only while the disabled host is connected', async () => {
+    fixture = await createFixture(
+      html`<a href="#target"><anchor-behavior-controller-test-element></anchor-behavior-controller-test-element></a>`
+    );
+    const element = fixture.querySelector<AnchorBehaviorControllerTestElement>(
+      'anchor-behavior-controller-test-element'
+    )!;
+    const anchor = fixture.querySelector<HTMLAnchorElement>('a')!;
+    const dispatchClick = () => anchor.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+
+    anchor.removeAttribute('href');
+    element.disabled = true;
+    element.sync();
+    expect(dispatchClick()).toBe(false);
+
+    element.remove();
+    expect(dispatchClick()).toBe(true);
+
+    anchor.append(element);
+    element.sync();
+    expect(dispatchClick()).toBe(false);
   });
 });
