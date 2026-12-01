@@ -1,3 +1,10 @@
+## [2.28.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.3...@nvidia-elements/core-v2.28.4) (2026-12-01)
+
+### Bug Fixes
+
+* **core:** preserve modal autofocus during keyboard activation ([2885523](https://github.com/NVIDIA/elements/commit/28855234cfd464e308e113f86ab63da8924f1ebb))
+* **forms:** match native button keyboard activation timing ([cb14179](https://github.com/NVIDIA/elements/commit/cb141794e823b222b347a50cc92d903400d8f32b))
+
 ## [2.28.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.2...@nvidia-elements/core-v2.28.3) (2026-12-01)
 
 ### Bug Fixes
