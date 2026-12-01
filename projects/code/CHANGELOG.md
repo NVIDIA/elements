@@ -1,3 +1,13 @@
+## [2.4.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.1...@nvidia-elements/code-v2.4.2) (2026-12-01)
+
+### Features
+
+* **viewport:** add standalone cdn bundle ([6f2b62e](https://github.com/NVIDIA/elements/commit/6f2b62ebb8f9981171aafe0683c37b46c59be207))
+
+### Bug Fixes
+
+* **code:** update @lezer/javascript to 1.5.7 ([312bf4a](https://github.com/NVIDIA/elements/commit/312bf4a9f11c603e49eb5d0458529f3c42490f2e))
+
 ## [2.4.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.0...@nvidia-elements/code-v2.4.1) (2026-11-30)
 
 ### Bug Fixes
