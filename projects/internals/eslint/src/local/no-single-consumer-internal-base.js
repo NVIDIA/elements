@@ -79,8 +79,8 @@ export default {
 function isExportedBaseCandidate(node) {
   return Boolean(
     node.id?.name &&
-      isExported(node) &&
-      (node.abstract === true || node.id.name.startsWith('Base') || node.id.name.endsWith('Base'))
+    isExported(node) &&
+    (node.abstract === true || node.id.name.startsWith('Base') || node.id.name.endsWith('Base'))
   );
 }
 

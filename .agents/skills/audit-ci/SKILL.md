@@ -124,7 +124,7 @@ Keep completed work out of the open priority list. Mark an item verified only wh
 Run:
 
 ```shell
-mise exec -- pnpm exec prettier --write projects/internals/ci/CI-PERFORMANCE.md
+mise exec -- pnpm exec oxfmt --write projects/internals/ci/CI-PERFORMANCE.md
 mise exec -- pnpm exec vale --config .vale.ini projects/internals/ci/CI-PERFORMANCE.md
 git diff --check
 ```

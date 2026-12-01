@@ -13,8 +13,8 @@ nve-toggletip:has(> nve-toggletip-header > nve-alert-group[prominence='emphasis'
   --color: var(--nve-sys-text-white-color);
 }
 
-nve-toggletip:has(> nve-toggletip-header > nve-alert-group[prominence='emphasis'][status='warning']:not([color]))::part(
-    icon-button
-  ) {
+nve-toggletip:has(
+    > nve-toggletip-header > nve-alert-group[prominence='emphasis'][status='warning']:not([color])
+  )::part(icon-button) {
   --color: var(--nve-sys-text-black-color);
 }

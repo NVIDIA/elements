@@ -8,7 +8,8 @@ export interface TemplateContext {
 }
 
 export interface ApiItem
-  extends Pick<CustomElementField, 'name' | 'description' | 'descriptionText' | 'deprecated' | 'privacy' | 'attribute'>,
+  extends
+    Pick<CustomElementField, 'name' | 'description' | 'descriptionText' | 'deprecated' | 'privacy' | 'attribute'>,
     Partial<Pick<CustomElementMethod, 'parameters' | 'return'>> {
   kind?: string;
   type?: {

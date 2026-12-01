@@ -15,6 +15,20 @@ You MUST review @projects/site/src/docs/internal/guidelines/testing.md before ma
 - Setting up test configurations or HTML templates
 - Writing tests that follow project patterns
 
+## Local Reruns
+
+When editing shared code in a Node-based Vitest suite, use the experimental `--since-last-run` flag for local reruns. With the required builds current, run this command from the project directory, such as `projects/lint`. Match the configuration and environment settings from the project's test script.
+
+```shell
+mise exec -- pnpm exec vitest run --since-last-run
+```
+
+The first run with an empty cache runs the whole suite. On later runs, Vitest selects new test files, files with changed or deleted recorded dependencies, and files that failed on their last run. Use an explicit file filter when you already know which test file to exercise. [Vitest affected-test guide](https://vitest.dev/guide/recipes/affected-tests#since-last-run-what-changed-since-the-test-last-ran)
+
+Use explicit file filters for local reruns with the shared browser unit and axe configs. They generate a new project name on each invocation, and Vitest uses the name to find its dependency records. [Browser unit config](/projects/internals/vite/src/configs/test.js) · [Axe config](/projects/internals/vite/src/configs/axe.js)
+
+Before finishing, run the project's documented full-suite command and any required coverage or CI checks.
+
 ## Test Type Guidelines
 
 Read the specific guideline based on the test type you're working with:

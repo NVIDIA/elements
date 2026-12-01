@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdir } from 'fs/promises';
 import { createHash } from 'crypto';
 import path from 'path';
 import { Project, SyntaxKind } from 'ts-morph';
-import * as prettier from 'prettier';
+import { format } from 'oxfmt';
 import { parseFragment } from 'parse5';
 import { stripLitMarkers } from '../template.js';
 
@@ -51,6 +51,7 @@ export function examplesToJSON(packageFile) {
         const items = (
           await Promise.all(
             examplesVariableStatement.map(async example => {
+              // Concurrent transforms can replace the shared source file during an await.
               const name = example.getDescendantsOfKind(SyntaxKind.VariableDeclaration)[0].getName();
               let template =
                 example
@@ -58,18 +59,6 @@ export function examplesToJSON(packageFile) {
                   ?.getDescendants()[1]
                   ?.getText()
                   ?.trim() ?? '';
-
-              if (template) {
-                template = template.substring(1, template.length - 1);
-
-                try {
-                  template = await renderTemplate(template);
-                } catch (e) {
-                  console.warn(`Element ${element} example "${name}" is not stateless.`);
-                }
-
-                template = await formatTemplate(template);
-              }
 
               const jsTags = example.getJsDocs().flatMap(doc => doc.getTags());
               const summary =
@@ -83,7 +72,6 @@ export function examplesToJSON(packageFile) {
                   ?.getCommentText()
                   ?.replace(/\n/g, ' ') ?? '';
               const deprecated = jsTags.some(t => t.getTagName() === 'deprecated') || undefined;
-              const composition = templateIsComposition(template);
               const tags = jsTags
                 .filter(t => t.getTagName() === 'tags')
                 .flatMap(t =>
@@ -94,6 +82,18 @@ export function examplesToJSON(packageFile) {
                 )
                 .filter(Boolean);
 
+              if (template) {
+                template = template.substring(1, template.length - 1);
+
+                try {
+                  template = await renderTemplate(template);
+                } catch (e) {
+                  console.warn(`Element ${element} example "${name}" is not stateless.`);
+                }
+
+                template = await formatTemplate(template);
+              }
+
               const exampleId = generateExampleId(entrypoint, name);
 
               return {
@@ -103,7 +103,7 @@ export function examplesToJSON(packageFile) {
                 summary,
                 description,
                 deprecated,
-                composition,
+                composition: templateIsComposition(template),
                 tags
               };
             })
@@ -192,11 +192,12 @@ async function formatTemplate(template) {
   }));
   let formatted;
   try {
-    formatted = await prettier.format(template, {
-      parser: 'html',
+    const { code, errors } = await format('example.html', template, {
       singleAttributePerLine: false,
       printWidth: 220
     });
+    if (errors.length) return template;
+    formatted = code;
   } catch {
     return template;
   }

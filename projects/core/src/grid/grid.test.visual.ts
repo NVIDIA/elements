@@ -208,10 +208,7 @@ function columnFixed(theme: '' | 'dark' = '') {
     <nve-grid-header>
       ${Array(5)
         .fill('')
-        .map(
-          (_, i) =>
-            `<nve-grid-column position="${i === 0 ? 'fixed' : ''}" width="200px">•︎•︎•︎•︎•︎•︎</nve-grid-column> `
-        )
+        .map((_, i) => `<nve-grid-column position="${i === 0 ? 'fixed' : ''}" width="200px">•︎•︎•︎•︎•︎•︎</nve-grid-column> `)
         .join('')}
     </nve-grid-header>
     ${Array(6)

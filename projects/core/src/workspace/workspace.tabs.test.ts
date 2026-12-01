@@ -372,8 +372,8 @@ describe('workspace tab overflow and scrolling', () => {
       expect(workspace.shadowRoot!.querySelector('.group-chrome')!.getBoundingClientRect().width).toBeLessThan(240)
     );
     await elementIsStable(workspace);
-    const headers = ['a', 'companion'].map(
-      id => workspace.querySelector<WorkspacePanelHeader>(`#${id} nve-workspace-panel-header`)!
+    const headers = ['a', 'companion'].map(id =>
+      workspace.querySelector<WorkspacePanelHeader>(`#${id} nve-workspace-panel-header`)!
     );
     const labels = headers.map(header => header.shadowRoot!.querySelector<HTMLElement>('.label')!);
     const original = labels.map(label => label.getBoundingClientRect().x);

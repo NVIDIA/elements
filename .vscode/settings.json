@@ -1,4 +1,8 @@
 {
   "eslint.enable": true,
-  "eslint.validate": ["javascript", "typescript", "html", "css"]
+  "eslint.validate": ["javascript", "typescript", "html", "css"],
+  "oxc.enable.oxlint": false,
+  "[javascript][javascriptreact][typescript][typescriptreact][json][jsonc][css][html][markdown][yaml]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
 }

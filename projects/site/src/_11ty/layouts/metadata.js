@@ -413,12 +413,12 @@ function jsonLdEncode(value) {
 function isApiReferencePage(data, meta) {
   return Boolean(
     data.tag ||
-      data.isApiTab ||
-      meta.url.startsWith('/docs/api-design/') ||
-      meta.url.startsWith('/docs/cli/') ||
-      meta.url.startsWith('/docs/integrations/') ||
-      meta.url.startsWith('/docs/lint/') ||
-      meta.url.startsWith('/docs/mcp/')
+    data.isApiTab ||
+    meta.url.startsWith('/docs/api-design/') ||
+    meta.url.startsWith('/docs/cli/') ||
+    meta.url.startsWith('/docs/integrations/') ||
+    meta.url.startsWith('/docs/lint/') ||
+    meta.url.startsWith('/docs/mcp/')
   );
 }
 

@@ -120,9 +120,10 @@ function getTopNonLatestVersionData(
 ): AdoptionCdnVersionLike | undefined {
   return packageData.cdn.versions
     .filter(version => version.version !== latestVersion)
-    .reduce<
-      AdoptionCdnVersionLike | undefined
-    >((topVersion, version) => (!topVersion || version.total > topVersion.total ? version : topVersion), undefined);
+    .reduce<AdoptionCdnVersionLike | undefined>(
+      (topVersion, version) => (!topVersion || version.total > topVersion.total ? version : topVersion),
+      undefined
+    );
 }
 
 function getLatestVersion(packageData: AdoptionPackageLike): string {

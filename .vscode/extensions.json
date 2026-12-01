@@ -6,6 +6,7 @@
   "recommendations": [
     "google.wireit",
     "dbaeumer.vscode-eslint",
+    "oxc.oxc-vscode",
     "runem.lit-plugin",
     "sissel.shopify-liquid",
     "unifiedjs.vscode-mdx",

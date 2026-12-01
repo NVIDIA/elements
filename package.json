@@ -56,8 +56,8 @@
     "husky": "9.1.7",
     "knip": "6.44.1",
     "lint-staged": "17.6.0",
+    "oxfmt": "catalog:",
     "playwright": "catalog:",
-    "prettier": "3.4.2",
     "proper-lockfile": "4.1.2",
     "semantic-release": "25.0.9",
     "semantic-release-replace-plugin": "1.2.7",
@@ -65,7 +65,7 @@
     "wireit": "0.15.0"
   },
   "lint-staged": {
-    "!{projects/internals/metadata/static/**,projects/site/public/static/**}": "prettier --write --ignore-unknown",
+    "!{projects/internals/metadata/static/**,projects/site/public/static/**}": "oxfmt --write --no-error-on-unmatched-pattern",
     ".agents/**/!(*.test|*.test.*).{ts,md}": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'",
     "{projects/*/src,projects/*/*/src}/**/!(*.test|*.test.*).{ts,md}": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'",
     "{projects/*,projects/*/*}/README.md": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'"
@@ -279,15 +279,11 @@
       ]
     },
     "format": {
-      "command": "prettier --config prettier.config.js --check --cache .",
+      "command": "oxfmt --check .",
       "files": [
-        "./**/*.md",
-        "./**/*.js",
-        "./**/*.ts",
-        "./**/*.css",
-        "./**/*.cjs",
-        "./**/*.mjs",
-        "./**/*.json",
+        "./**/*.{cjs,css,cts,gql,graphql,hbs,handlebars,htm,html,js,json,json5,jsonc,jsx,less,md,mdx,mjs,mts,pcss,postcss,scss,ts,tsx,vue,xhtml,yaml,yml}",
+        "./**/.gitignore",
+        "./.editorconfig",
         "!**/NOTICE.md",
         "!**/vite.*.ts.timestamp*",
         "!**/_site/**",
@@ -316,15 +312,13 @@
         "!projects/**/.screencast/.auth/*",
         "!projects/starters/nextjs/next-env.d.ts"
       ],
-      "output": [
-        "node_modules/.cache/prettier/**"
-      ]
+      "output": []
     },
     "format:fix": {
-      "command": "prettier --config prettier.config.js --write ."
+      "command": "oxfmt --write ."
     },
     "lint:fix": {
-      "command": "prettier --config prettier.config.js --write .",
+      "command": "oxfmt --write .",
       "dependencies": [
         "./projects/pi:lint:fix",
         "./projects/code:lint:fix",
@@ -418,6 +412,7 @@
     "notice": {
       "command": "node ./projects/internals/ci/notice/index.js",
       "files": [
+        "./.oxfmtrc.json",
         "./projects/internals/ci/notice/**/*.js",
         "./pnpm-lock.yaml",
         "./pnpm-workspace.yaml",
