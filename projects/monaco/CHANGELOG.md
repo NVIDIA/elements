@@ -1,3 +1,39 @@
+## [2.1.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.1.2...@nvidia-elements/monaco-v2.1.3) (2026-12-01)
+
+### Features
+
+* **code:** add code block header and footer support ([d0893df](https://github.com/NVIDIA/elements/commit/d0893df36cebcf70e8cb6f80d1736bb5dd5458c0))
+* **code:** add code textarea and migrate syntax highlighting to lezer ([b53f94e](https://github.com/NVIDIA/elements/commit/b53f94ec61805082fb2c9cb6b08196570ff3cf44))
+* **core:** dot shapes and color support ([4d0622f](https://github.com/NVIDIA/elements/commit/4d0622f072ad4d5dfe73dbfa7736ed565119c13e))
+* **core:** meter ([1628b4b](https://github.com/NVIDIA/elements/commit/1628b4b6d9a3c07de945907cb6319be496021c37))
+* **lint:** meter ([0905529](https://github.com/NVIDIA/elements/commit/090552971692fcefd2fddc2954fbf27bed02ec74))
+* **viewport:** add standalone cdn bundle ([6f2b62e](https://github.com/NVIDIA/elements/commit/6f2b62ebb8f9981171aafe0683c37b46c59be207))
+
+### Bug Fixes
+
+* **ci:** keep multiline types on one api table row ([d3a8650](https://github.com/NVIDIA/elements/commit/d3a86504de2553ef06ba18e40670589355b81132))
+* **ci:** preserve textarea closing tags in example metadata ([ee4ede2](https://github.com/NVIDIA/elements/commit/ee4ede22f4623972ba4a9609ce5e441e9ec35415))
+* **cli:** update bun to 1.4.5 ([6a5fa40](https://github.com/NVIDIA/elements/commit/6a5fa40a5ecac6740828c49a48ce6163e5bfdbfb))
+* **code:** update @lezer/common to 1.5.7 ([d84cd11](https://github.com/NVIDIA/elements/commit/d84cd1152dfcefd6816acf5240f87ad494cb2180))
+* **code:** update @lezer/javascript to 1.5.7 ([312bf4a](https://github.com/NVIDIA/elements/commit/312bf4a9f11c603e49eb5d0458529f3c42490f2e))
+* **code:** update element metadata ([1019c12](https://github.com/NVIDIA/elements/commit/1019c1265c74f75306a13e396f01aaba38e2aa6d))
+* **core:** alert status for toggletip close ([b19221c](https://github.com/NVIDIA/elements/commit/b19221cc02f003528d9bae1f9a981784c39ebed9))
+* **core:** animation duration support for fixed value progress ring ([47e6309](https://github.com/NVIDIA/elements/commit/47e63097e888e81da735d16a0721c4f6ba201c54))
+* **core:** drop obsolete css.escape feature probe ([7813a28](https://github.com/NVIDIA/elements/commit/7813a28dd012e8e126daeac0a7dbe79961156bc4))
+* **core:** refresh control associations when the native input changes ([ad4a091](https://github.com/NVIDIA/elements/commit/ad4a091467260bd926f88f20529590ba4464e847))
+* **core:** update container values ([d00ce2d](https://github.com/NVIDIA/elements/commit/d00ce2d361795d9eb0b05f0c61ae54b04714a214))
+* **core:** update element metadata ([bd1bf1c](https://github.com/NVIDIA/elements/commit/bd1bf1cbc5830b36dc9f6a594ba64ab57d84e4cb))
+* **docs:** load required bundles in editable example previews ([83d5eab](https://github.com/NVIDIA/elements/commit/83d5eab8f361faa7aa71000b6829aa48910b55a6))
+* **docs:** preserve spacing in api descriptions ([86e466b](https://github.com/NVIDIA/elements/commit/86e466bfd358e49098f3228b32878664a11c887c))
+* **foundations:** update element metadata ([7fafe6f](https://github.com/NVIDIA/elements/commit/7fafe6f701e149d6a33d5227f31a76d646ff432f))
+* **lint:** accept empty values for attributes that declare them ([63811bf](https://github.com/NVIDIA/elements/commit/63811bf2a655c6d9d5fc6bed385f24cb4a450bb6))
+* **lint:** flag deprecated code block language values ([5db13cf](https://github.com/NVIDIA/elements/commit/5db13cf366b99689a0600d3d38412a955be1b84c))
+* **markdown:** update element metadata ([9f5ce31](https://github.com/NVIDIA/elements/commit/9f5ce31d156a7d7f38af7eb3f8ad57cc5898ab6a))
+* **media:** update element metadata ([26c0659](https://github.com/NVIDIA/elements/commit/26c0659c408e0f1fb94bb8f0810a4d86272bd900))
+* **monaco:** update element metadata ([94a8c95](https://github.com/NVIDIA/elements/commit/94a8c959f44d62bb3d29371937aec640f890f1df))
+* **themes:** layer container values and missing tests ([327981f](https://github.com/NVIDIA/elements/commit/327981ff5b80483bb31a1b091f31ffaf0696796b))
+* **viewport:** update element metadata ([f33d24e](https://github.com/NVIDIA/elements/commit/f33d24e985aad1b03419399a5e56b1543ae2f5f2))
+
 ## [2.1.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.1.1...@nvidia-elements/monaco-v2.1.2) (2026-11-17)
 
 ### Features
