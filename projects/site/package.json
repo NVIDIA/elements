@@ -366,7 +366,7 @@
     "@vitest/coverage-istanbul": "catalog:",
     "compare-versions": "6.1.1",
     "eslint": "catalog:",
-    "html-minifier-next": "5.2.2",
+    "html-minifier": "5.5.0",
     "lighthouse": "catalog:",
     "markdown-it": "catalog:",
     "markdown-it-link-attributes": "catalog:",
