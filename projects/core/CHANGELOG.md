@@ -1,3 +1,15 @@
+## [2.28.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.2...@nvidia-elements/core-v2.28.3) (2026-12-01)
+
+### Bug Fixes
+
+* **code:** update element metadata ([1019c12](https://github.com/NVIDIA/elements/commit/1019c1265c74f75306a13e396f01aaba38e2aa6d))
+* **core:** update element metadata ([bd1bf1c](https://github.com/NVIDIA/elements/commit/bd1bf1cbc5830b36dc9f6a594ba64ab57d84e4cb))
+* **foundations:** update element metadata ([7fafe6f](https://github.com/NVIDIA/elements/commit/7fafe6f701e149d6a33d5227f31a76d646ff432f))
+* **markdown:** update element metadata ([9f5ce31](https://github.com/NVIDIA/elements/commit/9f5ce31d156a7d7f38af7eb3f8ad57cc5898ab6a))
+* **media:** update element metadata ([26c0659](https://github.com/NVIDIA/elements/commit/26c0659c408e0f1fb94bb8f0810a4d86272bd900))
+* **monaco:** update element metadata ([94a8c95](https://github.com/NVIDIA/elements/commit/94a8c959f44d62bb3d29371937aec640f890f1df))
+* **viewport:** update element metadata ([f33d24e](https://github.com/NVIDIA/elements/commit/f33d24e985aad1b03419399a5e56b1543ae2f5f2))
+
 ## [2.28.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.1...@nvidia-elements/core-v2.28.2) (2026-12-01)
 
 ### Features
