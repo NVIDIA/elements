@@ -46,13 +46,4 @@ nve-icon {
 
 ::slotted(a) {
   text-decoration: none !important;
-  color: var(--color) !important;
-  outline: 0;
-}
-
-::slotted(a)::after {
-  display: block;
-  content: ' ';
-  inset: 0;
-  position: absolute;
 }

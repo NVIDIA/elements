@@ -33,9 +33,7 @@ describe(Tabs.metadata.tag, () => {
   });
 
   it('should pass axe check', async () => {
-    const results = await runAxe([Tabs.metadata.tag], {
-      rules: { 'color-contrast': { enabled: false } }
-    });
+    const results = await runAxe([Tabs.metadata.tag]);
     expect(results.violations.length).toBe(0);
   });
 });

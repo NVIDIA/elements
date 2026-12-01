@@ -286,17 +286,14 @@ export function getThemeTokens(element = globalThis.document.querySelector(':roo
 }
 
 export function removeEmptySlotWhitespace(slot: HTMLSlotElement) {
-  if (slotContainsOnlyWhitespace(slot)) {
-    slot.assignedNodes().forEach((node: Node) => node.parentNode?.removeChild(node));
+  const nodes = slot.assignedNodes();
+  if (nodes.every(isWhitespaceTextNode)) {
+    nodes.forEach(node => node.parentNode?.removeChild(node));
   }
 }
 
-export function slotContainsOnlyWhitespace(slot: HTMLSlotElement) {
-  const hasNoElements = !slot.assignedNodes().find(i => i.nodeType !== Node.TEXT_NODE);
-  const hasOnlyEmptyTextNodes = !slot
-    .assignedNodes()
-    .find(i => i.nodeType === Node.TEXT_NODE && (i.textContent ?? '').trim() !== '');
-  return hasNoElements && hasOnlyEmptyTextNodes;
+function isWhitespaceTextNode(node: Node) {
+  return node.nodeType === Node.TEXT_NODE && !node.textContent?.trim();
 }
 
 export function applySlotContentStates(slot: HTMLSlotElement, element: HTMLElement & { _internals: ElementInternals }) {

@@ -583,6 +583,27 @@ describe(TreeNode.metadata.tag, () => {
     expect(element.selected).toBe(true);
   });
 
+  it('should sync selection semantics when a default-slot anchor is added or removed', async () => {
+    element.selected = true;
+    await elementIsStable(element);
+    expect(element._internals.ariaSelected).toBe('true');
+
+    const anchor = document.createElement('a');
+    anchor.href = '#';
+    anchor.textContent = 'Documentation';
+    element.append(anchor);
+    await elementIsStable(element);
+
+    expect(element.matches(':state(anchor)')).toBe(true);
+    expect(element._internals.ariaSelected).toBeNull();
+
+    anchor.remove();
+    await elementIsStable(element);
+
+    expect(element.matches(':state(anchor)')).toBe(false);
+    expect(element._internals.ariaSelected).toBe('true');
+  });
+
   it('should select node when clicking non-interactive prefix and suffix content', async () => {
     tree.selectable = 'single';
     tree.behaviorSelect = true;

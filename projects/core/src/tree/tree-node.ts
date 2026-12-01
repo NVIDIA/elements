@@ -15,7 +15,6 @@ import {
   stateExpanded,
   stateHighlighted,
   stateSelected,
-  typeAnchor,
   typeSSR
 } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
@@ -25,7 +24,7 @@ import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { Icon } from '@nvidia-elements/core/icon';
 import { Checkbox } from '@nvidia-elements/core/checkbox';
-import { TypeCommandController } from '@nvidia-elements/forms/internal';
+import { TypeAnchorController, TypeCommandController } from '@nvidia-elements/forms/internal';
 import type { Tree } from './tree.js';
 import styles from './tree-node.css?inline';
 import { updateNodeSelection } from './utils.js';
@@ -70,7 +69,6 @@ const i18nDefaults = {
  */
 @audit()
 @typeSSR({ log: false }) // warning about ssr mismatch disabled as tree node will never be a 1:1 match in ssr due to performance constraints and slot complexity
-@typeAnchor()
 @stateSelected()
 @stateExpanded()
 @scopedRegistry()
@@ -138,11 +136,18 @@ export class TreeNode extends LitElement {
   /** @private */
   @state() behaviorSelect = false;
 
+  #typeAnchorController = new TypeAnchorController(this);
+
   #typeExpandableController = new TypeExpandableController(this);
 
   #typeSelectableController = new TypeSelectableController(this);
 
   #typeCommandController = new TypeCommandController(this, { events: [] });
+
+  /** @private */
+  get readOnly(): boolean {
+    return this.#typeAnchorController.readOnly;
+  }
 
   get #isExpandable() {
     return this.expandable || this.expanded || !!this.nodes?.length;

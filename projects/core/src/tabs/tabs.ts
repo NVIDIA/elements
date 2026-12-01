@@ -8,7 +8,6 @@ import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js
 import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import type { KeynavListConfig } from '@nvidia-elements/core/internal';
 import {
-  stateSelected,
   KeyNavigationListController,
   audit,
   appendRootNodeStyle,
@@ -47,7 +46,6 @@ import tabsStyleSheet from './tabs.css?inline';
  * @responsive false
  */
 @audit()
-@stateSelected<TabsItem>()
 export class TabsItem extends ButtonFormControlMixin(LitElement) {
   /**
    * Determines which tab item the user selects, defaults to false.

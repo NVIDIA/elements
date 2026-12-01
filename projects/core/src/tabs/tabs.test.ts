@@ -45,6 +45,20 @@ describe(Tabs.metadata.tag, () => {
     expect(childElement._internals.role).toBe('tab');
   });
 
+  it('should reflect tab selection in aria-selected and custom state', async () => {
+    expect(childElement._internals.ariaSelected).toBe('false');
+
+    childElement.selected = true;
+    await elementIsStable(childElement);
+    expect(childElement._internals.ariaSelected).toBe('true');
+    expect(childElement.matches(':state(selected)')).toBe(true);
+
+    childElement.selected = false;
+    await elementIsStable(childElement);
+    expect(childElement._internals.ariaSelected).toBe('false');
+    expect(childElement.matches(':state(selected)')).toBe(false);
+  });
+
   it('should have a type default of button for the tab item', async () => {
     await elementIsStable(childElement);
     expect(childElement.type).toBe('button');
