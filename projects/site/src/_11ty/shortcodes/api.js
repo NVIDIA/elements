@@ -240,7 +240,7 @@ function renderDescription(item) {
     ? markdown
         .render(rawDescription)
         .trim()
-        .replaceAll('<p', `<p nve-text="body relaxed sm${item.deprecated ? ' muted' : ''}"`)
+        .replaceAll(/<p(?=[\s>])/g, `<p nve-text="body relaxed sm${item.deprecated ? ' muted' : ''}"`)
         .replaceAll('<code', '<code nve-text="code nowrap"')
     : '';
   return `<div nve-layout="column gap:xs">${item.deprecated ? '<nve-badge status="warning" container="flat">deprecated</nve-badge>' : ''}${description}</div>`;
