@@ -1,3 +1,17 @@
+## [2.28.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.1...@nvidia-elements/core-v2.28.2) (2026-12-01)
+
+### Features
+
+* **viewport:** add standalone cdn bundle ([6f2b62e](https://github.com/NVIDIA/elements/commit/6f2b62ebb8f9981171aafe0683c37b46c59be207))
+
+### Bug Fixes
+
+* **cli:** update bun to 1.4.5 ([6a5fa40](https://github.com/NVIDIA/elements/commit/6a5fa40a5ecac6740828c49a48ce6163e5bfdbfb))
+* **code:** update @lezer/common to 1.5.7 ([d84cd11](https://github.com/NVIDIA/elements/commit/d84cd1152dfcefd6816acf5240f87ad494cb2180))
+* **code:** update @lezer/javascript to 1.5.7 ([312bf4a](https://github.com/NVIDIA/elements/commit/312bf4a9f11c603e49eb5d0458529f3c42490f2e))
+* **core:** alert status for toggletip close ([b19221c](https://github.com/NVIDIA/elements/commit/b19221cc02f003528d9bae1f9a981784c39ebed9))
+* **docs:** load required bundles in editable example previews ([83d5eab](https://github.com/NVIDIA/elements/commit/83d5eab8f361faa7aa71000b6829aa48910b55a6))
+
 ## [2.28.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.0...@nvidia-elements/core-v2.28.1) (2026-11-23)
 
 ### Features
