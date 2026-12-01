@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { parseFragment, serialize } from 'parse5';
+import markdown from '../libraries/markdown.js';
 
 vi.mock('../../index.11tydata.js', () => ({
   siteData: {
@@ -26,12 +28,12 @@ vi.mock('../../index.11tydata.js', () => ({
             {
               kind: 'field',
               name: 'multiline',
-              description: 'Wrapped source\nprose.\n\n```js\nfirst();\nsecond();\n```'
+              description: 'Wrapped source\nprose.\n\n```js\nfirst();\n\n  second();\n```'
             },
             {
               kind: 'method',
               name: 'publish',
-              description: 'Captures changed\nrecords synchronously.'
+              description: 'Captures changed\nrecords synchronously.\n\n```js\nfirst();\n\n  second();\n```'
             }
           ]
         }
@@ -66,14 +68,15 @@ describe('apiShortcode', () => {
     expect(await apiShortcode('nve-test-component', 'property', 'property', 'value')).toBe('');
   });
 
-  it('preserves word boundaries and code lines in multiline source descriptions', async () => {
-    const html = await apiShortcode('nve-test-component', 'property', 'multiline');
-    expect(html).toContain('Wrapped source\nprose.');
-    expect(html).toContain('first();\nsecond();');
-    expect(html).not.toContain('sourceprose');
+  it.each([
+    ['property', 'multiline', 'Wrapped source prose.'],
+    ['method', 'publish', 'Captures changed records synchronously.']
+  ])('should preserve word boundaries and code lines in a multiline %s description', async (type, name, prose) => {
+    const shortcode = await apiShortcode('nve-test-component', type, name);
+    const html = serialize(parseFragment(markdown.render(shortcode)));
 
-    const method = await apiShortcode('nve-test-component', 'method', 'publish');
-    expect(method).toContain('Captures changed\nrecords synchronously.');
+    expect(html).toContain(prose);
+    expect(html).toMatch(/<pre\b[^>]*><code\b[^>]*>first\(\);\n\n  second\(\);<\/code><\/pre>/);
   });
 
   it('renders custom event names that use the nve prefix', async () => {
