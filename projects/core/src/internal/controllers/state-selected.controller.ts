@@ -27,6 +27,11 @@ export class StateSelectedController<T extends Selected> implements ReactiveCont
   }
 
   hostUpdated() {
+    // Read derived host state after the host and its other controllers finish updating.
+    queueMicrotask(this.#syncSelection);
+  }
+
+  #syncSelection = () => {
     if (this.host.readOnly) {
       this.host._internals!.ariaSelected = null;
       this.host._internals!.states.delete('selected');
@@ -34,8 +39,8 @@ export class StateSelectedController<T extends Selected> implements ReactiveCont
     }
 
     if (this.host._internals?.states.has('anchor') && this.host.selected) {
-      this.host._internals!.ariaSelected = null;
-      this.host._internals!.states.add('selected');
+      this.host._internals.ariaSelected = null;
+      this.host._internals.states.add('selected');
       this.host.querySelector('a')?.setAttribute('aria-current', 'page');
       return;
     }
@@ -49,5 +54,5 @@ export class StateSelectedController<T extends Selected> implements ReactiveCont
     } else {
       this.host._internals!.states.delete('selected');
     }
-  }
+  };
 }

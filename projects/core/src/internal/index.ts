@@ -15,7 +15,6 @@ export * from './controllers/state-expanded.controller.js';
 export * from './controllers/state-highlighted.controller.js';
 export * from './controllers/state-scroll.controller.js';
 export * from './controllers/state-selected.controller.js';
-export * from './controllers/type-anchor.controller.js';
 export * from './controllers/type-closable.controller.js';
 export * from './controllers/type-expandable.controller.js';
 export * from './controllers/type-selectable.controller.js';

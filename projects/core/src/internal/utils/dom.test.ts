@@ -30,7 +30,6 @@ import {
   generateId,
   styleSheetToString,
   hasInvalidDOMGrid,
-  slotContainsOnlyWhitespace,
   getAnchorNames,
   removeAnchorName,
   appendAnchorName,
@@ -850,34 +849,38 @@ describe('getThemeTokens', () => {
   });
 });
 
-@customElement('empty-slot-test-element')
-class EmptySlotTestElement extends LitElement {
-  render() {
-    return html`
-      <slot @slotchange=${e => removeEmptySlotWhitespace(e.target)}></slot>
-    `;
-  }
-}
-
 describe('removeEmptySlotWhitespace', () => {
   let fixture: HTMLElement;
-  let element: HTMLElement;
+  let slot: HTMLSlotElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <empty-slot-test-element> </empty-slot-test-element>
-    `);
-
-    element = fixture.querySelector<HTMLElement>('empty-slot-test-element');
+    fixture = await createFixture();
+    slot = document.createElement('slot');
+    fixture.attachShadow({ mode: 'open' }).append(slot);
   });
 
   afterEach(() => {
     removeFixture(fixture);
   });
 
-  it('should remove any empty white space from slot to prevent default slot overrides', async () => {
-    await elementIsStable(element);
-    expect(element.innerHTML).toBe('');
+  it('should remove all nodes from a whitespace-only slot', () => {
+    fixture.append(' ', '\n', '\t');
+
+    removeEmptySlotWhitespace(slot);
+
+    expect(fixture.childNodes).toHaveLength(0);
+  });
+
+  it.each([
+    { content: 'text', createContent: () => document.createTextNode('Label') },
+    { content: 'an element', createContent: () => document.createElement('span') }
+  ])('should preserve all assigned nodes when the slot contains $content', ({ createContent }) => {
+    const nodes = [document.createTextNode(' '), createContent(), document.createTextNode('\n')];
+    fixture.append(...nodes);
+
+    removeEmptySlotWhitespace(slot);
+
+    expect(slot.assignedNodes()).toEqual(nodes);
   });
 });
 
@@ -1016,62 +1019,6 @@ describe('hasInvalidDOMGrid', () => {
     ] as HTMLElement[];
 
     expect(hasInvalidDOMGrid(rows)).toBe(true);
-  });
-});
-
-describe('slotContainsOnlyWhitespace', () => {
-  it('should detect slot with only whitespace text nodes', () => {
-    const slot = document.createElement('slot') as HTMLSlotElement;
-    const textNode1 = document.createTextNode(' ');
-    const textNode2 = document.createTextNode('\n');
-    const textNode3 = document.createTextNode('\t');
-
-    slot.appendChild(textNode1);
-    slot.appendChild(textNode2);
-    slot.appendChild(textNode3);
-
-    expect(slotContainsOnlyWhitespace(slot)).toBe(true);
-  });
-
-  it('should detect slot with non-whitespace text nodes', () => {
-    const slot = document.createElement('slot') as HTMLSlotElement;
-    const textNode = document.createTextNode('Hello');
-
-    Object.defineProperty(slot, 'assignedNodes', {
-      value: () => [textNode],
-      writable: true,
-      configurable: true
-    });
-
-    expect(slotContainsOnlyWhitespace(slot)).toBe(false);
-  });
-
-  it('should detect slot with element nodes', () => {
-    const slot = document.createElement('slot') as HTMLSlotElement;
-    const div = document.createElement('div');
-
-    // Mock assignedNodes to return the element node
-    Object.defineProperty(slot, 'assignedNodes', {
-      value: () => [div],
-      writable: true,
-      configurable: true
-    });
-
-    expect(slotContainsOnlyWhitespace(slot)).toBe(false);
-  });
-
-  it('should detect slot with mixed content', () => {
-    const slot = document.createElement('slot') as HTMLSlotElement;
-    const textNode = document.createTextNode(' ');
-    const div = document.createElement('div');
-
-    Object.defineProperty(slot, 'assignedNodes', {
-      value: () => [textNode, div],
-      writable: true,
-      configurable: true
-    });
-
-    expect(slotContainsOnlyWhitespace(slot)).toBe(false);
   });
 });
 

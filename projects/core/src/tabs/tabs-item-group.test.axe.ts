@@ -45,7 +45,6 @@ describe('nve-tabs-item-group', () => {
 
     const results = await runAxe(['nve-tabs', '#experiment-panel'], {
       rules: {
-        'color-contrast': { enabled: false },
         // Accepted accessibility exception: sibling actions within a tablist.
         // W3C aria#2322 reports successful screen reader testing of this structure.
         // Revisit when ARIA/axe guidance changes or testing reveals usability issues.

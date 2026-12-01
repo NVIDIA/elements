@@ -24,19 +24,9 @@
       "count": 39
     }
   },
-  "src/internal/controllers/state-selected.controller.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    }
-  },
   "src/internal/controllers/type-native-popover.controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 6
-    }
-  },
-  "src/internal/utils/dom.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 4
     }
   },
   "src/progress-bar/progress-bar.ts": {

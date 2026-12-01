@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { Icon } from '@nvidia-elements/core/icon';
@@ -20,12 +21,13 @@ describe(IconButton.metadata.tag, () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-icon-button></nve-icon-button>
-      <nve-icon-button>
-        <a href="#" aria-label="link to page"></a>
+      <nve-icon-button icon-name="link">
+        <a href="#icon-button-link-target" aria-label="Documentation"></a>
       </nve-icon-button>
       <nve-icon-button>
         <span>🎉</span>
       </nve-icon-button>
+      <div id="icon-button-link-target">Documentation</div>
     `);
     element = fixture.querySelectorAll<IconButton>(IconButton.metadata.tag)[0];
     elementWithAnchor = fixture.querySelectorAll<IconButton>(IconButton.metadata.tag)[1];
@@ -107,9 +109,45 @@ describe(IconButton.metadata.tag, () => {
     expect(icon.appearance).toBeNull();
   });
 
-  it('should allow anchor to be slotted', async () => {
+  it('should give a slotted anchor sole interactive semantics', async () => {
     await elementIsStable(elementWithAnchor);
-    expect(anchor.slot).toBe('anchor');
+
+    expect(anchor.assignedSlot?.name).toBe('anchor');
+    expect(elementWithAnchor.matches(':state(anchor)')).toBe(true);
+    expect(elementWithAnchor.readOnly).toBe(true);
+    expect(elementWithAnchor._internals.role).toBe('none');
+    expect(elementWithAnchor.tabIndex).toBe(-1);
+  });
+
+  it('should tab directly to the slotted link and then to the next control', async () => {
+    await Promise.all([element, elementWithAnchor, elementWithCustomIcon].map(elementIsStable));
+    element.focus();
+
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(anchor);
+
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(elementWithCustomIcon);
+  });
+
+  it('should navigate to the slotted link destination on Enter', async ({ onTestFinished }) => {
+    const originalUrl = location.href;
+    onTestFinished(() => history.replaceState(history.state, '', originalUrl));
+    await elementIsStable(elementWithAnchor);
+    anchor.focus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await expect.poll(() => location.hash).toBe(anchor.hash);
+  });
+
+  it('should cancel activation of the slotted link when disabled', async () => {
+    await elementIsStable(elementWithAnchor);
+    elementWithAnchor.disabled = true;
+    await elementIsStable(elementWithAnchor);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
+
+    expect(anchor.dispatchEvent(click)).toBe(false);
   });
 
   it('should allow custom icon to be slotted', async () => {

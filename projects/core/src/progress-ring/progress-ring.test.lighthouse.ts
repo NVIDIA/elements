@@ -7,7 +7,7 @@ import { lighthouseRunner } from '@internals/vite';
 describe('progress-ring lighthouse report', () => {
   test('progress-ring should meet lighthouse benchmarks', async () => {
     const report = await lighthouseRunner.getReport('nve-progress-ring', /* html */`
-      <nve-progress-ring aria-label="progress"></nve-progress-ring>
+      <nve-progress-ring aria-label="progress" value="50"></nve-progress-ring>
       <script type="module">
         import '@nvidia-elements/core/progress-ring/define.js';
       </script>
