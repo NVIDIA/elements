@@ -155,7 +155,7 @@ The following are the repo wide tools that apply to all source code and projects
 
   Provides a way to lint and format source code only within Git staging.
 
-- [Prettier](https://prettier.io/)
+- [`oxfmt`](https://oxc.rs/docs/guide/usage/formatter.html)
 
   Ensures consistent code formatting for the entire repo.
 

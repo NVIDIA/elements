@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import * as url from 'url';
-import prettier from 'prettier';
+import { format } from 'oxfmt';
+import formatConfig from '../../../../.oxfmtrc.json' with { type: 'json' };
 import { renderProjectNotice, renderRootNotice } from './template.js';
 
 const __dirname = url.fileURLToPath(new URL('.', import.meta.url));
@@ -188,8 +189,11 @@ function aggregateForRoot(resolved) {
 }
 
 async function formatMarkdown(filePath, content) {
-  const config = await prettier.resolveConfig(filePath);
-  return prettier.format(content, { ...config, filepath: filePath });
+  const { code, errors } = await format(filePath, content, formatConfig);
+  if (errors.length) {
+    throw new Error(`Could not format ${filePath}: ${errors.map(error => error.message).join('\n')}`);
+  }
+  return code;
 }
 
 function writeFileIfChanged(filePath, content) {

@@ -230,7 +230,10 @@ function toggleControlGroupDisabledState(controlGroup: ControlGroup) {
  * :state(success) form control is in a success state
  */
 export function setupControlStatusStates(control: Control | ControlGroup, messages: ControlMessage[]) {
-  updateControlStatusState(control, messages.find(m => !m.hidden)!);
+  updateControlStatusState(
+    control,
+    messages.find(m => !m.hidden)!
+  );
   const observers: ControlStateCleanup[] = [];
   observers.push(
     getAttributeListChanges(control, ['hidden', 'status'], mutation => {

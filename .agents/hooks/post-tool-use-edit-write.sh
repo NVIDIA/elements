@@ -20,10 +20,10 @@ mark_failed() {
   FAILED=1
 }
 
-run_prettier() {
+run_oxfmt() {
   local output exit_code
 
-  output=$(hook_mise_exec "$PROJECT_ROOT" pnpm exec prettier --write --ignore-unknown --no-error-on-unmatched-pattern "$FILE_PATH" 2>&1) || exit_code=$?
+  output=$(hook_mise_exec "$PROJECT_ROOT" pnpm exec oxfmt --write --no-error-on-unmatched-pattern "$FILE_PATH" 2>&1) || exit_code=$?
 
   if [[ ${exit_code:-0} -ne 0 && -n "$output" ]]; then
     echo "$output" >&2
@@ -157,7 +157,7 @@ while IFS= read -r FILE_PATH; do
     continue
   fi
 
-  run_prettier
+  run_oxfmt
   run_eslint
   run_vale
   run_stylelint

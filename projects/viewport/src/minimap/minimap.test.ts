@@ -849,8 +849,8 @@ async function flushProjection(minimap: ViewportMinimap): Promise<void> {
 }
 
 function itemKeys(minimap: ViewportMinimap): string[] {
-  return [...(minimap.shadowRoot?.querySelectorAll('[data-item-key]') ?? [])].map(
-    item => item.getAttribute('data-item-key')!
+  return [...(minimap.shadowRoot?.querySelectorAll('[data-item-key]') ?? [])].map(item =>
+    item.getAttribute('data-item-key')!
   );
 }
 

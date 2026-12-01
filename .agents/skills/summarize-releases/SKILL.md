@@ -148,7 +148,7 @@ Run these checks from the repository root, replacing the placeholder with `page.
 
 ```shell
 mise exec -- vale <page.filePath>
-mise exec -- pnpm exec prettier --check <page.filePath>
+mise exec -- pnpm exec oxfmt --check <page.filePath>
 mise exec -- pnpm --dir projects/site run build
 git diff --check
 ```

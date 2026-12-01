@@ -99,3 +99,41 @@ test('generates portable HTML without renderer markers, including in template co
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('should generate each file’s metadata during concurrent example transforms', async () => {
+  const directory = await mkdtemp(path.join(process.cwd(), '.examples-test-'));
+  const names = ['first', 'second', 'third'];
+  try {
+    await mkdir(path.join(directory, 'src'));
+    const files = await Promise.all(
+      names.map(async name => {
+        const file = path.join(directory, 'src', `${name}.examples.ts`);
+        await writeFile(
+          file,
+          [
+            "import { html } from 'lit';",
+            `/** @summary Example ${name}. */`,
+            `const Default = html\`<p data-example = "${name}">${name}</p>\`;`,
+            `export default { component: 'nve-${name}', Default };`
+          ].join('\n')
+        );
+        return file;
+      })
+    );
+
+    const plugin = examplesToJSON({ name: '@nvidia-elements/test' });
+    const results = await Promise.all(files.map(file => plugin.transform('', file)));
+    assert.ok(results.every(Boolean));
+
+    await Promise.all(
+      names.map(async name => {
+        const json = JSON.parse(await readFile(path.join(directory, 'dist', `${name}.examples.json`), 'utf8'));
+        assert.equal(json.element, `nve-${name}`);
+        assert.equal(json.items[0].summary, `Example ${name}.`);
+        assert.equal(json.items[0].template.trim(), `<p data-example="${name}">${name}</p>`);
+      })
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

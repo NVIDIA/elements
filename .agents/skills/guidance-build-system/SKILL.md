@@ -49,6 +49,8 @@ Wireit configs live in each project's `package.json` under the `wireit` key. Eac
 
 Wireit skips tasks whose inputs have not changed since the last run. `WIREIT_CACHE=none` turns off output caching but does not bypass this incremental freshness check. To force a rerun, run `mise exec -- git clean -dfX -- .wireit` from the target project directory before invoking the project script.
 
+Wireit can mark a test task fresh before Vitest evaluates `--since-last-run`. Once the required builds are current, invoke Vitest directly for this local workflow. [Local Reruns](/.agents/skills/authoring-tests/SKILL.md#local-reruns)
+
 ### Dependency Patterns
 
 Cross-package dependencies use the `<package>:<script>` format:
