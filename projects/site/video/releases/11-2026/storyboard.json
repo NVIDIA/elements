@@ -1,0 +1,336 @@
+{
+  "month": "11-2026",
+  "title": "What’s new in NVIDIA Elements: November 2026",
+  "versions": {
+    "core": "2.28.4",
+    "code": "2.4.3",
+    "styles": "2.2.0",
+    "themes": "2.0.3"
+  },
+  "imports": ["https://cdn.jsdelivr.net/npm/@nvidia-elements/foundations@1.3.1/dist/bundles/index.js"],
+  "poster": 1.6,
+  "scenes": [
+    {
+      "type": "title",
+      "duration": 3.4,
+      "month": "November 2026",
+      "line": "Rearrangeable layouts, virtual grids, and editable code."
+    },
+    {
+      "type": "feature",
+      "duration": 9.6,
+      "tag": "Core · Dashboard",
+      "headline": "Rearrange panels",
+      "lede": "Move and resize panels on a grid to give each view the space it needs.",
+      "html": "<div id=\"dashboard-demo\" class=\"touch-stage\" nve-layout=\"column gap:md align:horizontal-stretch\">\n  <strong nve-text=\"heading\">Training monitor</strong>\n  <nve-dashboard id=\"training-dashboard\" rearrangeable style=\"height: 348px; --row-size: 164px; --animation-duration: var(--nve-ref-animation-duration-300)\" value='{\"version\":1,\"grid\":{\"flow\":\"vertical\",\"tracks\":4},\"items\":[{\"id\":\"throughput\",\"column\":0,\"row\":0,\"columnSpan\":2,\"rowSpan\":1},{\"id\":\"latency\",\"column\":2,\"row\":0,\"columnSpan\":2,\"rowSpan\":1},{\"id\":\"run-health\",\"column\":0,\"row\":1,\"columnSpan\":2,\"rowSpan\":1}]}'>\n    <nve-dashboard-panel id=\"throughput\">\n      <nve-dashboard-panel-header>Throughput</nve-dashboard-panel-header>\n      <nve-dashboard-panel-content><strong nve-text=\"heading lg\">960</strong> <span nve-text=\"label muted\">samples/s</span></nve-dashboard-panel-content>\n    </nve-dashboard-panel>\n    <nve-dashboard-panel id=\"latency\">\n      <nve-dashboard-panel-header>Step time</nve-dashboard-panel-header>\n      <nve-dashboard-panel-content><strong nve-text=\"heading lg\">42</strong> <span nve-text=\"label muted\">ms</span></nve-dashboard-panel-content>\n    </nve-dashboard-panel>\n    <nve-dashboard-panel id=\"run-health\">\n      <nve-dashboard-panel-header>Run health</nve-dashboard-panel-header>\n      <nve-dashboard-panel-content><nve-badge status=\"success\" container=\"flat\">Stable</nve-badge></nve-dashboard-panel-content>\n    </nve-dashboard-panel>\n  </nve-dashboard>\n  <span class=\"touch-indicator\" aria-hidden=\"true\" hidden></span>\n</div>",
+      "cues": [
+        {
+          "at": 1.35,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 1
+        },
+        {
+          "at": 1.75,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 2,
+          "duration": 2.15
+        },
+        {
+          "at": 4.15,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 3
+        },
+        {
+          "at": 4.95,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 4
+        },
+        {
+          "at": 5.25,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 5,
+          "duration": 2.15
+        },
+        {
+          "at": 7.65,
+          "target": "#dashboard-demo",
+          "prop": "dragProgress",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 7.4,
+      "tag": "Core · Workspace",
+      "headline": "Arrange your workspace",
+      "lede": "Rearrange panels across resizable splits or group them into tabs.",
+      "html": "<script>\n  // The recorder seeks in milliseconds. Use Workspace’s native fallback for scroll-driven labels.\n  if (new URLSearchParams(location.search).has(\"record\")) globalThis.ScrollTimeline = undefined;\n</script>\n<div id=\"workspace-demo\" class=\"touch-stage\" nve-layout=\"column gap:md align:horizontal-stretch\">\n  <strong nve-text=\"heading\">Experiment review</strong>\n  <nve-workspace id=\"experiment-workspace\" rearrangeable groupable resizable style=\"height: 238px; --animation-duration: var(--nve-ref-animation-duration-300)\" value='{\"version\":1,\"closed\":[],\"root\":{\"type\":\"split\",\"axis\":\"horizontal\",\"weights\":[1,1],\"children\":[{\"type\":\"group\",\"panels\":[\"run-editor\",\"run-notes\"],\"active\":\"run-editor\"},{\"type\":\"group\",\"panels\":[\"run-preview\"],\"active\":\"run-preview\"}]}}'>\n    <nve-workspace-panel id=\"run-editor\">\n      <nve-workspace-panel-header>Editor</nve-workspace-panel-header>\n      <nve-workspace-panel-content><code nve-text=\"code\">batch_size = 32</code></nve-workspace-panel-content>\n    </nve-workspace-panel>\n    <nve-workspace-panel id=\"run-notes\">\n      <nve-workspace-panel-header>Notes</nve-workspace-panel-header>\n      <nve-workspace-panel-content><p nve-text=\"body\">Compare the latest run with the baseline.</p></nve-workspace-panel-content>\n    </nve-workspace-panel>\n    <nve-workspace-panel id=\"run-preview\">\n      <nve-workspace-panel-header>Preview</nve-workspace-panel-header>\n      <nve-workspace-panel-content><nve-badge status=\"success\" container=\"flat\">Run complete</nve-badge></nve-workspace-panel-content>\n    </nve-workspace-panel>\n  </nve-workspace>\n  <span class=\"touch-indicator\" aria-hidden=\"true\" hidden></span>\n</div>\n<script type=\"module\">\n  const center = element => {\n    const bounds = element.getBoundingClientRect();\n    return { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };\n  };\n  const operations = [\n    {\n      layout: document.querySelector('#training-dashboard'),\n      pointerId: 11,\n      getPath(layout, step) {\n        if (step === 0) {\n          const panel = layout.querySelector('#latency');\n          const control = panel.shadowRoot.querySelector('[part=\"drag-handle\"]');\n          const start = center(control);\n          const origin = panel.getBoundingClientRect();\n          const below = layout.querySelector('#run-health').getBoundingClientRect();\n          return { control, start, end: { x: start.x, y: start.y + below.top - origin.top } };\n        }\n        const panel = layout.querySelector('#throughput');\n        const control = panel.shadowRoot.querySelector('[part=\"resize-button\"]');\n        const start = center(control);\n        const right = layout.shadowRoot.querySelector('.viewport').getBoundingClientRect().right;\n        const edge = panel.getBoundingClientRect().right;\n        return { control, start, end: { x: start.x + right - edge, y: start.y } };\n      }\n    },\n    {\n      layout: document.querySelector('#experiment-workspace'),\n      pointerId: 12,\n      getPath(layout) {\n        const control = layout.shadowRoot.querySelector('[data-panel=\"run-notes\"]');\n        const destination = layout.shadowRoot.querySelector('[data-panel=\"run-preview\"]');\n        return { control, start: center(control), end: center(destination) };\n      }\n    }\n  ];\n\n  operations.forEach(({ layout, pointerId, getPath }) => {\n    const stage = layout.closest('.touch-stage');\n    const indicator = stage.querySelector('.touch-indicator');\n    const initialLayout = JSON.parse(layout.getAttribute('value'));\n    let drag;\n    let latest = 0;\n    let completedSteps = 0;\n    const pointer = (target, type, position) => target.dispatchEvent(new PointerEvent(type, {\n      clientX: position.x,\n      clientY: position.y,\n      pointerId,\n      pointerType: 'touch',\n      isPrimary: true,\n      button: 0,\n      buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,\n      bubbles: true,\n      composed: true,\n      cancelable: true\n    }));\n    const show = position => {\n      const bounds = stage.getBoundingClientRect();\n      const scale = bounds.width / stage.offsetWidth;\n      indicator.style.insetInlineStart = (position.x - bounds.left) / scale + 'px';\n      indicator.style.insetBlockStart = (position.y - bounds.top) / scale + 'px';\n    };\n    const drop = () => {\n      pointer(layout, 'pointerup', drag.end);\n      completedSteps += 1;\n      drag = undefined;\n      indicator.removeAttribute('data-pressed');\n      indicator.setAttribute('data-released', '');\n    };\n    const render = progress => {\n      if (progress < 1) return;\n      const step = Math.floor((progress - 1) / 3);\n      const phase = progress - step * 3;\n      if (step < completedSteps) return;\n      if (step > completedSteps) {\n        render((completedSteps + 1) * 3);\n        layout.updateComplete.then(() => {\n          if (latest === progress) render(progress);\n        });\n        return;\n      }\n      if (!drag) {\n        drag = getPath(layout, step);\n        show(drag.start);\n        indicator.hidden = false;\n        indicator.removeAttribute('data-released');\n        indicator.setAttribute('data-pressed', '');\n        pointer(drag.control, 'pointerdown', drag.start);\n      }\n      if (phase >= 3) {\n        show(drag.end);\n        pointer(layout, 'pointermove', drag.end);\n        drop();\n        return;\n      }\n      const position = {\n        x: drag.start.x + (drag.end.x - drag.start.x) * (phase - 1),\n        y: drag.start.y + (drag.end.y - drag.start.y) * (phase - 1)\n      };\n      show(position);\n      pointer(layout, 'pointermove', position);\n    };\n    Object.defineProperty(stage, 'dragProgress', {\n      get: () => 0,\n      set: progress => {\n        if (progress < latest) {\n          if (drag) pointer(layout, 'pointercancel', drag.start);\n          drag = undefined;\n          completedSteps = 0;\n          indicator.hidden = true;\n          layout.value = initialLayout;\n          latest = progress;\n          layout.updateComplete.then(() => {\n            if (latest === progress) render(progress);\n          });\n          return;\n        }\n        latest = progress;\n        render(progress);\n      }\n    });\n  });\n</script>",
+      "cues": [
+        {
+          "at": 1.35,
+          "target": "#workspace-demo",
+          "prop": "dragProgress",
+          "value": 1
+        },
+        {
+          "at": 1.75,
+          "target": "#workspace-demo",
+          "prop": "dragProgress",
+          "value": 2,
+          "duration": 2.15
+        },
+        {
+          "at": 4.15,
+          "target": "#workspace-demo",
+          "prop": "dragProgress",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 6.4,
+      "tag": "Foundations · Virtual List",
+      "headline": "Virtual scrolling",
+      "lede": "Render only the rows in view and a small buffer as the grid scrolls.",
+      "zoom": 1.17,
+      "html": "<div id=\"virtual-demo\" nve-layout=\"column gap:md align:horizontal-stretch\">\n  <div nve-layout=\"row gap:md align:space-between align:vertical-center\">\n    <strong nve-text=\"heading\">Training jobs</strong>\n    <span id=\"video-job-count\" nve-text=\"label\"></span>\n  </div>\n  <nve-grid id=\"video-jobs\" aria-label=\"Training jobs\" aria-rowcount=\"10002\" stripe>\n    <nve-grid-header aria-rowindex=\"1\">\n      <nve-grid-column>Job</nve-grid-column>\n      <nve-grid-column>Status</nve-grid-column>\n      <nve-grid-column>Queue</nve-grid-column>\n    </nve-grid-header>\n    <nve-virtual-list id=\"video-jobs-list\" tabindex=\"-1\" item-count=\"10000\" item-height=\"44\" style=\"--scroll-height: 220px\"></nve-virtual-list>\n    <nve-grid-footer aria-rowindex=\"10002\">10,000 total rows</nve-grid-footer>\n  </nve-grid>\n</div>\n<template id=\"video-job-row\"><nve-grid-row><nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell></nve-grid-row></template>\n<script type=\"module\">\n  const demo = document.querySelector('#virtual-demo');\n  const list = document.querySelector('#video-jobs-list');\n  const template = document.querySelector('#video-job-row');\n  const mountedCount = document.querySelector('#video-job-count');\n  function draw({ start, end }) {\n    const rows = Array.from({ length: end - start }, (_, offset) => {\n      const index = start + offset;\n      const row = template.content.firstElementChild.cloneNode(true);\n      row.ariaRowIndex = String(index + 2);\n      const values = ['Job ' + index, index % 3 ? 'Running' : 'Queued', 'Queue ' + (index % 5 + 1)];\n      Array.from(row.children).forEach((cell, column) => { cell.textContent = values[column]; });\n      return row;\n    });\n    list.replaceChildren(...rows);\n    mountedCount.textContent = list.childElementCount + ' rows in DOM';\n  }\n  list.addEventListener('virtual-change', event => draw(event.detail));\n  customElements.whenDefined('nve-virtual-list').then(() => draw(list.range));\n  Object.defineProperty(demo, 'scrollPosition', {\n    get: () => list.scrollTop,\n    set: top => list.scrollTo({ top, behavior: 'instant' })\n  });\n</script>",
+      "cues": [
+        {
+          "at": 1.5,
+          "target": "#virtual-demo",
+          "prop": "scrollPosition",
+          "value": 880,
+          "duration": 3.1
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 6.4,
+      "tag": "Code · Code Textarea",
+      "headline": "Edit source code",
+      "lede": "Add syntax highlighting and bracket colors to a native textarea.",
+      "zoom": 1.28,
+      "html": "<div id=\"edit-demo\" nve-layout=\"column gap:md align:horizontal-stretch\">\n  <nve-code-textarea language=\"typescript\" bracket-pair-coloring>\n    <label>Worker configuration</label>\n    <textarea id=\"worker-source\" name=\"source\" rows=\"6\" spellcheck=\"false\" style=\"caret-animation: manual\">const config = {\n  workers: 8,\n\n  queues: ['training', 'eval']\n};</textarea>\n  </nve-code-textarea>\n</div>\n<script type=\"module\">\n  const demo = document.querySelector('#edit-demo');\n  const source = document.querySelector('#worker-source');\n  const lineStart = source.defaultValue.indexOf('\\n\\n') + 1;\n  let typed = '';\n  Object.defineProperty(demo, 'typing', {\n    get: () => ({ text: '', focused: false }),\n    set: ({ text, focused }) => {\n      if (focused) source.focus({ preventScroll: true });\n      if (typed !== text) {\n        const append = text.startsWith(typed);\n        const start = lineStart + (append ? typed.length : 0);\n        const data = append ? text.slice(typed.length) : text;\n        source.setRangeText(data, start, lineStart + typed.length, 'end');\n        source.dispatchEvent(new InputEvent('input', { data, inputType: append ? 'insertText' : 'insertReplacementText', bubbles: true, composed: true }));\n        typed = text;\n      }\n      const caret = lineStart + typed.length;\n      source.setSelectionRange(caret, caret);\n      if (!focused && document.activeElement === source) source.blur();\n    }\n  });\n</script>",
+      "cues": [
+        {
+          "at": 1.45,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "",
+            "focused": true
+          }
+        },
+        {
+          "at": 1.75,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  ",
+            "focused": true
+          }
+        },
+        {
+          "at": 1.9,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  r",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.01,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  re",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.14,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  ret",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.25,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retr",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.37,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retri",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.49,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retrie",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.62,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.79,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries:",
+            "focused": true
+          }
+        },
+        {
+          "at": 2.93,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries: ",
+            "focused": true
+          }
+        },
+        {
+          "at": 3.16,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries: 3",
+            "focused": true
+          }
+        },
+        {
+          "at": 3.37,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries: 3,",
+            "focused": true
+          }
+        },
+        {
+          "at": 5.15,
+          "target": "#edit-demo",
+          "prop": "typing",
+          "value": {
+            "text": "  retries: 3,",
+            "focused": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 5,
+      "tag": "Core · Meter and Dot",
+      "headline": "Show shared capacity",
+      "lede": "Group measurements on one track and match segments to a color legend.",
+      "zoom": 1.36,
+      "html": "<div nve-layout=\"column gap:lg align:horizontal-stretch\">\n  <div nve-layout=\"row gap:md align:space-between align:vertical-center\">\n    <strong nve-text=\"heading\">GPU memory</strong>\n    <span nve-text=\"label\"><span id=\"memory-used\">48</span> / 80 GB</span>\n  </div>\n  <nve-meter-group aria-label=\"GPU memory in gigabytes\">\n    <nve-meter aria-label=\"Model\" value=\"32\" max=\"80\" color=\"blue-cobalt\" id=\"model-segment\"></nve-meter>\n    <nve-meter aria-label=\"Cache\" value=\"16\" max=\"80\" color=\"teal-cyan\"></nve-meter>\n  </nve-meter-group>\n  <div nve-layout=\"column gap:sm align:horizontal-stretch\">\n    <div nve-layout=\"row gap:sm align:vertical-center\"><nve-dot shape=\"square\" color=\"blue-cobalt\"></nve-dot><span nve-text=\"body\">Model · <span id=\"model-used\">32</span> GB</span></div>\n    <div nve-layout=\"row gap:sm align:vertical-center\"><nve-dot shape=\"square\" color=\"teal-cyan\"></nve-dot><span nve-text=\"body\">Cache · 16 GB</span></div>\n    <div nve-layout=\"row gap:sm align:vertical-center\"><span nve-text=\"body muted\">Available · <span id=\"memory-free\">32</span> GB</span></div>\n  </div>\n</div>",
+      "cues": [
+        {
+          "at": 1.9,
+          "target": "#model-segment",
+          "attr": "value",
+          "value": "48"
+        },
+        {
+          "at": 1.9,
+          "target": "#model-used",
+          "value": "48"
+        },
+        {
+          "at": 1.9,
+          "target": "#memory-used",
+          "value": "64"
+        },
+        {
+          "at": 1.9,
+          "target": "#memory-free",
+          "value": "16"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 5.6,
+      "tag": "Styles · Text shimmer",
+      "headline": "Show ongoing work",
+      "lede": "Add a moving highlight to status messages while your app is busy.",
+      "layout": "split",
+      "zoom": 1.7,
+      "code": {
+        "language": "html",
+        "source": "<p nve-text=\"heading lg muted shimmer\"\n   role=\"status\">\n  Reviewing test results…\n</p>"
+      },
+      "html": "<div nve-layout=\"column gap:md\">\n  <span nve-text=\"label\">Training evaluation</span>\n  <p nve-text=\"heading lg muted shimmer\" role=\"status\">\n    Reviewing test results…\n  </p>\n</div>"
+    },
+    {
+      "type": "list",
+      "duration": 5.2,
+      "headline": "Also in November",
+      "items": [
+        {
+          "icon": "code",
+          "text": "Code Block headers and footers"
+        },
+        {
+          "icon": "double-chevron",
+          "text": "Scroll Box jump to latest"
+        },
+        {
+          "icon": "lock",
+          "text": "Iframe sandbox controls"
+        },
+        {
+          "icon": "layers",
+          "text": "Ghost drag previews"
+        },
+        {
+          "icon": "clock",
+          "text": "Tab and ring timing"
+        },
+        {
+          "icon": "keyboard",
+          "text": "Menu keyboard fixes"
+        }
+      ]
+    },
+    {
+      "type": "end",
+      "duration": 3.6,
+      "line": "Read the November 2026 update",
+      "url": "nvidia.github.io/elements/docs/whats-new/11-2026/"
+    }
+  ],
+  "css": "      .touch-stage { position: relative; }\n      .touch-indicator {\n        position: absolute;\n        z-index: 1;\n        inline-size: var(--nve-ref-space-lg);\n        block-size: var(--nve-ref-space-lg);\n        translate: -50% -50%;\n        pointer-events: none;\n        border: var(--nve-ref-border-width-md) solid var(--nve-sys-text-emphasis-color);\n        border-radius: var(--nve-ref-border-radius-full);\n        background: color-mix(in oklab, var(--nve-sys-text-emphasis-color) 30%, transparent);\n        box-shadow: 0 0 0 var(--nve-ref-border-width-md) var(--nve-sys-layer-overlay-background);\n        transition: scale var(--nve-ref-animation-duration-250), opacity var(--nve-ref-animation-duration-250);\n      }\n      .touch-indicator[data-pressed] { scale: .8; }\n      .touch-indicator[data-released] { scale: 1.45; opacity: 0; }\n      .scene [nve-layout~=\"span-items:3\"]:has(> .stamp:nth-child(6)) > .stamp { grid-column: span 4; }"
+}
