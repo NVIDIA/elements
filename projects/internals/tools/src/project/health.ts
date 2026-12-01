@@ -34,7 +34,7 @@ export async function getVersionHealth(packageData: PackageData, currentVersions
   })
     .filter(([key]) => key.includes('@nvidia-elements/'))
     .reduce<Record<string, string>>((acc, [key, value]) => {
-      return { ...acc, [key]: value as string };
+      return { ...acc, [key]: value };
     }, {});
 
   const report: { [key: string]: { version: string; latest: string; status: 'success' | 'warning' | 'danger' } } = {};
