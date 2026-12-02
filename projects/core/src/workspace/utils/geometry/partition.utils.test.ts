@@ -31,4 +31,31 @@ describe('workspace partition', () => {
       400, 250, 250
     ]);
   });
+
+  it('rejects malformed sizes and extents', () => {
+    expect(() => fitSizes([1, 1], [0], 100)).toThrow('Invalid split sizes');
+    expect(() => fitSizes([1, 0], [0, 0], 100)).toThrow('Invalid split sizes');
+    expect(() => fitSizes([1, 1], [0, -1], 100)).toThrow('Invalid split sizes');
+    expect(() => fitSizes([1, 1], [0, 0], Number.POSITIVE_INFINITY)).toThrow('Invalid available extent');
+  });
+
+  it('rejects split totals outside the supported range', () => {
+    expect(() => fitSizes([Number.MAX_VALUE, Number.MAX_VALUE], [0, 0], 100)).toThrow(
+      'Split size total exceeds the supported range'
+    );
+  });
+
+  it('rejects invalid resize boundaries', () => {
+    const sizes = [300, 300, 300];
+    const minima = [120, 120, 120];
+    expect(() => resizeSizes(sizes, minima, { boundary: 2, delta: 10, policy: 'stop' })).toThrow(
+      'Invalid split boundary'
+    );
+    expect(() => resizeSizes(sizes, minima, { boundary: -1, delta: 10, policy: 'stop' })).toThrow(
+      'Invalid split boundary'
+    );
+    expect(() => resizeSizes(sizes, minima, { boundary: 0.5, delta: 10, policy: 'stop' })).toThrow(
+      'Invalid split boundary'
+    );
+  });
 });
