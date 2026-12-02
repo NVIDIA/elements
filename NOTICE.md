@@ -46,7 +46,7 @@ This product includes the following bundled third-party software:
 - @lezer/json v1.0.3 [MIT] (used by: @nvidia-elements/code)
   Copyright: Arun Srinivasan <rulfzid@gmail.com>
 
-- @lezer/markdown v1.8.1 [MIT] (used by: @nvidia-elements/code)
+- @lezer/markdown v1.8.3 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/python v1.1.19 [MIT] (used by: @nvidia-elements/code)
@@ -383,7 +383,7 @@ The following bundled components are provided under the MIT license:
 @lezer/html v1.3.13 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/javascript v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/json v1.0.3 - Copyright Arun Srinivasan <rulfzid@gmail.com>
-@lezer/markdown v1.8.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/markdown v1.8.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/python v1.1.19 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>

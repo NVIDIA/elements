@@ -83,7 +83,7 @@ catalogs:
     '@lezer/html': ^1.3.13
     '@lezer/javascript': ^1.5.7
     '@lezer/json': ^1.0.3
-    '@lezer/markdown': ^1.8.1
+    '@lezer/markdown': ^1.8.3
     '@lezer/python': ^1.1.19
     '@lezer/xml': ^1.0.6
     '@lezer/yaml': ^1.0.4
