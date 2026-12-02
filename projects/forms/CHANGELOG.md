@@ -1,3 +1,16 @@
+## [2.0.16](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.15...@nvidia-elements/forms-v2.0.16) (2026-12-02)
+
+### Features
+
+* **core:** improve custom svg icon typing ([cdc4ab4](https://github.com/NVIDIA/elements/commit/cdc4ab494dbe1b809860b5dced3c697736ab4f7d))
+
+### Bug Fixes
+
+* **core:** anchor button behavior and consolidate anchor controllers ([b29c009](https://github.com/NVIDIA/elements/commit/b29c00921ce8299de6a9a0ad868972306388898c))
+* **docs:** decouple local bundle copies from preview configuration ([c9b79eb](https://github.com/NVIDIA/elements/commit/c9b79eb31f6968bf589d1b7ddb93dbf2a00027f4))
+* **forms:** export anchor controller for internals ([84d8f4b](https://github.com/NVIDIA/elements/commit/84d8f4bf9abb5f809904fb88d44db43036da2a59))
+* **lint:** improve unexpected attr value check ([ac4f6b4](https://github.com/NVIDIA/elements/commit/ac4f6b4239584bffe739e9332a93cfe8073b591e))
+
 ## [2.0.15](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.14...@nvidia-elements/forms-v2.0.15) (2026-12-01)
 
 ### Features

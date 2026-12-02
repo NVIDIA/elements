@@ -1,6 +1,6 @@
 {
   "name": "@nvidia-elements/forms",
-  "version": "2.0.15",
+  "version": "2.0.16",
   "release": {
     "extends": "../../release.config.js"
   },
