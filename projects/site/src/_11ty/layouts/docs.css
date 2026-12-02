@@ -314,15 +314,16 @@ nve-grid:not(:defined) {
   min-height: 220px;
 }
 
-/* Page Panel Styles */
-nve-page-panel[slot='left-aside'] {
-  nve-page-panel-content {
+body {
+  & > nve-page {
+    --scrollbar-gutter: stable;
+  }
+
+  & > nve-page nve-page-panel[slot='left-aside'] nve-page-panel-content {
     --padding: var(--nve-ref-size-600) var(--nve-ref-size-400) var(--nve-ref-size-300) var(--nve-ref-size-400);
   }
-}
 
-nve-page:not(:has(nve-resize-handle:state(active))) {
-  nve-page-panel[slot='left-aside'] {
+  & > nve-page:not(:has(nve-resize-handle:state(active))) nve-page-panel[slot='left-aside'] {
     transition: width 0.25s ease-out;
   }
 }

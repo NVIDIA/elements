@@ -5,6 +5,7 @@
   --background: var(--nve-sys-layer-canvas-background);
   --color: var(--nve-sys-layer-canvas-color);
   --gap: var(--nve-ref-space-md);
+  --scrollbar-gutter: auto;
   --padding: 0;
   display: block;
   height: 100dvh;
@@ -165,7 +166,7 @@ slot:not([name]) {
   flex-direction: column;
   align-items: start;
   overflow: auto;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: var(--scrollbar-gutter);
 
   slot {
     display: contents;
