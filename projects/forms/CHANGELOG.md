@@ -1,3 +1,11 @@
+## [2.0.17](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.16...@nvidia-elements/forms-v2.0.17) (2026-12-02)
+
+### Bug Fixes
+
+* **code:** update @lezer/markdown to 1.8.3 ([19ebd73](https://github.com/NVIDIA/elements/commit/19ebd73e2a2cdc638ac0e2229c6b11816332e515))
+* **core:** update bundle d.ts file ([d643dde](https://github.com/NVIDIA/elements/commit/d643dde305f3012014a5849da72bab99f8efb07c))
+* **forms:** update bundle d.ts file ([7e0e3c1](https://github.com/NVIDIA/elements/commit/7e0e3c1c9dd9a94e8d42a511c7e42395dc69c64c))
+
 ## [2.0.16](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.15...@nvidia-elements/forms-v2.0.16) (2026-12-02)
 
 ### Features
