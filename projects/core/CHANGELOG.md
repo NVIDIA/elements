@@ -1,3 +1,13 @@
+## [2.29.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.4...@nvidia-elements/core-v2.29.0) (2026-12-02)
+
+### Features
+
+* **core:** improve custom svg icon typing ([cdc4ab4](https://github.com/NVIDIA/elements/commit/cdc4ab494dbe1b809860b5dced3c697736ab4f7d))
+
+### Bug Fixes
+
+* **lint:** improve unexpected attr value check ([ac4f6b4](https://github.com/NVIDIA/elements/commit/ac4f6b4239584bffe739e9332a93cfe8073b591e))
+
 ## [2.28.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.3...@nvidia-elements/core-v2.28.4) (2026-12-01)
 
 ### Bug Fixes
