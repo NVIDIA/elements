@@ -1,3 +1,28 @@
+## [2.10.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/lint-v2.10.1...@nvidia-elements/lint-v2.10.2) (2026-12-02)
+
+### Features
+
+* **core:** improve custom svg icon typing ([cdc4ab4](https://github.com/NVIDIA/elements/commit/cdc4ab494dbe1b809860b5dced3c697736ab4f7d))
+* **viewport:** add standalone cdn bundle ([6f2b62e](https://github.com/NVIDIA/elements/commit/6f2b62ebb8f9981171aafe0683c37b46c59be207))
+
+### Bug Fixes
+
+* **cli:** update bun to 1.4.5 ([6a5fa40](https://github.com/NVIDIA/elements/commit/6a5fa40a5ecac6740828c49a48ce6163e5bfdbfb))
+* **code:** update @lezer/common to 1.5.7 ([d84cd11](https://github.com/NVIDIA/elements/commit/d84cd1152dfcefd6816acf5240f87ad494cb2180))
+* **code:** update @lezer/javascript to 1.5.7 ([312bf4a](https://github.com/NVIDIA/elements/commit/312bf4a9f11c603e49eb5d0458529f3c42490f2e))
+* **code:** update element metadata ([1019c12](https://github.com/NVIDIA/elements/commit/1019c1265c74f75306a13e396f01aaba38e2aa6d))
+* **core:** alert status for toggletip close ([b19221c](https://github.com/NVIDIA/elements/commit/b19221cc02f003528d9bae1f9a981784c39ebed9))
+* **core:** preserve modal autofocus during keyboard activation ([2885523](https://github.com/NVIDIA/elements/commit/28855234cfd464e308e113f86ab63da8924f1ebb))
+* **core:** update element metadata ([bd1bf1c](https://github.com/NVIDIA/elements/commit/bd1bf1cbc5830b36dc9f6a594ba64ab57d84e4cb))
+* **docs:** load required bundles in editable example previews ([83d5eab](https://github.com/NVIDIA/elements/commit/83d5eab8f361faa7aa71000b6829aa48910b55a6))
+* **forms:** match native button keyboard activation timing ([cb14179](https://github.com/NVIDIA/elements/commit/cb141794e823b222b347a50cc92d903400d8f32b))
+* **foundations:** update element metadata ([7fafe6f](https://github.com/NVIDIA/elements/commit/7fafe6f701e149d6a33d5227f31a76d646ff432f))
+* **lint:** improve unexpected attr value check ([ac4f6b4](https://github.com/NVIDIA/elements/commit/ac4f6b4239584bffe739e9332a93cfe8073b591e))
+* **markdown:** update element metadata ([9f5ce31](https://github.com/NVIDIA/elements/commit/9f5ce31d156a7d7f38af7eb3f8ad57cc5898ab6a))
+* **media:** update element metadata ([26c0659](https://github.com/NVIDIA/elements/commit/26c0659c408e0f1fb94bb8f0810a4d86272bd900))
+* **monaco:** update element metadata ([94a8c95](https://github.com/NVIDIA/elements/commit/94a8c959f44d62bb3d29371937aec640f890f1df))
+* **viewport:** update element metadata ([f33d24e](https://github.com/NVIDIA/elements/commit/f33d24e985aad1b03419399a5e56b1543ae2f5f2))
+
 ## [2.10.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/lint-v2.10.0...@nvidia-elements/lint-v2.10.1) (2026-11-23)
 
 ### Features
