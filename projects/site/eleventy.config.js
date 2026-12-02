@@ -48,8 +48,8 @@ import { tokensShortcode } from './src/_11ty/shortcodes/tokens.js';
 import markdown from './src/_11ty/libraries/markdown.js';
 import { ApiService } from '@internals/metadata';
 import { ELEMENTS_SITE_ORIGIN } from './src/_11ty/utils/site-url.js';
+import { ESM_PACKAGE_VERSIONS } from './src/_11ty/utils/version.js';
 import { lintRules } from './src/docs/lint/rules.js';
-import { previewBundles } from './src/_internal/canvas-editable/preview-bundles.ts';
 
 const apis = await ApiService.getData();
 
@@ -123,8 +123,8 @@ export default function (eleventyConfig) {
   // instead of fetching from the CDN. Allows testing local component changes in
   // the editable canvas without a publish cycle. See canvas-editable.ts #bundleUrls.
   if (process.env.ELEVENTY_RUN_MODE !== 'build') {
-    for (const bundle of previewBundles) {
-      const directory = bundle.package.replace('@nvidia-elements/', '');
+    for (const name of Object.keys(ESM_PACKAGE_VERSIONS).filter(name => name.startsWith('@nvidia-elements/'))) {
+      const directory = name.replace('@nvidia-elements/', '');
       eleventyConfig.addPassthroughCopy({ [`../${directory}/dist/bundles`]: `local-bundles/${directory}` });
     }
   }
