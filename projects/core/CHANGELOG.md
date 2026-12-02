@@ -1,3 +1,11 @@
+## [2.29.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.29.0...@nvidia-elements/core-v2.29.1) (2026-12-02)
+
+### Bug Fixes
+
+* **core:** anchor button behavior and consolidate anchor controllers ([b29c009](https://github.com/NVIDIA/elements/commit/b29c00921ce8299de6a9a0ad868972306388898c))
+* **docs:** decouple local bundle copies from preview configuration ([c9b79eb](https://github.com/NVIDIA/elements/commit/c9b79eb31f6968bf589d1b7ddb93dbf2a00027f4))
+* **forms:** export anchor controller for internals ([84d8f4b](https://github.com/NVIDIA/elements/commit/84d8f4bf9abb5f809904fb88d44db43036da2a59))
+
 ## [2.29.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.28.4...@nvidia-elements/core-v2.29.0) (2026-12-02)
 
 ### Features
