@@ -32,6 +32,7 @@ import styles from './page.css?inline';
  * @cssprop --box-shadow
  * @cssprop --min-height
  * @cssprop --gap - Vertical gap spacing between main content items
+ * @cssprop --scrollbar-gutter - scrollbar gutter for default slot content
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/
  * @responsive false
  *
