@@ -85,7 +85,7 @@ catalogs:
     '@lezer/javascript': ^1.5.7
     '@lezer/json': ^1.0.3
     '@lezer/markdown': ^1.8.3
-    '@lezer/python': ^1.1.19
+    '@lezer/python': ^1.1.20
     '@lezer/xml': ^1.0.6
     '@lezer/yaml': ^1.0.4
     '@lit-labs/scoped-registry-mixin': ^1.0.4
