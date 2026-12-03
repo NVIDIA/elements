@@ -1,1 +1,7 @@
-{}
+{
+  "src/tasks/api.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  }
+}

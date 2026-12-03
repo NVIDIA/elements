@@ -1,0 +1,7 @@
+{
+  "src/logging.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "src/gridlines/gridlines.test.axe.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/gridlines/gridlines.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/minimap/minimap.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/minimap/minimap.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/viewport/viewport-autofit.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/viewport/viewport-gesture-navigation.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/viewport/viewport-navigation.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/viewport/viewport.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  }
+}

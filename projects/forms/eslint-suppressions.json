@@ -1,4 +1,19 @@
 {
+  "src/internal/controllers/type-button.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/type-command.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-submit.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
   "src/internal/schema.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2

@@ -1,4 +1,24 @@
 {
+  "src/eslint/internals/format-input.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/eslint/internals/instance-context.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/eslint/rule-documentation.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/eslint/rules/no-deprecated-attributes.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
   "src/eslint/rules/no-deprecated-css-variable.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -14,6 +34,56 @@
       "count": 1
     }
   },
+  "src/eslint/rules/no-excessive-popover-instances.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/eslint/rules/no-invalid-date-format-options.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/eslint/rules/no-invalid-date-value.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 6
+    }
+  },
+  "src/eslint/rules/no-invalid-invoker-triggers.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/eslint/rules/no-invalid-meter-group.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/eslint/rules/no-invalid-number-format-options.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 8
+    }
+  },
+  "src/eslint/rules/no-invalid-numeric-value.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/eslint/rules/no-invalid-parent-elements.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/eslint/rules/no-invalid-slotted-elements.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/eslint/rules/no-multiple-page-elements.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
   "src/eslint/rules/no-nested-container-types.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -22,6 +92,11 @@
   "src/eslint/rules/no-restricted-container-full.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
+    }
+  },
+  "src/eslint/rules/no-unexpected-attribute-value.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
     }
   },
   "src/eslint/rules/no-unexpected-css-value.test.ts": {

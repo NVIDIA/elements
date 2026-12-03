@@ -1,0 +1,37 @@
+{
+  "src/bundle.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/code-block/code-block.test.axe.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/code-block/code-block.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/code-block/footer/footer.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/code-block/header/header.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/code-block/line-decorations.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/code-textarea/code-textarea.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  }
+}

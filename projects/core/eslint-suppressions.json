@@ -4,24 +4,193 @@
       "count": 2
     }
   },
+  "src/combobox/combobox.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
   "src/combobox/combobox.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 5
     }
   },
+  "src/dashboard/controllers/interaction.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/dashboard/controllers/measurement.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/dashboard/dashboard.presentation.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/dashboard/dashboard.spatial.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/dashboard/dashboard.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 7
+    }
+  },
+  "src/dashboard/dashboard.value.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/dashboard/layout-value.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/dashboard/panel/panel.styling.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/dashboard/utils/action.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/dashboard/utils/comparison.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/dashboard/utils/geometry.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/dashboard/utils/layout.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/drag-handle/drag-handle.test.ssr.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/drag-handle/drag-handle.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 6
+    }
+  },
+  "src/drawer/drawer.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/dropdown-group/dropdown-group.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 7
+    }
+  },
+  "src/dropdown/dropdown.test.render.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/format-bytes/format-bytes.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 7
+    }
+  },
   "src/format-datetime/format-datetime.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 26
+    },
+    "local-typescript/no-it-each": {
+      "count": 3
     }
   },
   "src/format-number/format-number.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 30
+    },
+    "local-typescript/no-it-each": {
+      "count": 2
     }
   },
   "src/format-relative-time/format-relative-time.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 39
+    },
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/format-truncate/utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/forms/control/control.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/gauge/gauge.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/grid/grid.test.render.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/grid/grid.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/icon-button/icon-button.test.axe.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/icon/icon.static.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/icon/icon.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/iframe/iframe.test.ssr.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/iframe/iframe.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/internal/controllers/gesture.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/keynav-list.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-native-popover.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
     }
   },
   "src/internal/controllers/type-native-popover.controller.ts": {
@@ -29,14 +198,269 @@
       "count": 6
     }
   },
+  "src/internal/styles/index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/utils/dom.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/internal/utils/numeric.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/joystick/joystick.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 12
+    }
+  },
+  "src/joystick/joystick.test.visual.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/menu/menu-item.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/menu/menu.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/meter/meter-group.test.visual.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/meter/meter-range.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/meter/meter.test.ssr.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/meter/meter.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/meter/meter.test.visual.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/page/page-panel/page-panel.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
   "src/progress-bar/progress-bar.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 3
+    }
+  },
+  "src/progress-dot/progress-dot.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/progress-ring/progress-ring.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/progressive-filter-chip/progressive-filter-chip.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/resize-handle/resize-handle.test.ts": {
+    "local-typescript/no-it-each": {
       "count": 3
     }
   },
   "src/tabs/tabs-group.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    }
+  },
+  "src/tabs/tabs.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/test/render-utils.test.render.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/tooltip/tooltip.test.render.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/tree/tree-node.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/tree/tree.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/controllers/workspace-composition.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-rearrange.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-resize.controller.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/comparison.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/geometry/allocation.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/geometry/sizing.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/interaction/command.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/interaction/drag-preview.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/interaction/insertion-offers.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/interaction/placement-decision.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/workspace/utils/interaction/resize-input.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/model/operations.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/model/value.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/placement/acquisition-sizing.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/placement/group-insertion.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/placement/planner.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/workspace/utils/placement/preparation.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/placement/preview.integration.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/placement/split-sizing.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/presentation/composition.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/presentation/header-configuration.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/presentation/measurements.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/presentation/offers.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/workspace/utils/presentation/preview.utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/workspace/workspace.preview.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/workspace.rearrangement.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 8
+    }
+  },
+  "src/workspace/workspace.reparent-sizing.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/workspace.resize.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/workspace/workspace.tabs.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
     }
   }
 }

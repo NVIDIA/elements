@@ -1,4 +1,54 @@
 {
+  "src/_11ty/layouts/metadata.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/_11ty/libraries/markdown.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/_11ty/plugins/sitemap-xml.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_11ty/shortcodes/api.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_11ty/shortcodes/example.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_11ty/transforms/html-minify.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_11ty/transforms/site-urls.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_11ty/utils/metrics.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/_internal/canvas-editable/canvas-editable.browser.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/_internal/canvas/canvas.browser.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
   "src/_internal/canvas/canvas.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -14,6 +64,11 @@
       "count": 1
     }
   },
+  "src/docs/elements/_tabs/permalinks.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
   "src/docs/metrics/index.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -22,6 +77,11 @@
   "src/docs/metrics/wireit.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
+    }
+  },
+  "src/examples/index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
     }
   }
 }

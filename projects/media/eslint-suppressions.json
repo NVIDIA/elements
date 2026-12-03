@@ -1,7 +1,27 @@
 {
+  "src/controller/controller.pip.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
   "src/controller/controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    }
+  },
+  "src/internal/media-command.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/loop-button/loop-button.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/pip-button/pip-button.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
     }
   }
 }

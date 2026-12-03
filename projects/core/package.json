@@ -1417,6 +1417,7 @@
       "files": [
         "src/**/*.ts",
         "eslint.config.js",
+        "eslint-suppressions.json",
         "!src/icon/{server,icons}.ts",
         "!src/**/__screenshots__/**",
         "!src/icon/icons/*.ts",

@@ -1,4 +1,9 @@
 {
+  "src/index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
   "src/utils.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
