@@ -57,7 +57,7 @@ jobs:
           gh actions-lock --verify
       - name: Review dependency changes
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-        uses: actions/dependency-review-action@v5.0.0
+        uses: actions/dependency-review-action@v5.0.1
         with:
           base-ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           head-ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
