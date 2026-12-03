@@ -1,5 +1,6 @@
 ---
 name: summarize-releases
+disable-model-invocation: true
 description: Create a monthly NVIDIA Elements “What’s New” docs page, matching video, and concise, copy-ready summary from local release tags, tagged changelogs, package versions, and commit history. Use for a scheduled release PR, monthly update, release roundup, changelog digest, Slack blurb, announcement, or plain-language explanation of recent Elements releases.
 ---
 
