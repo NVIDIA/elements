@@ -32,14 +32,14 @@ jobs:
     steps:
       - name: Notify primary Slack channel
         if: matrix.destination == 'primary'
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
           payload: ${{ env.SLACK_PAYLOAD }}
       - name: Notify CI Slack channel
         if: matrix.destination == 'ci'
-        uses: slackapi/slack-github-action@v4.0.0
+        uses: slackapi/slack-github-action@v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_CI }}
           webhook-type: incoming-webhook
