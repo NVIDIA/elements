@@ -244,6 +244,28 @@ describe(TreeNode.metadata.tag, () => {
     expect(element.matches(':state(selected)')).toBeFalsy();
   });
 
+  it('should paint the selected background for a node with a slotted link', async () => {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.textContent = 'Documentation';
+    element.append(link);
+    tree.selectable = 'single';
+    await elementIsStable(tree);
+    await elementIsStable(element);
+
+    const title = element.shadowRoot.querySelector('.node-title');
+    const defaultBackground = getComputedStyle(title).backgroundImage;
+
+    element.selected = true;
+    await elementIsStable(element);
+    expect(getComputedStyle(title).backgroundImage).not.toBe('none');
+    expect(getComputedStyle(title).backgroundImage).not.toBe(defaultBackground);
+
+    element.selected = false;
+    await elementIsStable(element);
+    expect(getComputedStyle(title).backgroundImage).toBe(defaultBackground);
+  });
+
   it('should update expanded style state', async () => {
     element.expandable = true;
     await elementIsStable(element);
@@ -584,9 +606,15 @@ describe(TreeNode.metadata.tag, () => {
   });
 
   it('should sync selection semantics when a default-slot anchor is added or removed', async () => {
+    const prefixAnchor = document.createElement('a');
+    prefixAnchor.href = '#';
+    prefixAnchor.slot = 'prefix';
+    prefixAnchor.setAttribute('aria-current', 'location');
+    element.prepend(prefixAnchor);
     element.selected = true;
     await elementIsStable(element);
     expect(element._internals.ariaSelected).toBe('true');
+    expect(prefixAnchor.getAttribute('aria-current')).toBe('location');
 
     const anchor = document.createElement('a');
     anchor.href = '#';
@@ -596,12 +624,15 @@ describe(TreeNode.metadata.tag, () => {
 
     expect(element.matches(':state(anchor)')).toBe(true);
     expect(element._internals.ariaSelected).toBeNull();
+    expect(anchor.getAttribute('aria-current')).toBe('page');
+    expect(prefixAnchor.getAttribute('aria-current')).toBe('location');
 
     anchor.remove();
     await elementIsStable(element);
 
     expect(element.matches(':state(anchor)')).toBe(false);
     expect(element._internals.ariaSelected).toBe('true');
+    expect(prefixAnchor.getAttribute('aria-current')).toBe('location');
   });
 
   it('should select node when clicking non-interactive prefix and suffix content', async () => {

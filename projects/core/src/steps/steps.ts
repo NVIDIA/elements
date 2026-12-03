@@ -9,7 +9,7 @@ import { when } from 'lit/directives/when.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import type { KeynavListConfig } from '@nvidia-elements/core/internal';
-import { stateSelected, keyNavigationList, audit } from '@nvidia-elements/core/internal';
+import { keyNavigationList, audit } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
@@ -39,7 +39,6 @@ import { ProgressRing } from '@nvidia-elements/core/progress-ring';
  */
 @audit()
 @scopedRegistry()
-@stateSelected<StepsItem>()
 export class StepsItem extends ButtonFormControlMixin(LitElement) {
   /**
    * Determines which item the user selects, defaults to false.

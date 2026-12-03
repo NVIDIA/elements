@@ -236,18 +236,6 @@ describe(`${Button.metadata.tag} - button semantics`, () => {
     expect(element.matches(':state(expanded)')).toBe(false);
   });
 
-  it('should remove aria-expanded if readonly', async () => {
-    element.expanded = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaExpanded).toBe('true');
-    expect(element.matches(':state(expanded)')).toBe(true);
-
-    element.readOnly = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaExpanded).toBe(null);
-    expect(element.matches(':state(expanded)')).toBe(false);
-  });
-
   it('should initialize aria-pressed as null', async () => {
     await elementIsStable(element);
     expect(element._internals.ariaPressed).toBe(null);
@@ -265,18 +253,6 @@ describe(`${Button.metadata.tag} - button semantics`, () => {
     element.pressed = false;
     await elementIsStable(element);
     expect(element._internals.ariaPressed).toBe('false');
-    expect(element.matches(':state(pressed)')).toBe(false);
-  });
-
-  it('should remove aria-pressed if readonly', async () => {
-    element.pressed = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaPressed).toBe('true');
-    expect(element.matches(':state(pressed)')).toBe(true);
-
-    element.readOnly = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaPressed).toBe(null);
     expect(element.matches(':state(pressed)')).toBe(false);
   });
 

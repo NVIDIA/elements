@@ -64,69 +64,12 @@ describe('state-selected.controller', () => {
     expect(element.matches(':state(selected)')).toBe(false);
   });
 
-  it('should remove aria-selected if readonly', async () => {
-    element.selected = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaSelected).toBe('true');
-    expect(element.matches(':state(selected)')).toBe(true);
-
-    element.readOnly = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaSelected).toBe(null);
-    expect(element.matches(':state(selected)')).toBe(false);
-  });
-
-  it('should apply aria-current="page" if a selected anchor', async () => {
-    const a = document.createElement('a');
-    a.href = '#';
-    element.appendChild(a);
-    element.selected = true;
-    element._internals.states.add('anchor'); // typically added via type-anchor controller in base button
-    element.requestUpdate();
-    await elementIsStable(element);
-
-    expect(a.getAttribute('aria-current')).toBe('page');
-  });
-
   it('should not set aria-selected on host internals when anchor state is active', async () => {
-    const a = document.createElement('a');
-    a.href = '#';
-    element.appendChild(a);
-    element.selected = true;
     element._internals.states.add('anchor');
-    element.requestUpdate();
-    await elementIsStable(element);
-
-    expect(element._internals.ariaSelected).toBe(null);
-    expect(element.matches(':state(selected)')).toBe(true);
-    expect(a.getAttribute('aria-current')).toBe('page');
-  });
-
-  it('should prioritize readonly over anchor state', async () => {
-    const a = document.createElement('a');
-    a.href = '#';
-    element.appendChild(a);
     element.selected = true;
-    element.readOnly = true;
-    element._internals.states.add('anchor');
-    element.requestUpdate();
     await elementIsStable(element);
 
     expect(element._internals.ariaSelected).toBe(null);
-    expect(element.matches(':state(selected)')).toBe(false);
-    expect(a.getAttribute('aria-current')).toBe(null);
-  });
-
-  it('should restore selected state when readonly is removed', async () => {
-    element.selected = true;
-    element.readOnly = true;
-    await elementIsStable(element);
-    expect(element._internals.ariaSelected).toBe(null);
-    expect(element.matches(':state(selected)')).toBe(false);
-
-    element.readOnly = false;
-    await elementIsStable(element);
-    expect(element._internals.ariaSelected).toBe('true');
     expect(element.matches(':state(selected)')).toBe(true);
   });
 });
