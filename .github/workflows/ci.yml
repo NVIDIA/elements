@@ -83,7 +83,7 @@ jobs:
         if: >-
           github.event_name == 'push' ||
           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-        uses: actions/upload-code-coverage@v1.4.2
+        uses: actions/upload-code-coverage@v1.4.4
         with:
           file: projects/internals/ci/coverage/cobertura.xml
           language: TypeScript
