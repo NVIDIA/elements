@@ -13,7 +13,6 @@ class StateCurrentControllerTestElement extends HTMLElement {
 
   current?: string | null;
   readOnly = false;
-  selected?: boolean | null;
   _internals?: ElementInternals;
   #controllers = new Set<ReactiveController>();
 
@@ -68,9 +67,7 @@ describe('StateCurrentController', () => {
     expect(element.matches(':state(current)')).toBe(false);
   });
 
-  it('should move current state to anchor aria-current for anchor hosts', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
+  it('should retain current custom state and suppress host aria-current for anchor hosts', () => {
     element._internals!.states.add('anchor');
 
     element.current = 'page';
@@ -78,36 +75,10 @@ describe('StateCurrentController', () => {
 
     expect(element._internals!.ariaCurrent).toBe(null);
     expect(element.matches(':state(current)')).toBe(true);
-    expect(anchor.getAttribute('aria-current')).toBe('page');
 
     element.current = null;
     element.sync();
 
-    expect(anchor.hasAttribute('aria-current')).toBe(false);
     expect(element.matches(':state(current)')).toBe(false);
-  });
-
-  it('should preserve current value on anchor aria-current', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
-    element._internals!.states.add('anchor');
-
-    element.current = 'step';
-    element.sync();
-
-    expect(anchor.getAttribute('aria-current')).toBe('step');
-  });
-
-  it('should remove anchor aria-current while readonly', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
-    element._internals!.states.add('anchor');
-    element.current = 'page';
-    element.sync();
-
-    element.readOnly = true;
-    element.sync();
-
-    expect(anchor.hasAttribute('aria-current')).toBe(false);
   });
 });

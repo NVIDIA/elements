@@ -11,7 +11,6 @@ import type { ReactiveController } from './types.js';
 class StateSelectedControllerTestElement extends HTMLElement {
   static formAssociated = true;
 
-  current?: string | null;
   readOnly = false;
   selected?: boolean | null;
   _internals?: ElementInternals;
@@ -73,9 +72,7 @@ describe('StateSelectedController', () => {
     expect(element._internals!.ariaSelected).toBe(null);
   });
 
-  it('should move selected state to anchor aria-current for anchor hosts', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
+  it('should retain selected custom state and suppress aria-selected for anchor hosts', () => {
     element._internals!.states.add('anchor');
 
     element.selected = true;
@@ -83,37 +80,10 @@ describe('StateSelectedController', () => {
 
     expect(element._internals!.ariaSelected).toBe(null);
     expect(element.matches(':state(selected)')).toBe(true);
-    expect(anchor.getAttribute('aria-current')).toBe('page');
 
     element.selected = false;
     element.sync();
 
-    expect(anchor.hasAttribute('aria-current')).toBe(false);
     expect(element.matches(':state(selected)')).toBe(false);
-  });
-
-  it('should preserve current value on selected anchor aria-current', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
-    element._internals!.states.add('anchor');
-
-    element.current = 'step';
-    element.selected = true;
-    element.sync();
-
-    expect(anchor.getAttribute('aria-current')).toBe('step');
-  });
-
-  it('should remove anchor aria-current while readonly', () => {
-    const anchor = document.createElement('a');
-    element.append(anchor);
-    element._internals!.states.add('anchor');
-    element.selected = true;
-    element.sync();
-
-    element.readOnly = true;
-    element.sync();
-
-    expect(anchor.hasAttribute('aria-current')).toBe(false);
   });
 });

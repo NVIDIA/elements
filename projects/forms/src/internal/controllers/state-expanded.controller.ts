@@ -16,9 +16,10 @@ export class StateExpandedController<T extends Expanded> implements ReactiveCont
   }
 
   hostUpdated() {
-    this.host._internals!.ariaExpanded =
-      this.host.expanded === null || this.host.expanded === undefined ? null : `${this.host.expanded}`;
+    const internals = this.host._internals!;
+    const { expanded } = this.host;
+    internals.ariaExpanded = internals.role === 'none' || typeof expanded !== 'boolean' ? null : `${expanded}`;
 
-    toggleState(this.host._internals!, 'expanded', Boolean(this.host.expanded));
+    toggleState(internals, 'expanded', Boolean(expanded));
   }
 }

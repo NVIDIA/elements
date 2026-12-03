@@ -16,9 +16,10 @@ export class StatePressedController<T extends Pressed> implements ReactiveContro
   }
 
   hostUpdated() {
-    this.host._internals!.ariaPressed =
-      this.host.pressed === null || this.host.pressed === undefined ? null : `${this.host.pressed}`;
+    const internals = this.host._internals!;
+    const { pressed } = this.host;
+    internals.ariaPressed = internals.role === 'none' || typeof pressed !== 'boolean' ? null : `${pressed}`;
 
-    toggleState(this.host._internals!, 'pressed', Boolean(this.host.pressed));
+    toggleState(internals, 'pressed', Boolean(pressed));
   }
 }

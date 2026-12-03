@@ -17,15 +17,9 @@ export class StateReadOnlyController<T extends ReadOnlyState> implements Reactiv
 
   hostUpdated() {
     if (this.host.readOnly) {
-      this.host._internals!.ariaDisabled = null;
-      this.host._internals!.ariaExpanded = null;
-      this.host._internals!.ariaPressed = null;
-      this.host._internals!.ariaSelected = null;
-      this.host._internals!.ariaCurrent = null;
-      this.host._internals!.states.delete('expanded');
-      this.host._internals!.states.delete('pressed');
-      this.host._internals!.states.delete('selected');
-      this.host._internals!.states.delete('current');
+      this.host._internals!.states.add('readonly');
+    } else {
+      this.host._internals!.states.delete('readonly');
     }
   }
 }
