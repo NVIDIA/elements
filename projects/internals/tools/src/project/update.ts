@@ -34,7 +34,7 @@ export function updatePackageJson(
     if (!deps?.[packageName] || deps[packageName]?.includes('catalog')) {
       return;
     }
-    const from = deps[packageName]!;
+    const from = deps[packageName];
     if (from !== targetVersion) {
       updated.push({ name: packageName, from, to: targetVersion });
       deps[packageName] = targetVersion;
