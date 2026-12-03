@@ -1,3 +1,13 @@
+## [2.30.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.29.2...@nvidia-elements/core-v2.30.0) (2026-12-03)
+
+### Features
+
+* **core:** add scrollbar-gutter to nve-page ([9ef37cc](https://github.com/NVIDIA/elements/commit/9ef37cc5b64cacd2a9b345f36e4b53297d79f750))
+
+### Bug Fixes
+
+* **code:** update @lezer/python to 1.1.20 ([99dbe38](https://github.com/NVIDIA/elements/commit/99dbe385a0caaa6bff972ef112e59758a750d0c8))
+
 ## [2.29.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.29.1...@nvidia-elements/core-v2.29.2) (2026-12-02)
 
 ### Bug Fixes
