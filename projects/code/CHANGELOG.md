@@ -1,3 +1,9 @@
+## [2.4.5](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.4...@nvidia-elements/code-v2.4.5) (2026-12-03)
+
+### Bug Fixes
+
+* **code:** update @lezer/python to 1.1.20 ([99dbe38](https://github.com/NVIDIA/elements/commit/99dbe385a0caaa6bff972ef112e59758a750d0c8))
+
 ## [2.4.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.3...@nvidia-elements/code-v2.4.4) (2026-12-02)
 
 ### Features
