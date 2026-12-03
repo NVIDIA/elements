@@ -445,6 +445,24 @@ describe(ViewportZoomRange.metadata.tag, () => {
   });
 
   describe('input and orientation', () => {
+    it('accepts horizontal track clicks near the top edge of the control', async () => {
+      const frame = range.getBoundingClientRect();
+
+      await userEvent.click(range, { position: { x: frame.width * 0.75, y: 2 } });
+
+      expect(viewport.scale).toBeGreaterThan(1);
+    });
+
+    it('accepts vertical track clicks near the left edge of the control', async () => {
+      range.orientation = 'vertical';
+      await elementIsStable(range);
+      const frame = range.getBoundingClientRect();
+
+      await userEvent.click(range, { position: { x: 2, y: frame.height * 0.25 } });
+
+      expect(viewport.scale).toBeGreaterThan(1);
+    });
+
     it('issues one immediate centered zoom command per input and emits input and change', async () => {
       const command = vi.fn();
       const inputs = vi.fn();
