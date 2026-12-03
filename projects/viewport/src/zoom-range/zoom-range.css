@@ -54,6 +54,7 @@ input {
   box-sizing: border-box;
   cursor: var(--cursor);
   inline-size: 100%;
+  block-size: 100%;
   margin: 0;
   padding: 0;
   position: relative;
