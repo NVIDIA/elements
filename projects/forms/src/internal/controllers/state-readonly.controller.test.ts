@@ -53,37 +53,9 @@ describe('StateReadOnlyController', () => {
   });
 
   it('should clear optional aria mirrors and states while readonly', () => {
-    element._internals!.ariaDisabled = 'true';
-    element._internals!.ariaExpanded = 'true';
-    element._internals!.ariaPressed = 'true';
-    element._internals!.ariaSelected = 'true';
-    element._internals!.ariaCurrent = 'page';
-    element._internals!.states.add('expanded');
-    element._internals!.states.add('pressed');
-    element._internals!.states.add('selected');
-    element._internals!.states.add('current');
-
+    expect(element.matches(':state(readonly)')).toBe(false);
     element.readOnly = true;
     element.sync();
-
-    expect(element._internals!.ariaDisabled).toBe(null);
-    expect(element._internals!.ariaExpanded).toBe(null);
-    expect(element._internals!.ariaPressed).toBe(null);
-    expect(element._internals!.ariaSelected).toBe(null);
-    expect(element._internals!.ariaCurrent).toBe(null);
-    expect(element.matches(':state(expanded)')).toBe(false);
-    expect(element.matches(':state(pressed)')).toBe(false);
-    expect(element.matches(':state(selected)')).toBe(false);
-    expect(element.matches(':state(current)')).toBe(false);
-  });
-
-  it('should not mutate optional aria mirrors when readonly is false', () => {
-    element._internals!.ariaPressed = 'true';
-    element._internals!.states.add('pressed');
-
-    element.sync();
-
-    expect(element._internals!.ariaPressed).toBe('true');
-    expect(element.matches(':state(pressed)')).toBe(true);
+    expect(element.matches(':state(readonly)')).toBe(true);
   });
 });

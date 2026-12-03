@@ -25,17 +25,6 @@ class ButtonFormControlMixinAnchorSlotTestElement extends ButtonFormControlMixin
   }
 }
 
-@customElement('button-form-control-mixin-anchor-state-test-element')
-class ButtonFormControlMixinAnchorStateTestElement extends ButtonFormControlMixin(LitElement) {
-  get readOnly() {
-    return false;
-  }
-
-  render() {
-    return html`<slot></slot>`;
-  }
-}
-
 @customElement('button-form-control-mixin-no-super-updated-test-element')
 class ButtonFormControlMixinNoSuperUpdatedTestElement extends ButtonFormControlMixin(LitElement) {
   updated() {
@@ -373,7 +362,7 @@ describe('ButtonFormControlMixin', () => {
       expect(button.getAttribute('name')).toBe('stable');
     });
 
-    it('should suppress optional aria states when readonly', async () => {
+    it('should suppress optional aria states when readonly and retain pressed and expanded visuals', async () => {
       button.pressed = true;
       button.expanded = true;
       button.selected = true;
@@ -383,10 +372,18 @@ describe('ButtonFormControlMixin', () => {
       button.readOnly = true;
       await elementIsStable(button);
 
+      expect(button._internals.role).toBe('none');
       expect(button._internals.ariaPressed).toBe(null);
       expect(button._internals.ariaExpanded).toBe(null);
       expect(button._internals.ariaSelected).toBe(null);
       expect(button._internals.ariaCurrent).toBe(null);
+      expect(button.matches(':state(pressed):state(expanded)')).toBe(true);
+
+      button.readOnly = false;
+      await elementIsStable(button);
+
+      expect(button._internals.ariaPressed).toBe('true');
+      expect(button._internals.ariaExpanded).toBe('true');
     });
   });
 
@@ -596,59 +593,35 @@ describe('ButtonFormControlMixin', () => {
     });
 
     it('should remove anchor aria-current when selected is false', async () => {
-      removeFixture(fixture);
-      fixture = await createFixture(html`
-        <button-form-control-mixin-anchor-state-test-element>
-          <a href="#">anchor</a>
-        </button-form-control-mixin-anchor-state-test-element>
-      `);
-      const anchorStateButton = fixture.querySelector<ButtonFormControlMixinAnchorStateTestElement>(
-        'button-form-control-mixin-anchor-state-test-element'
-      )!;
-      anchor = fixture.querySelector<HTMLAnchorElement>('a')!;
-      await elementIsStable(anchorStateButton);
-
-      anchorStateButton.selected = true;
-      await elementIsStable(anchorStateButton);
+      button.selected = true;
+      await elementIsStable(button);
 
       expect(anchor.getAttribute('aria-current')).toBe('page');
-      expect(anchorStateButton._internals.ariaSelected).toBe(null);
-      expect(anchorStateButton.matches(':state(selected)')).toBe(true);
+      expect(button._internals.ariaSelected).toBe(null);
+      expect(button.matches(':state(selected)')).toBe(true);
 
-      anchorStateButton.selected = false;
-      await elementIsStable(anchorStateButton);
+      button.selected = false;
+      await elementIsStable(button);
 
       expect(anchor.hasAttribute('aria-current')).toBe(false);
-      expect(anchorStateButton._internals.ariaSelected).toBe(null);
-      expect(anchorStateButton.matches(':state(selected)')).toBe(false);
+      expect(button._internals.ariaSelected).toBe(null);
+      expect(button.matches(':state(selected)')).toBe(false);
     });
 
     it('should remove anchor aria-current when current is cleared', async () => {
-      removeFixture(fixture);
-      fixture = await createFixture(html`
-        <button-form-control-mixin-anchor-state-test-element>
-          <a href="#">anchor</a>
-        </button-form-control-mixin-anchor-state-test-element>
-      `);
-      const anchorStateButton = fixture.querySelector<ButtonFormControlMixinAnchorStateTestElement>(
-        'button-form-control-mixin-anchor-state-test-element'
-      )!;
-      anchor = fixture.querySelector<HTMLAnchorElement>('a')!;
-      await elementIsStable(anchorStateButton);
-
-      anchorStateButton.current = 'page';
-      await elementIsStable(anchorStateButton);
+      button.current = 'page';
+      await elementIsStable(button);
 
       expect(anchor.getAttribute('aria-current')).toBe('page');
-      expect(anchorStateButton._internals.ariaCurrent).toBe(null);
-      expect(anchorStateButton.matches(':state(current)')).toBe(true);
+      expect(button._internals.ariaCurrent).toBe(null);
+      expect(button.matches(':state(current)')).toBe(true);
 
-      anchorStateButton.current = null;
-      await elementIsStable(anchorStateButton);
+      button.current = null;
+      await elementIsStable(button);
 
       expect(anchor.hasAttribute('aria-current')).toBe(false);
-      expect(anchorStateButton._internals.ariaCurrent).toBe(null);
-      expect(anchorStateButton.matches(':state(current)')).toBe(false);
+      expect(button._internals.ariaCurrent).toBe(null);
+      expect(button.matches(':state(current)')).toBe(false);
     });
 
     it('should prevent anchor clicks when disabled', () => {

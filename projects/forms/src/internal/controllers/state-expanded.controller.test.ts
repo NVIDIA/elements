@@ -66,6 +66,40 @@ describe('StateExpandedController', () => {
     expect(element.matches(':state(expanded)')).toBe(false);
   });
 
+  it('should suppress aria-expanded for role none when expanded is true', () => {
+    const internals = element._internals!;
+    internals.role = 'button';
+    element.expanded = true;
+    element.sync();
+    expect(internals.ariaExpanded).toBe('true');
+
+    internals.role = 'none';
+    element.sync();
+    expect(internals.ariaExpanded).toBeNull();
+    expect(element.matches(':state(expanded)')).toBe(true);
+
+    internals.role = 'button';
+    element.sync();
+    expect(internals.ariaExpanded).toBe('true');
+  });
+
+  it('should suppress aria-expanded for role none when expanded is false', () => {
+    const internals = element._internals!;
+    internals.role = 'button';
+    element.expanded = false;
+    element.sync();
+    expect(internals.ariaExpanded).toBe('false');
+
+    internals.role = 'none';
+    element.sync();
+    expect(internals.ariaExpanded).toBeNull();
+    expect(element.matches(':state(expanded)')).toBe(false);
+
+    internals.role = 'button';
+    element.sync();
+    expect(internals.ariaExpanded).toBe('false');
+  });
+
   it('should leave aria-expanded unset for absent values', () => {
     element.expanded = true;
     element.sync();

@@ -11,7 +11,9 @@ import type { ReactiveController } from './types.js';
 class AnchorBehaviorControllerTestElement extends HTMLElement {
   static formAssociated = true;
 
+  current?: string;
   disabled = false;
+  selected = false;
   _internals = this.attachInternals();
   #controllers = new Set<ReactiveController>();
   #readOnly = false;
@@ -100,6 +102,46 @@ describe('AnchorBehaviorController', () => {
       expect(element.matches(':state(anchor)')).toBe(false);
     });
 
+    it('should use the explicit current value and fall back to page while selected', () => {
+      element.current = 'step';
+      element.selected = true;
+      element.sync();
+      expect(anchor.ariaCurrent).toBe('step');
+
+      element.current = undefined;
+      element.sync();
+      expect(anchor.ariaCurrent).toBe('page');
+
+      element.selected = false;
+      element.sync();
+      expect(anchor.ariaCurrent).toBeNull();
+    });
+
+    it('should clear the managed current value while the host has a readonly attribute', () => {
+      element.selected = true;
+      element.sync();
+      expect(anchor.ariaCurrent).toBe('page');
+
+      element.setAttribute('readonly', '');
+      element.sync();
+      expect(anchor.ariaCurrent).toBeNull();
+
+      element.removeAttribute('readonly');
+      element.sync();
+      expect(anchor.ariaCurrent).toBe('page');
+    });
+
+    it('should clear the previous anchor when the slotted anchor is replaced', () => {
+      element.selected = true;
+      element.sync();
+      const replacement = document.createElement('a');
+      anchor.replaceWith(replacement);
+      element.sync();
+
+      expect(anchor.ariaCurrent).toBeNull();
+      expect(replacement.ariaCurrent).toBe('page');
+    });
+
     it('should prevent disabled anchor clicks', () => {
       element.sync();
       element.disabled = true;
@@ -169,6 +211,23 @@ describe('AnchorBehaviorController', () => {
     expect(anchor.style.textDecoration).toBe('none');
     expect(element.style.cursor).toBe('pointer');
     expect(element.matches(':state(anchor)')).toBe(true);
+  });
+
+  it('should sync current on the parent anchor until the host disconnects', async () => {
+    fixture = await createFixture(
+      html`<a href="#target"><anchor-behavior-controller-test-element></anchor-behavior-controller-test-element></a>`
+    );
+    const element = fixture.querySelector<AnchorBehaviorControllerTestElement>(
+      'anchor-behavior-controller-test-element'
+    )!;
+    const anchor = fixture.querySelector<HTMLAnchorElement>('a')!;
+
+    element.current = 'location';
+    element.sync();
+    expect(anchor.ariaCurrent).toBe('location');
+
+    element.remove();
+    expect(anchor.ariaCurrent).toBeNull();
   });
 
   it('should cancel parent anchor activation only while the disabled host is connected', async () => {

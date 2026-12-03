@@ -66,6 +66,40 @@ describe('StatePressedController', () => {
     expect(element.matches(':state(pressed)')).toBe(false);
   });
 
+  it('should suppress aria-pressed for role none when pressed is true', () => {
+    const internals = element._internals!;
+    internals.role = 'button';
+    element.pressed = true;
+    element.sync();
+    expect(internals.ariaPressed).toBe('true');
+
+    internals.role = 'none';
+    element.sync();
+    expect(internals.ariaPressed).toBeNull();
+    expect(element.matches(':state(pressed)')).toBe(true);
+
+    internals.role = 'button';
+    element.sync();
+    expect(internals.ariaPressed).toBe('true');
+  });
+
+  it('should suppress aria-pressed for role none when pressed is false', () => {
+    const internals = element._internals!;
+    internals.role = 'button';
+    element.pressed = false;
+    element.sync();
+    expect(internals.ariaPressed).toBe('false');
+
+    internals.role = 'none';
+    element.sync();
+    expect(internals.ariaPressed).toBeNull();
+    expect(element.matches(':state(pressed)')).toBe(false);
+
+    internals.role = 'button';
+    element.sync();
+    expect(internals.ariaPressed).toBe('false');
+  });
+
   it('should leave aria-pressed unset for absent values', () => {
     element.pressed = true;
     element.sync();

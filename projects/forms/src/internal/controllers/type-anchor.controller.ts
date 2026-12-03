@@ -5,7 +5,9 @@ import { removeEmptyTextNode, toggleState } from '../utils.js';
 import type { ReactiveController, ReactiveElement } from './types.js';
 
 type AnchorBehaviorHost = ReactiveElement & {
+  current?: string | null;
   disabled?: boolean;
+  selected?: boolean | null;
   _internals?: ElementInternals;
 };
 
@@ -15,6 +17,7 @@ function getAssignedAnchor(slot: HTMLSlotElement | null | undefined) {
 
 export class TypeAnchorController<T extends AnchorBehaviorHost> implements ReactiveController {
   #anchorClickTarget: HTMLElement | null = null;
+  #anchorCurrentTarget: HTMLAnchorElement | null = null;
 
   constructor(private host: T) {
     this.host.addController(this);
@@ -25,9 +28,11 @@ export class TypeAnchorController<T extends AnchorBehaviorHost> implements React
   }
 
   hostUpdated() {
+    if (!this.host.isConnected) return;
+
     const slottedAnchor = this.#assignSlottedAnchor();
     const { parentElement } = this.host;
-    const parentAnchor = parentElement?.tagName === 'A' ? parentElement : null;
+    const parentAnchor = parentElement instanceof HTMLAnchorElement ? parentElement : null;
 
     if (parentAnchor) {
       parentAnchor.style.textDecoration = 'none';
@@ -37,10 +42,27 @@ export class TypeAnchorController<T extends AnchorBehaviorHost> implements React
     const anchor = slottedAnchor ?? parentAnchor;
     toggleState(this.host._internals!, 'anchor', Boolean(anchor));
     this.#setAnchorClickTarget(anchor);
+    this.#syncAnchorCurrent(anchor);
   }
 
   hostDisconnected() {
     this.#setAnchorClickTarget(null);
+    this.#syncAnchorCurrent(null);
+  }
+
+  #syncAnchorCurrent(anchor: HTMLAnchorElement | null) {
+    const { current, selected } = this.host;
+    const target = (current || selected) && !this.host.hasAttribute('readonly') ? anchor : null;
+
+    if (this.#anchorCurrentTarget !== target) {
+      this.#anchorCurrentTarget?.removeAttribute('aria-current');
+      this.#anchorCurrentTarget = target;
+    }
+
+    const ariaCurrent = current ?? 'page';
+    if (target && target.ariaCurrent !== ariaCurrent) {
+      target.ariaCurrent = ariaCurrent;
+    }
   }
 
   #assignSlottedAnchor() {
