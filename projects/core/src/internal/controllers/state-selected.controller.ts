@@ -27,32 +27,19 @@ export class StateSelectedController<T extends Selected> implements ReactiveCont
   }
 
   hostUpdated() {
-    // Read derived host state after the host and its other controllers finish updating.
-    queueMicrotask(this.#syncSelection);
-  }
+    const { selected } = this.host;
+    const internals = this.host._internals!;
 
-  #syncSelection = () => {
-    if (this.host.readOnly) {
-      this.host._internals!.ariaSelected = null;
-      this.host._internals!.states.delete('selected');
-      return;
-    }
-
-    if (this.host._internals?.states.has('anchor') && this.host.selected) {
-      this.host._internals.ariaSelected = null;
-      this.host._internals.states.add('selected');
-      this.host.querySelector('a')?.setAttribute('aria-current', 'page');
-      return;
-    }
-
-    if (this.host.selected !== null && this.host.selected !== undefined) {
-      this.host._internals!.ariaSelected = `${this.host.selected}`;
-    }
-
-    if (this.host.selected) {
-      this.host._internals!.states.add('selected');
+    if (selected) {
+      internals.states.add('selected');
     } else {
-      this.host._internals!.states.delete('selected');
+      internals.states.delete('selected');
     }
-  };
+
+    if (selected === null || selected === undefined || internals.states.has('anchor')) {
+      internals.ariaSelected = null;
+    } else {
+      internals.ariaSelected = `${selected}`;
+    }
+  }
 }

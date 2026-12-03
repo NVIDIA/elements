@@ -6,6 +6,7 @@ import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import {
+  StateSelectedController,
   TypeExpandableController,
   TypeSelectableController,
   audit,
@@ -14,7 +15,6 @@ import {
   isFocusable,
   stateExpanded,
   stateHighlighted,
-  stateSelected,
   typeSSR
 } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
@@ -69,7 +69,6 @@ const i18nDefaults = {
  */
 @audit()
 @typeSSR({ log: false }) // warning about ssr mismatch disabled as tree node will never be a 1:1 match in ssr due to performance constraints and slot complexity
-@stateSelected()
 @stateExpanded()
 @scopedRegistry()
 @stateHighlighted()
@@ -143,6 +142,11 @@ export class TreeNode extends LitElement {
   #typeSelectableController = new TypeSelectableController(this);
 
   #typeCommandController = new TypeCommandController(this, { events: [] });
+
+  constructor() {
+    super();
+    new StateSelectedController(this);
+  }
 
   /** @private */
   get readOnly(): boolean {

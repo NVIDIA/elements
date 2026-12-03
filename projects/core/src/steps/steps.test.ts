@@ -58,6 +58,19 @@ describe(Steps.metadata.tag, () => {
     expect(childElement._internals.ariaSelected).toBe('true');
   });
 
+  it('should expose selected state on a slotted link', async () => {
+    const anchor = document.createElement('a');
+    anchor.href = '#target';
+    anchor.textContent = 'Step';
+    childElement.append(anchor);
+    childElement.selected = true;
+    await elementIsStable(childElement);
+
+    expect(childElement._internals.ariaSelected).toBeNull();
+    expect(childElement.matches(':state(selected)')).toBe(true);
+    expect(anchor.ariaCurrent).toBe('page');
+  });
+
   it('should update aria-selected when selection changes via behaviorSelect click', async () => {
     expect(childElement._internals.ariaSelected).toBe('false');
     parentElement.behaviorSelect = true;
