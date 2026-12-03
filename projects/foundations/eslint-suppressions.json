@@ -1,0 +1,32 @@
+{
+  "src/internal/utils/objects.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/scroll-box/scroll-box.test.axe.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/scroll-box/scroll-box.test.ssr.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/scroll-box/scroll-box.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 12
+    }
+  },
+  "src/virtual-list/virtual-list.test.axe.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/virtual-list/virtual-list.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  }
+}

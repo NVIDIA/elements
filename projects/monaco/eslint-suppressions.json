@@ -1,4 +1,14 @@
 {
+  "src/environment.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/utils/problem-utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
   "src/monaco.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

@@ -463,6 +463,7 @@
       "files": [
         "src/**/*.ts",
         "eslint.config.js",
+        "eslint-suppressions.json",
         "!src/**/__screenshots__/**",
         "!src/themes/generated/**",
         "!src/vendor/**"

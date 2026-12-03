@@ -7,6 +7,7 @@ import deadCode from '../local/dead-code.js';
 import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
 import noInternalExternalImports from '../local/no-internal-external-imports.js';
 import noStyleElementCreation from '../local/no-style-element-creation.js';
+import noItEach from '../local/no-it-each.js';
 import exampleMetadata from '../local/example-metadata.js';
 import exampleNaming from '../local/example-naming.js';
 import exampleTemplateSize from '../local/example-template-size.js';
@@ -61,6 +62,7 @@ const config = {
         'no-deep-class-inheritance': noDeepClassInheritance,
         'no-internal-external-imports': noInternalExternalImports,
         'no-style-element-creation': noStyleElementCreation,
+        'no-it-each': noItEach,
         'example-metadata': exampleMetadata,
         'example-naming': exampleNaming,
         'example-template-size': exampleTemplateSize,
@@ -220,6 +222,7 @@ export const browserTypescriptConfig = [
       'max-lines-per-function': 'off',
       'max-statements': 'off',
       'max-nested-callbacks': 'off',
+      'local-typescript/no-it-each': 'error',
       'local-typescript/require-fixture-cleanup': ['error'],
       'local-typescript/require-element-stable': ['off'], // temporarily disabled, will enable in followup
       'local-typescript/require-listener-cleanup': ['off'],
@@ -269,6 +272,7 @@ export const nodeTypescriptConfig = [
       'max-statements': 'off',
       'max-lines-per-function': 'off',
       'max-nested-callbacks': 'off',
+      'local-typescript/no-it-each': 'error',
       'local-typescript/require-fixture-cleanup': ['error'],
       'local-typescript/require-element-stable': ['off'], // temporarily disabled, will enable in followup
       'local-typescript/require-listener-cleanup': ['off'],
