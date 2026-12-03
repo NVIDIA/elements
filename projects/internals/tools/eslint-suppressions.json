@@ -8,10 +8,5 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 10
     }
-  },
-  "src/project/update.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
   }
 }
