@@ -7,6 +7,8 @@ import type { JSRuleDefinition } from 'eslint';
 import css from '@eslint/css';
 import noCustomBackgroundGradients from './no-custom-background-gradients.js';
 
+const rule = noCustomBackgroundGradients as unknown as JSRuleDefinition;
+
 describe('noCustomBackgroundGradients', () => {
   let tester: RuleTester;
 
@@ -24,7 +26,7 @@ describe('noCustomBackgroundGradients', () => {
   });
 
   it('should disallow gradients in background declarations', () => {
-    tester.run('no-custom-background-gradients', noCustomBackgroundGradients as unknown as JSRuleDefinition, {
+    tester.run('no-custom-background-gradients', rule, {
       valid: [
         '.surface { background: var(--nve-sys-background); }',
         '.surface { background-image: url("linear-gradient(icon).svg"); }',

@@ -1,9 +1,4 @@
 {
-  "src/eslint/rules/no-custom-background-gradients.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/eslint/rules/no-deprecated-attributes.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
