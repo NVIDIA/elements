@@ -284,10 +284,10 @@ export class ThemePreview extends LitElement {
   firstUpdated(changedProperties: PropertyValues) {
     super.firstUpdated(changedProperties);
 
-    // NOTE: manually applying <style> tags to root DOM
-    const styleEl = globalThis.document.createElement('style');
-    styleEl.textContent = ThemePreview.styles.map(s => s.cssText).join(' ');
-    globalThis.document.head.prepend(styleEl);
+    const sheets = globalThis.document.adoptedStyleSheets;
+    for (const { styleSheet } of ThemePreview.styles) {
+      if (styleSheet && !sheets.includes(styleSheet)) sheets.unshift(styleSheet);
+    }
 
     // NOTE: set clones of all the scale based token properties diectly on nvd-theme-preview
     const cssprops = getAllRootCSSCustomProperties();

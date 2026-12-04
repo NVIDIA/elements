@@ -873,8 +873,8 @@ export const DynamicHeatmap = {
     return row;
   });
 
-  const style = document.createElement('style');
-  style.textContent = \`@scope {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(\`@scope (#heatmap-pattern-grid) {
     [data-value='0'], [data-value='1'], [data-value='2'], [data-value='3'], [data-value='4'] {
       --background: var(--nve-sys-visualization-sequential-diverging-red-green-100);
       --color: var(--nve-ref-color-neutral-100);
@@ -886,10 +886,11 @@ export const DynamicHeatmap = {
     [data-value='9'] { --background: var(--nve-sys-visualization-sequential-diverging-red-green-800); }
     [data-value='10'] { --background: var(--nve-sys-visualization-sequential-diverging-red-green-900); --color: var(--nve-ref-color-neutral-100); }
     [data-value] { --border-right: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted); text-align: center; }
-  }\`;
+  }\`);
+  document.adoptedStyleSheets.push(sheet);
 
   gridHeader.append(...columns);
-  grid.append(style, ...rows);
+  grid.append(...rows);
 </script>
   `
 };

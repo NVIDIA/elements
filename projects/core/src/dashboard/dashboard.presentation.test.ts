@@ -533,9 +533,9 @@ describe('dashboard presentation', () => {
     fixture = await createFixture();
 
     const root = fixture.attachShadow({ mode: 'open' });
-    const styles = document.createElement('style');
-
-    styles.textContent = layoutStyles;
+    const styles = new CSSStyleSheet();
+    styles.replaceSync(layoutStyles);
+    root.adoptedStyleSheets.push(styles);
 
     const wrapper = document.createElement('div');
 
@@ -549,7 +549,7 @@ describe('dashboard presentation', () => {
     dashboard.style.height = '320px';
     dashboard.innerHTML =
       '<nve-dashboard-panel id="notes"><nve-dashboard-panel-header>Notes</nve-dashboard-panel-header><input aria-label="Investigation" value="Retained" /></nve-dashboard-panel>';
-    root.append(styles, wrapper);
+    root.append(wrapper);
     wrapper.append(dashboard);
     await settle(dashboard);
 

@@ -3,7 +3,7 @@
 
 import { html } from 'lit';
 import { userEvent } from 'vitest/browser';
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { TabsItem, Tabs } from '@nvidia-elements/core/tabs';
 import { getAnchorNames } from '@nvidia-elements/core/internal';
@@ -105,9 +105,12 @@ describe(Tabs.metadata.tag, () => {
   });
 
   it.each([false, true])('should preserve reduced-motion timing with vertical=%s', async vertical => {
-    const themeStyles = document.createElement('style');
-    themeStyles.textContent = reducedMotionStyles;
-    fixture.append(themeStyles);
+    const themeStyles = new CSSStyleSheet();
+    themeStyles.replaceSync(reducedMotionStyles);
+    document.adoptedStyleSheets.push(themeStyles);
+    onTestFinished(() => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== themeStyles);
+    });
     fixture.setAttribute('nve-theme', 'reduced-motion');
     parentElement.vertical = vertical;
     await elementIsStable(parentElement);

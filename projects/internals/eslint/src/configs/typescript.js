@@ -6,6 +6,7 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import deadCode from '../local/dead-code.js';
 import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
 import noInternalExternalImports from '../local/no-internal-external-imports.js';
+import noStyleElementCreation from '../local/no-style-element-creation.js';
 import exampleMetadata from '../local/example-metadata.js';
 import exampleNaming from '../local/example-naming.js';
 import exampleTemplateSize from '../local/example-template-size.js';
@@ -59,6 +60,7 @@ const config = {
         'no-dead-code': deadCode,
         'no-deep-class-inheritance': noDeepClassInheritance,
         'no-internal-external-imports': noInternalExternalImports,
+        'no-style-element-creation': noStyleElementCreation,
         'example-metadata': exampleMetadata,
         'example-naming': exampleNaming,
         'example-template-size': exampleTemplateSize,
@@ -193,6 +195,10 @@ export const browserTypescriptConfig = [
   },
   {
     ...config,
+    rules: {
+      ...config.rules,
+      'local-typescript/no-style-element-creation': 'error'
+    },
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
