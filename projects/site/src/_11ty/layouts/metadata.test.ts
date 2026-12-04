@@ -558,9 +558,13 @@ describe('renderDocsNav', () => {
   });
 
   it.each(
-    ['/docs/viewport/', '/docs/viewport/gridlines/', '/docs/viewport/minimap/', '/docs/viewport/zoom-range/'].flatMap(
-      component => ['', 'api/', 'examples/'].map(tab => `${component}${tab}`)
-    )
+    [
+      '/docs/viewport/',
+      '/docs/viewport/detailset/',
+      '/docs/viewport/gridlines/',
+      '/docs/viewport/minimap/',
+      '/docs/viewport/zoom-range/'
+    ].flatMap(component => ['', 'api/', 'examples/'].map(tab => `${component}${tab}`))
   )('should keep the elements and viewport groups expanded on %s', url => {
     const html = renderDocsNav({ page: { url } });
 
@@ -575,6 +579,16 @@ describe('renderDocsNav', () => {
       expect(html).toContain(
         '<nve-tree-node selected><a href="/docs/viewport/zoom-range/">Zoom Range</a></nve-tree-node>'
       );
+    }
+  });
+
+  it('should group detail under detailset navigation on each component tab', () => {
+    for (const tab of ['', 'api/', 'examples/']) {
+      const html = renderDocsNav({ page: { url: `/docs/viewport/detailset/${tab}` } });
+      expect(html).toContain(
+        '<nve-tree-node selected><a href="/docs/viewport/detailset/">Detailset</a></nve-tree-node>'
+      );
+      expect(html).not.toContain('href="/docs/viewport/detail/"');
     }
   });
 

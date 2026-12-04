@@ -51,6 +51,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./detailset": {
+      "types": "./dist/detailset/index.d.ts",
+      "default": "./dist/detailset/index.js"
+    },
+    "./detailset/define.js": {
+      "types": "./dist/detailset/define.d.ts",
+      "default": "./dist/detailset/define.js"
+    },
     "./gridlines": {
       "types": "./dist/gridlines/index.d.ts",
       "default": "./dist/gridlines/index.js"
