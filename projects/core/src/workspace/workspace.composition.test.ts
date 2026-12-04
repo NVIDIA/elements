@@ -670,7 +670,7 @@ describe('workspace measured sizing', () => {
 
   async function createWorkspace(value?: WorkspaceLayout) {
     fixture = await createFixture(html`
-      <nve-workspace groupable rearrangeable closable .value=${value} style="width:260px;height:180px">
+      <nve-workspace groupable rearrangeable closable .value=${value} style="width:260px;height:420px">
         <nve-workspace-panel id="a">
           <nve-workspace-panel-header>Alpha</nve-workspace-panel-header>
           <input value="persistent" />
@@ -692,7 +692,7 @@ describe('workspace measured sizing', () => {
     await vi.waitFor(() => expect(workspace.offsetWidth).toBe(480));
     workspace.style.width = '260px';
     await vi.waitFor(() => expect(workspace.offsetWidth).toBe(260));
-    expect(workspace.offsetHeight).toBe(180);
+    expect(workspace.offsetHeight).toBe(420);
   });
 
   it('responds to direct requirement changes without changing saved state or application nodes', async () => {
@@ -705,12 +705,12 @@ describe('workspace measured sizing', () => {
     const input = a.querySelector('input')!;
     const change = vi.fn();
     workspace.addEventListener('change', change);
-    a.minHeight = 110;
-    b.minHeight = 110;
-    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(226));
-    expect(a.getAttribute('min-height')).toBe('110');
-    workspace.style.height = '300px';
-    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(300));
+    a.minHeight = 230;
+    b.minHeight = 230;
+    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(466));
+    expect(a.getAttribute('min-height')).toBe('230');
+    workspace.style.height = '540px';
+    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(540));
     expect(workspace.value).toEqual(saved);
     expect(change).not.toHaveBeenCalled();
     expect(a.querySelector('input')).toBe(input);
@@ -752,8 +752,8 @@ describe('workspace measured sizing', () => {
 
   it('admits a repairing join and rejects another vertical split while constrained', async () => {
     const workspace = await createWorkspace(rows);
-    for (const panel of workspace.querySelectorAll<WorkspacePanel>('nve-workspace-panel')) panel.minHeight = 110;
-    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(226));
+    for (const panel of workspace.querySelectorAll<WorkspacePanel>('nve-workspace-panel')) panel.minHeight = 230;
+    await vi.waitFor(() => expect(workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!.offsetHeight).toBe(466));
     const changed = vi.fn();
     workspace.addEventListener('change', changed);
     const source = document.createElement('button');

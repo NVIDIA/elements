@@ -79,6 +79,37 @@ describe(Dashboard.metadata.tag, () => {
       cancelable: true
     });
 
+  it('should size its viewport and render scrollable panels in an auto-height parent', async () => {
+    const layout = {
+      ...initial,
+      items: [{ id: 'overview', column: 0, row: 0, columnSpan: 2, rowSpan: 5 }]
+    };
+    fixture = await createFixture(html`
+      <div style="width: 600px">
+        <nve-dashboard .value=${layout}>
+          <nve-dashboard-panel id="overview">
+            <nve-dashboard-panel-header>Overview</nve-dashboard-panel-header>
+            Application content
+          </nve-dashboard-panel>
+        </nve-dashboard>
+      </div>
+    `);
+    const parent = fixture.querySelector('div')!;
+    const dashboard = parent.querySelector(Dashboard.metadata.tag)!;
+    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    await elementIsStable(dashboard);
+
+    const viewport = dashboard.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+    expect(dashboard.offsetHeight).toBe(400);
+    expect(viewport.clientHeight).toBe(400);
+    await vi.waitFor(() => expect(panel.offsetHeight).toBeGreaterThan(viewport.clientHeight));
+    viewport.scrollTop = viewport.scrollHeight;
+    expect(viewport.scrollTop).toBeGreaterThan(0);
+
+    parent.style.height = '560px';
+    await vi.waitFor(() => expect(viewport.clientHeight).toBe(560));
+  });
+
   it('locks and unlocks movement and resizing while keeping application content interactive', async () => {
     expect(new Dashboard().rearrangeable).toBe(false);
 
