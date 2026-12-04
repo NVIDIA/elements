@@ -61,6 +61,25 @@ describe('noInvalidParentElements', () => {
     });
   });
 
+  it('should require detail content to belong directly to a detailset', () => {
+    tester.run('detailset ownership', rule, {
+      valid: [
+        '<nve-viewport-detailset><nve-viewport-detail>Content</nve-viewport-detail></nve-viewport-detailset>',
+        '<nve-viewport-detailset><nve-viewport-detail slot="reduced">Summary</nve-viewport-detail></nve-viewport-detailset>'
+      ],
+      invalid: [
+        {
+          code: '<nve-viewport><nve-viewport-detail>Content</nve-viewport-detail></nve-viewport>',
+          errors: [{ messageId: 'invalid-parent-element' }]
+        },
+        {
+          code: '<nve-viewport-detailset><div><nve-viewport-detail>Content</nve-viewport-detail></div></nve-viewport-detailset>',
+          errors: [{ messageId: 'invalid-parent-element' }]
+        }
+      ]
+    });
+  });
+
   it('should reject grids nested through cells and other wrappers regardless of container styling', () => {
     tester.run('nested grids', rule, {
       valid: [
