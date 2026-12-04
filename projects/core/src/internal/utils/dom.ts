@@ -246,18 +246,20 @@ export async function openEyeDropper(): Promise<string> {
  * provides a object with key/value of the currently applied design tokens
  */
 export function getThemeTokens(element = globalThis.document.querySelector(':root')!) {
-  // default root or provided element
   const styles = getComputedStyle(element);
-  let parent: CSSStyleSheet[] = [];
+  let parentSheets: CSSStyleSheet[] = [];
 
-  // check for parent iframe, same domain iframes change how the browser accesses style sheets
   try {
-    parent = Array.from(globalThis.parent.document.styleSheets);
+    const parentDocument = globalThis.parent.document;
+    if (parentDocument !== globalThis.document) {
+      parentSheets = [...parentDocument.styleSheets, ...parentDocument.adoptedStyleSheets];
+    }
   } catch {
-    // if not accessible, skip
+    // Cross-origin iframe parents restrict document access.
   }
 
-  return [...parent, ...Array.from(globalThis.document.styleSheets)]
+  const { styleSheets, adoptedStyleSheets } = globalThis.document;
+  return [...parentSheets, ...styleSheets, ...adoptedStyleSheets]
     .reduce((finalArr: string[][], sheet) => {
       let rules: CSSRule[] = [];
       try {

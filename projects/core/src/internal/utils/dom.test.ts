@@ -4,7 +4,7 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import {
   getChildren,
   getCustomElementRegistry,
@@ -832,18 +832,34 @@ describe('endOfScrollBox(): ', () => {
 });
 
 describe('getThemeTokens', () => {
-  it('should compute and return the current design tokens', async ({ onTestFinished }) => {
-    const style = document
-      .createRange()
-      .createContextualFragment(
-        '<style>:root { --nve-test-token: test; --invalid-test-token: test; }</style>'
-      ).firstElementChild!;
-    document.head.append(style);
-    onTestFinished(() => style.remove());
+  it('should compute design tokens from an adopted stylesheet', ({ onTestFinished }) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(':root { --nve-test-token: test; --invalid-test-token: test; }');
+    document.adoptedStyleSheets.push(sheet);
+    onTestFinished(() => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(adoptedSheet => adoptedSheet !== sheet);
+    });
 
     const tokens = getThemeTokens();
     expect(tokens['--nve-test-token']).toBe('test');
     expect(tokens['--invalid-test-token']).toBe(undefined);
+  });
+
+  it('should compute design tokens from a linked stylesheet', async ({ onTestFinished }) => {
+    const link = document.createElement('link');
+    const href = URL.createObjectURL(new Blob([':root { --nve-linked-test-token: linked; }'], { type: 'text/css' }));
+    link.rel = 'stylesheet';
+    link.href = href;
+    onTestFinished(() => {
+      link.remove();
+      URL.revokeObjectURL(href);
+    });
+
+    const loaded = untilEvent(link, 'load');
+    document.head.append(link);
+    await loaded;
+
+    expect(getThemeTokens()['--nve-linked-test-token']).toBe('linked');
   });
 
   it('should accept custom element parameter', async () => {
