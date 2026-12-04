@@ -9,11 +9,18 @@ export default {
 };
 
 /**
- * @summary Dashboard masonry layout for monitoring workflows with KPI cards, sparkline trends, and a checkpoint evaluation grid. Use for real-time operational views where users need to scan progress and spot anomalies at a glance.
+ * @summary Track loss, learning rate, GPU memory, throughput, and checkpoint evaluations. Use rearrangeable panels to bring the metrics you need into view.
  * @tags pattern
  */
 export const TrainingMonitor = {
   render: () => html`
+<style>
+  #training-monitor nve-dashboard-panel-content nve-sparkline {
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+</style>
 <nve-page>
   <nve-page-header slot="header">
     <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
@@ -37,134 +44,150 @@ export const TrainingMonitor = {
     <nve-divider slot="suffix" orientation="vertical"></nve-divider>
     <nve-button slot="suffix">Export</nve-button>
   </nve-toolbar>
-  <main nve-layout="column gap:lg pad:lg" style="max-width: 1300px;">
-    <h1 slot="prefix" nve-text="heading lg">Model 120B Fine-tune</h1>
-    <section nve-layout="grid gap:lg span-items:6 align:vertical-stretch">
-      <nve-card>
-        <nve-card-header>
+  <main nve-layout="column gap:lg pad:md">
+    <h1 nve-text="heading lg">Model 120B Fine-tune</h1>
+    <nve-dashboard
+      id="training-monitor"
+      rearrangeable
+      autosettle
+      value='{
+        "version": 1,
+        "grid": { "flow": "vertical", "tracks": 6 },
+        "items": [
+          { "id": "training-loss", "column": 0, "row": 0, "columnSpan": 3, "rowSpan": 2 },
+          { "id": "validation-loss", "column": 3, "row": 0, "columnSpan": 3, "rowSpan": 2 },
+          { "id": "training-learning-rate", "column": 0, "row": 2, "columnSpan": 2, "rowSpan": 2 },
+          { "id": "training-gpu-memory", "column": 2, "row": 2, "columnSpan": 2, "rowSpan": 2 },
+          { "id": "training-throughput", "column": 4, "row": 2, "columnSpan": 2, "rowSpan": 2 },
+          { "id": "training-checkpoints", "column": 0, "row": 4, "columnSpan": 6, "rowSpan": 3 }
+        ]
+      }'
+    >
+      <nve-dashboard-panel id="training-loss" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
           <h2 nve-text="label muted">Training Loss</h2>
-        </nve-card-header>
-        <nve-card-content>
-          <div nve-layout="column gap:sm">
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <div nve-layout="column gap:sm full">
             <div nve-layout="row gap:sm align:vertical-center">
               <h3 nve-text="heading semibold lg">0.0234</h3>
               <nve-badge container="flat" status="success">
                 <nve-icon name="trend-down" slot="prefix-icon"></nve-icon> -42%
               </nve-badge>
             </div>
-            <nve-sparkline data="[0.12, 0.09, 0.075, 0.062, 0.051, 0.044, 0.039, 0.035, 0.032, 0.030, 0.028, 0.026, 0.025, 0.023]" mark="line" interpolation="smooth" status="success" size="xl"></nve-sparkline>
+            <nve-sparkline data="[0.12, 0.09, 0.075, 0.062, 0.051, 0.044, 0.039, 0.035, 0.032, 0.030, 0.028, 0.026, 0.025, 0.023]" mark="line" interval-length="0.35" interpolation="smooth" status="success"></nve-sparkline>
             <span nve-text="label sm muted">Per epoch</span>
           </div>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="validation-loss" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
           <h2 nve-text="label muted">Validation Loss</h2>
-        </nve-card-header>
-        <nve-card-content>
-          <div nve-layout="column gap:sm">
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <div nve-layout="column gap:sm full">
             <div nve-layout="row gap:sm align:vertical-center">
               <h3 nve-text="heading semibold lg">0.0312</h3>
               <nve-badge container="flat" status="warning">
                 <nve-icon name="trend-up" slot="prefix-icon"></nve-icon> +2%
               </nve-badge>
             </div>
-            <nve-sparkline data="[0.13, 0.10, 0.082, 0.068, 0.055, 0.048, 0.042, 0.038, 0.033, 0.029, 0.030, 0.029, 0.030, 0.031]" mark="line" interpolation="smooth" status="warning" size="xl" denote-first
+            <nve-sparkline data="[0.13, 0.10, 0.082, 0.068, 0.055, 0.048, 0.042, 0.038, 0.033, 0.029, 0.030, 0.029, 0.030, 0.031]" mark="line" interval-length="0.35" interpolation="smooth" status="warning" denote-first
               denote-last denote-min></nve-sparkline>
             <span nve-text="label sm muted">Per epoch</span>
           </div>
-        </nve-card-content>
-      </nve-card>
-    </section>
-    <section nve-layout="grid gap:lg span-items:4 align:vertical-stretch">
-      <nve-card>
-        <nve-card-header>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="training-learning-rate" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
           <h2 nve-text="label muted">Learning Rate</h2>
-        </nve-card-header>
-        <nve-card-content>
-          <div nve-layout="column gap:sm">
-            <h4 nve-text="heading semibold">2.4e-5</h4>
-            <nve-sparkline data="[0.5, 1.5, 3.0, 3.0, 2.8, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, 1.5]" mark="line" interpolation="smooth" size="lg" denote-last></nve-sparkline>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <div nve-layout="column gap:sm full">
+            <h3 nve-text="heading semibold">2.4e-5</h3>
+            <nve-sparkline data="[0.5, 1.5, 3.0, 3.0, 2.8, 2.6, 2.5, 2.4, 2.3, 2.2, 2.1, 2.0, 1.8, 1.5]" mark="line" interval-length="0.35" interpolation="smooth" denote-last></nve-sparkline>
           </div>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="training-gpu-memory" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
           <h2 nve-text="label muted">GPU Memory</h2>
-        </nve-card-header>
-        <nve-card-content>
-          <div nve-layout="column gap:sm">
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <div nve-layout="column gap:sm full">
             <div nve-layout="row gap:sm align:vertical-center">
-              <h4 nve-text="heading semibold">76.2 GB</h4>
+              <h3 nve-text="heading semibold">76.2 GB</h3>
               <span nve-text="label sm muted">/ 80 GB</span>
             </div>
-            <nve-sparkline data="[60, 65, 70, 73, 76, 75, 76, 76, 76, 76, 76, 76, 76, 76]" mark="area" interpolation="step" status="warning" size="xl" min="0" max="80"></nve-sparkline>
+            <nve-sparkline data="[60, 65, 70, 73, 76, 75, 76, 76, 76, 76, 76, 76, 76, 76]" mark="area" interpolation="step" status="warning" min="0" max="80"></nve-sparkline>
           </div>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="training-throughput" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
           <h2 nve-text="label muted">Throughput</h2>
-        </nve-card-header>
-        <nve-card-content>
-          <div nve-layout="column gap:sm">
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <div nve-layout="column gap:sm full">
             <div nve-layout="row gap:sm align:vertical-center">
-              <h4 nve-text="heading semibold">1,842</h4>
+              <h3 nve-text="heading semibold">1,842</h3>
               <span nve-text="label sm muted">tokens/s</span>
             </div>
-            <nve-sparkline data="[1200, 1500, 1600, 1750, 1800, 1820, 1830, 1840, 1835, 1842, 1838, 1845, 1840, 1842]" mark="column" status="accent" size="xl" min="0"></nve-sparkline>
+            <nve-sparkline data="[1200, 1500, 1600, 1750, 1800, 1820, 1830, 1840, 1835, 1842, 1838, 1845, 1840, 1842]" mark="column" status="accent" min="0"></nve-sparkline>
           </div>
-        </nve-card-content>
-      </nve-card>
-    </section>
-    <section nve-layout="column gap:sm">
-      <h3 nve-text="heading sm">Checkpoint Evaluations</h3>
-      <nve-grid>
-        <nve-grid-header>
-          <nve-grid-column>Checkpoint</nve-grid-column>
-          <nve-grid-column>Epoch</nve-grid-column>
-          <nve-grid-column>Train Loss</nve-grid-column>
-          <nve-grid-column>Val Loss Trend</nve-grid-column>
-          <nve-grid-column>Status</nve-grid-column>
-        </nve-grid-header>
-        <nve-grid-row>
-          <nve-grid-cell>ckpt-014</nve-grid-cell>
-          <nve-grid-cell>14</nve-grid-cell>
-          <nve-grid-cell>0.0234</nve-grid-cell>
-          <nve-grid-cell>
-            <div nve-layout="row gap:sm align:vertical-center">
-              <span nve-text="label sm">0.031</span>
-              <nve-sparkline data="[0.13, 0.082, 0.055, 0.042, 0.033, 0.029, 0.031]" mark="line" interpolation="smooth" status="warning" size="md"></nve-sparkline>
-            </div>
-          </nve-grid-cell>
-          <nve-grid-cell><nve-badge status="running" container="flat">Current</nve-badge></nve-grid-cell>
-        </nve-grid-row>
-        <nve-grid-row>
-          <nve-grid-cell>ckpt-010</nve-grid-cell>
-          <nve-grid-cell>10</nve-grid-cell>
-          <nve-grid-cell>0.0298</nve-grid-cell>
-          <nve-grid-cell>
-            <div nve-layout="row gap:sm align:vertical-center">
-              <span nve-text="label sm">0.029</span>
-              <nve-sparkline data="[0.13, 0.082, 0.055, 0.042, 0.033, 0.029]" mark="line" interpolation="smooth" status="success" size="md"></nve-sparkline>
-            </div>
-          </nve-grid-cell>
-          <nve-grid-cell><nve-badge status="finished" container="flat">Best</nve-badge></nve-grid-cell>
-        </nve-grid-row>
-        <nve-grid-row>
-          <nve-grid-cell>ckpt-005</nve-grid-cell>
-          <nve-grid-cell>5</nve-grid-cell>
-          <nve-grid-cell>0.0512</nve-grid-cell>
-          <nve-grid-cell>
-            <div nve-layout="row gap:sm align:vertical-center">
-              <span nve-text="label sm">0.048</span>
-              <nve-sparkline data="[0.13, 0.082, 0.055, 0.048]" mark="line" interpolation="smooth" size="md"></nve-sparkline>
-            </div>
-          </nve-grid-cell>
-          <nve-grid-cell><nve-badge status="finished" container="flat">Saved</nve-badge></nve-grid-cell>
-        </nve-grid-row>
-      </nve-grid>
-    </section>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="training-checkpoints" min-column-span="3" min-row-span="2">
+        <nve-dashboard-panel-header>
+          <h2 nve-text="label muted">Checkpoint Evaluations</h2>
+        </nve-dashboard-panel-header>
+        <nve-grid container="flat" aria-label="Checkpoint evaluations">
+          <nve-grid-header>
+            <nve-grid-column>Checkpoint</nve-grid-column>
+            <nve-grid-column>Epoch</nve-grid-column>
+            <nve-grid-column>Train Loss</nve-grid-column>
+            <nve-grid-column>Val Loss Trend</nve-grid-column>
+            <nve-grid-column>Status</nve-grid-column>
+          </nve-grid-header>
+          <nve-grid-row>
+            <nve-grid-cell>ckpt-014</nve-grid-cell>
+            <nve-grid-cell>14</nve-grid-cell>
+            <nve-grid-cell>0.0234</nve-grid-cell>
+            <nve-grid-cell>
+              <div nve-layout="row gap:sm align:vertical-center">
+                <span nve-text="label sm">0.031</span>
+                <nve-sparkline data="[0.13, 0.082, 0.055, 0.042, 0.033, 0.029, 0.031]" mark="line" interpolation="smooth" status="warning" size="md"></nve-sparkline>
+              </div>
+            </nve-grid-cell>
+            <nve-grid-cell><nve-badge status="running" container="flat">Current</nve-badge></nve-grid-cell>
+          </nve-grid-row>
+          <nve-grid-row>
+            <nve-grid-cell>ckpt-010</nve-grid-cell>
+            <nve-grid-cell>10</nve-grid-cell>
+            <nve-grid-cell>0.0298</nve-grid-cell>
+            <nve-grid-cell>
+              <div nve-layout="row gap:sm align:vertical-center">
+                <span nve-text="label sm">0.029</span>
+                <nve-sparkline data="[0.13, 0.082, 0.055, 0.042, 0.033, 0.029]" mark="line" interpolation="smooth" status="success" size="md"></nve-sparkline>
+              </div>
+            </nve-grid-cell>
+            <nve-grid-cell><nve-badge status="finished" container="flat">Best</nve-badge></nve-grid-cell>
+          </nve-grid-row>
+          <nve-grid-row>
+            <nve-grid-cell>ckpt-005</nve-grid-cell>
+            <nve-grid-cell>5</nve-grid-cell>
+            <nve-grid-cell>0.0512</nve-grid-cell>
+            <nve-grid-cell>
+              <div nve-layout="row gap:sm align:vertical-center">
+                <span nve-text="label sm">0.048</span>
+                <nve-sparkline data="[0.13, 0.082, 0.055, 0.048]" mark="line" interpolation="smooth" size="md"></nve-sparkline>
+              </div>
+            </nve-grid-cell>
+            <nve-grid-cell><nve-badge status="finished" container="flat">Saved</nve-badge></nve-grid-cell>
+          </nve-grid-row>
+        </nve-grid>
+      </nve-dashboard-panel>
+    </nve-dashboard>
   </main>
 </nve-page>
   `

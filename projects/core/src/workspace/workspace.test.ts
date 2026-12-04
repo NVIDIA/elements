@@ -68,6 +68,65 @@ describe(Workspace.metadata.tag, () => {
     expect(workspace.offsetWidth).toBe(box.clientWidth - 40);
   });
 
+  it('should stretch its viewport and panels to the parent height', async () => {
+    fixture = await createFixture(html`
+      <div style="width: 300px; height: 500px">
+        <nve-workspace>
+          <nve-workspace-panel id="overview">
+            <nve-workspace-panel-header>Overview</nve-workspace-panel-header>
+            <nve-workspace-panel-content>Application content</nve-workspace-panel-content>
+          </nve-workspace-panel>
+        </nve-workspace>
+      </div>
+    `);
+    const parent = fixture.querySelector('div')!;
+    const workspace = parent.querySelector(Workspace.metadata.tag)!;
+    const viewport = workspace.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+    const panel = workspace.querySelector('nve-workspace-panel')!;
+    await elementIsStable(workspace);
+
+    expect(workspace.offsetHeight).toBe(500);
+    expect(viewport.clientHeight).toBe(500);
+    await vi.waitFor(() => expect(panel.offsetHeight).toBe(500));
+
+    parent.style.height = '440px';
+    await vi.waitFor(() => expect(panel.offsetHeight).toBe(440));
+    expect(viewport.clientHeight).toBe(440);
+
+    workspace.style.height = '180px';
+    await vi.waitFor(() => expect(panel.offsetHeight).toBe(400));
+    expect(viewport.clientHeight).toBe(400);
+  });
+
+  it('should fill its minimum height and grow with panel requirements in an auto-height parent', async () => {
+    fixture = await createFixture(html`
+      <div style="width: 300px">
+        <nve-workspace>
+          <nve-workspace-panel id="overview">
+            <nve-workspace-panel-header>Overview</nve-workspace-panel-header>
+            Application content
+          </nve-workspace-panel>
+        </nve-workspace>
+      </div>
+    `);
+    const workspace = fixture.querySelector(Workspace.metadata.tag)!;
+    const panel = workspace.querySelector('nve-workspace-panel')!;
+    await elementIsStable(workspace);
+
+    const viewport = workspace.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+    const canvas = workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!;
+    expect(workspace.offsetHeight).toBe(400);
+    expect(viewport.clientHeight).toBe(400);
+    expect(canvas.offsetHeight).toBe(400);
+    await vi.waitFor(() => expect(panel.offsetHeight).toBe(400));
+
+    panel.minHeight = 480;
+    await vi.waitFor(() => expect(panel.offsetHeight).toBe(480));
+    expect(workspace.offsetHeight).toBe(480);
+    expect(viewport.clientHeight).toBe(480);
+    expect(canvas.offsetHeight).toBe(480);
+  });
+
   it('keeps grouping opt-in and reflects explicit changes', async () => {
     const workspace = await createWorkspace();
     expect(workspace.groupable).toBe(false);

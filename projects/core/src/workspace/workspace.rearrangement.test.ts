@@ -270,8 +270,8 @@ describe('workspace attached and detached dragging', () => {
     it('marks an infeasible split as blocked when panel minimums cannot fit', async () => {
       const workspace = await createGroupedWorkspace();
       workspace.detachThreshold = 0;
-      workspace.querySelector('#a')!.setAttribute('min-height', '150');
-      workspace.querySelector('#b')!.setAttribute('min-height', '150');
+      workspace.querySelector('#a')!.setAttribute('min-height', '220');
+      workspace.querySelector('#b')!.setAttribute('min-height', '220');
       await elementIsStable(workspace);
       const initial = workspace.value;
       press(workspace);

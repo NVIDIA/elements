@@ -5,7 +5,101 @@ import { compareVersions } from 'compare-versions';
 import { Chart } from 'chart.js/auto';
 import { getThemeTokens } from '@nvidia-elements/core';
 import { ReleasesService, TestsService, ApiService } from '@internals/metadata';
+import type { Dashboard, DashboardLayout } from '@nvidia-elements/core/dashboard';
 import { getWeeklyReleaseMilestones, getWeeklyReleaseTypeDistribution } from './release-data.js';
+
+const dashboard = globalThis.document?.querySelector<Dashboard>('#metrics-dashboard');
+if (dashboard) {
+  await globalThis.customElements.whenDefined('nve-dashboard');
+
+  const packagePanelId = 'package-adoption-panel';
+  const chartPanels = [...dashboard.children].filter(panel => panel.id !== packagePanelId);
+  const minPanelWidth = 360;
+  const rowSpan = 3;
+  let columns = 0;
+
+  const getLayoutStorageKey = (tracks: number) => `elements:metrics-dashboard:layout:${tracks}`;
+  const getLastRow = (items: DashboardLayout['items']) => Math.max(0, ...items.map(item => item.row + item.rowSpan));
+
+  const applyDashboardLayout = (layout: DashboardLayout) => {
+    if (layout.items.some(item => item.id === packagePanelId)) {
+      dashboard.value = layout;
+      return;
+    }
+
+    const packagePanel = {
+      id: packagePanelId,
+      column: 0,
+      row: getLastRow(layout.items),
+      columnSpan: layout.grid.tracks,
+      rowSpan: 5
+    };
+    dashboard.value = { ...layout, items: [...layout.items, packagePanel] };
+  };
+
+  const restoreDashboardLayout = (defaultLayout: DashboardLayout) => {
+    try {
+      const json = globalThis.localStorage.getItem(getLayoutStorageKey(defaultLayout.grid.tracks));
+      const saved = JSON.parse(json ?? 'null') as DashboardLayout | null;
+      if (saved?.grid?.flow === 'vertical' && saved.grid.tracks === defaultLayout.grid.tracks) {
+        applyDashboardLayout(saved);
+        return;
+      }
+    } catch {
+      // Storage access and the dashboard's layout validation can throw.
+    }
+
+    applyDashboardLayout(defaultLayout);
+  };
+
+  const updateDashboardHeight = () => {
+    const rows = Math.max(rowSpan, getLastRow(dashboard.value?.items ?? []));
+    dashboard.style.setProperty('--metrics-rows', String(rows));
+  };
+
+  dashboard.addEventListener('change', event => {
+    if (event.target !== dashboard) return;
+
+    updateDashboardHeight();
+    const layout = dashboard.value;
+    if (!layout || layout.grid.tracks !== columns) return;
+
+    try {
+      globalThis.localStorage.setItem(getLayoutStorageKey(columns), JSON.stringify(layout));
+    } catch {
+      // Browser settings and storage quotas can prevent writes.
+    }
+  });
+
+  const resizeObserver = new ResizeObserver(([entry]) => {
+    if (!entry || dashboard.matches(':fullscreen')) return;
+
+    const nextColumns = Math.min(3, Math.max(1, Math.floor(entry.contentRect.width / minPanelWidth)));
+    if (columns === nextColumns) return;
+
+    requestAnimationFrame(() => {
+      columns = nextColumns;
+      const items = chartPanels.map(({ id }, index) => ({
+        id,
+        column: index % columns,
+        row: Math.floor(index / columns) * rowSpan,
+        columnSpan: 1,
+        rowSpan
+      }));
+      const lastChart = items.at(-1);
+      if (columns === 3 && lastChart?.column === 0) {
+        items.push({ id: packagePanelId, column: 1, row: lastChart.row, columnSpan: 2, rowSpan });
+      }
+      restoreDashboardLayout({
+        version: 1,
+        grid: { flow: 'vertical', tracks: columns },
+        items
+      });
+      updateDashboardHeight();
+    });
+  });
+  resizeObserver.observe(dashboard);
+}
 
 const tokens = getThemeTokens();
 const releaseMetrics = await ReleasesService.getData();
@@ -186,8 +280,7 @@ new Chart(globalThis.document.getElementById('elements-growth-chart') as HTMLCan
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    maintainAspectRatio: false,
     scales: {
       x: {
         ticks: {
@@ -255,8 +348,7 @@ new Chart(globalThis.document.getElementById('total-releases-chart') as HTMLCanv
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    maintainAspectRatio: false,
     scales: {
       x: {
         ticks: {
@@ -330,8 +422,7 @@ new Chart(globalThis.document.getElementById('release-type-distribution-chart') 
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    maintainAspectRatio: false,
     scales: {
       x: {
         ticks: {
@@ -419,8 +510,7 @@ new Chart(globalThis.document.getElementById('component-complexity-score-chart')
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    maintainAspectRatio: false,
     scales: {
       x: {
         title: {
@@ -507,12 +597,11 @@ new Chart(globalThis.document.getElementById('test-distribution-chart') as HTMLC
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    maintainAspectRatio: false,
     plugins: {
       legend: {
         display: true,
-        position: 'right',
+        position: 'bottom',
         labels: {
           padding: 10,
           font: {
