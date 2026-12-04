@@ -22,5 +22,6 @@ export const PARENT_ELEMENT_CONTRACTS: Readonly<Record<string, readonly string[]
   'nve-tabs-item-group': ['nve-tabs'],
   'nve-toggletip-footer': ['nve-toggletip'],
   'nve-toggletip-header': ['nve-toggletip'],
-  'nve-tree-node': ['nve-tree', 'nve-tree-node']
+  'nve-tree-node': ['nve-tree', 'nve-tree-node'],
+  'nve-viewport-detail': ['nve-viewport-detailset']
 };
