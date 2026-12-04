@@ -5,6 +5,26 @@ import path from 'node:path';
 import { parseFragment } from 'parse5';
 import { examplesToJSON } from './examples.js';
 
+test('keeps multiline opening tag brackets on the final attribute line in generated examples', async () => {
+  const directory = await mkdtemp(path.join(process.cwd(), '.examples-test-'));
+  try {
+    await mkdir(path.join(directory, 'src'));
+    const id = path.join(directory, 'src/multiline.examples.ts');
+    await writeFile(
+      id,
+      `import { html } from 'lit';\nconst Default = html\`<nve-viewport aria-label="A spatial canvas with authored representations at different zoom levels" style="position: relative; width: 100%; height: 420px; min-height: 300px; overflow: hidden" behavior-pan="space" behavior-zoom scale="0.18"></nve-viewport>\`;\nexport default { component: 'nve-viewport', Default };`
+    );
+    assert.ok(await examplesToJSON({ name: '@nvidia-elements/test' }).transform('', id));
+    const json = JSON.parse(await readFile(path.join(directory, 'dist/multiline.examples.json'), 'utf8'));
+    const opening = json.items[0].template.match(/<nve-viewport\b[^>]*>/)?.[0];
+    assert.ok(opening);
+    assert.match(opening, /\n/);
+    assert.match(opening, /scale="0\.18">$/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 const textarea =
   '<textarea aria-label="Message">\n\n  first line\n\n    indented line\n\n# heading\n- list\n```typescript\n  const answer = 42;\n```\n**bold** &amp; &lt;tag&gt; &#10;\n<!--lit-part authored--> =""\n\n</textarea>';
 

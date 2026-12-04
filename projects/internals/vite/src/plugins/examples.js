@@ -194,6 +194,7 @@ async function formatTemplate(template) {
   try {
     formatted = await prettier.format(template, {
       parser: 'html',
+      bracketSameLine: true,
       singleAttributePerLine: false,
       printWidth: 220
     });
