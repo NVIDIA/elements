@@ -344,6 +344,7 @@ export const renderDocsNav = data => /* html */ `
     <nve-tree-node ${data.page.url.startsWith('/docs/viewport/') ? 'expanded' : ''}>
       <a href="/docs/viewport/">Viewport</a>
       <nve-tree-node ${['/docs/viewport/', '/docs/viewport/api/', '/docs/viewport/examples/'].includes(data.page.url) ? 'selected' : ''}><a href="/docs/viewport/">Viewport</a></nve-tree-node>
+      <nve-tree-node ${data.page.url.includes('/docs/viewport/detailset/') ? 'selected' : ''}><a href="/docs/viewport/detailset/">DetailSet</a></nve-tree-node>
       <nve-tree-node ${data.page.url.includes('/docs/viewport/gridlines/') ? 'selected' : ''}><a href="/docs/viewport/gridlines/">Gridlines</a></nve-tree-node>
       <nve-tree-node ${data.page.url.includes('/docs/viewport/minimap/') ? 'selected' : ''}><a href="/docs/viewport/minimap/">Minimap</a></nve-tree-node>
       <nve-tree-node ${data.page.url.includes('/docs/viewport/zoom-range/') ? 'selected' : ''}><a href="/docs/viewport/zoom-range/">Zoom Range</a></nve-tree-node>

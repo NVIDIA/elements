@@ -9,6 +9,7 @@
 | `pnpm run lint:fix`        | Fix source lint issues                    |
 | `pnpm run test`            | Run unit tests                            |
 | `pnpm run test:watch`      | Run unit tests in watch mode              |
+| `pnpm run test:bench`      | Run browser performance benchmarks        |
 | `pnpm run test:axe`        | Run accessibility tests                   |
 | `pnpm run test:coverage`   | Run unit tests with coverage              |
 | `pnpm run test:types`      | Type-check source, tests, and examples    |
