@@ -36,47 +36,39 @@ h6 {
   margin: 0;
   font-weight: var(--nve-ref-font-weight-medium);
   line-height: var(--nve-ref-font-line-height-tight);
+  margin-block: var(--nve-ref-space-xl) var(--nve-ref-space-lg);
   color: var(--nve-sys-text-emphasis-color);
   text-box: trim-both cap alphabetic;
+  /* https://developer.chrome.com/docs/css-ui/css-text-wrap-balance#performance_considerations */
+  text-wrap: balance;
 }
 
-/* Display/emphasis heading (h1) */
 h1 {
   font-size: var(--nve-ref-font-size-1000);
   letter-spacing: -0.02em;
-  margin-block-end: var(--nve-ref-space-lg);
+  margin-block: var(--nve-ref-space-xl);
 }
 
-/* Extra large heading (h2) */
 h2 {
   font-size: var(--nve-ref-font-size-600);
-  padding: var(--nve-ref-space-xl) 0 var(--nve-ref-space-xs);
-  border-bottom: 1px solid var(--nve-ref-border-color);
-  margin-block-end: var(--nve-ref-space-md);
 }
 
-h2:first-child {
-  padding-block-start: 0;
-}
-
-/* Large heading (h3) */
 h3 {
   font-size: var(--nve-ref-font-size-500);
-  padding-block-start: var(--nve-ref-space-md);
-  margin-block-end: var(--nve-ref-space-sm);
 }
 
-/* Regular heading (h4, h5) */
 h4,
 h5 {
   font-size: var(--nve-ref-font-size-400);
-  margin-block-end: var(--nve-ref-space-sm);
 }
 
-/* Small heading (h6) */
 h6 {
   font-size: var(--nve-ref-font-size-300);
-  margin-block-end: var(--nve-ref-space-xs);
+}
+
+h1:first-child,
+h2:first-child {
+  margin-block-start: 0;
 }
 
 /* ==========================================================================
@@ -102,6 +94,7 @@ ol {
   display: flex;
   flex-direction: column;
   gap: var(--nve-ref-space-xs);
+  font-size: var(--nve-ref-font-size-200);
 }
 
 li {
@@ -161,17 +154,19 @@ pre {
   scrollbar-color: var(--nve-sys-scrollbar-thumb-color) var(--nve-sys-scrollbar-track-color);
   scrollbar-width: var(--nve-sys-scrollbar-width);
   background: var(--nve-sys-layer-container-background);
-  border-radius: var(--nve-ref-border-radius-md);
+  border-radius: var(--nve-ref-border-radius-sm);
   overflow-x: auto;
+  border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
 }
 
 pre code {
   display: block;
-  padding: var(--nve-ref-space-sm);
+  padding: var(--nve-ref-space-md);
   font-size: var(--nve-ref-font-size-100);
   line-height: var(--nve-ref-font-line-height-relaxed);
   background: transparent;
   white-space: pre;
+  tab-size: 2;
 }
 
 /* ==========================================================================
@@ -211,21 +206,18 @@ table {
   font-size: var(--nve-ref-font-size-100);
 }
 
-th,
-td {
-  padding: var(--nve-ref-space-sm) var(--nve-ref-space-md);
-  text-align: left;
-  border: 1px solid var(--nve-ref-border-color);
-}
-
 th {
   background: var(--nve-sys-layer-container-background);
   font-weight: var(--nve-ref-font-weight-semibold);
+  padding: var(--nve-ref-size-300) var(--nve-ref-size-200);
+  text-align: start;
+  text-wrap: nowrap;
 }
 
-/* Zebra striping */
-tbody tr:nth-child(even) {
-  background: var(--nve-sys-layer-shell-background);
+td {
+  padding: var(--nve-ref-size-300) var(--nve-ref-size-200);
+  border-top: 1px solid var(--nve-ref-border-color);
+  text-align: start;
 }
 
 /* ==========================================================================
@@ -389,7 +381,6 @@ figure {
 figcaption {
   font-size: var(--nve-ref-font-size-200);
   color: var(--nve-sys-text-muted-color);
-  margin-block-start: var(--nve-ref-space-sm);
   font-style: italic;
 }
 
