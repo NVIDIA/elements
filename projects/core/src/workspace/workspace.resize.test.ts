@@ -587,7 +587,9 @@ describe('workspace resize handle composition', () => {
     }
   );
 
-  it('allows consumers to configure resize line and target sizes without a workspace update', async () => {
+  it('allows consumers to configure resize line and target sizes without a workspace update', async ({
+    onTestFinished
+  }) => {
     workspace.resizable = true;
     workspace.value = {
       version: 1,
@@ -605,9 +607,12 @@ describe('workspace resize handle composition', () => {
     expect(parseFloat(getComputedStyle(target, '::before').width)).toBeGreaterThan(1);
     const saved = workspace.value;
     const requestUpdate = vi.spyOn(workspace, 'requestUpdate');
-    const style = document.createElement('style');
-    style.textContent = 'nve-workspace::part(resize-handle) { --line-width: 3px; --target-size: 12px; }';
-    fixture.append(style);
+    const style = new CSSStyleSheet();
+    style.replaceSync('nve-workspace::part(resize-handle) { --line-width: 3px; --target-size: 12px; }');
+    document.adoptedStyleSheets.push(style);
+    onTestFinished(() => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
+    });
     expect(handle.getBoundingClientRect().width).toBe(3);
     expect(parseFloat(getComputedStyle(target, '::before').width)).toBe(12);
     expect(requestUpdate).not.toHaveBeenCalled();

@@ -99,6 +99,10 @@ Applied on top of the TypeScript ruleset for example files.
 - **`example-css-quality`**. Inline CSS in example templates must stay under about 10% of template length (excluding sizing declarations) so the examples stay consumable by AI agents.
 - **`example-approved-domains`**. External URLs in example templates must resolve to approved domains (`nvidia.com`, `github.com`) or stay relative.
 
+### Browser JavaScript and TypeScript rules
+
+- **`no-style-element-creation`**. Flags `document.createElement('style')` and direct calls on `globalThis.document`, `window.document`, and `self.document`. Create a `CSSStyleSheet` and add it to `adoptedStyleSheets` on the document or shadow root.
+
 ### HTML and template rules (plugin `local-html`)
 
 Applied to Lit template tagged literals via `@html-eslint/parser`.

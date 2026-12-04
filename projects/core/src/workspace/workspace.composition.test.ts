@@ -334,14 +334,19 @@ describe('workspace panel composition', () => {
       expect(entry.querySelector('[data-panel="a"]')!.parentElement).toBe(button.parentElement);
     });
 
-    it('configures close-control size and trailing insets in grouped and singleton headers', async () => {
+    it('configures close-control size and trailing insets in grouped and singleton headers', async ({
+      onTestFinished
+    }) => {
       const workspace = await createWorkspace();
       workspace.id = 'compact-actions';
       workspace.closable = true;
       workspace.style.setProperty('--close-button-inset', '4px');
-      const style = document.createElement('style');
-      style.textContent = '#compact-actions::part(close-button) { --width: 24px; --height: 24px; }';
-      fixture.append(style);
+      const style = new CSSStyleSheet();
+      style.replaceSync('#compact-actions::part(close-button) { --width: 24px; --height: 24px; }');
+      document.adoptedStyleSheets.push(style);
+      onTestFinished(() => {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
+      });
       await elementIsStable(workspace);
       const buttons = [...workspace.shadowRoot!.querySelectorAll<HTMLElement>('[data-close]')];
       expect(buttons).toHaveLength(3);
@@ -715,9 +720,9 @@ describe('workspace measured sizing', () => {
     const workspace = await createWorkspace();
     const viewport = workspace.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
     const canvas = workspace.shadowRoot!.querySelector<HTMLElement>('.canvas')!;
-    const scrollbars = document.createElement('style');
-    scrollbars.textContent = '.viewport::-webkit-scrollbar { display: block; width: 15px; height: 15px; }';
-    workspace.shadowRoot!.append(scrollbars);
+    const scrollbars = new CSSStyleSheet();
+    scrollbars.replaceSync('.viewport::-webkit-scrollbar { display: block; width: 15px; height: 15px; }');
+    workspace.shadowRoot!.adoptedStyleSheets.push(scrollbars);
     const requestUpdate = workspace.requestUpdate.bind(workspace);
     let updates = 0;
     vi.spyOn(workspace, 'requestUpdate').mockImplementation((...args) => {

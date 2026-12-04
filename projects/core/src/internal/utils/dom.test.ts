@@ -832,10 +832,14 @@ describe('endOfScrollBox(): ', () => {
 });
 
 describe('getThemeTokens', () => {
-  it('should compute and return the current design tokens', async () => {
-    const style = document.createElement('style');
-    document.head.appendChild(style);
-    style.textContent = ':root { --nve-test-token: test; --invalid-test-token: test; }';
+  it('should compute and return the current design tokens', async ({ onTestFinished }) => {
+    const style = document
+      .createRange()
+      .createContextualFragment(
+        '<style>:root { --nve-test-token: test; --invalid-test-token: test; }</style>'
+      ).firstElementChild!;
+    document.head.append(style);
+    onTestFinished(() => style.remove());
 
     const tokens = getThemeTokens();
     expect(tokens['--nve-test-token']).toBe('test');

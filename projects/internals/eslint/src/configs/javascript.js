@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import globals from 'globals';
+import noStyleElementCreation from '../local/no-style-element-creation.js';
 
 const source = ['src/**/*.js'];
 const ignores = [
@@ -31,6 +32,15 @@ export const browserJavaScriptConfig = [
   },
   {
     ...config,
+    plugins: {
+      'local-javascript': {
+        rules: { 'no-style-element-creation': noStyleElementCreation }
+      }
+    },
+    rules: {
+      ...config.rules,
+      'local-javascript/no-style-element-creation': 'error'
+    },
     languageOptions: {
       globals: globals.browser
     }

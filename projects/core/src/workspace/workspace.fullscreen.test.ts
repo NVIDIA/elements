@@ -178,7 +178,7 @@ describe('workspace group fullscreen', () => {
       expect(workspace.shadowRoot!.querySelector('.group-chrome [part~="fullscreen-button"]')).toBeNull();
     });
 
-    it('reserves measured group controls beside authored suffixes when tabs overflow', async () => {
+    it('reserves measured group controls beside authored suffixes when tabs overflow', async ({ onTestFinished }) => {
       const { workspace } = await createFullscreenWorkspace();
       const header = workspace.querySelector<HTMLElement>('#a nve-workspace-panel-header')!;
       const suffix = document.createElement('span');
@@ -221,9 +221,12 @@ describe('workspace group fullscreen', () => {
       expect(strip.getBoundingClientRect().right).toBeCloseTo(action.getBoundingClientRect().left);
       await invoke(workspace, '--select', 'a');
       expect(getComputedStyle(action).borderInlineStartColor).toBe('rgba(0, 0, 0, 0)');
-      const style = document.createElement('style');
-      style.textContent = 'nve-workspace::part(fullscreen-button) { --width:48px; }';
-      fixture.append(style);
+      const style = new CSSStyleSheet();
+      style.replaceSync('nve-workspace::part(fullscreen-button) { --width:48px; }');
+      document.adoptedStyleSheets.push(style);
+      onTestFinished(() => {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
+      });
       await vi.waitFor(() => expect(action.getBoundingClientRect().width).toBeGreaterThan(actionRect.width));
       await elementIsStable(workspace);
       expect(header.shadowRoot!.querySelector('.suffix')!.getBoundingClientRect().right).toBeCloseTo(

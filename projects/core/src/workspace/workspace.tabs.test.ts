@@ -411,7 +411,9 @@ describe('workspace tab overflow and scrolling', () => {
     expect(track.getAnimations()).toHaveLength(0);
   });
 
-  it('keeps header scrolling current when native overflow changes during detached dragging', async () => {
+  it('keeps header scrolling current when native overflow changes during detached dragging', async ({
+    onTestFinished
+  }) => {
     const workspace = await createWorkspace();
     workspace.groupable = true;
     workspace.rearrangeable = true;
@@ -440,9 +442,12 @@ describe('workspace tab overflow and scrolling', () => {
     await vi.waitFor(() => expect(phase()).toBe('detached'));
     const header = workspace.querySelector<WorkspacePanelHeader>('#a nve-workspace-panel-header')!;
     const label = header.shadowRoot!.querySelector<HTMLElement>('.label')!;
-    const style = document.createElement('style');
-    style.textContent = 'nve-workspace::part(tabs) { min-width: 1400px; }';
-    fixture.append(style);
+    const style = new CSSStyleSheet();
+    style.replaceSync('nve-workspace::part(tabs) { min-width: 1400px; }');
+    document.adoptedStyleSheets.push(style);
+    onTestFinished(() => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
+    });
     workspace.dispatchEvent(pointer('pointermove', bounds.x + 101, bounds.y + 150));
     await elementIsStable(workspace);
     const strip = workspace.shadowRoot!.querySelector<HTMLElement>('.tablist')!;

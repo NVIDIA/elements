@@ -13,12 +13,11 @@ describe(ProgressDot.metadata.tag, () => {
   let fixture: HTMLElement;
   let element: ProgressDot;
   let loadingLabel: string;
-  let themeStyles: HTMLStyleElement;
+  const themeStyles = new CSSStyleSheet();
+  themeStyles.replaceSync(reducedMotionStyles);
 
   beforeEach(async () => {
-    themeStyles = document.createElement('style');
-    themeStyles.textContent = reducedMotionStyles;
-    document.head.append(themeStyles);
+    document.adoptedStyleSheets.push(themeStyles);
     fixture = await createFixture(html`<nve-progress-dot></nve-progress-dot>`);
     element = fixture.querySelector('nve-progress-dot');
     await elementIsStable(element);
@@ -27,7 +26,7 @@ describe(ProgressDot.metadata.tag, () => {
 
   afterEach(() => {
     removeFixture(fixture);
-    themeStyles.remove();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== themeStyles);
     I18nService.update({ loading: loadingLabel });
   });
 
