@@ -134,7 +134,7 @@ const rule = {
     return createVisitors(context, {
       Tag(node: HtmlTagNode) {
         const deprecatedAttributes: Record<string, DeprecatedAttributeConfig> | undefined =
-          DEPRECATED_ATTRIBUTES[node.name as keyof typeof DEPRECATED_ATTRIBUTES];
+          DEPRECATED_ATTRIBUTES[node.name];
         if (deprecatedAttributes) {
           Object.entries(deprecatedAttributes).forEach(([attribute, config]) => {
             const attr = findAttr(node, attribute);
