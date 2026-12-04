@@ -1,3 +1,12 @@
+## [2.30.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.30.0...@nvidia-elements/core-v2.30.1) (2026-12-04)
+
+### Bug Fixes
+
+* **core:** readonly controller state ([c67ad89](https://github.com/NVIDIA/elements/commit/c67ad89d4fb546a08d845a5a041d5bfbeb6b631e))
+* **core:** theme utility support adopted style sheets ([5388fee](https://github.com/NVIDIA/elements/commit/5388feeb21631b237b8bb6d3f775d922dd5de8a7))
+* **forms:** readonly controller state ([4a4e5e3](https://github.com/NVIDIA/elements/commit/4a4e5e34fdd0e34251dbe374ab6a82f5f5057d90))
+* **viewport:** expand zoom slider hit area ([717f882](https://github.com/NVIDIA/elements/commit/717f882aeeb2b5917cc977c26c227c6bcfd89a15))
+
 ## [2.30.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.29.2...@nvidia-elements/core-v2.30.0) (2026-12-03)
 
 ### Features
