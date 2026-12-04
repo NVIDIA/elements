@@ -43,29 +43,27 @@ Slots enable an easy way for component composition and decoupling from precise u
 </nve-card>
 ```
 
-Avoid exposing slot APIs as part of the public API. Rather than requiring the consumer to set a slot name on elements, have the element assign its own slot automatically.
+When a dedicated child element has a fixed structural role, let it assign its own slot. For example, `nve-accordion-header` assigns itself to the accordion's `header` slot. See [Accordion](/docs/elements/accordion/).
 
-```typescript
-class Modal {
-  render() {
-    return `
-    <slot name="header"></slot>
-    <slot></slot>
-    <slot name="footer"></slot>
-    `;
-  }
-}
+## Prefix, main content, and suffix
 
-class ModalFooter {
-  connectedCallback() {
-    this.slot = this.slot ?? 'footer';
-  }
-}
+For a component with primary content and optional content around it, render three slots in logical reading order. Use `prefix` for preceding content, the unnamed default slot for the main content, and `suffix` for following content. Document `prefix` and `suffix` as public composition points so consumers can supply their own markup. Use logical positioning so they follow the text direction.
+
+```html
+<slot name="prefix"></slot>
+<slot></slot>
+<slot name="suffix"></slot>
 ```
 
-If the footer element assigns its own slot it prevents the consumer from having to know or remember the underlying slot names reducing the API surface area.
+In a tag, a decorative icon can precede the label and a count can follow it. The label goes directly inside `nve-tag`. See [Tag](/docs/elements/tag/#slotted-color).
 
-🎓 Case Study: example of automatic slot assignment
+```html
+<nve-tag>
+  <nve-icon slot="prefix" name="person" size="sm" aria-hidden="true"></nve-icon>
+  Reviewers
+  <nve-dot slot="suffix" size="sm">3</nve-dot>
+</nve-tag>
+```
 
 ## Rendering
 
