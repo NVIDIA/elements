@@ -1,3 +1,24 @@
+## [1.2.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.2.1...@nvidia-elements/viewport-v1.2.2) (2026-12-04)
+
+### Features
+
+* **core:** add scrollbar-gutter to nve-page ([9ef37cc](https://github.com/NVIDIA/elements/commit/9ef37cc5b64cacd2a9b345f36e4b53297d79f750))
+* **core:** improve custom svg icon typing ([cdc4ab4](https://github.com/NVIDIA/elements/commit/cdc4ab494dbe1b809860b5dced3c697736ab4f7d))
+
+### Bug Fixes
+
+* **code:** update @lezer/markdown to 1.8.3 ([19ebd73](https://github.com/NVIDIA/elements/commit/19ebd73e2a2cdc638ac0e2229c6b11816332e515))
+* **code:** update @lezer/python to 1.1.20 ([99dbe38](https://github.com/NVIDIA/elements/commit/99dbe385a0caaa6bff972ef112e59758a750d0c8))
+* **core:** anchor button behavior and consolidate anchor controllers ([b29c009](https://github.com/NVIDIA/elements/commit/b29c00921ce8299de6a9a0ad868972306388898c))
+* **core:** preserve modal autofocus during keyboard activation ([2885523](https://github.com/NVIDIA/elements/commit/28855234cfd464e308e113f86ab63da8924f1ebb))
+* **core:** update bundle d.ts file ([d643dde](https://github.com/NVIDIA/elements/commit/d643dde305f3012014a5849da72bab99f8efb07c))
+* **docs:** decouple local bundle copies from preview configuration ([c9b79eb](https://github.com/NVIDIA/elements/commit/c9b79eb31f6968bf589d1b7ddb93dbf2a00027f4))
+* **forms:** export anchor controller for internals ([84d8f4b](https://github.com/NVIDIA/elements/commit/84d8f4bf9abb5f809904fb88d44db43036da2a59))
+* **forms:** match native button keyboard activation timing ([cb14179](https://github.com/NVIDIA/elements/commit/cb141794e823b222b347a50cc92d903400d8f32b))
+* **forms:** update bundle d.ts file ([7e0e3c1](https://github.com/NVIDIA/elements/commit/7e0e3c1c9dd9a94e8d42a511c7e42395dc69c64c))
+* **lint:** improve unexpected attr value check ([ac4f6b4](https://github.com/NVIDIA/elements/commit/ac4f6b4239584bffe739e9332a93cfe8073b591e))
+* **viewport:** expand zoom slider hit area ([717f882](https://github.com/NVIDIA/elements/commit/717f882aeeb2b5917cc977c26c227c6bcfd89a15))
+
 ## [1.2.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.2.0...@nvidia-elements/viewport-v1.2.1) (2026-12-01)
 
 ### Bug Fixes
