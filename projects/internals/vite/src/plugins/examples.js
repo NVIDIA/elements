@@ -193,6 +193,7 @@ async function formatTemplate(template) {
   let formatted;
   try {
     const { code, errors } = await format('example.html', template, {
+      bracketSameLine: true,
       singleAttributePerLine: false,
       printWidth: 220
     });
