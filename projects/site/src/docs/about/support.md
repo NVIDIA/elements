@@ -1,7 +1,7 @@
 ---
 {
   title: 'Support',
-  description: 'How to get help with NVIDIA Elements: support channels, response expectations, and where to escalate production issues.',
+  description: 'NVIDIA Elements support for frameworks and browsers, including the annual breaking release limit and one-year deprecation policy.',
   layout: 'docs.11ty.js'
 }
 ---
@@ -69,13 +69,16 @@ If a polyfill reasonably supports a browser API then the team may add it to the 
 import '@nvidia-elements/core/polyfills';
 ```
 
+Changes to Elements that break browser compatibility follow the [versioning and deprecation policy](#versioning).
+
 ## Versioning
 
-The Elements package follows [semantic versioning](https://semver.org/) and is now in its stable 1.x release cycle. You can find changes in the [Changelog](/docs/changelog/). A debug utility is available
-on the global window object to help identify the active versions in use at runtime. This log lists all the registered elements and active versions.
+NVIDIA Elements follows [semantic versioning](https://semver.org/). See the [Changelog](/docs/changelog/) for changes in each release.
 
-- API <strong>Breaking</strong> changes are at most once per <strong>three months</strong>.
-- API <strong>Deprecations</strong> remain supported for at least <strong>three months</strong>.
+- Elements bundles breaking public API changes into at most one major release in any 12-month period.
+- Elements supports a deprecated API for at least one year from the release that first marks it deprecated. Elements can remove the API in a breaking major release after that year.
+
+Use the debug utility to list registered elements and identify the active versions at runtime.
 
 ```typescript
 window.NVE_ELEMENTS.debug()
