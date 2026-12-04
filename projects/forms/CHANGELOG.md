@@ -1,3 +1,17 @@
+## [2.0.18](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.17...@nvidia-elements/forms-v2.0.18) (2026-12-04)
+
+### Features
+
+* **core:** add scrollbar-gutter to nve-page ([9ef37cc](https://github.com/NVIDIA/elements/commit/9ef37cc5b64cacd2a9b345f36e4b53297d79f750))
+
+### Bug Fixes
+
+* **code:** update @lezer/python to 1.1.20 ([99dbe38](https://github.com/NVIDIA/elements/commit/99dbe385a0caaa6bff972ef112e59758a750d0c8))
+* **core:** readonly controller state ([c67ad89](https://github.com/NVIDIA/elements/commit/c67ad89d4fb546a08d845a5a041d5bfbeb6b631e))
+* **core:** theme utility support adopted style sheets ([5388fee](https://github.com/NVIDIA/elements/commit/5388feeb21631b237b8bb6d3f775d922dd5de8a7))
+* **forms:** readonly controller state ([4a4e5e3](https://github.com/NVIDIA/elements/commit/4a4e5e34fdd0e34251dbe374ab6a82f5f5057d90))
+* **viewport:** expand zoom slider hit area ([717f882](https://github.com/NVIDIA/elements/commit/717f882aeeb2b5917cc977c26c227c6bcfd89a15))
+
 ## [2.0.17](https://github.com/NVIDIA/elements/compare/@nvidia-elements/forms-v2.0.16...@nvidia-elements/forms-v2.0.17) (2026-12-02)
 
 ### Bug Fixes
