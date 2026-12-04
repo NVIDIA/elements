@@ -91,7 +91,7 @@ Replace import paths throughout your source code:
 
 ## Deprecations & Removals
 
-The following are the active deprecations. Each next major release removes the prior deprecations. Read more about the <a nve-text="link mkd" href="/docs/about/support/#versioning">versioning and deprecation cycle policy</a>.
+This section covers deprecated and removed APIs. A deprecated API becomes eligible for removal in a breaking major release after at least one year of support from the release that first marks it deprecated. See the [versioning and deprecation policy](/docs/about/support/#versioning).
 
 ### Logo <nve-badge status="danger">removed</nve-badge>
 

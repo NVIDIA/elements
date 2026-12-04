@@ -39,7 +39,7 @@ This document is not intended to define the best practices and API design of hig
 
 ## Deprecation and removal
 
-Breaking removals are eligible for a major release only after the deprecation cycle is complete.
+Keep deprecated APIs available for the full one-year deprecation cycle before including their removal in a breaking major release. See the [versioning and deprecation policy](/docs/about/support/#versioning).
 
 - Add `@deprecated` JSDoc to the old API with the replacement and removal target.
 - Add lint coverage that flags consumer use of the deprecated API.
