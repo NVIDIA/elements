@@ -1,5 +1,6 @@
 /* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
 /* SPDX-License-Identifier: Apache-2.0 */
+
 :host {
   --column-size: 160px;
   --row-size: 120px;
@@ -10,28 +11,29 @@
   --_geometry-spacing: calc(var(--_authored-gap) - var(--_geometry-overlap));
   --guide-color: var(--nve-ref-border-color-muted);
   --guide-size: var(--nve-ref-size-200);
-  --height: 400px;
   --animation-duration: var(--nve-ref-animation-duration-150);
   --animation-easing: var(--nve-ref-animation-easing-100);
+  --height: stretch;
+  --min-height: 400px;
   display: block;
+  position: relative;
   width: 100%;
   width: stretch;
-  height: var(--height);
   min-width: 0;
-  min-height: 0;
+  height: 100%;
+  height: var(--height);
+  min-height: var(--min-height);
   contain: none;
 }
 
 [internal-host] {
-  height: 100%;
-  position: relative;
+  display: contents;
 }
 
 .viewport {
-  height: 100%;
-  width: 100%;
+  position: absolute;
+  inset: 0;
   overflow: auto;
-  position: relative;
   scrollbar-width: var(--nve-sys-scrollbar-width);
   scrollbar-color: var(--nve-sys-scrollbar-thumb-color) var(--nve-sys-scrollbar-track-color);
 }

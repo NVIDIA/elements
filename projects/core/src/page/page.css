@@ -142,6 +142,10 @@ slot {
   height: fit-content;
 }
 
+::slotted(nve-toolbar[slot='subheader']) {
+  --min-height: var(--nve-sys-layer-container-min-height);
+}
+
 ::slotted(nve-toolbar[slot='left-aside']),
 ::slotted(nve-toolbar[slot='right-aside']) {
   --min-height: 100%;

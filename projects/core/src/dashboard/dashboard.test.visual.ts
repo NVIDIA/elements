@@ -166,9 +166,9 @@ function appearanceTemplate(theme: '' | 'dark') {
             ]
           });
           return /* html */ `
-          <nve-dashboard data-visual-dashboard data-width="540" data-height="360"
+          <nve-dashboard data-visual-dashboard data-width="540" data-height="400"
             ${container ? `container="${container}"` : ''} rearrangeable ${name === 'Default' ? 'fullscreenable' : ''}
-            style="width:540px;height:360px;--row-size:80px;--gap:${container === 'full' ? 0 : 8}px;--animation-duration:0ms" value='${value}'>
+            style="width:540px;height:400px;--row-size:90px;--gap:${container === 'full' ? 0 : 8}px;--animation-duration:0ms" value='${value}'>
             ${['first', 'second', 'third']
               .map(
                 panel => /* html */ `
@@ -192,8 +192,8 @@ function arrangementTemplate(theme: '' | 'dark') {
       document.documentElement.setAttribute('nve-theme', '${theme}');
     </script>
     <div data-visual-fixture nve-layout="column pad:sm" style="width:744px">
-      <nve-dashboard data-visual-dashboard data-width="720" data-height="360" rearrangeable
-        style="width:720px;height:360px;--row-size:120px;--gap:8px;--animation-duration:0ms"
+      <nve-dashboard data-visual-dashboard data-width="720" data-height="400" rearrangeable
+        style="width:720px;height:400px;--row-size:140px;--gap:8px;--animation-duration:0ms"
         value='{"version":1,"grid":{"flow":"vertical","tracks":4},"items":[{"id":"finding","column":0,"row":0,"columnSpan":2,"rowSpan":2},{"id":"summary","column":2,"row":0,"columnSpan":2,"rowSpan":2}]}'>
         <nve-dashboard-panel id="finding" style="--border-radius:20px">
           <nve-dashboard-panel-header>•︎•︎•︎</nve-dashboard-panel-header>
@@ -253,8 +253,8 @@ function focusTemplate(theme: '' | 'dark') {
       #focus-dashboard nve-dashboard-panel-header { --min-height:32px; --padding:4px 12px; }
     </style>
     <div data-visual-fixture nve-layout="column pad:sm" style="width:744px">
-      <nve-dashboard id="focus-dashboard" data-visual-dashboard data-width="720" data-height="200" rearrangeable
-        style="width:720px;height:200px;--row-size:160px;--gap:0px;--animation-duration:0ms"
+      <nve-dashboard id="focus-dashboard" data-visual-dashboard data-width="720" data-height="400" rearrangeable
+        style="width:720px;height:400px;--row-size:160px;--gap:0px;--animation-duration:0ms"
         value='{"version":1,"grid":{"flow":"vertical","tracks":4},"items":[{"id":"focus-first","column":0,"row":0,"columnSpan":2,"rowSpan":1},{"id":"focus-second","column":2,"row":0,"columnSpan":2,"rowSpan":1}]}'>
         ${['first', 'second']
           .map(
@@ -277,8 +277,8 @@ function rightToLeftTemplate(theme: '' | 'dark') {
       document.documentElement.setAttribute('nve-theme', '${theme}');
     </script>
     <div data-visual-fixture dir="rtl" nve-layout="column pad:sm" style="width:564px">
-      <nve-dashboard data-visual-dashboard data-width="540" data-height="360" rearrangeable fullscreenable guides="visible"
-        style="width:540px;height:360px;--row-size:84px;--gap:8px;--animation-duration:0ms"
+      <nve-dashboard data-visual-dashboard data-width="540" data-height="400" rearrangeable fullscreenable guides="visible"
+        style="width:540px;height:400px;--row-size:94px;--gap:8px;--animation-duration:0ms"
         value='{"version":1,"grid":{"flow":"vertical","tracks":4},"items":[{"id":"rtl-baseline","column":0,"row":0,"columnSpan":2,"rowSpan":4},{"id":"rtl-candidate","column":2,"row":0,"columnSpan":2,"rowSpan":2},{"id":"rtl-notes","column":2,"row":2,"columnSpan":1,"rowSpan":2}]}'>
         <nve-dashboard-panel id="rtl-baseline">
           <nve-dashboard-panel-header>•︎•︎•︎</nve-dashboard-panel-header>

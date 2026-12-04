@@ -425,7 +425,7 @@ describe('dashboard resize', () => {
     it('keeps an oversized panel viewport still after edge release or cancellation and reveals a later keyboard resize', async () => {
       const dashboard = await edgeSetup();
 
-      dashboard.style.cssText = 'width:240px;height:180px;--column-size:100px;--row-size:80px;--gap:8px';
+      dashboard.style.cssText = 'width:240px;height:420px;--column-size:100px;--row-size:160px;--gap:8px';
       dashboard.value = {
         version: 1,
         grid: { flow: 'vertical', tracks: 6 },
