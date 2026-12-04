@@ -37,8 +37,7 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
       this.#connected = false;
       this.#parentTarget = null;
       this.#targetInput = undefined;
-      this.#disconnectTarget();
-      this.#target = null;
+      this.#unbindTarget();
       this.#setDiscoveryRoot(null);
       this.#syncReadyTarget();
       super.disconnectedCallback();
@@ -134,7 +133,7 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
     }
 
     #bindTarget(target: ViewportCandidate | null): void {
-      this.#disconnectTarget();
+      this.#unbindTarget();
       this.#target = target;
       target?.addEventListener('viewportready', this.#handleReady);
       target?.addEventListener('viewportchange', this.#handleChange);
@@ -169,10 +168,11 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
       );
     }
 
-    #disconnectTarget(): void {
+    #unbindTarget(): void {
       this.#target?.removeEventListener('viewportready', this.#handleReady);
       this.#target?.removeEventListener('viewportchange', this.#handleChange);
       this.#target?.removeEventListener('capabilitieschange', this.#handleChange);
+      this.#target = null;
     }
 
     #handleDiscovery = (): void => this.#syncTarget();

@@ -55,9 +55,9 @@ const BEHAVIOR_PAN_CONVERTER = {
  * @slot - Content positioned in the viewport's infinite content space.
  * @slot background - Custom content rendered behind viewport content and excluded from content fitting
  * @slot overlay - Interactive content fixed above the transformed plane and excluded from content fitting
- * @event viewportready - Dispatched when a rendered viewport connects or completes its first render while connected.
- * @event viewportchange - Dispatched once after a render that commits one or more viewport transform changes.
- * @event capabilitieschange - Dispatched after pan or zoom availability or scale limits change.
+ * @event viewportready - Dispatched when a rendered viewport connects or completes its first render while connected. Use this event to initialize content or controls that depend on the viewport.
+ * @event viewportchange - Dispatched once after a render that commits one or more viewport transform changes. Read event.detail for the committed x, y, and scale values.
+ * @event capabilitieschange - Dispatched after pan or zoom availability or scale limits change. Read pannable, zoomable, minScale, and maxScale to update navigation controls.
  * @cssprop --background - Background color of the fixed viewport area.
  * @cssprop --min-height
  * @cssprop --pan-cursor - Cursor shown over a background eligible for primary-pointer panning.

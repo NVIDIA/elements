@@ -1,0 +1,66 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:host {
+  --background: var(--nve-sys-layer-container-background);
+  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border-radius: var(--nve-ref-border-radius-lg);
+  --box-shadow: var(--nve-ref-shadow-100);
+
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  contain: size;
+  width: 0;
+}
+
+:host([container='flat']) {
+  --background: transparent;
+}
+
+:host([container='full']),
+:host([container='flat']) {
+  --border-radius: 0;
+  --box-shadow: none;
+}
+
+[internal-host],
+.frame,
+.representation,
+[internal-host]::after {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+}
+
+[internal-host] {
+  background: var(--background);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+}
+
+.frame {
+  overflow: clip;
+  border-radius: var(--border-radius);
+  content-visibility: auto;
+}
+
+.representation {
+  min-width: 0;
+  min-height: 0;
+}
+
+.representation[inert] {
+  visibility: hidden;
+  content-visibility: hidden;
+  pointer-events: none;
+}
+
+[internal-host]::after {
+  content: '';
+  border: var(--border);
+  border-radius: var(--border-radius);
+  pointer-events: none;
+}

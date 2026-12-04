@@ -431,3 +431,5 @@ fullscreen
 fullscreenable
 textareas
 Draggable
+detailset
+detailsets

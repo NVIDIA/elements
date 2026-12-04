@@ -54,6 +54,14 @@
     "./bundles/*": {
       "default": "./dist/bundles/*"
     },
+    "./detailset": {
+      "types": "./dist/detailset/index.d.ts",
+      "default": "./dist/detailset/index.js"
+    },
+    "./detailset/define.js": {
+      "types": "./dist/detailset/define.d.ts",
+      "default": "./dist/detailset/define.js"
+    },
     "./gridlines": {
       "types": "./dist/gridlines/index.d.ts",
       "default": "./dist/gridlines/index.js"
@@ -106,7 +114,8 @@
     "test:ssr": "wireit",
     "test:visual": "wireit",
     "test:watch": "wireit",
-    "test:lighthouse": "wireit"
+    "test:lighthouse": "wireit",
+    "test:bench": "wireit"
   },
   "dependencies": {
     "@nvidia-elements/foundations": "workspace:^",
@@ -188,7 +197,8 @@
         "tsconfig.json",
         "tsconfig.lib.json",
         "vite.config.ts",
-        "vite.bundle.ts"
+        "vite.bundle.ts",
+        "!src/**/*.test.bench.ts"
       ],
       "output": [
         "dist/**"
@@ -414,6 +424,26 @@
         "../internals/eslint:ci",
         "../lint:build"
       ]
+    },
+    "test:bench": {
+      "command": "vitest bench --run --config=vitest.bench.ts",
+      "files": [
+        "dist/**/*.js",
+        "src/**/*.test.bench.ts",
+        "vitest.bench.ts"
+      ],
+      "output": [],
+      "dependencies": [
+        "../internals/testing:build",
+        "../internals/vite:ci",
+        {
+          "script": "build",
+          "cascade": false
+        }
+      ],
+      "env": {
+        "NODE_ENV": "production"
+      }
     }
   },
   "publishConfig": {
