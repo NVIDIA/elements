@@ -15,18 +15,25 @@
   --_placement-reserved-background: color-mix(in srgb, var(--nve-sys-accent-secondary-background) 28%, transparent);
   --gutter-background: transparent;
   --gutter-hover-background: var(--nve-sys-accent-secondary-background);
-  display: grid;
-  width: 100%; /* fallback for firefox https://bugzilla.mozilla.org/show_bug.cgi?id=1789477 */
+  --height: stretch;
+  --min-height: 400px;
+  display: block;
+  width: 100%;
   width: stretch;
-  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  height: 100%;
+  height: var(--height);
+  min-height: var(--min-height);
+  contain: none;
 }
 
 [internal-host] {
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
+  height: 100%;
   min-width: 0;
-  min-height: 0;
+  min-height: var(--min-height);
   contain: size;
   contain-intrinsic-block-size: var(--_minimum-height, 0);
 }

@@ -68,7 +68,8 @@ const i18nDefaults = {
  * @cssprop --gap - Nonnegative CSS length between cells. Include units, including 0px for no gap. At zero, uniform used border widths overlap; unequal widths keep independent geometry. Shared seams assume square panels with solid opaque borders.
  * @cssprop --guide-color - Color of the circular cell-center guides. Defaults to the muted border color.
  * @cssprop --guide-size - Nonnegative CSS length for the guide circle diameter. Defaults to 8px. Include units, including 0px to hide the circles.
- * @cssprop --height - Default viewport height. Defaults to 400px; horizontal fit needs a definite height.
+ * @cssprop --height - Dashboard height. Defaults to `stretch` to fill a parent with a definite height.
+ * @cssprop --min-height - Lower limit for the dashboard height. Defaults to 400px. Set to 0 to allow shorter dashboards.
  * @cssprop --animation-duration - Duration of panel geometry, destination ghost geometry, and arrangement control transitions. Defaults to 150ms; reduced motion uses 0ms. Panel geometry follows external container resizing immediately; interactive arrangement, animateTo(), and sizing changes use transitions. Animation never delays logical placement commits.
  * @cssprop --animation-easing - Easing of panel and destination ghost geometry transitions.
  * @csspart ghost - Inert placement preview shown during pointer arrangement.

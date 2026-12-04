@@ -5,6 +5,10 @@ import { expect, test, describe } from 'vitest';
 import { visualRunner } from '@internals/vite';
 import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
 
+const catalogImports = [...ICON_NAMES, ...ICON_NAMES_SOLID.map(name => `${name}-solid`)]
+  .map(name => `import '@nvidia-elements/core/icon/icons/${name}.js';`)
+  .join('\n');
+
 describe('icon visual', () => {
   test('icon should match visual baseline', async () => {
     const report = await visualRunner.render('icon', template(), { waitFor: waitForIcons });
@@ -36,6 +40,7 @@ describe('icon visual', () => {
       /* html */ `
       <script type="module">
         import '@nvidia-elements/core/icon/define.js';
+        ${catalogImports}
         document.documentElement.setAttribute('nve-theme', 'light');
       </script>
 
@@ -127,6 +132,7 @@ function template(theme: '' | 'dark' = '') {
   return /* html */ `
   <script type="module">
     import '@nvidia-elements/core/icon/define.js';
+    ${catalogImports}
     document.documentElement.setAttribute('nve-theme', '${theme}');
   </script>
 

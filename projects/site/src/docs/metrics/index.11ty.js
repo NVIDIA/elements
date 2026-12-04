@@ -22,6 +22,67 @@ const elementTotal = apiMetrics.data.elements.length;
 
 const totalTests = getTotalTests(testMetrics.projects);
 
+const charts = [
+  {
+    id: 'total-releases',
+    title: `${releases.data.length.toLocaleString()} Total Cumulative Releases`,
+    description: 'Weekly cumulative automated releases across all packages.'
+  },
+  {
+    id: 'elements-growth',
+    title: `${elementTotal.toLocaleString()} Total Cumulative Elements`,
+    description: "Total number of elements available over the library's version history."
+  },
+  {
+    id: 'release-type-distribution',
+    title: 'Release Distribution',
+    description: 'Weekly distribution of semantic release types across all packages.'
+  },
+  {
+    id: 'adoption-downloads',
+    title: 'Package Downloads Trend',
+    description: 'Stacked daily npm download requests by package over the last month.'
+  },
+  {
+    id: 'component-complexity-score',
+    title: 'Component Complexity Score',
+    description: 'Bundle size (KB) vs complexity (branches), colored by test coverage.',
+    legend: /* html */ `
+      <div nve-layout="row gap:xs align:wrap" nve-text="body muted sm">
+        <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-grass)"></nve-dot> ≥95% coverage</span>
+        <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-cyan)"></nve-dot> ≥90% coverage</span>
+        <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-amber)"></nve-dot> ≥85% coverage</span>
+        <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-red)"></nve-dot> &lt;85% coverage</span>
+      </div>`
+  },
+  {
+    id: 'test-distribution',
+    title: `${totalTests.toLocaleString()} Tests and Type Distribution`,
+    description: 'Distribution of test types across all projects.'
+  },
+  {
+    id: 'adoption-release-overlay',
+    title: 'Release to Adoption Overlay',
+    description: 'npm and CDN activity with npm publish markers in the same window.'
+  },
+  {
+    id: 'adoption-cdn-version',
+    title: 'CDN Version Adoption',
+    description: 'Latest, leading non-latest, and other jsDelivr request share by package.'
+  },
+  {
+    id: 'adoption-channel-mix',
+    title: 'npm vs CDN Channel Mix',
+    description: 'Build-time package downloads compared with browser CDN requests.'
+  },
+  {
+    id: 'adoption-github-interest',
+    title: 'GitHub Interest Momentum',
+    description: 'Public stargazer growth from GitHub API timestamps.',
+    emptyMessage: adoption.github.stargazers.length === 0 ? 'GitHub star history is unavailable.' : undefined
+  }
+];
+
 /** @param {number} value */
 function formatNumber(value) {
   return value.toLocaleString();
@@ -76,19 +137,19 @@ export function render() {
   return this.renderTemplate(
     /* html */ `
 <style>
-  nve-card {
-    min-height: 38cqh;
-    height: 100%;
+  #metrics-dashboard {
+    --gap: var(--nve-ref-space-md);
+    --height: calc(var(--metrics-rows, 3) * (var(--row-size) + var(--gap)) - var(--gap));
+  }
 
-    nve-card-content {
-      --padding: var(--nve-ref-size-200);
-      container-type: size;
-      contain: layout;
-      height: 100%;
-      align-items: center;
-      justify-content: center;
-      display: flex;
-    }
+  .metrics-panel-body {
+    block-size: 100%;
+  }
+
+  .metrics-chart {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
   }
 </style>
 <div nve-layout="column gap:md align:stretch" docs-full-width>
@@ -117,143 +178,67 @@ export function render() {
       ${renderOptionalCount(adoption.github.stars, 'stars')}
       ${renderOptionalCount(adoption.github.contributors, 'contributors')}
     </div>
-    <div nve-layout="grid gap:md span-items:12 &lg|span-items:6 &xl|span-items:4">
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">${releases.data.length.toLocaleString()} Total Cumulative Releases</h3>
-          <p nve-text="body muted sm">Weekly cumulative automated releases across all packages</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="total-releases-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium"><span nve-text="emphasis">${elementTotal.toLocaleString()}</span> Total Cumulative Elements</h3>
-          <p nve-text="body muted sm">Total number of elements available over the library's version history</p>
-        </nve-card-header>
-        <nve-card-content style="--padding: var(--nve-ref-size-400);">
-          <canvas id="elements-growth-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">Release Distribution</h3>
-          <p nve-text="body muted sm">Weekly distribution of semantic release types across all packages</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="release-type-distribution-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">Package Downloads Trend</h3>
-          <p nve-text="body muted sm">Stacked daily npm download requests by package over the last month.</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="adoption-downloads-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">Component Complexity Score</h3>
-          <p nve-text="body muted sm">Bundle size (KB) vs complexity (branches), colored by test coverage.</p>
-        </nve-card-header>
-        <nve-card-content style="flex-direction: column;">
-          <div nve-layout="column full align:horizontal-center">
-            <div nve-layout="row gap:xs align:center full" nve-text="body muted sm" style="height: 24px; margin-top: 5cqh;">
-              <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-grass)"></nve-dot> ≥95% coverage</span>
-              <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-cyan)"></nve-dot> ≥90% coverage</span>
-              <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-amber)"></nve-dot> ≥85% coverage</span>
-              <span nve-layout="row gap:xs"><nve-dot style="--background: var(--nve-sys-visualization-categorical-red)"></nve-dot> &lt;85% coverage</span>
-            </div>
-            <div nve-layout="column align:center" style="width: 100%; height: calc(100cqh - 24px);">
-              <canvas id="component-complexity-score-chart"></canvas>
-            </div>
-          </div>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium"><span nve-text="emphasis">${totalTests.toLocaleString()}</span> Tests and Type Distribution</h3>
-          <p nve-text="body muted sm">Distribution of test types across all projects.</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="test-distribution-chart" style="margin: auto;" width="440"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">Release to Adoption Overlay</h3>
-          <p nve-text="body muted sm">npm and CDN activity with npm publish markers in the same window.</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="adoption-release-overlay-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">CDN Version Adoption</h3>
-          <p nve-text="body muted sm">Latest, leading non-latest, and other jsDelivr request share by package.</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="adoption-cdn-version-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">npm vs CDN Channel Mix</h3>
-          <p nve-text="body muted sm">Build-time package downloads compared with browser CDN requests.</p>
-        </nve-card-header>
-        <nve-card-content>
-          <canvas id="adoption-channel-mix-chart"></canvas>
-        </nve-card-content>
-      </nve-card>
-      <nve-card>
-        <nve-card-header>
-          <h3 nve-text="heading xs emphasis medium">GitHub Interest Momentum</h3>
-          <p nve-text="body muted sm">Public stargazer growth from GitHub API timestamps.</p>
-        </nve-card-header>
-        <nve-card-content>
-          ${
-            adoption.github.stargazers.length > 0
-              ? '<canvas id="adoption-github-interest-chart"></canvas>'
-              : '<p nve-text="body muted sm">GitHub star history is unavailable.</p>'
-          }
-        </nve-card-content>
-      </nve-card>
-      <nve-grid>
-        <nve-grid-header>
-          <nve-grid-column width="220px">Package</nve-grid-column>
-          <nve-grid-column width="130px">Status</nve-grid-column>
-          <nve-grid-column width="150px">Latest npm</nve-grid-column>
-          <nve-grid-column width="180px">Published</nve-grid-column>
-          <nve-grid-column width="130px">Versions</nve-grid-column>
-          <nve-grid-column width="160px">npm downloads</nve-grid-column>
-          <nve-grid-column width="160px">CDN requests</nve-grid-column>
-          <nve-grid-column>Top CDN version</nve-grid-column>
-        </nve-grid-header>
-        ${adoption.packages
-          .map(
-            packageData => /* html */ `<nve-grid-row>
-              <nve-grid-cell><p nve-text="body truncate">${getPackageLabel(packageData.name)}</p></nve-grid-cell>
-              <nve-grid-cell>${getAdoptionStatus(packageData)}</nve-grid-cell>
-              <nve-grid-cell>${packageData.latestVersion ?? 'Unavailable'}</nve-grid-cell>
-              <nve-grid-cell>${formatDate(packageData.publishedAt)}</nve-grid-cell>
-              <nve-grid-cell>${formatNumber(packageData.versionCount)}</nve-grid-cell>
-              <nve-grid-cell>${formatNumber(packageData.npm.total)}</nve-grid-cell>
-              <nve-grid-cell>${formatNumber(packageData.cdn.total)}</nve-grid-cell>
-              <nve-grid-cell>${getTopCdnVersion(packageData)}</nve-grid-cell>
-            </nve-grid-row>`
-          )
-          .join('')}
-        <nve-grid-footer>
+    <nve-dashboard id="metrics-dashboard" tracks="1" rearrangeable fullscreenable autosettle role="region" aria-label="Metrics dashboard">
+      ${charts
+        .map(
+          ({ id, title, description, legend, emptyMessage }) => /* html */ `
+            <nve-dashboard-panel id="${id}-panel" min-row-span="2">
+              <nve-dashboard-panel-header>
+                <h2 nve-text="heading xs emphasis medium">${title}</h2>
+              </nve-dashboard-panel-header>
+              <nve-dashboard-panel-content>
+                <div class="metrics-panel-body" nve-layout="column gap:xs align:horizontal-stretch">
+                  <p nve-text="body muted sm">${description}</p>
+                  ${legend ?? ''}
+                  ${
+                    emptyMessage
+                      ? `<p nve-text="body muted sm">${emptyMessage}</p>`
+                      : `<div class="metrics-chart"><canvas id="${id}-chart" role="img" aria-label="${title}"></canvas></div>`
+                  }
+                </div>
+              </nve-dashboard-panel-content>
+            </nve-dashboard-panel>`
+        )
+        .join('')}
+      <nve-dashboard-panel id="package-adoption-panel" min-row-span="2">
+        <nve-dashboard-panel-header>
+          <h2 nve-text="heading xs emphasis medium">Package Adoption</h2>
+        </nve-dashboard-panel-header>
+        <nve-grid container="flat" aria-label="Package adoption">
+          <nve-grid-header>
+            <nve-grid-column width="220px">Package</nve-grid-column>
+            <nve-grid-column width="130px">Status</nve-grid-column>
+            <nve-grid-column width="150px">Latest npm</nve-grid-column>
+            <nve-grid-column width="180px">Published</nve-grid-column>
+            <nve-grid-column width="130px">Versions</nve-grid-column>
+            <nve-grid-column width="160px">npm downloads</nve-grid-column>
+            <nve-grid-column width="160px">CDN requests</nve-grid-column>
+            <nve-grid-column width="minmax(160px, 1fr)">Top CDN version</nve-grid-column>
+          </nve-grid-header>
+          ${adoption.packages
+            .map(
+              packageData => /* html */ `<nve-grid-row>
+                <nve-grid-cell><p nve-text="body truncate">${getPackageLabel(packageData.name)}</p></nve-grid-cell>
+                <nve-grid-cell>${getAdoptionStatus(packageData)}</nve-grid-cell>
+                <nve-grid-cell>${packageData.latestVersion ?? 'Unavailable'}</nve-grid-cell>
+                <nve-grid-cell>${formatDate(packageData.publishedAt)}</nve-grid-cell>
+                <nve-grid-cell>${formatNumber(packageData.versionCount)}</nve-grid-cell>
+                <nve-grid-cell>${formatNumber(packageData.npm.total)}</nve-grid-cell>
+                <nve-grid-cell>${formatNumber(packageData.cdn.total)}</nve-grid-cell>
+                <nve-grid-cell>${getTopCdnVersion(packageData)}</nve-grid-cell>
+              </nve-grid-row>`
+            )
+            .join('')}
+        </nve-grid>
+        <nve-dashboard-panel-footer>
           <p nve-text="body muted sm">${formatNumber(adoption.totals.publishedPackages)} published packages, ${formatNumber(adoption.totals.partialPackages)} partial packages, ${formatNumber(adoption.totals.unavailablePackages)} unavailable packages.</p>
-        </nve-grid-footer>
-      </nve-grid>
-    </div>
-    <script type="module" src="/docs/metrics/index.ts"></script>
-    <script type="module" src="/docs/metrics/adoption.ts"></script>`,
+        </nve-dashboard-panel-footer>
+      </nve-dashboard-panel>
+    </nve-dashboard>
+  </div>
+</div>
+<script type="module" src="/docs/metrics/index.ts"></script>
+<script type="module" src="/docs/metrics/adoption.ts"></script>`,
     'html'
   );
 }
