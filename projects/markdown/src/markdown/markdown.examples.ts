@@ -84,6 +84,12 @@ This paragraph tests that lists properly end with margin-bottom.
 ## Code Examples
 
 Inline code like \`const greeting = "Hello";\` is useful for short snippets.
+
+<pre><code>SELECT region, status, COUNT(*) AS events
+FROM service_events
+WHERE deployment_id = 'release-2026-11-30'
+GROUP BY region, status;
+</code></pre>
   </template>
 </nve-markdown>
   `
@@ -148,6 +154,12 @@ This paragraph tests that lists properly end with margin-bottom.
 
 Inline code like \\\`const greeting = "Hello";\\\` is useful for short snippets.
 
+<pre><code>SELECT region, status, COUNT(*) AS events
+FROM service_events
+WHERE deployment_id = 'release-2026-11-30'
+GROUP BY region, status;
+</code></pre>
+
 ## Blockquotes and Citations
 
 > "Design is not just what it looks like and feels like. Design is how it works."
@@ -161,7 +173,7 @@ Inline code like \\\`const greeting = "Hello";\\\` is useful for short snippets.
 | Typography | Complete set of text styles | ✅ Complete | High |
 | Lists | Ordered and unordered lists with proper nesting | ✅ Complete | High |
 | Code Blocks | Syntax highlighting with overflow support | 🚧 In Progress | Medium |
-| Tables | Data presentation with zebra striping | ✅ Complete | Medium |\`;
+| Tables | Data presentation | ✅ Complete | Medium |\`;
         
         element.source = markdownContent;
       </script>
