@@ -140,6 +140,9 @@ describe('dashboard presentation', () => {
     for (const flow of ['vertical', 'horizontal'] as const) {
       it(`snaps recalibrated ${flow} metrics without suppressing later arrangement or grip transitions`, async () => {
         const dashboard = await createDashboard(flow, 'fit', false);
+        dashboard.style.height = '480px';
+        await settle(dashboard);
+
         const notes = dashboard.querySelector<HTMLElement>('#notes')!;
         const input = notes.querySelector('input')!;
         const content = [...dashboard.children];
@@ -160,7 +163,7 @@ describe('dashboard presentation', () => {
         const before = notes.style[dimension];
 
         dashboard.style.width = '520px';
-        dashboard.style.height = '260px';
+        dashboard.style.height = '420px';
         await vi.waitFor(() => expect(notes.style[dimension]).not.toBe(before));
 
         for (const panel of dashboard.querySelectorAll<HTMLElement>('nve-dashboard-panel')) {

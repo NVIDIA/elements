@@ -73,8 +73,7 @@ new Chart(getCanvas('adoption-downloads-chart'), {
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2.1,
+    maintainAspectRatio: false,
     scales: {
       x: {
         stacked: true,
@@ -158,8 +157,7 @@ new Chart(getCanvas('adoption-cdn-version-chart'), {
   options: {
     indexAxis: 'y',
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2.1,
+    maintainAspectRatio: false,
     scales: {
       x: {
         stacked: true,
@@ -238,8 +236,7 @@ new Chart(getCanvas('adoption-channel-mix-chart'), {
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2.1,
+    maintainAspectRatio: false,
     scales: {
       x: {
         title: {
@@ -333,8 +330,7 @@ new Chart<'line' | 'scatter', ReleaseOverlayPoint[]>(getCanvas('adoption-release
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2.1,
+    maintainAspectRatio: false,
     scales: {
       x: {
         ticks: {
@@ -411,8 +407,7 @@ const githubInterestChartConfiguration: ChartConfiguration<'line'> = {
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2.1,
+    maintainAspectRatio: false,
     scales: {
       x: {
         ticks: {
