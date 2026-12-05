@@ -29,11 +29,6 @@
       "count": 2
     }
   },
-  "src/eslint/rules/no-display-override.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/eslint/rules/no-excessive-popover-instances.test.ts": {
     "local-typescript/no-it-each": {
       "count": 3
