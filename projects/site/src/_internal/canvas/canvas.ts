@@ -7,13 +7,11 @@ import { customElement } from 'lit/decorators/custom-element.js';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { state } from 'lit/decorators/state.js';
 import '@nvidia-elements/core/icon/define.js';
-import '@nvidia-elements/core/divider/define.js';
-import '@nvidia-elements/core/select/define.js';
+import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 import '@nvidia-elements/code/code-block/define.js';
 import '@nvidia-elements/code/languages/html.js';
-import '@nvidia-elements/code/languages/typescript.js';
 import styles from './canvas.css?inline';
 
 function convertToJsxElement(source: string): string {
