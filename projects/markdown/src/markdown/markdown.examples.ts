@@ -84,6 +84,12 @@ This paragraph tests that lists properly end with margin-bottom.
 ## Code Examples
 
 Inline code like \`const greeting = "Hello";\` is useful for short snippets.
+
+<pre><code>SELECT region, status, COUNT(*) AS events
+FROM service_events
+WHERE deployment_id = 'release-2026-11-30'
+GROUP BY region, status;
+</code></pre>
   </template>
 </nve-markdown>
   `
@@ -147,6 +153,12 @@ This paragraph tests that lists properly end with margin-bottom.
 ## Code Examples
 
 Inline code like \\\`const greeting = "Hello";\\\` is useful for short snippets.
+
+<pre><code>SELECT region, status, COUNT(*) AS events
+FROM service_events
+WHERE deployment_id = 'release-2026-11-30'
+GROUP BY region, status;
+</code></pre>
 
 ## Blockquotes and Citations
 

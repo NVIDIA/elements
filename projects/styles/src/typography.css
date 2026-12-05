@@ -31,6 +31,12 @@
   outline: var(--nve-debug-typography-outline, initial);
 }
 
+/* https://developer.chrome.com/docs/css-ui/css-text-wrap-balance#performance_considerations */
+[nve-text~='display'],
+[nve-text~='heading'] {
+  text-wrap: balance;
+}
+
 /* disable trim if on body to prevent descender clipping */
 body[nve-text],
 [nve-text~='trim:none'] {
