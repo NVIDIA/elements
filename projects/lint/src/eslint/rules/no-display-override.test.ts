@@ -3,7 +3,6 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RuleTester } from 'eslint';
-import type { JSRuleDefinition } from 'eslint';
 import css from '@eslint/css';
 import noDisplayOverride from './no-display-override.js';
 
@@ -24,7 +23,7 @@ describe('noDisplayOverride', () => {
   });
 
   it('should disallow display overrides on Elements components', () => {
-    tester.run('no-display-override', noDisplayOverride as unknown as JSRuleDefinition, {
+    tester.run('no-display-override', noDisplayOverride, {
       valid: [
         '.layout { display: grid; }',
         '.layout:has(nve-grid) { display: grid; }',
