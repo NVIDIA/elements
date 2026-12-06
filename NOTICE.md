@@ -31,7 +31,7 @@ This product includes the following bundled third-party software:
 - @lezer/css v1.3.9 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/go v1.0.1 [MIT] (used by: @nvidia-elements/code)
+- @lezer/go v1.0.2 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/highlight v1.2.5 [MIT] (used by: @nvidia-elements/code)
@@ -49,7 +49,7 @@ This product includes the following bundled third-party software:
 - @lezer/markdown v1.8.3 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/python v1.1.20 [MIT] (used by: @nvidia-elements/code)
+- @lezer/python v1.1.21 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/xml v1.0.6 [MIT] (used by: @nvidia-elements/code)
@@ -378,13 +378,13 @@ The following bundled components are provided under the MIT license:
 @inquirer/prompts v8.7.5 - Copyright Simon Boudrias <admin@simonboudrias.com>
 @lezer/common v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/css v1.3.9 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/go v1.0.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/go v1.0.2 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/highlight v1.2.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/html v1.3.13 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/javascript v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/json v1.0.3 - Copyright Arun Srinivasan <rulfzid@gmail.com>
 @lezer/markdown v1.8.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/python v1.1.20 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/python v1.1.21 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
 @modelcontextprotocol/ext-apps v2.0.4 - Copyright Olivier Chafik
