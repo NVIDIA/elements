@@ -79,11 +79,6 @@
       "count": 3
     }
   },
-  "src/eslint/rules/no-restricted-container-full.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/eslint/rules/no-unexpected-attribute-value.test.ts": {
     "local-typescript/no-it-each": {
       "count": 2
