@@ -4,13 +4,13 @@ npm.package_manager = "pnpm"
 
 [tools]
 node = "26.8.2"
-pnpm = "12.4.2"
-vale = "3.28.1"
-go = "1.26.4"
-git-lfs = "3.7.1"
-hugo = "0.152.2"
-python = "3.14"
-uv = "0.12.16"
+pnpm = "12.26.0"  # https://github.com/pnpm/pnpm
+vale = "3.28.1"   # https://github.com/vale-cli/vale
+go = "1.27.4"     # https://github.com/golang/go
+git-lfs = "3.8.1" # https://github.com/git-lfs/git-lfs
+hugo = "0.171.1"  # https://github.com/gohugoio/hugo
+python = "3.15.2" # https://www.python.org/downloads/
+uv = "0.13.13"    # https://github.com/astral-sh/uv
 
 [tasks.clean]
 run = [
