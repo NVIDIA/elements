@@ -51,26 +51,25 @@ overrides:
   # Align the build-time linter's declared dependency; its bundle still embeds Zod 3.
   '@google/design.md>zod': 'catalog:'
   '@lit-labs/ssr-dom-shim': 1.6.0
+  '@mapbox/node-pre-gyp@2.0.3>tar': 8.1.3
   '@modelcontextprotocol/sdk@<1.32.0': 'catalog:'
-  '@modelcontextprotocol/sdk>@hono/node-server': 2.1.6
-  'archiver>glob': 'catalog:'
+  '@modelcontextprotocol/sdk>@hono/node-server': 2.1.11
+  '@vitejs/plugin-basic-ssl@2.3.0>vite': 8.3.8
   # semantic-release 25 / release-notes-generator 14 still ship writer@8.
   # commitlint pulls conventionalcommits@10, which only renders with writer@9.
   conventional-changelog-conventionalcommits: 9.3.1
   'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
   'dts-bundle-generator>typescript': 'catalog:'
-  'devalue@<5.8.1': 5.9.4
   'dompurify@<3.5.0': 3.5.0
   eslint: 'catalog:'
-  'glob@>=9.0.0 <14.0.2': 'catalog:'
-  'ip-address@<10.7.4': 10.7.4
-  liquidjs: 10.30.1
+  'glob@>=9.0.0 <14.0.6': 'catalog:'
+  'ip-address@<10.7.4': 10.7.7
+  liquidjs: 10.31.0
   'minimatch@>=7.0.0 <11.0.10': 11.0.10
-  'piscina@>=5.0.0 <5.3.2': 5.3.2
+  'semantic-release-replace-plugin@1.2.7>replace-in-file': 8.4.0
   shell-quote: 1.12.0
   svgo: 4.1.0
-  tmp: 0.2.7
-  'undici@>=8.0.0 <8.12.2': 8.12.3
+  'undici@>=8.0.0 <8.12.2': 8.12.4
   'vite@>=8.0.0 <8.1.6': 'catalog:'
   'zod@>=4.0.0 <4.6.6': 'catalog:'
 
@@ -103,11 +102,11 @@ catalog:
   '@11ty/eleventy-plugin-syntaxhighlight': 5.0.2
   '@11ty/eleventy-plugin-vite': 8.0.0
   '@custom-elements-manifest/analyzer': 0.11.0
-  '@earendil-works/pi-coding-agent': 1.4.0
-  '@earendil-works/pi-tui': 1.4.0
+  '@earendil-works/pi-coding-agent': 1.8.0
+  '@earendil-works/pi-tui': 1.8.0
   '@eslint/css': 2.0.1
   '@eslint/js': 10.0.1
-  '@eslint/json': 2.1.1
+  '@eslint/json': 2.1.2
   '@html-eslint/eslint-plugin': 0.69.0
   '@html-eslint/parser': 0.69.0
   '@lit-labs/eleventy-plugin-lit': 1.0.6
@@ -115,24 +114,24 @@ catalog:
   '@lit-labs/ssr-client': 1.1.8
   '@lit-labs/ssr-react': 0.3.4
   '@lit/reactive-element': 2.1.2
-  '@modelcontextprotocol/ext-apps': 2.0.4
+  '@modelcontextprotocol/ext-apps': 2.1.0
   '@modelcontextprotocol/sdk': 1.32.2
   '@modelcontextprotocol/server': 2.4.0
-  '@types/node': 26.6.6
-  '@types/react': 19.3.0
+  '@types/node': 26.6.11
+  '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
-  '@vitest/browser': 5.1.1
-  '@vitest/browser-playwright': 5.1.1
-  '@vitest/coverage-istanbul': 5.1.1
+  '@vitest/browser': 5.1.2
+  '@vitest/browser-playwright': 5.1.2
+  '@vitest/coverage-istanbul': 5.1.2
   '@vitest/istanbul-lib-coverage': 2.1.1
   '@vitest/istanbul-lib-report': 2.1.1
   'adm-zip': 0.6.1
-  axe-core: 4.14.0
+  axe-core: 4.14.1
   dts-bundle-generator: 10.0.0
   eslint: 10.16.0
   fast-glob: 3.3.3
-  glob: 14.0.6
-  lighthouse: 13.6.0
+  glob: 14.0.7
+  lighthouse: 13.7.0
   lit: 3.3.3
   lit-element: 4.2.2
   lit-html: 3.3.3
@@ -141,7 +140,7 @@ catalog:
   minisearch: 7.2.0
   oxfmt: 0.81.0
   playwright: 1.64.1
-  postcss: 8.5.32
+  postcss: 8.5.34
   publint: 0.3.25
   react: 19.3.1
   react-dom: 19.3.1
@@ -149,12 +148,12 @@ catalog:
   stylelint: 17.16.0
   stylelint-config-standard: 40.0.0
   ts-morph: 28.0.0
-  typebox: 1.4.7
+  typebox: 1.4.8
   typescript: 6.0.3
   typescript-7: npm:typescript@7.0.2
   typescript-eslint: 8.72.2
-  vite: 8.3.8
-  vitest: 5.1.1
+  vite: 8.4.1
+  vitest: 5.1.2
   zod: 4.6.7
 
 minimumReleaseAge: 1140
@@ -176,6 +175,8 @@ minimumReleaseAgeExclude:
   - '@earendil-works/pi-mcp@1.0.0'
   - '@earendil-works/pi-telemetry@1.0.0'
   - '@earendil-works/pi-tui@1.0.0'
+  - knip@6.53.0
+  - lint-staged@17.7.0
 
 allowBuilds:
   '@google/genai': false
@@ -192,6 +193,9 @@ allowBuilds:
   style-dictionary: true
 
 patchedDependencies:
+  # https://github.com/mapbox/node-pre-gyp/pull/1032
+  '@mapbox/node-pre-gyp@2.0.3': patches/node-pre-gyp-tar-8.patch
   monaco-editor: patches/monaco-editor.patch
+  semantic-release-replace-plugin@1.2.7: patches/semantic-release-replace-plugin.patch
 
 verifyDepsBeforeRun: install

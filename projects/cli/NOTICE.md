@@ -8,7 +8,7 @@ This project includes the following bundled third-party software:
 - @inquirer/prompts v8.7.5 [MIT]
   Copyright: Simon Boudrias <admin@simonboudrias.com>
 
-- @modelcontextprotocol/ext-apps v2.0.4 [MIT]
+- @modelcontextprotocol/ext-apps v2.1.0 [MIT]
   Copyright: Olivier Chafik
 
 - @modelcontextprotocol/server v2.4.0 [Apache-2.0]
@@ -242,7 +242,7 @@ MIT
 The following bundled components are provided under the MIT license:
 
 @inquirer/prompts v8.7.5 - Copyright Simon Boudrias <admin@simonboudrias.com>
-@modelcontextprotocol/ext-apps v2.0.4 - Copyright Olivier Chafik
+@modelcontextprotocol/ext-apps v2.1.0 - Copyright Olivier Chafik
 adm-zip v0.6.1 - Copyright Nasca Iacob <adm-zip@pm.me> (https://github.com/cthackers)
 archiver v8.0.0 - Copyright Chris Talkington (http://christalkington.com/)
 eslint v10.16.0 - Copyright Nicholas C. Zakas <nicholas+npm@nczconsulting.com>

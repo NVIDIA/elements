@@ -13,7 +13,7 @@ This product includes the following bundled third-party software:
 - @eslint/js v10.0.1 [MIT] (used by: @nvidia-elements/lint)
   Copyright: Unknown
 
-- @eslint/json v2.1.1 [Apache-2.0] (used by: @nvidia-elements/lint)
+- @eslint/json v2.1.2 [Apache-2.0] (used by: @nvidia-elements/lint)
   Copyright: Nicholas C. Zakas
 
 - @html-eslint/eslint-plugin v0.69.0 [MIT] (used by: @nvidia-elements/lint)
@@ -58,22 +58,22 @@ This product includes the following bundled third-party software:
 - @lezer/yaml v1.0.4 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijnh@gmail.com>
 
-- @modelcontextprotocol/ext-apps v2.0.4 [MIT] (used by: @nvidia-elements/cli)
+- @modelcontextprotocol/ext-apps v2.1.0 [MIT] (used by: @nvidia-elements/cli)
   Copyright: Olivier Chafik
 
 - @modelcontextprotocol/server v2.4.0 [Apache-2.0] (used by: @nvidia-elements/cli)
   Copyright: Anthropic, PBC (https://anthropic.com)
 
-- @pnpm/catalogs.config v0.1.0 [MIT] (used by: @nvidia-elements/pi)
+- @pnpm/catalogs.config v0.1.2 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Unknown
 
-- @pnpm/exportable-manifest v7.0.3 [MIT] (used by: @nvidia-elements/pi)
+- @pnpm/exportable-manifest v7.0.7 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Unknown
 
-- @pnpm/read-project-manifest v6.0.6 [MIT] (used by: @nvidia-elements/pi)
+- @pnpm/read-project-manifest v6.0.10 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Unknown
 
-- @pnpm/workspace.read-manifest v2.2.0 [MIT] (used by: @nvidia-elements/pi)
+- @pnpm/workspace.read-manifest v2.2.2 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Unknown
 
 - adm-zip v0.6.1 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
@@ -97,7 +97,7 @@ This product includes the following bundled third-party software:
 - ignore v7.0.12 [MIT] (used by: @nvidia-elements/cli)
   Copyright: kael
 
-- ignore v7.0.6 [MIT] (used by: @nvidia-elements/pi)
+- ignore v7.0.17 [MIT] (used by: @nvidia-elements/pi)
   Copyright: kael
 
 - lit v3.3.3 [BSD-3-Clause] (used by: @nvidia-elements/code, @nvidia-elements/core, @nvidia-elements/foundations, @nvidia-elements/markdown, @nvidia-elements/media, @nvidia-elements/monaco, @nvidia-elements/plot, @nvidia-elements/scene, @nvidia-elements/viewport)
@@ -121,10 +121,7 @@ This product includes the following bundled third-party software:
 - monaco-editor v0.57.0 [MIT] (used by: @nvidia-elements/monaco)
   Copyright: Microsoft Corporation
 
-- open v11.0.4 [MIT] (used by: @nvidia-elements/cli)
-  Copyright: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-- open v11.0.0 [MIT] (used by: @nvidia-elements/pi)
+- open v11.0.4 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
   Copyright: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 
 - ora v9.4.1 [MIT] (used by: @nvidia-elements/cli)
@@ -133,7 +130,7 @@ This product includes the following bundled third-party software:
 - publint v0.3.25 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
   Copyright: Bjorn Lu
 
-- sanitize-html v2.18.1 [MIT] (used by: @nvidia-elements/pi)
+- sanitize-html v2.18.2 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Apostrophe Technologies, Inc.
 
 - ts-morph v28.0.0 [MIT] (used by: @nvidia-elements/pi)
@@ -152,7 +149,7 @@ Apache-2.0
 The following bundled components are provided under the Apache-2.0 license:
 
 @eslint/css v2.0.1 - Copyright Nicholas C. Zakas
-@eslint/json v2.1.1 - Copyright Nicholas C. Zakas
+@eslint/json v2.1.2 - Copyright Nicholas C. Zakas
 @modelcontextprotocol/server v2.4.0 - Copyright Anthropic, PBC (https://anthropic.com)
 
                                  Apache License
@@ -387,11 +384,11 @@ The following bundled components are provided under the MIT license:
 @lezer/python v1.1.21 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
-@modelcontextprotocol/ext-apps v2.0.4 - Copyright Olivier Chafik
-@pnpm/catalogs.config v0.1.0 - Copyright Unknown
-@pnpm/exportable-manifest v7.0.3 - Copyright Unknown
-@pnpm/read-project-manifest v6.0.6 - Copyright Unknown
-@pnpm/workspace.read-manifest v2.2.0 - Copyright Unknown
+@modelcontextprotocol/ext-apps v2.1.0 - Copyright Olivier Chafik
+@pnpm/catalogs.config v0.1.2 - Copyright Unknown
+@pnpm/exportable-manifest v7.0.7 - Copyright Unknown
+@pnpm/read-project-manifest v6.0.10 - Copyright Unknown
+@pnpm/workspace.read-manifest v2.2.2 - Copyright Unknown
 adm-zip v0.6.1 - Copyright Nasca Iacob <adm-zip@pm.me> (https://github.com/cthackers)
 archiver v8.0.0 - Copyright Chris Talkington (http://christalkington.com/)
 eslint v10.16.0 - Copyright Nicholas C. Zakas <nicholas+npm@nczconsulting.com>
@@ -399,17 +396,16 @@ fast-glob v3.3.3 - Copyright Denis Malinochkin (https://mrmlnc.com)
 fflate v0.8.3 - Copyright Arjun Barrett <arjunbarrett@gmail.com>
 html-format v1.1.7 - Copyright Mohamed Akram
 ignore v7.0.12 - Copyright kael
-ignore v7.0.6 - Copyright kael
+ignore v7.0.17 - Copyright kael
 markdown-it v15.0.3 - Copyright Unknown
 marked v18.0.14 - Copyright Christopher Jeffrey
 marked-terminal v7.3.1 - Copyright Mikael Brevik
 minisearch v7.2.0 - Copyright Luca Ongaro
 monaco-editor v0.57.0 - Copyright Microsoft Corporation
 open v11.0.4 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-open v11.0.0 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
-sanitize-html v2.18.1 - Copyright Apostrophe Technologies, Inc.
+sanitize-html v2.18.2 - Copyright Apostrophe Technologies, Inc.
 ts-morph v28.0.0 - Copyright David Sherret
 yargs v18.2.0 - Copyright Unknown
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>
