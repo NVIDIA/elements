@@ -27,11 +27,11 @@ describe('monaco-editor lighthouse report', () => {
     expect(report.scores.bestPractices).toBe(100);
     expect(report.payload.javascript.kb).toBeLessThan(1415);
     expect(report.payload.javascript.requests['index.js'].kb).toBeLessThan(11);
-    expect(report.payload.javascript.requests['editor2.global.js'].kb).toBeLessThan(100);
-    expect(report.payload.javascript.requests['editor2.main.js'].kb).toBeLessThan(29);
+    expect(report.payload.javascript.requests['editor2.global.css.js'].kb).toBeLessThan(100);
+    expect(report.payload.javascript.requests['editor2.main.css.js'].kb).toBeLessThan(29);
     expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1192);
-    expect(report.payload.javascript.requests['dark.js'].kb).toBeLessThan(3);
-    expect(report.payload.javascript.requests['light.js'].kb).toBeLessThan(3);
+    expect(report.payload.javascript.requests['dark.json.js'].kb).toBeLessThan(3);
+    expect(report.payload.javascript.requests['light.json.js'].kb).toBeLessThan(3);
     expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(88);
   });
 });

@@ -3,7 +3,7 @@
 
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { generateGraphData } from './wireit.utils.js';
 import type { WireitGraph } from '../types.js';
@@ -38,9 +38,25 @@ describe('generateGraphData', () => {
   });
 
   it('should generate the same graph when the repository root is relative', () => {
-    const rootDir = relative(process.cwd(), resolve(import.meta.dirname, '../../../../../')) || '.';
+    const fixtureRoot = mkdtempSync(join(process.cwd(), 'node_modules', 'elements-wireit-root-'));
+    try {
+      const childPackage = join(fixtureRoot, 'child');
+      mkdirSync(childPackage);
+      writeFileSync(
+        join(fixtureRoot, 'package.json'),
+        JSON.stringify({ name: 'fixture-root', wireit: { ci: { dependencies: ['./child:build'] } } })
+      );
+      writeFileSync(
+        join(childPackage, 'package.json'),
+        JSON.stringify({ name: 'fixture-child', wireit: { build: {} } })
+      );
 
-    expect(generateGraphData(rootDir)).toEqual(result);
+      const absoluteGraph = generateGraphData(fixtureRoot);
+      expect(absoluteGraph.links).toHaveLength(1);
+      expect(generateGraphData(relative(process.cwd(), fixtureRoot))).toEqual(absoluteGraph);
+    } finally {
+      rmSync(fixtureRoot, { recursive: true, force: true });
+    }
   });
 
   it('should return an object with nodes and links arrays', () => {

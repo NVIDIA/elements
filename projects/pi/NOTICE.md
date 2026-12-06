@@ -5,16 +5,16 @@ Copyright 2024-2026 NVIDIA Corporation
 
 This project includes the following bundled third-party software:
 
-- @pnpm/catalogs.config v0.1.0 [MIT]
+- @pnpm/catalogs.config v0.1.2 [MIT]
   Copyright: Unknown
 
-- @pnpm/exportable-manifest v7.0.3 [MIT]
+- @pnpm/exportable-manifest v7.0.7 [MIT]
   Copyright: Unknown
 
-- @pnpm/read-project-manifest v6.0.6 [MIT]
+- @pnpm/read-project-manifest v6.0.10 [MIT]
   Copyright: Unknown
 
-- @pnpm/workspace.read-manifest v2.2.0 [MIT]
+- @pnpm/workspace.read-manifest v2.2.2 [MIT]
   Copyright: Unknown
 
 - adm-zip v0.6.1 [MIT]
@@ -35,19 +35,19 @@ This project includes the following bundled third-party software:
 - html-format v1.1.7 [MIT]
   Copyright: Mohamed Akram
 
-- ignore v7.0.6 [MIT]
+- ignore v7.0.17 [MIT]
   Copyright: kael
 
 - minisearch v7.2.0 [MIT]
   Copyright: Luca Ongaro
 
-- open v11.0.0 [MIT]
+- open v11.0.4 [MIT]
   Copyright: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 
 - publint v0.3.25 [MIT]
   Copyright: Bjorn Lu
 
-- sanitize-html v2.18.1 [MIT]
+- sanitize-html v2.18.2 [MIT]
   Copyright: Apostrophe Technologies, Inc.
 
 - ts-morph v28.0.0 [MIT]
@@ -62,21 +62,21 @@ MIT
 
 The following bundled components are provided under the MIT license:
 
-@pnpm/catalogs.config v0.1.0 - Copyright Unknown
-@pnpm/exportable-manifest v7.0.3 - Copyright Unknown
-@pnpm/read-project-manifest v6.0.6 - Copyright Unknown
-@pnpm/workspace.read-manifest v2.2.0 - Copyright Unknown
+@pnpm/catalogs.config v0.1.2 - Copyright Unknown
+@pnpm/exportable-manifest v7.0.7 - Copyright Unknown
+@pnpm/read-project-manifest v6.0.10 - Copyright Unknown
+@pnpm/workspace.read-manifest v2.2.2 - Copyright Unknown
 adm-zip v0.6.1 - Copyright Nasca Iacob <adm-zip@pm.me> (https://github.com/cthackers)
 archiver v8.0.0 - Copyright Chris Talkington (http://christalkington.com/)
 eslint v10.16.0 - Copyright Nicholas C. Zakas <nicholas+npm@nczconsulting.com>
 fast-glob v3.3.3 - Copyright Denis Malinochkin (https://mrmlnc.com)
 fflate v0.8.3 - Copyright Arjun Barrett <arjunbarrett@gmail.com>
 html-format v1.1.7 - Copyright Mohamed Akram
-ignore v7.0.6 - Copyright kael
+ignore v7.0.17 - Copyright kael
 minisearch v7.2.0 - Copyright Luca Ongaro
-open v11.0.0 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+open v11.0.4 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
-sanitize-html v2.18.1 - Copyright Apostrophe Technologies, Inc.
+sanitize-html v2.18.2 - Copyright Apostrophe Technologies, Inc.
 ts-morph v28.0.0 - Copyright David Sherret
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>
 

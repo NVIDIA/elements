@@ -1,0 +1,22 @@
+diff --git a/dist/index.js b/dist/index.js
+index a2c6dfa..0cd7b40 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -13,7 +13,7 @@
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
+  */
+-import replace from "replace-in-file";
++import { replaceInFile } from "replace-in-file";
+ import { isEqual, template } from "lodash-es";
+ import { diff } from "jest-diff";
+ /**
+@@ -72,7 +72,7 @@ export async function prepare(PluginConfig, context) {
+             replacement.to instanceof Array
+                 ? replacement.to.map((to) => applyContextToReplacement(to, context))
+                 : applyContextToReplacement(replacement.to, context);
+-        let actual = await replace(replaceInFileConfig);
++        let actual = await replaceInFile(replaceInFileConfig);
+         if (results) {
+             results = results.sort();
+             actual = actual.sort();
