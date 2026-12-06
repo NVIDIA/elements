@@ -82,7 +82,7 @@ const rule = {
                 messageId: 'suggest-container-flat',
                 fix(fixer: Rule.RuleFixer) {
                   return fixer.replaceText(
-                    containerAttr as unknown as Rule.Node,
+                    containerAttr,
                     `container=${containerAttr.startWrapper?.value ?? '"'}flat${containerAttr.endWrapper?.value ?? '"'}`
                   );
                 }
