@@ -100,7 +100,7 @@ const rule = {
               fix(fixer: Rule.RuleFixer) {
                 if (containerAttr) {
                   return fixer.replaceText(
-                    containerAttr as unknown as Rule.Node,
+                    containerAttr,
                     `container=${containerAttr.startWrapper?.value ?? '"'}flat${containerAttr.endWrapper?.value ?? '"'}`
                   );
                 }
