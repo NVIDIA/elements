@@ -36,6 +36,7 @@ const i18nDefaults = {
  * @cssprop --picker-background
  * @cssprop --picker-border
  * @cssprop --width
+ * @cssprop --cursor - Cursor over the playback rate control.
  * @aria https://developer.mozilla.org/en-US/docs/Web/HTML/Element/select
  * @stable false
  */
