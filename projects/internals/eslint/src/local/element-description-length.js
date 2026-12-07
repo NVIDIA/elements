@@ -1,4 +1,4 @@
-import { parseComment } from 'eslint-plugin-jsdoc/iterateJsdoc.js';
+import { getClassJSDocTags } from './component-jsdoc.js';
 
 const elementTags = new Set(['element', 'customElement', 'customelement', 'tag', 'tagname']);
 const min = 100;
@@ -22,20 +22,7 @@ export default {
 
     return {
       ClassDeclaration(node) {
-        const { parent } = node;
-        const declaration =
-          parent.type === 'ExportNamedDeclaration' || parent.type === 'ExportDefaultDeclaration' ? parent : node;
-        const firstDecorator = node.decorators?.[0];
-        const start = firstDecorator && firstDecorator.range[0] < declaration.range[0] ? firstDecorator : declaration;
-        const tags = sourceCode
-          .getCommentsBefore(start)
-          .filter(
-            comment => comment.type === 'Block' && comment.value.startsWith('*') && !comment.value.startsWith('**')
-          )
-          .flatMap(comment => {
-            const { tags } = parseComment(comment, '');
-            return tags.map(tag => ({ ...tag, comment }));
-          });
+        const tags = getClassJSDocTags(sourceCode, node);
         const element = tags.find(({ tag }) => elementTags.has(tag));
         if (!element) {
           return;

@@ -11,6 +11,8 @@ import statelessProperty from '../local/stateless-property.js';
 import requiredCssParts from '../local/required-css-parts.js';
 import noInvalidCssParts from '../local/no-invalid-css-parts.js';
 import requireComponentMetadata from '../local/require-component-metadata.js';
+import requireHostCssprop from '../local/require-host-cssprop.js';
+import requireSlotJsdoc from '../local/require-slot-jsdoc.js';
 import elementDescriptionLength from '../local/element-description-length.js';
 import requireInternalHost from '../local/require-internal-host.js';
 import requireElementDefinitions from '../local/require-element-definitions.js';
@@ -68,6 +70,8 @@ export const litConfig = [
           'required-css-parts': requiredCssParts,
           'no-invalid-css-parts': noInvalidCssParts,
           'require-component-metadata': requireComponentMetadata,
+          'require-host-cssprop': requireHostCssprop,
+          'require-slot-jsdoc': requireSlotJsdoc,
           'element-description-length': elementDescriptionLength,
           'require-internal-host': requireInternalHost,
           'require-element-definitions': requireElementDefinitions,
@@ -144,6 +148,8 @@ export const litConfig = [
       'local/no-invalid-css-parts': ['error'],
       'local/require-component-metadata': ['error'],
       'local/element-description-length': ['error'],
+      'local/require-host-cssprop': ['error'],
+      'local/require-slot-jsdoc': ['error'],
       'local/require-internal-host': ['error'],
       'local/require-element-definitions': ['error'],
       'local/require-composed-events': ['error'],

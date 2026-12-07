@@ -29,7 +29,7 @@ import { browserTypescriptConfig, libraryConfig, litConfig, jsonConfig } from '@
 export default [...browserTypescriptConfig, ...libraryConfig, ...litConfig, ...jsonConfig];
 ```
 
-Performance rules use a separate config. Spread `performanceConfig` to enable every performance rule for production TypeScript:
+The browser TypeScript config includes the layout rules. Spread `performanceConfig` to enable every performance rule for production TypeScript. Spread `layoutPerformanceConfig` to enable just the layout rules with another typed parser configuration.
 
 ```js
 import { browserTypescriptConfig, performanceConfig } from '@internals/eslint';
@@ -67,6 +67,9 @@ Applied to `src/**/*.ts`, `src/**/*.tsx`, test files, and `*.examples.ts`.
 - **`reserved-event-names`**. Disallows custom event names that collide with native HTMLElement events (`click`, `change`, `load`, …).
 - **`primitive-property`**. Public `@property` members must use primitive types. The rule rejects `Array` and `Object` except for the `commandForElement`, `data`, `i18n`, and `stepSizes` conventions.
 - **`stateless-property`**. The rule disallows `this.<publicProperty> = ...` assignments so public API stays read-only inside the component. `hidden` and `value` can still mutate for standard-element parity.
+
+- **`local/require-host-cssprop`**. Reports an error when a public custom property declared on `:host` lacks a matching component `@cssprop` tag. The rule reads stylesheets imported into `static styles` and static Lit CSS templates. It excludes `--state-color-base`, private properties prefixed with `--_`, and theme tokens prefixed with `--nve-ref-` or `--nve-sys-`. The shared Lit config runs this rule during each project's lint task.
+- **`local/require-slot-jsdoc`**. Reports an error when an unnamed or statically named `<slot>` in a component's Lit template lacks a matching class JSDoc tag. Use `@slot - Description` for an unnamed slot or `@slot name - Description` for a named slot. The rule runs only on library implementation files and skips `anchor` and runtime names. A named slot is exempt when a child in the same project lists the component in `metadata.parents` and assigns the slot through `@hostAttr()` or a literal `this.slot` assignment in `connectedCallback()`.
 
 **Lifecycle resource cleanup**
 
@@ -129,7 +132,14 @@ Applied to `package.json` files.
 
 ### Performance rules
 
-The `performanceConfig` enables these rules as errors for production TypeScript files.
+The browser TypeScript config and both performance configs enable these layout rules as errors for production TypeScript files.
+
+- **`no-layout-read-after-dom-write`**. Flags the first geometry read reachable after a supported DOM write. This includes branches, loop iterations, and inline synchronous array `forEach` callbacks. The warning points to a preceding write. Batch measurements before writes when the measurement can use the previous layout.
+- **`no-layout-read-in-render`**. Flags reads of DOM geometry in a Lit `render()` method and its inline synchronous array callbacks. Measure separately and pass the result to rendering through component state.
+
+Use Chromium render tests for effects across arbitrary calls or callbacks and for the rendering cost of a full interaction. Lit's `updateComplete` resolves after the Lit update, which can precede browser layout.
+
+The `performanceConfig` enables these additional rules as errors for production TypeScript files.
 
 - **`prefer-direct-typed-array-iteration`**. Avoids `Array.from(typedArray)` copies before operations such as `some`, `find`, and `forEach` that do not transform the array.
 - **`require-animation-frame-cleanup`**. Requires a class that stores an animation frame handle to cancel that handle.
