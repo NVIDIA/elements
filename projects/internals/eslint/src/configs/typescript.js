@@ -20,6 +20,7 @@ import requireObserverCleanup from '../local/require-observer-cleanup.js';
 import requireTimerCleanup from '../local/require-timer-cleanup.js';
 import requireSpdxHeader from '../local/require-spdx-header.js';
 import requireUnitTest from '../local/require-unit-test.js';
+import { layoutPerformanceConfig } from './performance.js';
 
 const source = ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.d.ts'];
 const tests = [
@@ -242,7 +243,8 @@ export const browserTypescriptConfig = [
       'local-typescript/example-css-quality': ['error'],
       'local-typescript/example-approved-domains': ['error']
     }
-  }
+  },
+  ...layoutPerformanceConfig
 ];
 
 /** @type {import('eslint').Linter.Config[]} */
