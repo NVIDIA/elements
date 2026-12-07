@@ -16,6 +16,7 @@ import styles from './panel-content.css?inline';
  * @entrypoint \@nvidia-elements/core/workspace
  * @slot - Application content.
  * @cssprop --padding
+ * @cssprop --min-height - Lower height limit for the panel content.
  */
 export class WorkspacePanelContent extends LitElement {
   static styles = useStyles([styles]);

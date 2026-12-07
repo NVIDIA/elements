@@ -12,7 +12,6 @@
   --row-height: var(--nve-ref-size-900);
   --scroll-height: initial;
   --grid-auto-columns: minmax(0, 1fr);
-  --scroll-width: 0;
   --grid-template-column: initial;
   --grid-auto-flow: column;
   display: grid;

@@ -54,6 +54,11 @@ type ControlInput = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement |
  * @cssprop --label-font-size
  * @cssprop --control-width
  * @cssprop --control-height
+ * @cssprop --label-text-transform - Capitalization of the label text.
+ * @cssprop --opacity - Opacity of the input area.
+ * @cssprop --filter - CSS filter applied to the input area.
+ * @cssprop --width - Host width used by field styles. The `fit-content` and `fit-text` attributes set this value.
+ * @cssprop --max-width - Upper width limit for the control.
 
  * @aria https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals
  * @package true

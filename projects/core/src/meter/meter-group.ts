@@ -18,6 +18,7 @@ import styles from './meter-group.css?inline';
  * @slot - Direct meter children that own their values, bounds, colors, statuses, and accessible names.
  * @cssprop --background - Shared track background.
  * @cssprop --height - Shared track height.
+ * @cssprop --gap - Spacing between meter segments.
  * @aria https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/group_role
  * @stable false
  */

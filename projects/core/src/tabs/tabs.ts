@@ -48,7 +48,7 @@ import tabsStyleSheet from './tabs.css?inline';
 @audit()
 export class TabsItem extends ButtonFormControlMixin(LitElement) {
   /**
-   * Determines which tab item the user selects, defaults to false.
+   * Marks the tab as selected.
    */
   @property({ type: Boolean, reflect: true }) selected = false;
 

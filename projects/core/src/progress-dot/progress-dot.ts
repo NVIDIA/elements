@@ -22,7 +22,7 @@ const i18nDefaults = {
  * @cssprop --color - Dot color. Defaults to the inherited text color.
  * @cssprop --width - Indicator width.
  * @cssprop --height - Indicator height.
- * @cssprop --animation-duration - Duration of one animation cycle. Set to 0s for static dots.
+ * @cssprop --animation-duration - Duration of one animation cycle. A zero duration with a time unit keeps the dots static.
  * @aria https://www.w3.org/TR/wai-aria-1.2/#progressbar
  */
 export class ProgressDot extends LitElement {

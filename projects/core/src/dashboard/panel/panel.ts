@@ -54,9 +54,9 @@ interface DashboardPanelPresentation {
  * @cssprop --background
  * @cssprop --border
  * @cssprop --border-radius
- * @cssprop --control-width - Width shared by the move and resize controls. Defaults to 36px.
- * @cssprop --control-height - Height shared by the move and resize controls. Defaults to 48px.
- * @cssprop --resize-target-size - Extra pointer resize reach on each side of the panel edge. Defaults to 3px; outward reach stops halfway across the cell gap. Configure on the panel. Inward reach covers application content at the edge, including on hybrid touch devices.
+ * @cssprop --control-width - Width shared by the move and resize controls.
+ * @cssprop --control-height - Height shared by the move and resize controls.
+ * @cssprop --resize-target-size - Extra pointer resize reach on each side of the panel edge. Outward reach stops halfway across the cell gap. Configure on the panel. Inward reach covers application content at the edge, including on hybrid touch devices.
  * @cssprop --box-shadow
  * @csspart drag-handle - Movement control.
  * @csspart resize-button - Resize control.

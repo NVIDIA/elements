@@ -378,7 +378,7 @@ export interface NveElement {
   slots?: 'default' | 'prefix' | 'suffix' | 'header' | 'footer' | 'actions' | 'icon';
 
   /**
-   * Sets the automatic dismissal time in milliseconds before the element emits a `close` event. Allow ~200-250ms per word for comfortable reading.
+   * Sets the automatic dismissal time in milliseconds before the element emits a `close` event. Give users enough time to read the full message.
    * - `0` - Warning or error messages requiring immediate acknowledgment.
    * - `3000` - Brief success or confirmation messages.
    * - `7000` - Standard informational messages.

@@ -544,13 +544,14 @@ export class Combobox extends Control implements ContainerElement {
 
   #openListBox() {
     if (!this.input.disabled && !this.#dropdown!.matches(':popover-open')) {
+      const { width } = this.#input!.getBoundingClientRect();
       if (this.#select) {
         this.#options.forEach(option => (option.hidden = false));
         this.requestUpdate();
       } else {
         this.#filterOptions();
       }
-      this.#dropdown!.style.setProperty('--min-width', `${this.#input!.getBoundingClientRect().width}px`);
+      this.#dropdown!.style.setProperty('--min-width', `${width}px`);
       // explicitly provide source as the performance optimizations in the suffixContent getter prevent the dropdown from setting its anchor/trigger reliably
       this.#dropdown!.showPopover({ source: this.#input as HTMLElement });
       this.#dropdown!.tabIndex = -1;

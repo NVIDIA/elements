@@ -49,6 +49,16 @@ describe(Card.metadata.tag, () => {
     expect(customElements.get(CardFooter.metadata.tag)).toBeDefined();
   });
 
+  it('should let the bottom border override the border shorthand', async () => {
+    card.style.setProperty('--border', '1px solid');
+    await elementIsStable(card);
+    expect(getComputedStyle(card).borderBottomWidth).toBe('1px');
+
+    card.style.setProperty('--border-bottom', '3px solid');
+    expect(getComputedStyle(card).borderBottomWidth).toBe('3px');
+    expect(getComputedStyle(card).borderTopWidth).toBe('1px');
+  });
+
   it('should have the card-header self define the header slot', async () => {
     await elementIsStable(cardHeader);
     expect(cardHeader.slot).toBe('header');

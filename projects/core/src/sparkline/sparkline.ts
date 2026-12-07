@@ -40,7 +40,7 @@ import styles from './sparkline.css?inline';
  * @documentation https://nvidia.github.io/elements/docs/elements/sparkline/
  * @since 1.61.0
  * @entrypoint \@nvidia-elements/core/sparkline
- * @cssprop --height - Height (defaults to 1em and scales with parent font-size).
+ * @cssprop --height - Height of the chart. It scales with the parent font size by default.
  * @cssprop --line-color
  * @cssprop --line-width
  * @cssprop --fill-color - Color used by area and column marks.
@@ -55,6 +55,10 @@ import styles from './sparkline.css?inline';
  * @cssprop --symbol-border-color
  * @cssprop --symbol-border-width
  * @cssprop --symbol-radius - symbol circle radius in SVG units.
+ * @cssprop --accent-radius - Radius of an accent marker.
+ * @cssprop --accent-color - Fill color of an accent marker.
+ * @cssprop --accent-border-color - Border color of an accent marker.
+ * @cssprop --accent-border-width - Border width of an accent marker.
  * @aria https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img
  */
 export class Sparkline extends LitElement implements DataElement<number[]> {
@@ -71,13 +75,13 @@ export class Sparkline extends LitElement implements DataElement<number[]> {
   /** Controls the visual representation of data points. */
   @property({ type: String }) mark: SparklineMark = 'line';
 
-  /** Controls how the chart connects intermediate values between points in a data series. Defaults to `linear`. */
+  /** Controls how the chart connects points in a data series. */
   @property({ type: String }) interpolation: Interpolation = 'linear';
 
   /** Applies semantic status colors used across Elements status patterns. */
   @property({ type: String, reflect: true }) status?: TaskStatus | SupportStatus;
 
-  /** Controls the sparkline size with explicit font-size tokens. Omit to auto-scale with parent font-size (1em). */
+  /** Controls the sparkline size with explicit font-size tokens. Omit to match the parent font size. */
   @property({ type: String, reflect: true }) size?: SizeExpanded;
 
   /** Denotes the first data point by rendering a symbol at its position. */
@@ -96,7 +100,7 @@ export class Sparkline extends LitElement implements DataElement<number[]> {
   @property({ type: Boolean, attribute: 'denote-max', reflect: true })
   denoteMax = false;
 
-  /** Controls spacing between points in a line, in em (1 = chart height). Defaults to `0.6`. */
+  /** Controls spacing between points in a line. One em equals the chart height. */
   @property({ type: Number, attribute: 'interval-length' }) intervalLength = 0.6;
 
   /** Lower bound for the y-axis domain. When undefined, derives the bound from data. */

@@ -63,14 +63,14 @@ const i18nDefaults = {
  * @slot - Direct dashboard panels with unique durable IDs, required headers, and application dropdown groups. DOM order remains application authored. Native reading order follows committed placement where supported; previews preserve that order.
  * @event change - Announces one committed arrangement after interaction, commands, or panel membership and span-constraint reconciliation. Read value on the dashboard; authored content events still bubble normally.
  * @event {Event} commandavailabilitychange - Arrangement or fullscreen command availability may have changed.
- * @cssprop --column-size - Single-cell outer column length in fixed sizing or horizontal flow. Defaults to 160px.
- * @cssprop --row-size - Single-cell outer row length in fixed sizing or vertical flow. Defaults to 120px.
- * @cssprop --gap - Nonnegative CSS length between cells. Include units, including 0px for no gap. At zero, uniform used border widths overlap; unequal widths keep independent geometry. Shared seams assume square panels with solid opaque borders.
+ * @cssprop --column-size - Single-cell outer column length in fixed sizing or horizontal flow.
+ * @cssprop --row-size - Single-cell outer row length in fixed sizing or vertical flow.
+ * @cssprop --gap - Nonnegative CSS length between cells. Include a length unit even for zero. At zero, uniform used border widths overlap; unequal widths keep independent geometry. Shared seams assume square panels with solid opaque borders.
  * @cssprop --guide-color - Color of the circular cell-center guides. Defaults to the muted border color.
- * @cssprop --guide-size - Nonnegative CSS length for the guide circle diameter. Defaults to 8px. Include units, including 0px to hide the circles.
- * @cssprop --height - Dashboard height. Defaults to `stretch` to fill a parent with a definite height.
- * @cssprop --min-height - Lower limit for the dashboard height. Defaults to 400px. Set to 0 to allow shorter dashboards.
- * @cssprop --animation-duration - Duration of panel geometry, destination ghost geometry, and arrangement control transitions. Defaults to 150ms; reduced motion uses 0ms. Panel geometry follows external container resizing immediately; interactive arrangement, animateTo(), and sizing changes use transitions. Animation never delays logical placement commits.
+ * @cssprop --guide-size - Nonnegative CSS length for the guide circle diameter. Use zero with a length unit to hide the circles.
+ * @cssprop --height - Dashboard height. It fills a parent with a definite height by default.
+ * @cssprop --min-height - Lower limit for the dashboard height. Set to zero to allow shorter dashboards.
+ * @cssprop --animation-duration - Duration of panel geometry, destination ghost geometry, and arrangement control transitions. Reduced motion disables these transitions. Panel geometry follows external container resizing immediately; interactive arrangement, animateTo(), and sizing changes use transitions. Animation never delays logical placement commits.
  * @cssprop --animation-easing - Easing of panel and destination ghost geometry transitions.
  * @csspart ghost - Inert placement preview shown during pointer arrangement.
  */
@@ -103,7 +103,7 @@ export class Dashboard extends LitElement {
   /** Guide visibility: auto shows circular cell-center guides during pointer arrangement, visible always shows them, and hidden hides them while keeping the destination preview. Attribute keywords ignore case; missing, empty, or unrecognized values use auto. Does not change value or interaction permissions. */
   @property({ type: String, reflect: true }) guides: 'auto' | 'visible' | 'hidden' = 'auto';
 
-  /** Closes growth-axis gaps toward top in vertical flow or inline start in horizontal flow, preserving bounded-axis positions and spans. Defaults to false. Enabling silently canonicalizes the current arrangement; disabling keeps current coordinates. This policy is independent of value. */
+  /** Closes growth-axis gaps toward top in vertical flow or inline start in horizontal flow, preserving bounded-axis positions and spans. Enabling silently canonicalizes the current arrangement; disabling keeps current coordinates. This policy is independent of value. */
   @property({ type: Boolean, reflect: true, attribute: 'autosettle' })
   get autoSettle(): boolean {
     return this.#autoSettle;

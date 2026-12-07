@@ -25,7 +25,8 @@ export class PagePanelFooter extends LitElement {
 
   static readonly metadata = {
     tag: 'nve-page-panel-footer',
-    version: '0.0.0'
+    version: '0.0.0',
+    parents: ['nve-page-panel']
   };
 
   /** @private */

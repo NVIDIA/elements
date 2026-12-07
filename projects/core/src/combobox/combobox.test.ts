@@ -616,15 +616,23 @@ describe(`${Combobox.metadata.tag}: multi select`, () => {
     expect(element.matches(':state(multiple)')).toBe(true);
   });
 
-  it('should all options initially when input is active', async () => {
+  it('should restore filtered options and size the dropdown to the field when opened', async () => {
     const dropdown = element.shadowRoot.querySelector<Dropdown>(Dropdown.metadata.tag);
     input.value = 'option 2';
-    input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
     await elementIsStable(element);
+    expect(options.map(option => option.hidden)).toEqual([true, false, true]);
+    expect(dropdown.matches(':popover-open')).toBe(false);
+
+    element.style.setProperty('--width', '420.5px');
+    emulateClick(input);
+    await elementIsStable(element);
+
     expect(dropdown.matches(':popover-open')).toBe(true);
-    expect(options[0].hidden).toBe(false);
-    expect(options[1].hidden).toBe(false);
-    expect(options[2].hidden).toBe(false);
+    expect(options.map(option => option.hidden)).toEqual([false, false, false]);
+    expect(dropdown.style.getPropertyValue('--min-width')).toBe(
+      `${element.shadowRoot.querySelector('[input]').getBoundingClientRect().width}px`
+    );
   });
 
   it('should show a nve-checkbox when the option is selected', async () => {

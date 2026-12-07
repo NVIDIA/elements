@@ -39,13 +39,13 @@
 }
 
 .icon {
-  padding: var(--nve-ref-space-xs);
+  padding: var(--nve-ref-size-200);
   border-radius: var(--nve-ref-border-radius-sm);
   background: var(--nve-sys-layer-canvas-accent-background);
 }
 
 slot[name='icon']::slotted(*) {
-  padding: var(--nve-ref-space-xs);
+  padding: var(--nve-ref-size-200);
   border-radius: var(--nve-ref-border-radius-sm);
   background: var(--nve-sys-layer-canvas-accent-background);
 }

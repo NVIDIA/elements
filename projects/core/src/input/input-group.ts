@@ -20,6 +20,7 @@ import styles from './input-group.css?inline';
  * @cssprop --gap
  * @cssprop --border
  * @cssprop --padding
+ * @cssprop --width - Horizontal space shared by adjacent controls. The group fits its content by default.
  * @aria https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
  */
 export class InputGroup extends ControlGroup {

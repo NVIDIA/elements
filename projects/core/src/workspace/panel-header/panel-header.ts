@@ -32,6 +32,10 @@ import styles from './panel-header.css?inline';
  * @cssprop --suffix-border - Border before header controls.
  * @cssprop --gap
  * @cssprop --border-bottom
+ * @cssprop --font-size - Font size of the panel heading.
+ * @cssprop --font-weight - Font weight of the panel heading.
+ * @cssprop --color - Text color of the panel heading.
+ * @cssprop --text-transform - Capitalization of the panel heading.
  */
 export class WorkspacePanelHeader extends LitElement {
   static styles = useStyles([styles]);

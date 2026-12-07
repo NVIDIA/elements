@@ -23,6 +23,7 @@ import cardFooterStyleSheet from './card-footer.css?inline';
  * @cssprop --border-radius
  * @cssprop --box-shadow
  * @cssprop --border
+ * @cssprop --border-bottom - Border along the bottom edge of the card.
  * @aria https://github.com/w3c/aria-practices/issues
  */
 @audit()
@@ -61,6 +62,7 @@ export class Card extends LitElement implements ContainerElement {
  * @cssprop --border-bottom
  * @cssprop --line-height
  * @cssprop --gap
+ * @cssprop --min-height - Lower height limit for the card header.
  * @aria https://github.com/w3c/aria-practices/issues
  */
 export class CardHeader extends LitElement {
@@ -121,6 +123,7 @@ export class CardContent extends LitElement {
  * @slot - This is a default/unnamed slot for card footer content
  * @cssprop --padding
  * @cssprop --border-top
+ * @cssprop --min-height - Lower height limit for the card footer.
  * @aria https://github.com/w3c/aria-practices/issues
  */
 export class CardFooter extends LitElement {

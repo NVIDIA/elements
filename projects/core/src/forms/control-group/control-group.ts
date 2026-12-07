@@ -24,11 +24,14 @@ import styles from './control-group.css?inline';
  * @since 0.3.0
  * @entrypoint \@nvidia-elements/core/forms
  * @slot - Control input elements
+ * @slot label - The group's `<label>` element. The group assigns it automatically.
+ * @slot messages - Validation and supporting messages. Child `<nve-control-message>` elements assign themselves to this slot.
  * @cssprop --color
  * @cssprop --label-color
  * @cssprop --label-text-transform
  * @cssprop --label-font-weight
  * @cssprop --label-font-size
+ * @cssprop --opacity - Alpha multiplier for the group and its slotted fields.
  * @aria https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals
  * @package true
  */
