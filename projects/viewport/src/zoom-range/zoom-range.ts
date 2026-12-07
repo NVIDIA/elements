@@ -22,7 +22,7 @@ const i18nDefaults = {
  * @documentation https://nvidia.github.io/elements/docs/viewport/zoom-range/
  * @since 1.1.0
  * @entrypoint \@nvidia-elements/viewport/zoom-range
- * @cssprop --background - Active track fill. Defaults to transparent.
+ * @cssprop --background - Fill of the active track. The track has no fill by default.
  * @cssprop --track-background
  * @cssprop --track-height
  * @cssprop --track-border-radius
@@ -30,6 +30,10 @@ const i18nDefaults = {
  * @cssprop --thumb-border
  * @cssprop --thumb-height
  * @cssprop --thumb-width
+ * @cssprop --height - Block size of the zoom control.
+ * @cssprop --width - Inline size of the zoom control.
+ * @cssprop --cursor - Cursor over the zoom range input.
+ * @cssprop --track-progress - Fraction of the zoom track filled, from 0 to 1. The component updates this value.
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/slider/
  * @stable false
  */
