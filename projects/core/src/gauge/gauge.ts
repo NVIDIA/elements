@@ -65,6 +65,7 @@ const i18nDefaults = {
  * @cssprop --height
  * @cssprop --font-size
  * @cssprop --gap
+ * @cssprop --font-weight - Font weight of the gauge text.
  * @aria https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/progressbar_role
  * @stable false
  */

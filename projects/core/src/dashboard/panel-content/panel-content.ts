@@ -16,6 +16,7 @@ import styles from './panel-content.css?inline';
  * @entrypoint \@nvidia-elements/core/dashboard
  * @slot - Application content.
  * @cssprop --padding
+ * @cssprop --min-height - Lower height limit for the panel content.
  */
 export class DashboardPanelContent extends LitElement {
   static styles = useStyles([styles]);

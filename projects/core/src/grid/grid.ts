@@ -40,6 +40,7 @@ import globalStyles from './grid.global.css?inline';
  * @cssprop --font-size
  * @cssprop --row-height - fixed height of each row
  * @cssprop --scroll-height - height of the scrollable area
+ * @cssprop --scroll-shadow - Shadow on pinned columns while the grid scrolls.
  * @event draggable-start - Pickup intent with Foundations DraggableSourceDetail. The application owns row and column order.
  * @event draggable-drag - Native movement with Foundations DraggableSourceDetail.
  * @event draggable-enter - A proposed row or column placement changed, with Foundations DraggableDropDetail.

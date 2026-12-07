@@ -24,7 +24,8 @@ export class PagePanelHeader extends LitElement {
 
   static readonly metadata = {
     tag: 'nve-page-panel-header',
-    version: '0.0.0'
+    version: '0.0.0',
+    parents: ['nve-page-panel']
   };
 
   /** @private */

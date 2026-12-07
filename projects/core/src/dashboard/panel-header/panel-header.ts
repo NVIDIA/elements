@@ -19,7 +19,7 @@ import styles from './panel-header.css?inline';
  * @slot prefix - Title decoration.
  * @slot suffix - Application controls.
  * @cssprop --padding
- * @cssprop --suffix-padding - Padding around application actions. Defaults to 4px.
+ * @cssprop --suffix-padding - Padding around application actions.
  * @cssprop --gap
  * @cssprop --min-height
  */

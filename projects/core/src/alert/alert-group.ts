@@ -25,6 +25,7 @@ import styles from './alert-group.css?inline';
  * @cssprop --border-radius
  * @cssprop --color
  * @cssprop --background
+ * @cssprop --icon-color - Default icon color passed to slotted alerts.
  * @slot - default slot for nve-alert
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/alert/
  */

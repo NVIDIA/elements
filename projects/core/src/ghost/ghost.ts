@@ -18,8 +18,8 @@ import styles from './ghost.css?inline';
  * @cssprop --border
  * @cssprop --border-radius
  * @cssprop --color
- * @cssprop --stack-offset-x - Nonnegative horizontal distance between layers. Defaults to 4px.
- * @cssprop --stack-offset-y - Nonnegative vertical distance between layers. Defaults to 4px.
+ * @cssprop --stack-offset-x - Nonnegative horizontal distance between layers.
+ * @cssprop --stack-offset-y - Nonnegative vertical distance between layers.
  * @cssprop --padding
  */
 export class Ghost extends LitElement {

@@ -19,6 +19,7 @@ import styles from './panel-footer.css?inline';
  * @cssprop --padding
  * @cssprop --border-top
  * @cssprop --gap
+ * @cssprop --min-height - Lower height limit for the panel footer.
  */
 export class WorkspacePanelFooter extends LitElement {
   static styles = useStyles([styles]);

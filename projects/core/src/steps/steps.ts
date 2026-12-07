@@ -33,6 +33,7 @@ import { ProgressRing } from '@nvidia-elements/core/progress-ring';
  * @cssprop --border-radius
  * @cssprop --color
  * @cssprop --text-transform
+ * @cssprop --cursor - Cursor over the step.
  * @csspart icon-button - The icon button element
  * @csspart progress-ring - The progress ring element
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
@@ -41,7 +42,7 @@ import { ProgressRing } from '@nvidia-elements/core/progress-ring';
 @scopedRegistry()
 export class StepsItem extends ButtonFormControlMixin(LitElement) {
   /**
-   * Determines which item the user selects, defaults to false.
+   * Marks the step as selected.
    */
   @property({ type: Boolean, reflect: true }) selected = false;
 

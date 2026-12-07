@@ -72,7 +72,7 @@ const directions: Record<string, JoystickValue> = {
  * @cssprop --width
  * @cssprop --height
  * @cssprop --background
- * @cssprop --opacity - Background opacity when the opacity flag is present. Defaults to 0.6. The border, crosshair, thumb, and focus indicator keep their opacity.
+ * @cssprop --opacity - Background opacity when the opacity flag is present. The border, crosshair, thumb, and focus indicator keep their opacity.
  * @cssprop --border
  * @cssprop --thumb-width
  * @cssprop --thumb-height
@@ -106,7 +106,7 @@ export class Joystick extends FormControlMixin<typeof LitElement, JoystickValue>
    */
   @property({ type: String, reflect: true }) constraint: JoystickConstraint = 'circle';
 
-  /** Sets surface and thumb size. At the default font size, sm is 104px, md is 130px, and lg is 156px. */
+  /** Sizes the joystick surface and thumb together. */
   @property({ type: String, reflect: true }) size: Size = 'md';
 
   /** Enables background transparency using the --opacity CSS custom property. */

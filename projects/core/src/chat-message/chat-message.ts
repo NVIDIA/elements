@@ -27,6 +27,7 @@ import globalStyles from './chat-message.global.css?inline';
  * @cssprop --line-height
  * @cssprop --overflow
  * @cssprop --top-offset - Vertical offset for aligning message with avatar
+ * @cssprop --display - Display mode of the message content.
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/alert/
  */
 export class ChatMessage extends LitElement {

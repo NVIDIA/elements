@@ -53,6 +53,8 @@ const i18nDefaults = {
  * @cssprop --box-shadow
  * @cssprop --max-height
  * @cssprop --text-transform
+ * @cssprop --gap - Spacing between items in the select control.
+ * @cssprop --size - Row count used to calculate list height. The component updates it from the native select size.
  * @csspart tag
  * @csspart menu - The dropdown menu element
  * @csspart menu-item - The menu item elements

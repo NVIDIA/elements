@@ -152,7 +152,7 @@ export interface GestureControllerOptions<TPinchContext = undefined> {
    * `self-first` is appropriate for a dedicated interaction surface.
    * `descendant-first` lets nested controllers claim input before this controller.
    *
-   * Defaults to `self-first`.
+   * The controller gets the first chance to claim input by default.
    */
   readonly claimPriority?: GestureClaimPriority;
   /**

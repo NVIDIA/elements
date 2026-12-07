@@ -10,7 +10,7 @@
   --track-background: var(--accent-color);
   --track-width: 8px;
   --font-size: var(--nve-ref-font-size-400);
-  --font-weight: var(--nve-ref-font-weight-regular);
+  --font-weight: var(--nve-ref-font-weight-medium);
   --gap: var(--nve-ref-space-xs);
   --width: 128px;
   --height: calc(var(--width) * 0.8627);
@@ -149,7 +149,7 @@ slot {
   gap: var(--gap);
   color: var(--color);
   font-size: var(--font-size);
-  font-weight: var(--nve-ref-font-weight-medium);
+  font-weight: var(--font-weight);
   padding-block-start: calc(var(--track-width) * 2);
   text-box: trim-both cap alphabetic;
   line-height: 1;

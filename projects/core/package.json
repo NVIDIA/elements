@@ -1415,9 +1415,9 @@
       ]
     },
     "lint:eslint": {
-      "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
+      "command": "eslint -c ./eslint.config.js --color",
       "files": [
-        "src/**/*.ts",
+        "src/**/*.{ts,css}",
         "eslint.config.js",
         "eslint-suppressions.json",
         "!src/icon/{server,icons}.ts",

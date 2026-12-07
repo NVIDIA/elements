@@ -99,6 +99,8 @@ const i18nDefaults = {
  * @slot - Workspace panels with durable IDs and application dropdown groups.
  * @event change - Announces a committed arrangement value after interaction, commands, or reconciliation of newly supplied panels. Read value on the workspace.
  * @event commandavailabilitychange - Command availability may have changed; query relevant commands again.
+ * @cssprop --height - Workspace height. It fills a parent with a definite height by default.
+ * @cssprop --min-height - Lower height limit for the workspace.
  * @cssprop --gap - Space between groups as one nonnegative CSS length.
  * @cssprop --border-radius - Corner radius of contained groups.
  * @cssprop --tab-min-width - Smallest tab width before scrolling.

@@ -107,6 +107,17 @@ describe(Gauge.metadata.tag, () => {
     expect(getComputedStyle(gauge).strokeWidth).toBe('8px');
   });
 
+  it('should let slotted text override the medium font weight', async () => {
+    const text = document.createElement('span');
+    text.textContent = '50%';
+    element.append(text);
+    await elementIsStable(element);
+    expect(getComputedStyle(text).fontWeight).toBe('500');
+
+    element.style.setProperty('--font-weight', '700');
+    expect(getComputedStyle(text).fontWeight).toBe('700');
+  });
+
   it('should support css backgrounds for the track and thumb', async () => {
     element.value = 50;
     element.thumb = 'dot';

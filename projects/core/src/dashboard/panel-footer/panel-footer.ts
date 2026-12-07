@@ -18,8 +18,9 @@ import styles from './panel-footer.css?inline';
  * @slot - Status and supporting content in a bounded scrolling area.
  * @slot suffix - Application actions in a bounded scrolling area before the reserved resize control.
  * @cssprop --padding
- * @cssprop --suffix-padding - Padding around application actions. Defaults to 4px.
+ * @cssprop --suffix-padding - Padding around application actions.
  * @cssprop --gap
+ * @cssprop --min-height - Lower height limit for the panel footer.
  */
 export class DashboardPanelFooter extends LitElement {
   static styles = useStyles([styles]);

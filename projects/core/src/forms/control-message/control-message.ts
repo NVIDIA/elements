@@ -29,6 +29,7 @@ const statusIcons = {
  * @cssprop --color
  * @cssprop --font-weight
  * @cssprop --font-size
+ * @cssprop --gap - Spacing between the message icon and text.
  * @csspart icon - The icon element
  * @aria https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals
  * @package true

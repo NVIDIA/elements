@@ -26,6 +26,7 @@ import { html, nothing, isServer } from 'lit';
  * @cssprop --thumb-height
  * @cssprop --thumb-background
  * @cssprop --thumb-border
+ * @cssprop --filter - CSS filter on the filled and unfilled tracks.
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/slider/
  */
 export class Range extends Control {
