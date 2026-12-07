@@ -94,11 +94,6 @@
       "count": 4
     }
   },
-  "src/eslint/rules/no-unexpected-slot-value.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/eslint/rules/no-unknown-css-variable.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

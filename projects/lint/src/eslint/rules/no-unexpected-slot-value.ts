@@ -74,7 +74,7 @@ const rule = {
         node: slotAttr,
         data: { slotName, tagName: node.name, parentTagName },
         messageId: 'unexpected-slot-value',
-        suggest: buildSlotSuggestion(slotAttr as unknown as HtmlAttribute, slotName, alternative)
+        suggest: buildSlotSuggestion(slotAttr, slotName, alternative)
       });
     }
 
