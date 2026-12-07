@@ -70,6 +70,8 @@ function getDocumentationUrl(code: Problem['code']): string | undefined {
  * @entrypoint \@nvidia-elements/monaco/problems
  * @cssprop --background
  * @cssprop --min-height
+ * @cssprop --selected-line-background - Base background color of the selected problem row.
+ * @cssprop --selected-line-border - Border of the selected problem row.
  * @event canceled - Dispatched when the editor cancels initialization.
  * @event ready - Dispatched when the editor finishes initialization and becomes ready.
  * @event problem-selected - Dispatched when the user selects a problem.
