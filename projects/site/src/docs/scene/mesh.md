@@ -13,6 +13,8 @@
 
 ## Buffer source
 
+Standalone geometry uses one identity placement by default. Assign a MarkerBuffer for large instance sets or a JSON source attribute for small, static sets. For frequently changing overlays that need range updates or triangle-level picking, use [Scene Triangles](/docs/scene/triangles/).
+
 {% example 'nve-scene-mesh' 'BufferSource' %}
 
 ## Load a file
@@ -48,6 +50,12 @@ await mesh.loadComplete;
 
 {% api 'nve-scene-mesh' 'method' 'publishGeometry' %}
 
+Pass `source` to replace the producer array for an attribute. Edits outside the selected range stay unpublished through device recovery. If you publish more than once before a frame, Scene retains every changed range. Scene validates only the specified records for valid geometry and checks the complete result when repairing invalid geometry.
+
+Preserving an existing renderer or body snapshot requires one full attribute copy. Large copies run in bounded asynchronous chunks, and publications share the pending copy while the renderer uses the last ready snapshot. A complete attribute replacement without a range uses the synchronous capture limit.
+
+Index edits update topology. Position edits refresh generated normals when the mesh has no authored normals. Indexed flat geometry can require a full derived-attribute upload after a partial edit.
+
 ```js
 positions[8] = 0.75;
 mesh.publishGeometry({ attribute: 'positions', start: 2, count: 1 });
@@ -58,6 +66,10 @@ mesh.publishGeometry({ attribute: 'positions', start: 2, count: 1 });
 ## Capture a texture
 
 {% api 'nve-scene-mesh' 'method' 'setTexture' %}
+
+The promise resolves with `applied`, `superseded`, or `failed`. Close the input bitmap after it settles. Replacing or clearing a texture releases Scene's owned capture. You can capture a texture before connecting the mesh or initializing a GPU device. Scene retains its CPU capture across disconnection and uses it to rebuild GPU resources during recovery.
+
+Geometry replacement preserves materials, textures, and instance data. If the replacement has no UV coordinates, Scene keeps the texture capture, warns, and resumes sampling it when valid UV coordinates return.
 
 ```js
 const input = await createImageBitmap(image);

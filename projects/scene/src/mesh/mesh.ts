@@ -66,11 +66,8 @@ export type MeshInstanceSource = MarkerSource;
 
 /**
  * @element nve-scene-mesh
- * @description Triangle mesh from assigned arrays or a geometry file, either as its own layer or as part of a body.
- * Standalone geometry without a source uses one identity placement. Assign a MarkerBuffer for large
- * instance sets or a JSON source attribute for small, static sets.
- * Use for persistent lit, textured, or instanced assets; frequently changing overlays that need
- * range-proportional updates or per-triangle picking belong in nve-scene-triangles.
+ * @description Renders triangle geometry from arrays or a file as a standalone layer or a body part. Use meshes for persistent lit,
+ * textured, or instanced assets.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/mesh
  * @stable false
@@ -216,18 +213,10 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 
   /**
-   * Captures an independently owned texture recovery source; the newest request wins.
-   * Keep the input open until the promise settles. An applied result means the capture
-   * succeeded and the caller can close its bitmap; Scene never closes caller inputs.
-   * Replacing or clearing closes only Scene's owned captures. A superseded request resolves
-   * with superseded. A current failure resolves with failed, reports mesh-texture-capture,
-   * and makes the mesh inert; a valid replacement or explicit clear recovers it.
-   *
-   * setTexture(null) clears the rendering texture and releases the owned capture. Capture
-   * needs no connected scene or GPU device. Successful CPU snapshots survive disconnect
-   * and device recovery, where Scene rebuilds GPU resources from the capture.
-   * Clearing geometry UVs preserves the capture but ignores it with a warning until valid
-   * UVs return. Materials, textures, and instance data are independent of geometry replacement.
+   * Captures an owned texture for rendering and device recovery. The newest request wins.
+   * Keep the caller-owned bitmap open until the promise settles. Pass null to clear the
+   * texture. A failed capture reports mesh-texture-capture and makes the mesh inert
+   * until a valid replacement or clear.
    */
   setTexture(source: ImageBitmap | null): Promise<SceneTextureCaptureResult> {
     return captureMeshTexture(this, source).then(result => {
@@ -237,23 +226,10 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 
   /**
-   * Captures a producer-array range for one geometry attribute without replacing capacity.
-   * start and count select vertices for positions, normals, colors, and UV coordinates;
-   * indices uses scalar indices. Omit source to read the current producer array, or supply
-   * a replacement. Mutations outside the range remain invisible, including after recovery.
-   * Consecutive publications before a frame preserve all changed ranges. Invalid ranges
-   * or values throw without changing the last valid snapshot.
-   * Valid geometry needs validation only for the selected records. Preserving a captured
-   * renderer or body snapshot requires one full attribute copy; large copies prepare in
-   * bounded asynchronous chunks while rendering keeps the last ready snapshot. Publications
-   * share the pending copy. Repairing invalid geometry validates
-   * the complete result.
-   * Replacing a complete attribute without a range uses the synchronous capture limit;
-   * assign geometry and await loadComplete to replace large geometry.
-   *
-   * Changing indices updates topology. Position changes refresh generated normals when
-   * normals are absent. Indexed flat geometry may need a full derived-attribute upload
-   * even for a partial publication. The inherited publish() affects instance records only.
+   * Captures changed values for one geometry attribute. Start and count select vertices or,
+   * for indices, scalar entries. Omit source to read the current producer array. Invalid
+   * ranges or values throw and preserve the last valid snapshot. Assign geometry and
+   * await loadComplete to replace large arrays.
    */
   publishGeometry(options: SceneMeshGeometryPublishOptions): void {
     if (typeof options !== 'object' || options === null || !isMeshGeometryAttribute(options.attribute)) {

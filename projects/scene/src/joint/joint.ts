@@ -49,11 +49,8 @@ export type { SceneJointType } from '../internal/composition/joint/motion.js';
 
 /**
  * @element nve-scene-joint
- * @description A connection that moves a child rigid body relative to a parent body.
- * Parent and child name bodies in the same model scope, independently of DOM order.
- * Position and orientation define the joint origin in parent-body coordinates.
- * The child pose is `parent × origin × motion`. Assign value for live motion; assignments
- * in one task become visible together at the next render boundary.
+ * @description Connects a named child body to a parent body in the same model. The child pose composes the parent transform, joint origin,
+ * and joint motion in that order.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/joint
  * @stable false

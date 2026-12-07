@@ -28,7 +28,7 @@ type SequencePartitionVisitor = (
 export function partitionSequence(options: SequencePartitionOptions, visit: SequencePartitionVisitor): void {
   const { count, sourceCount = count, capacity, before = 0, after = 0, boundary } = options;
   const finalContext = Math.min(after, sourceCount - count);
-  for (let offset = 0; offset < count; ) {
+  for (let offset = 0; offset < count;) {
     const windowOffset = boundary === 'wrap' ? before : Math.min(before, offset);
     const available = capacity - windowOffset;
     const remaining = count - offset;
@@ -57,7 +57,7 @@ export function mapSequenceSourceRanges<T>(
   if (count === 0) return [];
   const firstCount = Math.min(count, sourceCount - first);
   const ranges: T[] = [createRange(first, 0, firstCount)];
-  for (let targetOffset = firstCount; targetOffset < count; ) {
+  for (let targetOffset = firstCount; targetOffset < count;) {
     const length = Math.min(count - targetOffset, sourceCount);
     ranges.push(createRange(0, targetOffset, length));
     targetOffset += length;

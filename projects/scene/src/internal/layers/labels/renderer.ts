@@ -164,9 +164,9 @@ export class LabelRenderer {
     const resources = this.#layers.get(item.layer);
     return Boolean(
       resources &&
-        resources.textVersion === item.data.textVersion &&
-        resources.sourceCount === item.data.sourceCount &&
-        resources.labelCount === item.data.count
+      resources.textVersion === item.data.textVersion &&
+      resources.sourceCount === item.data.sourceCount &&
+      resources.labelCount === item.data.count
     );
   }
 

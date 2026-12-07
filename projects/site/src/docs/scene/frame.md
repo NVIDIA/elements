@@ -13,6 +13,8 @@
 
 ## Coordinate and unit conventions
 
+Scene uses a right-handed world aligned with REP-103. Positive X points forward, positive Y points left, and positive Z points up. Positive rotations are counterclockwise when you look from the positive axis toward the origin.
+
 {% api 'nve-scene-frame' 'property' 'position' %}
 
 {% api 'nve-scene-frame' 'property' 'orientation' %}
@@ -28,6 +30,8 @@ frame.orientation = quaternionFromRpy([0, 0, Math.PI / 2]);
 See [camera behavior](/docs/scene/camera/), [mesh geometry](/docs/scene/mesh/), and [packed record layouts](/docs/scene/record-buffers/#direct-byte-writes) for their specialized inputs.
 
 ## Named parent references
+
+Nested and named frames both compose by multiplying the parent transform by the local transform. Named parents can appear in any document order. Layers and cameras use the same named-frame lookup, and each nested scene has its own registry.
 
 {% api 'nve-scene-frame' 'property' 'frame' %}
 
@@ -46,6 +50,10 @@ Assigning `position` or `orientation` applies immediately, so queries in the sam
 {% api 'nve-scene-frame' 'property' 'pose' %}
 
 {% api 'nve-scene-frame' 'method' 'getWorldMatrix' %}
+
+Frame and camera composition uses double precision on the CPU. Keep packed Float32 positions near their frame origin and put large translations on frames to preserve small offsets. Public matrices use column-major Float32 values.
+
+Applications manage transport, timestamps, clocks, history, interpolation, extrapolation, and replay. Publish a coherent current snapshot by assigning its position and orientation.
 
 ```js
 robotFrame.position = [2, 3, 0];

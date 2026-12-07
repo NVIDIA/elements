@@ -39,11 +39,8 @@ export type BodyInstanceSource = MarkerSource;
 
 /**
  * @element nve-scene-body
- * @description A rigid body owning a named coordinate frame and compound visual geometry.
- * Joints connect parent and child bodies by name. The incoming joint determines this
- * body's pose; root bodies inherit the model placement. Empty bodies remain valid frames.
- * Direct nve-scene-shape children define declarative primitives, and direct nve-scene-mesh
- * children add triangle meshes from arrays or files.
+ * @description Represents a rigid link with a named coordinate frame and compound geometry. Joints connect bodies by name within a model.
+ * Direct scene shape and mesh children define the body geometry.
  * @slot - Contains direct scene shape and mesh children that define body geometry.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/body

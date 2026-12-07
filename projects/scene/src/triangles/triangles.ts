@@ -9,9 +9,8 @@ import styles from '../internal/dom/host.css?inline';
 
 /**
  * @element nve-scene-triangles
- * @description Renders an unlit triangle soup from nve.triangle-vertex records.
- * Use for frequently changing overlays: ranged publication uploads only changed records, and picks
- * report the hit triangle. Persistent lit, textured, or instanced assets belong in nve-scene-mesh.
+ * @description Renders unlit triangles from nve.triangle-vertex records. Publish ranges to update frequently changing overlays.
+ * Picking reports the hit triangle. Use nve-scene-mesh for persistent lit, textured, or instanced geometry.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/triangles
  * @stable false

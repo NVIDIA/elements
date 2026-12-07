@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/_11ty/shortcodes/api.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 1
-    }
-  },
   "src/_11ty/shortcodes/example.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1

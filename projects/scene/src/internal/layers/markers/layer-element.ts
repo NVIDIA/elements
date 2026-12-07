@@ -123,24 +123,10 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
   }
 
   /**
-   * Synchronously validates and captures changed records for this layer's rendering snapshot.
-   * Options start and count describe changed records, not bytes; activeCount selects the
-   * complete active prefix. With no options, uses the typed buffer's current count and
-   * never activates unused capacity. Source mutations and setCount() alone do not publish.
-   *
-   * Each layer owns its capture: publishing one consumer never changes another that shares
-   * the source. Device recovery uses each layer's last publication, not unpublished producer edits.
-   * Invalid records or ranges make this contribution inert without partially mixing
-   * generations; a valid publication recovers it. Other valid layers remain usable.
-   * Record APIs advance source version so consumers can reuse an unchanged prepared generation.
-   * Accessing mutableBytes permanently disables prepared-source caching because later direct
-   * writes cannot advance version. Byte publication uses the canonical layout's field offsets,
-   * stride, and little-endian encoding.
-   *
-   * Pass the smallest accurate changed range. A count-only reduction can use count: 0;
-   * growth also captures newly exposed records even outside the requested dirty range.
-   * Fixed-size edits upload only their record range. Mesh publish() affects instance records;
-   * use publishGeometry() for mesh vertices or indices.
+   * Synchronously captures changed instance records for this layer. Start and count select
+   * a range. activeCount selects the active prefix and defaults to the source count.
+   * Invalid input makes the layer inert until a valid publication. Each layer retains
+   * its own snapshot. For mesh vertices or indices, use publishGeometry().
    */
   publish(options?: ScenePublishOptions): void {
     publishLayerInstances(this, options);

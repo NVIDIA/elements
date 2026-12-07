@@ -798,7 +798,6 @@ async function executeKernel(
     readonly workgroups: number;
   }
 ): Promise<number[]> {
-  // eslint-disable-next-line max-statements -- A real dispatch and mapped readback share one device lifetime.
   return session.page.evaluate(
     async ({ code, inputs, outputLength, workgroups }) => {
       const adapter = await navigator.gpu.requestAdapter();

@@ -14,7 +14,8 @@ const sizeUnitConverter = { fromAttribute: normalizePointSizeUnit };
 
 /**
  * @element nve-scene-points
- * @description Renders streamed pixel- or world-sized square points from nve.point records.
+ * @description Renders streamed square points from nve.point records. Choose pixel sizing to keep points readable as the camera moves
+ * or world sizing to represent a scene distance.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/points
  * @stable false

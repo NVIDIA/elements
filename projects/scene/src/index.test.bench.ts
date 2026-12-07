@@ -372,8 +372,7 @@ describe('derived content preparation', () => {
     });
     test(`${count / 1_000}K label preparation candidate`, async ({ bench }) => {
       await bench(`${count / 1_000}K label preparation candidate`, () =>
-        prepareLabelGlyphRun({ atlas, context, count, texts })
-      ).run(runOptions);
+        prepareLabelGlyphRun({ atlas, context, count, texts })).run(runOptions);
     });
   }
 
@@ -441,8 +440,7 @@ describe('feature identity', () => {
   registerSceneFeatureIdSource(unidentifiedSource, FEATURE_ID_COUNT);
   test('1M-capacity no-ID snapshot', async ({ bench }) => {
     await bench('1M-capacity no-ID snapshot', () =>
-      takeSceneFeatureIdSnapshot(unidentifiedSource, FEATURE_ID_COUNT)
-    ).run(runOptions);
+      takeSceneFeatureIdSnapshot(unidentifiedSource, FEATURE_ID_COUNT)).run(runOptions);
   });
 
   const identitySource = {};

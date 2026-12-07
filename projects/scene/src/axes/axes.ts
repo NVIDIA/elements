@@ -23,7 +23,7 @@ const DEFAULT_WIDTH = 2;
 
 /**
  * @element nve-scene-axes
- * @description Renders the local X, Y, and Z basis as fixed-color reference lines.
+ * @description Renders the local X, Y, and Z basis as fixed-color reference lines. Reference a named frame to show its orientation in the scene.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/axes
  * @stable false

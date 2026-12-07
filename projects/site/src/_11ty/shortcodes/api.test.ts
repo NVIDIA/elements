@@ -46,8 +46,20 @@ vi.resetModules();
 const { apiShortcode, renderAPITable } = await import('./api.js');
 
 describe('apiShortcode', () => {
-  it.each(['property', 'method', 'event', 'slot'])('should return no content for a missing named %s', async type => {
-    expect(await apiShortcode('nve-viewport', type, 'missing')).toBe('');
+  it('should return no content for a missing named property', async () => {
+    expect(await apiShortcode('nve-viewport', 'property', 'missing')).toBe('');
+  });
+
+  it('should return no content for a missing named method', async () => {
+    expect(await apiShortcode('nve-viewport', 'method', 'missing')).toBe('');
+  });
+
+  it('should return no content for a missing named event', async () => {
+    expect(await apiShortcode('nve-viewport', 'event', 'missing')).toBe('');
+  });
+
+  it('should return no content for a missing named slot', async () => {
+    expect(await apiShortcode('nve-viewport', 'slot', 'missing')).toBe('');
   });
 
   it('should not render all properties when the requested name is a method', async () => {
@@ -68,14 +80,19 @@ describe('apiShortcode', () => {
     expect(await apiShortcode('nve-test-component', 'property', 'property', 'value')).toBe('');
   });
 
-  it.each([
-    ['property', 'multiline', 'Wrapped source prose.'],
-    ['method', 'publish', 'Captures changed records synchronously.']
-  ])('should preserve word boundaries and code lines in a multiline %s description', async (type, name, prose) => {
-    const shortcode = await apiShortcode('nve-test-component', type, name);
+  it('should preserve word boundaries and code lines in a multiline property description', async () => {
+    const shortcode = await apiShortcode('nve-test-component', 'property', 'multiline');
     const html = serialize(parseFragment(markdown.render(shortcode)));
 
-    expect(html).toContain(prose);
+    expect(html).toContain('Wrapped source prose.');
+    expect(html).toMatch(/<pre\b[^>]*><code\b[^>]*>first\(\);\n\n  second\(\);<\/code><\/pre>/);
+  });
+
+  it('should preserve word boundaries and code lines in a multiline method description', async () => {
+    const shortcode = await apiShortcode('nve-test-component', 'method', 'publish');
+    const html = serialize(parseFragment(markdown.render(shortcode)));
+
+    expect(html).toContain('Captures changed records synchronously.');
     expect(html).toMatch(/<pre\b[^>]*><code\b[^>]*>first\(\);\n\n  second\(\);<\/code><\/pre>/);
   });
 

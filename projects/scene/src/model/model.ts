@@ -46,20 +46,8 @@ export interface SceneModelBodies {
 
 /**
  * @element nve-scene-model
- * @description An entity frame owning a name scope, joint access, and body tint.
- * Groups the bodies, joints, and coordinate frames of one entity. Inherited position,
- * orientation, and frame move the whole model; hidden and removal follow
- * ordinary DOM lifecycle. Bodies retain their own picking identities and instance sources.
- * The current model has no file loading or src property.
- *
- * Bodies own coordinate frames; joints connect bodies through parent and child names.
- * Body/frame names and joint names use separate namespaces within the model.
- * Members belong to their nearest enclosing model's scope. Unqualified frame and mimic
- * references search that scope first, then enclosing scopes and the scene. Two models
- * may reuse the same internal names. From outside, use qualified references such as
- * `arm/tcp`; nested models extend the path with `/`. Bare names cannot contain `/`.
- * Duplicate-name validation is per scope. A model needs no name until another element
- * addresses its members with a qualified reference; an inaccessible unnamed scope reports model-name.
+ * @description Groups the bodies, joints, and coordinate frames of one entity. The model places its root bodies, provides access to named
+ * joints and bodies, and applies a shared body tint.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/model
  * @slot - Contains this entity's bodies, joints, and coordinate frames.

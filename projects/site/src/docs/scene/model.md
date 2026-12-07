@@ -13,6 +13,10 @@
 
 A model groups rigid bodies and their joint connections. Bodies own named coordinate frames and geometry; joints identify parent and child bodies. Body frame names and joint names occupy separate namespaces, scoped to the nearest model. Two models can reuse internal names. The model pose places its root bodies.
 
+Unqualified frame and mimic references search the nearest model first, then enclosing models and the scene. Use a qualified path such as `arm/tcp` to address a frame from outside its model. Nested model names extend the path with `/`. Name each model on a qualified path. Referencing members through an unnamed scope reports `model-name`.
+
+Use each body's geometry or mesh inputs to load files. Removing or hiding the model follows the DOM lifecycle, and each body retains its picking identity and instance source.
+
 ## Joint access
 
 {% api 'nve-scene-model' 'property' 'joints' %}

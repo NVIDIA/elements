@@ -81,9 +81,11 @@ interface RecordHandleOptions {
  * values. Access permanently disables prepared-source caching because later direct writes
  * cannot advance version. Prefer record APIs when consumers share infrequently changing data.
  */
-export class PackedRecordBuffer<Kind extends PackedRecordKind, Init, RecordHandle>
-  implements VersionedPackedRecordSource<Kind>
-{
+export class PackedRecordBuffer<
+  Kind extends PackedRecordKind,
+  Init,
+  RecordHandle
+> implements VersionedPackedRecordSource<Kind> {
   /** Fixed nonnegative record capacity, at least the initial record count. Zero is valid but cannot grow. */
   readonly capacity: number;
   readonly [PACKED_RECORD_SOURCE]: Kind;

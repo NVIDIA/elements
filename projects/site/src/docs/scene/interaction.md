@@ -30,6 +30,8 @@ See [record buffers](/docs/scene/record-buffers/) for publishing interaction-dri
 
 {% api 'nve-scene' 'method' 'pick' %}
 
+Use finite browser viewport coordinates directly from the pointer event. Scene accounts for canvas position, size, and device pixel ratio.
+
 ```js
 const hit = await scene.pick(pointerEvent.clientX, pointerEvent.clientY);
 
@@ -39,6 +41,8 @@ if (hit) {
 ```
 
 ## Interpret target indices
+
+The hit's `element` and `layer` both identify the owning layer. `worldPosition` is an immutable XYZ tuple in world coordinates. An instance index identifies a primitive, body, or mesh placement. Terrain reports a surface hit with no cell index. Later source or topology changes leave the pending pick's submitted indices and tuples intact.
 
 ```ts
 function selectSource(hit: ScenePickHit) {
@@ -62,6 +66,8 @@ function selectSource(hit: ScenePickHit) {
 ## Convert coordinates
 
 {% api 'nve-scene' 'method' 'getClientPoint' %}
+
+Projection returns `null` until the first valid submission and while a resize awaits a matching submission. Map viewport coordinates in the application when the DOM rotates the canvas or applies perspective. Frame point conversions use current CPU transforms, which may be newer than the submission used for a pick.
 
 ```js
 const point = scene.getClientPoint([2, 1, 0.5]);
@@ -93,6 +99,10 @@ if (ray && Math.abs(ray.direction[2]) > 1e-8) {
 {% example 'nve-scene' 'CoordinateHelpers' %}
 
 ## Feature identity
+
+Record buffers accept a uint32 scalar, a `Uint32Array`, or a descriptor for `featureIds`. The descriptor maps target `i` to `values[offset + floor(i / repeat) * stride]`. Optional validity bits mark absent IDs in least-significant-bit order. Assigning copies the arrays immediately. Reassign and publish the owning layer to capture updated IDs.
+
+Primitive and mesh hits use instance indices. Connected-line segments use their starting vertex. Bodies, meshes, polygons, and terrain without instances expose a single `featureId`. The application owns the reverse index, selection state, and publication of color changes.
 
 {% example 'nve-scene' 'FeatureIdentity' %}
 

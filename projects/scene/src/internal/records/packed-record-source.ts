@@ -59,8 +59,9 @@ export type AnyPackedRecordSource<Kind extends PackedRecordKind = PackedRecordKi
   | ExternalPackedRecordSource<Kind>
   | PackedRecordSource<Kind>;
 
-export interface VersionedPackedRecordSource<Kind extends PackedRecordKind = PackedRecordKind>
-  extends PackedRecordSource<Kind> {
+export interface VersionedPackedRecordSource<
+  Kind extends PackedRecordKind = PackedRecordKind
+> extends PackedRecordSource<Kind> {
   readonly version: number;
   [PACKED_RECORD_STATE](): PackedRecordState;
 }

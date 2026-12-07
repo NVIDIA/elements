@@ -1,0 +1,422 @@
+{
+  "src/axes/utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/body/body.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/body/load.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/camera/fit.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/capture.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/frame/reference.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/gridlines/gridlines.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/gridlines/utils.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/algorithms/line-topology.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/algorithms/range-coalescing.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/color/rgba.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/color/rgba8.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/composition/camera/fit.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/composition/frame/state.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/composition/joint/connections.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/composition/joint/motion.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/composition/scene/content.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/composition/scene/layer-record.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/dom/attribute-converters.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/gpu/buffer-upload-plan.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/gpu/shared-instance-buffer.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/layers/body/compile.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/internal/layers/body/decoders.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/layers/body/decoders/stl.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/body/geometry.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/gridlines.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/heightfield/compile.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/heightfield/topology.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/layers/labels/glyph-run.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/labels/renderer.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/layers/lines/style.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/mesh/geometry.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/mesh/gpu.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/layers/mesh/indexed-flat.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/mesh/layer-state.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/mesh/processing.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/layers/mesh/renderer-preparation.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/internal/layers/mesh/renderer.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/layers/mesh/resources.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/layers/polygon/compile.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 6
+    }
+  },
+  "src/internal/layers/streaming/vertex-stream.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/affine-transform.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/math/distance-transform.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/internal/math/frustum.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/math/geometry-2d.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/internal/math/grid-gradient.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/grid-sampling.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/math/mat4.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/math/mesh-assembly.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/math/point-bounds.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/math/polygon-triangulation.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/primitive-bounds.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/primitive-geometry.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/math/projection.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 10
+    }
+  },
+  "src/internal/math/ring-query.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/ring-simplification.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/math/triangle-normal.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/math/tuples.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/records/layouts/codecs.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/records/layouts/define-layout.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 7
+    }
+  },
+  "src/internal/records/layouts/wgsl.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/records/packed-source-publication.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 5
+    }
+  },
+  "src/internal/rendering/geometry-renderer-empty.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/internal/rendering/instance-partitions.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/internal/rendering/preparation.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/array-backed-linked-list.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/bit-array.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/structures/bounded-heap.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/structures/bounds-segment-tree.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/byte-transfer-index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/internal/structures/compressed-adjacency-index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/flag-prefix-index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/generation-tasks.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/structures/range-interval.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/range-map.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/internal/structures/range-set.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/internal/structures/rectangle-index.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/internal/structures/versioned-range-journal.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/joint/connections.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/joint/joint.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 3
+    }
+  },
+  "src/mesh/loading.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 4
+    }
+  },
+  "src/mesh/mesh.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/model/model.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/scene/scene.test.ts": {
+    "local-typescript/no-it-each": {
+      "count": 2
+    }
+  }
+}
