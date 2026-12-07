@@ -2720,8 +2720,8 @@ importers:
         specifier: workspace:*
         version: link:../../lint
       '@sveltejs/vite-plugin-svelte':
-        specifier: 7.3.2
-        version: 7.3.2(svelte@5.57.3(@typescript-eslint/types@8.72.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.0))
+        specifier: 7.3.3
+        version: 7.3.3(svelte@5.57.3(@typescript-eslint/types@8.72.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.0))
       '@tsconfig/svelte':
         specifier: 5.0.9
         version: 5.0.9
@@ -7137,8 +7137,8 @@ packages:
     resolution: {integrity: sha512-VT3qmUb8pRV2QrZjd8iAmtg8lf4W0TIjZbvXtz5MKei/q96teWZgGJyyidJzOjzZzvdq616eSRVeMYIQChUTAQ==}
     engines: {node: '>= 18.0.0'}
 
-  '@sveltejs/vite-plugin-svelte@7.3.2':
-    resolution: {integrity: sha512-86J4nBLeTqYYIx/paBIRqYJMFYlpTS2sepUdQ6tUyU1jxqRV72ejOrIV2wsqlOsKlkM+h0G1SgwoHI30N+n9CA==}
+  '@sveltejs/vite-plugin-svelte@7.3.3':
+    resolution: {integrity: sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ==}
     engines: {node: ^20.19 || ^22.12 || >=24}
     peerDependencies:
       svelte: ^5.46.4
@@ -18806,9 +18806,8 @@ snapshots:
 
   '@sveltejs/load-config@0.2.3': {}
 
-  '@sveltejs/vite-plugin-svelte@7.3.2(svelte@5.57.3(@typescript-eslint/types@8.72.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.0))':
+  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.57.3(@typescript-eslint/types@8.72.2))(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.0))':
     dependencies:
-      deepmerge: 4.3.1
       obug: 3.0.0
       svelte: 5.57.3(@typescript-eslint/types@8.72.2)
       vite: 8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.0)
