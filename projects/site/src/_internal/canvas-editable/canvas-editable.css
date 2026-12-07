@@ -79,7 +79,7 @@
 .toolbar {
   display: flex;
   justify-content: space-between;
-  padding: var(--nve-ref-space-xxs);
+  padding: var(--nve-ref-size-100);
   border-top: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
 }
 

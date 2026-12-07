@@ -106,6 +106,19 @@ tester.run(rule.meta.name, rule, {
         return other.clientWidth;
       }
     `
+    ),
+    withElements(
+      'should read the source property before its own default writes to the DOM',
+      `const { clientWidth = Number(element.hidden = true) } = other;
+function measure() {
+  let height: number;
+  ({ clientHeight: height = Number(element.hidden = false) } = other);
+}`
+    ),
+    withElements(
+      'should skip geometry bindings when a for-of iterable is empty',
+      `element.hidden = true;
+for (const { clientWidth } of [] as HTMLElement[]) console.log(clientWidth);`
     )
   ],
   invalid: [
@@ -198,6 +211,55 @@ other.offsetHeight;`
         afterWrite('getBoundingClientRect', 'textContent', 3, 4),
         afterWrite('offsetHeight', 'textContent', 3, 5)
       ]
+    },
+    {
+      ...withElements(
+        'should evaluate a declaration initializer and each default before the next geometry read',
+        `declare const source: HTMLElement & { fallback?: number };
+const {
+  clientWidth,
+  fallback = Number(other.hidden = true),
+  offsetWidth
+} = (element.hidden = true, source);`
+      ),
+      errors: [afterWrite('clientWidth', 'hidden', 7, 4), afterWrite('offsetWidth', 'hidden', 5, 6)]
+    },
+    {
+      ...withElements(
+        'should read geometry into a default and a member assignment target in property order',
+        `declare const source: HTMLElement & { fallback?: number };
+let width: number, fallback: number;
+const result = { height: 0 };
+({
+  clientWidth: width = 0,
+  fallback = Number(other.hidden = true),
+  offsetHeight: result.height
+} = (element.hidden = true, source));`
+      ),
+      errors: [afterWrite('clientWidth', 'hidden', 9, 6), afterWrite('offsetHeight', 'hidden', 7, 8)]
+    },
+    {
+      ...withElements(
+        'should read for-of geometry on the iteration path before entering the loop body',
+        `declare const elements: Iterable<HTMLElement>;
+element.hidden = true;
+for (const { clientWidth } of elements) {
+  console.log(clientWidth, other.offsetWidth);
+}
+other.offsetWidth;`
+      ),
+      errors: [afterWrite('clientWidth', 'hidden', 3, 4), afterWrite('offsetWidth', 'hidden', 3, 7)]
+    },
+    {
+      ...withElements(
+        'should read geometry from each for-of assignment source',
+        `const result = { width: 0 };
+for ({ clientWidth: result.width } of new Set([element])) {
+  console.log(result.width);
+  other.hidden = true;
+}`
+      ),
+      errors: [afterWrite('clientWidth', 'hidden', 5, 3)]
     }
   ]
 });

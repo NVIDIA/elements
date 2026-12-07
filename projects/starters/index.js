@@ -10,7 +10,7 @@ import { cwd } from 'process';
  */
 const dirs = readdirSync(cwd(), { withFileTypes: true });
 for (const dir of dirs) {
-  if (dir.isDirectory() && dir.name !== 'dist' && dir.name !== 'node_modules' && dir.name !== '.wireit') {
+  if (dir.isDirectory() && !dir.name.startsWith('.') && dir.name !== 'dist' && dir.name !== 'node_modules') {
     await archiveStarter(dir.name, 'dist');
   }
 }

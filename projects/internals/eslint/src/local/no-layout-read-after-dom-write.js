@@ -110,13 +110,25 @@ export default {
 
     const flows = [];
     const callbacks = new WeakMap();
-    const add = event => {
+    const patterns = new WeakMap();
+    const add = (event, patternPaths) => {
       const flow = flows.at(-1);
+      let index = 0;
       for (const segment of flow.active) {
         const events = flow.events.get(segment) ?? [];
-        events.push(event);
+        if (patternPaths) {
+          // ESLint can track multiple continuations through a finally block.
+          const pattern = (patternPaths[index++] ??= {});
+          events.push({ ...event, pattern });
+        } else {
+          events.push(event);
+        }
         flow.events.set(segment, events);
       }
+    };
+    const addPatternPhase = (node, phase) => {
+      const paths = patterns.get(node);
+      if (paths) add({ phase }, paths);
     };
     const reads = getLayoutReadListeners(types, read => add({ read }));
     return {
@@ -136,6 +148,25 @@ export default {
         if (getInlineArrayCallbackMethod(node, types) === 'forEach') callbacks.set(node, flow);
         else reportReads(context, buildFlow(flow).entry);
       },
+      ':matches(ObjectPattern, ArrayPattern)'(node) {
+        const parent = node.parent;
+        if (
+          !(parent.type === 'VariableDeclarator' && parent.init) &&
+          !((parent.type === 'AssignmentExpression' || parent.type === 'AssignmentPattern') && parent.left === node)
+        )
+          return;
+        patterns.set(node, []);
+        addPatternPhase(node, 'start');
+      },
+      ':matches(ObjectPattern, ArrayPattern):exit'(node) {
+        addPatternPhase(node, 'end');
+      },
+      'VariableDeclarator:exit'(node) {
+        addPatternPhase(node.id, 'apply');
+      },
+      'AssignmentPattern:exit'(node) {
+        addPatternPhase(node.left, 'apply');
+      },
       'CallExpression:exit'(node) {
         reads['CallExpression:exit'](node);
         const iteration = callbacks.get(node.arguments[0]);
@@ -144,7 +175,7 @@ export default {
         if (name) add({ write: { node, name } });
       },
       'AssignmentExpression:exit'(node) {
-        reads['AssignmentExpression:exit'](node);
+        addPatternPhase(node.left, 'apply');
         const name = getMutationProperty(node.left, types);
         if (name) add({ write: { node, name } });
       }
@@ -192,8 +223,29 @@ function createBlock() {
   return { events: [], next: [] };
 }
 
+function connectPatternPhase(current, phase, pattern) {
+  const next = createBlock();
+  // ESLint visits the pattern first. Route execution through the source before the pattern's own branches.
+  switch (phase) {
+    case 'start':
+      current.next.push(pattern.skip);
+      pattern.entry.next.push(next);
+      break;
+    case 'end':
+      current.next.push(pattern.end);
+      pattern.skip.next.push(next);
+      break;
+    case 'apply':
+      current.next.push(pattern.entry);
+      pattern.end.next.push(next);
+      break;
+  }
+  return next;
+}
+
 function buildFlow({ path, events }) {
   const blocks = new Map();
+  const patterns = new Map();
   const returns = [];
   const returned = new Set(path.returnedSegments);
   path.traverseSegments(segment => {
@@ -203,6 +255,16 @@ function buildFlow({ path, events }) {
   for (const [segment, block] of blocks) {
     let current = block;
     for (const event of events.get(segment) ?? []) {
+      if (event.pattern) {
+        const pattern = patterns.get(event.pattern) ?? {
+          entry: createBlock(),
+          skip: createBlock(),
+          end: createBlock()
+        };
+        patterns.set(event.pattern, pattern);
+        current = connectPatternPhase(current, event.phase, pattern);
+        continue;
+      }
       if (!event.iteration) {
         current.events.push(event);
         continue;

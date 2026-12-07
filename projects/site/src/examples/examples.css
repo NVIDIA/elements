@@ -27,7 +27,7 @@
   }
 
   & > li {
-    padding-block-end: var(--nve-ref-space-lg);
+    padding-block-end: var(--nve-ref-size-600);
   }
 
   a {
