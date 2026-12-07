@@ -195,21 +195,37 @@ describe('ViewportGestureNavigationController', () => {
     expect(host.matches(':state(pan-eligible)')).toBe(true);
   });
 
-  it('does not start pointer navigation from overlays or native interactive descendants', () => {
+  it('does not start pointer navigation from overlays or interactive descendants', () => {
     host.behaviorPan = true;
     host.sync();
     const overlay = document.createElement('div');
     overlay.slot = 'overlay';
     const input = document.createElement('input');
-    host.append(overlay, input);
+    const button = document.createElement('div');
+    button.role = 'button';
+    host.append(overlay, input, button);
     vi.spyOn(host, 'setPointerCapture').mockImplementation(() => {});
 
-    for (const target of [overlay, input]) {
+    for (const target of [overlay, input, button]) {
       target.dispatchEvent(pointerEvent('pointerdown', { pointerId: 1 }));
       target.dispatchEvent(pointerEvent('pointermove', { clientX: 10, pointerId: 1 }));
     }
 
     expect(applyPan).not.toHaveBeenCalled();
+  });
+
+  it('should allow panning from non-editable content', () => {
+    host.behaviorPan = true;
+    host.sync();
+    const content = document.createElement('div');
+    content.contentEditable = 'false';
+    host.append(content);
+    vi.spyOn(host, 'setPointerCapture').mockImplementation(() => {});
+
+    content.dispatchEvent(pointerEvent('pointerdown', { pointerId: 1 }));
+    content.dispatchEvent(pointerEvent('pointermove', { clientX: 10, pointerId: 1 }));
+
+    expect(applyPan).toHaveBeenCalledOnce();
   });
 
   it('keeps a form-associated custom element out of pointer admission', () => {

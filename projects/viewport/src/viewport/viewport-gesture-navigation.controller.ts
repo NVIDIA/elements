@@ -13,6 +13,7 @@ import {
   type PointerMovementGesture,
   type WheelGestureInput
 } from '@nvidia-elements/core/internal';
+import { isInteractiveElement } from '@nvidia-elements/foundations/internal/a11y';
 import type { ViewportPanBehavior, ViewportPoint, ViewportTransform } from './viewport.types.js';
 import { anchoredTransform, contentPointFromViewport } from './viewport-projection.utils.js';
 
@@ -444,20 +445,7 @@ function eventTargetsViewportOverlay(event: Event, boundary: Element): boolean {
 function eventTargetsNativeInteraction(event: Event, boundary: Element): boolean {
   for (const target of event.composedPath()) {
     if (target === boundary) break;
-    if (!(target instanceof Element)) continue;
-    if (isNativeInteractionElement(target)) return true;
+    if (isInteractiveElement(target)) return true;
   }
   return false;
-}
-
-function isNativeInteractionElement(element: Element): boolean {
-  return (
-    element.matches('button, input, textarea, select, a[href], [contenteditable], [tabindex]') ||
-    isFormAssociatedCustomElement(element)
-  );
-}
-
-function isFormAssociatedCustomElement(element: Element): boolean {
-  if (!element.localName.includes('-')) return false;
-  return (element.constructor as typeof HTMLElement & { formAssociated?: boolean }).formAssociated === true;
 }
