@@ -60,3 +60,7 @@ Learn more about native [Popover APIs](/docs/foundations/popovers/).
 ## Shared Dropdown Triggers
 
 {% example '@nvidia-elements/core/dropdown/dropdown.examples.json' 'MultipleTriggers' '{ "inline": false, "height": "320px" }' %}
+
+## Hover Preview
+
+{% example '@nvidia-elements/core/dropdown/dropdown.examples.json' 'HoverMenu' %}
