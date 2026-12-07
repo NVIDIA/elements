@@ -34,11 +34,13 @@ export function render(data) {
           </nve-page-panel>
         </nve-page>
         <script type="module">
-          import '/_internal/system-settings/system-settings.js';
           const systemOptionsPanel = globalThis.document.querySelector('#system-options-panel');
           const systemOptionsPanelBtn = globalThis.document.querySelector('#system-options-panel-btn');
           systemOptionsPanel.addEventListener('close', () => (systemOptionsPanel.hidden = true));
-          systemOptionsPanelBtn.addEventListener('click', () => systemOptionsPanel.hidden = !systemOptionsPanel.hidden);
+          systemOptionsPanelBtn.addEventListener('click', async () => {
+            await import('/_internal/system-settings/system-settings.js');
+            systemOptionsPanel.hidden = !systemOptionsPanel.hidden;
+          });
         </script>
       </body>
     </html>
