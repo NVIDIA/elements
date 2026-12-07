@@ -35,6 +35,15 @@ const i18nDefaults = {
  * @cssprop --height
  * @cssprop --width
  * @cssprop --padding
+ * @cssprop --font-weight - Font weight of the button label.
+ * @cssprop --font-size - Font size of the button label.
+ * @cssprop --text-decoration - Text decoration of the button label.
+ * @cssprop --text-align - Alignment of the button label text.
+ * @cssprop --cursor - Cursor over the button.
+ * @cssprop --gap - Spacing between the button contents.
+ * @cssprop --min-width - Lower width limit for the button.
+ * @cssprop --text-transform - Capitalization of the button label.
+ * @cssprop --line-height - Line height of the button label.
  * @csspart icon - The fallback icon element.
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/button/
  * @stable false

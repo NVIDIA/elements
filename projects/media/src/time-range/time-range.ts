@@ -35,6 +35,10 @@ const i18nDefaults = {
  * @cssprop --thumb-border
  * @cssprop --thumb-height
  * @cssprop --thumb-width
+ * @cssprop --height - Block size of the range control.
+ * @cssprop --width - Inline size of the range control.
+ * @cssprop --cursor - Cursor over the range input.
+ * @cssprop --track-progress - Fraction of the track filled, from 0 to 1. The component updates this value.
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/slider/
  * @stable false
  */
