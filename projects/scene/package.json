@@ -614,7 +614,8 @@
       "files": [
         "src/**/*.{ts,css}",
         "test/**/*.ts",
-        "eslint.config.js"
+        "eslint.config.js",
+        "eslint-suppressions.json"
       ],
       "output": [],
       "dependencies": [

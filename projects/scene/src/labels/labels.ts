@@ -31,12 +31,8 @@ const scaleUnitConverter = { fromAttribute: normalizeLabelScaleUnit };
 
 /**
  * @element nve-scene-labels
- * @description Renders streamed, camera-facing SDF text labels in 3D space.
- * Depth-tested signed-distance-field glyphs use a built-in printable ASCII atlas and a
- * replacement glyph for unsupported characters. Records are visual annotations, not
- * individual DOM or keyboard targets. Provide an accessible name and fallback content on
- * the owning scene when labels convey required information. Enable interactive for
- * glyph-aware picking; transparent pixels around and inside glyphs do not produce hits.
+ * @description Renders streamed, camera-facing text with depth-tested signed-distance-field glyphs. Provide an accessible name and fallback
+ * content on the owning scene when labels convey required information.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/labels
  * @event {SceneClick} nve-scene-click - Dispatched when pointer activation resolves to this layer.
@@ -74,8 +70,8 @@ export class SceneLabels extends LitElement implements SceneInteractionTarget {
 
   /**
    * Enables automatic pointer hit testing and routed interaction events; default false.
-   * Picking follows visible glyph coverage. Assign application identities through
-   * source.featureIds on the LabelBuffer, then publish() to capture changes.
+   * Picking hits visible glyph pixels and ignores transparent gaps. Assign application
+   * identities through source.featureIds on the LabelBuffer, then publish() to capture changes.
    */
   @property({ type: Boolean })
   get interactive(): boolean {
@@ -90,6 +86,7 @@ export class SceneLabels extends LitElement implements SceneInteractionTarget {
    * LabelBuffer containing text, position, scale, and color, or a compatible external
    * packed source. Null renders nothing. Update record handles and call publish() to
    * capture changed numeric records. Each consumer owns its published snapshot.
+   * Text uses a printable ASCII atlas with a replacement glyph for unsupported characters.
    */
   get source(): LabelSource | null {
     return getLabelLayerSource(this);

@@ -13,14 +13,18 @@ const runOptions = {
   time: 1_000,
   warmupTime: 250
 } satisfies BenchRunOptions;
-const leftQuaternions = Array.from(
-  { length: BATCH_SIZE },
-  (_, index): Quaternion => [(index % 11) + 1, (index % 13) - 6, (index % 17) + 1, (index % 19) + 2]
-);
-const rightQuaternions = Array.from(
-  { length: BATCH_SIZE },
-  (_, index): Quaternion => [(index % 7) - 3, (index % 5) + 1, (index % 23) - 11, (index % 29) + 1]
-);
+const leftQuaternions = Array.from({ length: BATCH_SIZE }, (_, index): Quaternion => [
+  (index % 11) + 1,
+  (index % 13) - 6,
+  (index % 17) + 1,
+  (index % 19) + 2
+]);
+const rightQuaternions = Array.from({ length: BATCH_SIZE }, (_, index): Quaternion => [
+  (index % 7) - 3,
+  (index % 5) + 1,
+  (index % 23) - 11,
+  (index % 29) + 1
+]);
 
 describe('quaternion math', () => {
   test('normalizes 100,000 quaternions', async ({ bench }) => {

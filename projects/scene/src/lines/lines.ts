@@ -25,7 +25,8 @@ const widthUnitConverter = { fromAttribute: normalizeLineWidthUnit };
 
 /**
  * @element nve-scene-lines
- * @description Renders streamed pixel- or world-width paths from nve.line-vertex records.
+ * @description Renders streamed paths from nve.line-vertex records. Choose pixel widths for consistent screen thickness or world widths
+ * that scale with the camera projection.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/lines
  * @stable false

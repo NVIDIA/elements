@@ -17,6 +17,17 @@ See [Scene Frame](/docs/scene/frame/) for world coordinates and [Scene Interacti
 
 {% api 'nve-scene-camera' 'property' 'behavior' %}
 
+| Behavior | Active inputs                                                            |
+| -------- | ------------------------------------------------------------------------ |
+| Pose     | Position, orientation, optional frame, projection, clipping              |
+| Orbit    | Target, heading, distance, angles, distance limits, projection, clipping |
+| Follow   | Frame and follow mode                                                    |
+| Top      | Target, heading, altitude, orthographic extent, clipping                 |
+
+Positions, targets, distances, and clipping use meters. Heading, polar angle, azimuth, and vertical field of view use radians. A resolved camera snapshot contains the world-space optical pose and the clipping settings for its projection.
+
+Pose preserves the authored rotation and roll. Orbit supports pointer, touch, wheel, and keyboard navigation. When you combine orbit and follow, follow sets the moving target and orbit controls distance, angles, and projection.
+
 ## Behavior Orbit
 
 {% example 'nve-scene-camera' 'BehaviorOrbit' %}
@@ -39,6 +50,8 @@ See [Scene Frame](/docs/scene/frame/) for world coordinates and [Scene Interacti
 
 ## Bounds and camera fitting
 
+Query bounds and fit explicitly to frame selected content. Later content publications preserve the current view.
+
 ```typescript
 // Capture initial content, then wait for declarative frame inputs and layout.
 await Promise.all([scene.updateComplete, vehicleFrame.updateComplete]);
@@ -50,6 +63,27 @@ scene.fitCamera(camera, bounds, { padding: 0.1 });
 
 {% api 'nve-scene' 'method' 'getBounds' %}
 
+Select layers, frames, ancestor containers, or the scene with `content`. Use `exclude` to omit reference geometry or entire subtrees. Overlapping roots contribute each layer once, and the query ignores nested scenes.
+
+The query reads the latest captured assignment or successful publication. It supports detached content owned by the scene and does not wait for `ready`, drain uploads, or publish pending edits. Frame and joint transforms reflect current CPU state. Composition and accumulation retain JavaScript number precision at large origins.
+
+| Content or state                                              | Contribution                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Primitive instances                                           | Conservative boxes transformed by instance and frame poses. Arrows extend from origin toward the head. |
+| Meshes, bodies, polygons                                      | Captured geometry boxes transformed by instances. Geometry without a source uses identity placement.   |
+| Terrain                                                       | Captured grid positions and heights.                                                                   |
+| Triangles                                                     | Published active vertex prefix.                                                                        |
+| World-sized points                                            | Positions expanded to contain the camera-facing square at any orientation.                             |
+| World-width lines                                             | Positions expanded for width and bounded joins. Incomplete topology contributes nothing.               |
+| Pixel-sized points and lines                                  | Positions only.                                                                                        |
+| Labels                                                        | Only anchors contribute. Text metrics and camera pose have no effect.                                  |
+| `countLimit`                                                  | Restricts the active prefix as it does for rendering.                                                  |
+| Hidden layer or DOM ancestor                                  | Contributes only with `includeHidden: true`. CSS visibility does not affect selection.                 |
+| Empty or invalid sources, invalid frames, or pending elements | No contribution. Other valid content still contributes.                                                |
+| Unloaded mesh parts                                           | No contribution. Await `body.loadComplete` for body mesh files.                                        |
+
+Opacity, occlusion, culling, and unused capacity have no effect on bounds. Bounds for curved primitives, transformed mesh boxes, and line joins can be conservative. Increase fit padding if pixel footprints or label text extend beyond the view.
+
 ```typescript
 const bounds = scene.getBounds({ content: [scene], exclude: [grid, axes] });
 scene.fitCamera(camera, bounds);
@@ -58,3 +92,11 @@ scene.fitCamera(camera, bounds);
 ### Explicit fitting
 
 {% api 'nve-scene' 'method' 'fitCamera' %}
+
+Fitting preserves perspective field of view and roll. Standalone orbit and top cameras target the box center. A pose camera moves while preserving its optical rotation. A framed pose also keeps its frame and local orientation. Orbit combined with follow keeps the tracked target and heading and adjusts distance or extent around that target.
+
+Perspective fitting accounts for every corner and depth. Orthographic fitting changes `frustumHeight` independently of distance or altitude. Both derive positive near and far clipping distances with numerical slack. Orbit preserves `minDistance` and expands `maxDistance` as needed. Widen clipping afterward if the scene contains other moving content.
+
+Padding defaults to 0.1 of each viewport dimension at each edge and must be in `[0, 0.5)`. Aspect defaults to scene width divided by height and must be positive and finite. Supply an aspect to fit before layout or wait for nonzero viewport dimensions. A resize leaves the current fit in place. Planar and linear bounds fit directly. For a single point, the fit uses a virtual one-meter box and preserves the original bounds.
+
+Fitting schedules rendering without waiting for submission or emitting a navigation event. Disabled, conflicted, unresolved, invalid, or follow-only cameras throw `InvalidStateError`. A foreign camera throws `TypeError`. Invalid options, malformed or reversed bounds, and non-finite arithmetic leave inputs unchanged.

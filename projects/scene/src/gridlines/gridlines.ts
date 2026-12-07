@@ -44,7 +44,7 @@ const countConverter = {
 
 /**
  * @element nve-scene-gridlines
- * @description Renders finite reference lines or checkerboard squares on frame-local Z = 0.
+ * @description Renders a finite grid or checkerboard on the local plane at Z = 0. Reference a named frame to place and orient the plane.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/gridlines
  * @cssprop --color - Sets the line or primary square color. Defaults to the theme's border color.

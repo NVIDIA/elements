@@ -113,7 +113,7 @@ describe(RangeSet.name, () => {
       ranges.add(offset, size);
       covered.fill(true, offset, offset + size);
       const expected: RangeInterval[] = [];
-      for (let index = 0; index < covered.length; ) {
+      for (let index = 0; index < covered.length;) {
         if (!covered[index]) {
           index += 1;
           continue;

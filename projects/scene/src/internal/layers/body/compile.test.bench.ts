@@ -11,16 +11,13 @@ describe('body shape compilation', () => {
   for (const kind of ['cube', 'sphere', 'mixed'] as const) {
     for (const count of kind === 'mixed' ? [100] : [1, 100]) {
       const batch = count === 1 ? 64 : 1;
-      const shapes = Array.from(
-        { length: count },
-        (_, index): BodyShape => ({
-          type: kind === 'mixed' ? kinds[index % kinds.length]! : kind,
-          position: [index, index % 3, 0],
-          orientation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
-          scale: [index % 2 ? -1 : 1, 2, 0.5],
-          color: [0.25, 0.5, 0.75, 1]
-        })
-      );
+      const shapes = Array.from({ length: count }, (_, index): BodyShape => ({
+        type: kind === 'mixed' ? kinds[index % kinds.length]! : kind,
+        position: [index, index % 3, 0],
+        orientation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+        scale: [index % 2 ? -1 : 1, 2, 0.5],
+        color: [0.25, 0.5, 0.75, 1]
+      }));
 
       test(`compiles ${count} ${kind} shapes, batch ${batch}`, async ({ bench }) => {
         await bench('complete compilation', () => {

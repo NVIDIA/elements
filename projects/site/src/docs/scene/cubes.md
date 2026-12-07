@@ -13,6 +13,8 @@
 
 ## Buffer Source
 
+Packed CubeBuffer records and JSON sources use the same fields. Position defaults to the origin, orientation defaults to the identity XYZW quaternion, and size defaults to `[1, 1, 1]` for the full local width, depth, and height.
+
 {% example 'nve-scene-cubes' 'BufferSource' %}
 
 ## Streaming

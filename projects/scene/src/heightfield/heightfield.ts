@@ -54,11 +54,8 @@ const colorConverter = createCSSColorConverter(DEFAULT_COLOR);
 
 /**
  * @element nve-scene-heightfield
- * @description A frame-local, smooth-shaded terrain compiled from a uniform elevation grid.
- * Queries use frame-local XY coordinates including grid origin and positive spacing;
- * out-of-grid queries return undefined. heightAt(), normalAt(), slopeAt(), and drape()
- * describe the continuous bilinear field. The surface variants follow the visible mesh's
- * two planar triangles per cell, for geometry that must lie on the rendered terrain.
+ * @description Renders smooth terrain from a uniform elevation grid in frame-local coordinates. Query the continuous bilinear field
+ * or the visible mesh, which uses two planar triangles per grid cell.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/heightfield
  * @event {SceneClick} nve-scene-click - Dispatched when pointer activation resolves to this layer.

@@ -77,29 +77,8 @@ const altitudeConverter = numberConverter(40);
 
 /**
  * @element nve-scene-camera
- * @description Configures one repeatable camera behavior for the owning scene.
- * Camera-local view calculations use the REP-103 optical basis: +X image right,
- * +Y image down, +Z forward through the image plane. World data remains +X forward,
- * +Y left, +Z up. Positions, targets, distances, and clipping use meters; heading,
- * polar angle, azimuth, and vertical field of view use radians. Resolved snapshots
- * contain a world-space optical pose and explicit perspective or orthographic clipping.
- * Query scene.getBounds() and call scene.fitCamera() explicitly to frame selected content;
- * later publications preserve the user's view.
- *
- * | Behavior | Active inputs |
- * | --- | --- |
- * | pose | Position, orientation, optional frame, projection, clipping |
- * | orbit | Target, heading, distance, angles, distance limits, projection, clipping |
- * | follow | Frame and follow mode |
- * | top | Target, heading, altitude, orthographic extent, clipping |
- *
- * Pose preserves optical rotation and roll; built-in controls do not change it. Orbit
- * enables pointer, touch, wheel, and keyboard navigation. One orbit may compose with one
- * follow: follow owns the moving target, orbit its distance, angles, and projection.
- * Top always uses orthographic projection, with altitude independent of frustumHeight.
- * Explicit HTML attributes and JavaScript assignments express intent, even at default
- * values. Ignored properties warn with camera-property-inactive; defaults alone do not.
- * Valid inactive inputs leave the behavior usable; invalid active values make it inert.
+ * @description Configures a pose, orbit, follow, or top camera for the owning scene. Camera rotations use the optical basis, with X pointing right,
+ * Y pointing down, and Z pointing forward.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/camera
  * @stable false

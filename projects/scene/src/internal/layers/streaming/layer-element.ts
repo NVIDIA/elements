@@ -110,13 +110,10 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
   }
 
   /**
-   * Synchronously validates and captures this layer's changed records. Options start and
-   * count select records, not bytes; activeCount selects the complete active prefix. No
-   * options uses the buffer's current count without activating unused capacity. A count-only
-   * reduction can use count: 0; growth also captures newly exposed records outside the dirty range.
-   * Each consumer owns its snapshot, including device recovery: publishing another layer
-   * sharing this source never changes it. Invalid records, ranges, or line/triangle counts
-   * make this contribution inert without partially publishing; a later valid call recovers it.
+   * Synchronously captures changed vertex or point records for this layer. Start and count
+   * select a range. activeCount selects the active prefix and defaults to the source count.
+   * Each layer retains its own snapshot. Invalid records, ranges, or topology counts
+   * make the layer inert until a valid publication.
    */
   publish(options?: ScenePublishOptions): void {
     publishStreamingLayer(this, options);

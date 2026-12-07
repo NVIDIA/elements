@@ -158,7 +158,7 @@ function enumerateWindows(
 ): Array<{ offset: number; count: number; window: number[] }> {
   const { count, sourceCount, capacity, before, after, boundary } = options;
   const result: Array<{ offset: number; count: number; window: number[] }> = [];
-  for (let offset = 0; offset < count; ) {
+  for (let offset = 0; offset < count;) {
     let best: { offset: number; count: number; window: number[] } = { offset, count: 0, window: [] };
     for (let end = offset + 1; end <= count; end += 1) {
       const positions = Array.from({ length: end - offset + before + after }, (_, index) => offset - before + index);

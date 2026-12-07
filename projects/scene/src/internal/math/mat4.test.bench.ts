@@ -19,18 +19,22 @@ const runOptions = {
   time: 1_000,
   warmupTime: 250
 } satisfies BenchRunOptions;
-const positions = Array.from(
-  { length: BATCH_SIZE },
-  (_, index): Vec3 => [index % 101, (index % 67) - 33, (index % 43) * 0.25]
-);
-const orientations = Array.from(
-  { length: BATCH_SIZE },
-  (_, index): Quaternion => [index % 11, (index % 13) - 6, (index % 17) + 1, (index % 19) + 2]
-);
-const scales = Array.from(
-  { length: BATCH_SIZE },
-  (_, index): Vec3 => [1 + (index % 5) * 0.1, 1 + (index % 7) * 0.1, 1 + (index % 3) * 0.1]
-);
+const positions = Array.from({ length: BATCH_SIZE }, (_, index): Vec3 => [
+  index % 101,
+  (index % 67) - 33,
+  (index % 43) * 0.25
+]);
+const orientations = Array.from({ length: BATCH_SIZE }, (_, index): Quaternion => [
+  index % 11,
+  (index % 13) - 6,
+  (index % 17) + 1,
+  (index % 19) + 2
+]);
+const scales = Array.from({ length: BATCH_SIZE }, (_, index): Vec3 => [
+  1 + (index % 5) * 0.1,
+  1 + (index % 7) * 0.1,
+  1 + (index % 3) * 0.1
+]);
 const leftMatrices = positions.map((position, index) =>
   composePreciseMat4(position, orientations[index] ?? [0, 0, 0, 1], scales[index])
 );

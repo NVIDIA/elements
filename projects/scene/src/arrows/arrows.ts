@@ -14,11 +14,8 @@ import styles from '../internal/dom/host.css?inline';
 
 /**
  * @element nve-scene-arrows
- * @description Renders fixed-geometry arrows from semantic source records.
- * Use ArrowBuffer for dense or frequently updated sets. Records use origin, vector,
- * and shaftDiameter. Arrows point along vector: the shaft occupies 80% of its length,
- * the head occupies 20%, and head diameter is twice shaftDiameter. Use a separate
- * nve-scene-labels layer for text annotations.
+ * @description Renders fixed-geometry arrows using origin, vector, and shaft diameter records. The shaft occupies 80% of the vector length.
+ * The head occupies the remaining 20% and has twice the shaft diameter.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/arrows
  * @stable false

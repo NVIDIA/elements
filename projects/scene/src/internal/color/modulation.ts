@@ -9,8 +9,8 @@ type ColorStorage = Float32Array | Float64Array | RGBA;
 
 /**
  * Captures a normalized sRGB tint for repeated, unpremultiplied RGBA modulation.
- * RGB channels multiply in linear light and return to sRGB; alpha multiplies directly.
- * Preparation takes constant time and space; each write allocates no storage.
+ * RGB channels multiply in linear light and return to sRGB. Alpha multiplies directly.
+ * Preparation takes constant time and space. Writes allocate no storage.
  */
 export class PreparedRGBAModulation {
   readonly #linearTint: Readonly<RGBA>;

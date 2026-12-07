@@ -24,29 +24,8 @@ import styles from '../internal/dom/host.css?inline';
 
 /**
  * @element nve-scene-frame
- * @description A rigid coordinate frame that groups scene content under one current translation and orientation.
- * Frames never include scale. An unauthored pose is a valid identity transform.
- *
- * Scene uses a right-handed, REP-103-aligned world: +X forward, +Y left, +Z up.
- * Linear values use meters; angles use radians. Positive rotation is counterclockwise
- * when viewed from the positive axis toward the origin. Quaternions use XYZW order;
- * capture normalizes finite, nonzero quaternions and rejects all others.
- * Nested and referenced frames compose as `world = parent × local`.
- * Camera-local axes use the optical basis: +X image right, +Y image down, +Z forward.
- *
- * Named parents and DOM nesting compose together, independently of document order.
- * Registry updates resolve dependencies in order and reject self references and longer
- * cycles. Every layer can also select its owning frame by name; cameras share this lookup.
- * Unqualified names search the nearest model scope then outward; qualified paths such as
- * arm/tcp address members from outside. Nested scenes have independent registries.
- *
- * Frame and camera composition uses double-precision CPU values before GPU conversion.
- * Keep packed Float32 positions near their frame origin and express large translations
- * with frames: composition preserves small local offsets but cannot recover precision
- * already lost in producer buffers. Public matrices remain column-major Float32Array values.
- *
- * Applications own transport, timestamps, history, clocks, buffering, interpolation,
- * extrapolation, and replay. Select a coherent current snapshot and assign its position and orientation.
+ * @description Groups scene content under a rigid transform with translation and orientation. Frames inherit a transform from DOM ancestry
+ * or a named parent and default to the identity transform.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/frame
  * @event {SceneErrorDetail} nve-scene-error - Dispatched when the frame reports an invalid transform.
