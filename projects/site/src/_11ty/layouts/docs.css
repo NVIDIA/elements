@@ -168,7 +168,7 @@ h3[nve-text*='mkd']:hover .heading-anchor > nve-icon-button {
 h2[nve-text*='mkd'],
 h3[nve-text*='mkd'] {
   position: relative;
-  padding-block-start: var(--nve-ref-space-xl);
+  padding-block-start: var(--nve-ref-size-800);
   scroll-margin-top: var(--nve-ref-space-lg);
   display: flex;
   align-items: center;
@@ -177,11 +177,11 @@ h3[nve-text*='mkd'] {
 }
 
 h2#installation {
-  padding-block-start: var(--nve-ref-space-xxl);
+  padding-block-start: calc(2 * var(--nve-ref-size-600));
 }
 
 h3[nve-text*='mkd'] {
-  padding-block-start: var(--nve-ref-space-md);
+  padding-block-start: var(--nve-ref-size-400);
 }
 
 /* Link and List Styles */
@@ -240,7 +240,7 @@ pre {
 
 .markdown-codeblock nve-code-block:not(:defined) {
   pre {
-    padding: var(--nve-ref-space-lg);
+    padding: var(--nve-ref-size-600);
     background: var(--nve-sys-layer-container-background);
     border-radius: var(--nve-ref-border-radius-md);
     font-family: var(--nve-ref-font-family-roboto-mono);
@@ -330,7 +330,7 @@ body {
 
 /* Main Content Styles */
 #docs-main {
-  padding: var(--nve-ref-space-lg);
+  padding: var(--nve-ref-size-600);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -348,7 +348,7 @@ body {
 
 @media only screen and (width >= 720px) {
   #docs-main {
-    padding: var(--nve-ref-space-xl) var(--nve-ref-space-xxl);
+    padding: var(--nve-ref-size-800) calc(2 * var(--nve-ref-size-600));
   }
 }
 
@@ -357,7 +357,7 @@ body:has(#doc-tabs) #docs-main {
 }
 
 #docs-main:has([docs-full-width]) {
-  padding: var(--nve-ref-space-lg) var(--nve-ref-space-md);
+  padding: var(--nve-ref-size-600) var(--nve-ref-size-400);
 
   #doc-content {
     max-width: 100%;
@@ -370,7 +370,7 @@ body:has(#doc-tabs) #docs-main {
 
 /* Right Side Anchor Generator Styles */
 #anchor-generator {
-  padding: var(--nve-ref-space-xl) var(--nve-ref-space-lg) var(--nve-ref-space-lg) !important;
+  padding: var(--nve-ref-size-800) var(--nve-ref-size-600) var(--nve-ref-size-600) !important;
   overflow-y: auto;
   display: none;
   width: var(--anchor-generator-width);
@@ -398,7 +398,7 @@ body:has(#doc-tabs) #docs-main {
 
 @media (width >= 1700px) {
   #docs-main {
-    padding: calc(var(--nve-ref-space-xl) * 2);
+    padding: calc(var(--nve-ref-size-800) * 2);
   }
 }
 
@@ -440,7 +440,7 @@ hr {
 
 blockquote {
   border-inline-start: var(--nve-ref-border-width-lg) solid var(--nve-ref-border-color-muted);
-  padding: var(--nve-ref-space-md);
+  padding: var(--nve-ref-size-400);
   margin: 0;
 }
 

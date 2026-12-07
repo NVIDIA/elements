@@ -39,6 +39,11 @@
       "count": 1
     }
   },
+  "src/_internal/animated-build/animated-build.ts": {
+    "local-performance/no-layout-read-after-dom-write": {
+      "count": 1
+    }
+  },
   "src/_internal/canvas-editable/canvas-editable.browser.test.ts": {
     "local-typescript/no-it-each": {
       "count": 2

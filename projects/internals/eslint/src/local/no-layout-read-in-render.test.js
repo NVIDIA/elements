@@ -50,6 +50,7 @@ tester.run(rule.meta.name, rule, {
           const elements = [this];
           const model = { map(callback: () => number) { return callback; } };
           model.map(() => this.clientWidth);
+          elements.map(element => ({ clientWidth }: HTMLElement = element) => clientWidth);
           return elements.map(element => html\`<button @click=\${() => element.offsetWidth}>Measure</button>\`);
         }
       }
@@ -70,7 +71,7 @@ tester.run(rule.meta.name, rule, {
       class Component extends Base {
         render() {
           const model = { offsetWidth: 40 };
-          return model.offsetWidth;
+          return [model].map(({ offsetWidth }) => offsetWidth + model.offsetWidth);
         }
       }
     `
@@ -111,6 +112,19 @@ class Child extends Parent {
 }`
       ),
       errors: [inRender('clientWidth', 5)]
+    },
+    {
+      ...withLit(
+        'should flag DOM reads in synchronous callback parameters and for-of bindings',
+        `class Component extends Base {
+  render() {
+    const elements: readonly HTMLElement[] = [this];
+    for (const { offsetWidth } of new Set(elements)) console.log(offsetWidth);
+    return elements.map(function ({ clientWidth = 0 } = document.body) { return clientWidth; });
+  }
+}`
+      ),
+      errors: [inRender('offsetWidth', 5), inRender('clientWidth', 6)]
     }
   ]
 });

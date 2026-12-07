@@ -50,7 +50,7 @@
 }
 
 body:has(#iframe-links:not([hidden])):not(:has(nve-page)) #example-container {
-  padding: var(--nve-ref-space-lg);
+  padding: var(--nve-ref-size-600);
 }
 
 body:has(nve-page) #example-container {
