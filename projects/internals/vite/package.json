@@ -34,7 +34,7 @@
     "lighthouse": "catalog:",
     "lit": "catalog:",
     "oxfmt": "catalog:",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "pixelmatch": "6.0.0",
     "pngjs": "7.0.0",
     "rollup": "4.70.0",
