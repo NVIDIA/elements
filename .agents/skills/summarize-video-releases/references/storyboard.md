@@ -27,9 +27,9 @@ A storyboard is one JSON file that `compose-video.js` turns into the video page.
 ```
 
 - `versions`: exact Core, Code, Styles, and Themes versions, using each package's latest published version at generation time regardless of the release month. Resolve versions with `nve packages.list` or `nve packages.get <name>`. Refresh the pins for each new or regenerated video, including videos for older months. The composer pins these URLs. The renderer substitutes a local build only when its package version matches the pinned version.
-- `imports`: extra component registrations beyond the Core and Code bundles, which are always loaded. Get the entry points from `nve api.imports.get '<markup>'` and turn each into a jsDelivr URL: `https://cdn.jsdelivr.net/npm/<package>@<exact version>/<subpath>/+esm`. Pin each package's latest published version at generation time. The renderer serves these from the local build when it can.
+- `imports`: an array of module URLs for extra component registrations beyond the Core and Code bundles. The composer accepts HTTP and HTTPS URLs and URL paths starting with `/`, `./`, or `../`. Get the entry points from `nve api.imports.get '<markup>'` and use the jsDelivr URL format `https://cdn.jsdelivr.net/npm/<package>@<exact version>/<subpath>/+esm`. Pin each package's latest published version at generation time. The renderer serves these from the local build when it can.
 - `poster`: optional time in seconds for the lossless WebP poster frame, saved as `<month>.webp`. Defaults to 1.6 seconds into the title scene.
-- `css`: optional storyboard-specific motion. Use it rarely; every value must be an Elements token (`var(--nve-…)`) and no selector may target an `nve-*` element.
+- `css`: an optional CSS string for storyboard-specific motion. The composer rejects closing `style` tags, including those in CSS strings or comments. Use Elements tokens (`var(--nve-…)`) for values and target native elements.
 
 Every scene accepts `duration` in seconds to override its default.
 
