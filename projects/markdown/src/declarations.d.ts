@@ -13,6 +13,7 @@ declare module '*.css?inline' {
 
 declare module 'markdown-it' {
   interface MarkdownIt {
+    set(config: Record<string, unknown>): MarkdownIt;
     render(markdown: string): string;
   }
   interface MarkdownItConstructor {

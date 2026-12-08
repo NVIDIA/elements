@@ -36,7 +36,7 @@ export const Default = {
  */
 export const KitchenSinkFromTemplate = {
   render: () => html`
-<nve-markdown>
+<nve-markdown allow-html>
   <template>
 # Comprehensive Markdown Documentation Example
 
@@ -96,7 +96,7 @@ Inline code like \`const greeting = "Hello";\` is useful for short snippets.
 export const KitchenSinkFromSource = {
   render: () => html`
     <div>
-      <nve-markdown id="kitchen-sink-source"></nve-markdown>
+      <nve-markdown id="kitchen-sink-source" allow-html></nve-markdown>
       
       <script type="module">
         const element = document.getElementById('kitchen-sink-source');
@@ -223,10 +223,10 @@ This paragraph tests that lists properly end with margin-bottom.
   `
 };
 
-/** @summary Mixing raw HTML elements with markdown syntax within a template */
+/** @summary Use allow-html to render trusted HTML alongside Markdown in a template. */
 export const CombinedFromTemplate = {
   render: () => html`
-<nve-markdown>
+<nve-markdown allow-html>
   <template>
 # Markdown from Template
 
