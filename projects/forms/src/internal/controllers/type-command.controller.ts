@@ -63,7 +63,9 @@ export class TypeCommandController<T extends CommandBehaviorHost> implements Rea
       return false;
     }
 
-    target.dispatchEvent(new globalThis.CommandEvent('command', { command: this.host.command, source: this.host }));
+    target.dispatchEvent(
+      new globalThis.CommandEvent('command', { command: this.host.command, source: this.host, cancelable: true })
+    );
     return true;
   }
 

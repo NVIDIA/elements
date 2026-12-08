@@ -124,11 +124,13 @@ describe('CommandBehaviorController', () => {
     element.sync();
 
     const command = untilEvent<CommandTestEvent>(target, 'command');
+    target.addEventListener('command', event => event.preventDefault(), { once: true });
     await emulateClick(element);
     const event = await command;
 
     expect(event.command).toBe('--test');
     expect(event.source).toBe(element);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('should dispatch command events for every configured event', async () => {

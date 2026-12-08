@@ -4,9 +4,8 @@
 import { TypeAnchorController } from '../internal/controllers/type-anchor.controller.js';
 import { TypeButtonController } from '../internal/controllers/type-button.controller.js';
 import { TypeCommandController } from '../internal/controllers/type-command.controller.js';
-import { TypeInterestInvokerController } from '../internal/controllers/type-interest-invoker.controller.js';
+import { TypePopoverInvokerController } from '../internal/controllers/type-popover-invoker.controller.js';
 import { TypeSubmitController } from '../internal/controllers/type-submit.controller.js';
-import { TypePopoverTriggerController } from '../internal/controllers/type-popover-trigger.controller.js';
 import { StateActiveController } from '../internal/controllers/state-active.controller.js';
 import { StateCurrentController } from '../internal/controllers/state-current.controller.js';
 import { StateDisabledController } from '../internal/controllers/state-disabled.controller.js';
@@ -278,8 +277,7 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     protected _typeButtonController = new TypeButtonController(this);
     protected _typeSubmitController = new TypeSubmitController(this);
     protected _typeCommandController = new TypeCommandController(this);
-    protected _typeInterestInvokerController = new TypeInterestInvokerController(this);
-    protected _typePopoverTriggerController = new TypePopoverTriggerController(this);
+    protected _typePopoverInvokerController = new TypePopoverInvokerController(this);
     protected _stateActiveController = new StateActiveController(this);
     protected _stateDisabledController = new StateDisabledController(this);
     protected _stateExpandedController = new StateExpandedController(this);
