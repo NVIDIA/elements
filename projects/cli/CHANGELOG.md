@@ -1,3 +1,47 @@
+## [2.2.19](https://github.com/NVIDIA/elements/compare/@nvidia-elements/cli-v2.2.18...@nvidia-elements/cli-v2.2.19) (2026-12-08)
+
+### Features
+
+* **core:** add scrollbar-gutter to nve-page ([9ef37cc](https://github.com/NVIDIA/elements/commit/9ef37cc5b64cacd2a9b345f36e4b53297d79f750))
+* **core:** draggable grid rows and columns ([db1ecdc](https://github.com/NVIDIA/elements/commit/db1ecdc2bb02fe4f5b3fd8ff20f8add3a5ab6aaf))
+* **core:** improve custom svg icon typing ([cdc4ab4](https://github.com/NVIDIA/elements/commit/cdc4ab494dbe1b809860b5dced3c697736ab4f7d))
+* **foundations:** draggable list ([771bed6](https://github.com/NVIDIA/elements/commit/771bed6d836c94c29865340bbb3fef9477c01b28))
+* **viewport:** add standalone cdn bundle ([6f2b62e](https://github.com/NVIDIA/elements/commit/6f2b62ebb8f9981171aafe0683c37b46c59be207))
+
+### Bug Fixes
+
+* **cli:** cleanup dependencies ([55eb56e](https://github.com/NVIDIA/elements/commit/55eb56ef679fc6bde07e95b35a2a51628803563d))
+* **code:** update @lezer/common to 1.5.7 ([d84cd11](https://github.com/NVIDIA/elements/commit/d84cd1152dfcefd6816acf5240f87ad494cb2180))
+* **code:** update @lezer/javascript to 1.5.7 ([312bf4a](https://github.com/NVIDIA/elements/commit/312bf4a9f11c603e49eb5d0458529f3c42490f2e))
+* **code:** update @lezer/markdown to 1.8.3 ([19ebd73](https://github.com/NVIDIA/elements/commit/19ebd73e2a2cdc638ac0e2229c6b11816332e515))
+* **code:** update @lezer/python to 1.1.20 ([99dbe38](https://github.com/NVIDIA/elements/commit/99dbe385a0caaa6bff972ef112e59758a750d0c8))
+* **code:** update element metadata ([1019c12](https://github.com/NVIDIA/elements/commit/1019c1265c74f75306a13e396f01aaba38e2aa6d))
+* **core:** alert status for toggletip close ([b19221c](https://github.com/NVIDIA/elements/commit/b19221cc02f003528d9bae1f9a981784c39ebed9))
+* **core:** anchor button behavior and consolidate anchor controllers ([b29c009](https://github.com/NVIDIA/elements/commit/b29c00921ce8299de6a9a0ad868972306388898c))
+* **core:** preserve modal autofocus during keyboard activation ([2885523](https://github.com/NVIDIA/elements/commit/28855234cfd464e308e113f86ab63da8924f1ebb))
+* **core:** readonly controller state ([c67ad89](https://github.com/NVIDIA/elements/commit/c67ad89d4fb546a08d845a5a041d5bfbeb6b631e))
+* **core:** theme utility support adopted style sheets ([5388fee](https://github.com/NVIDIA/elements/commit/5388feeb21631b237b8bb6d3f775d922dd5de8a7))
+* **core:** update bundle d.ts file ([d643dde](https://github.com/NVIDIA/elements/commit/d643dde305f3012014a5849da72bab99f8efb07c))
+* **core:** update element metadata ([bd1bf1c](https://github.com/NVIDIA/elements/commit/bd1bf1cbc5830b36dc9f6a594ba64ab57d84e4cb))
+* **docs:** decouple local bundle copies from preview configuration ([c9b79eb](https://github.com/NVIDIA/elements/commit/c9b79eb31f6968bf589d1b7ddb93dbf2a00027f4))
+* **docs:** load required bundles in editable example previews ([83d5eab](https://github.com/NVIDIA/elements/commit/83d5eab8f361faa7aa71000b6829aa48910b55a6))
+* **docs:** update 3d-force-graph to 1.80.3 ([d87b639](https://github.com/NVIDIA/elements/commit/d87b639644437560fc893ecb597cb873bcc5535d))
+* **forms:** export anchor controller for internals ([84d8f4b](https://github.com/NVIDIA/elements/commit/84d8f4bf9abb5f809904fb88d44db43036da2a59))
+* **forms:** match native button keyboard activation timing ([cb14179](https://github.com/NVIDIA/elements/commit/cb141794e823b222b347a50cc92d903400d8f32b))
+* **forms:** readonly controller state ([4a4e5e3](https://github.com/NVIDIA/elements/commit/4a4e5e34fdd0e34251dbe374ab6a82f5f5057d90))
+* **forms:** update bundle d.ts file ([7e0e3c1](https://github.com/NVIDIA/elements/commit/7e0e3c1c9dd9a94e8d42a511c7e42395dc69c64c))
+* **foundations:** cleanup env check ([158f5d8](https://github.com/NVIDIA/elements/commit/158f5d89f1678e1421ae03e48db8d4bc842ea0e1))
+* **foundations:** update element metadata ([7fafe6f](https://github.com/NVIDIA/elements/commit/7fafe6f701e149d6a33d5227f31a76d646ff432f))
+* **lint:** improve unexpected attr value check ([ac4f6b4](https://github.com/NVIDIA/elements/commit/ac4f6b4239584bffe739e9332a93cfe8073b591e))
+* **markdown:** trusted html parsing ([921df7a](https://github.com/NVIDIA/elements/commit/921df7a73d3acc2550269d9b3145ed1843de1464))
+* **markdown:** update element metadata ([9f5ce31](https://github.com/NVIDIA/elements/commit/9f5ce31d156a7d7f38af7eb3f8ad57cc5898ab6a))
+* **media:** update element metadata ([26c0659](https://github.com/NVIDIA/elements/commit/26c0659c408e0f1fb94bb8f0810a4d86272bd900))
+* **monaco:** update element metadata ([94a8c95](https://github.com/NVIDIA/elements/commit/94a8c959f44d62bb3d29371937aec640f890f1df))
+* **pi:** cleanup dependencies ([ed01cec](https://github.com/NVIDIA/elements/commit/ed01cecda4fd404d472f544cb39868850dea9835))
+* **viewport:** expand zoom slider hit area ([717f882](https://github.com/NVIDIA/elements/commit/717f882aeeb2b5917cc977c26c227c6bcfd89a15))
+* **viewport:** update element metadata ([f33d24e](https://github.com/NVIDIA/elements/commit/f33d24e985aad1b03419399a5e56b1543ae2f5f2))
+* **viewport:** use foundations utility ([290cba5](https://github.com/NVIDIA/elements/commit/290cba59a23386d90bf005e5d1ab434a174288a9))
+
 ## [2.2.18](https://github.com/NVIDIA/elements/compare/@nvidia-elements/cli-v2.2.17...@nvidia-elements/cli-v2.2.18) (2026-11-24)
 
 ### Features
