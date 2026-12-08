@@ -39,7 +39,7 @@ export function getFlattenedDOMTree(node: Node, depth = 10): HTMLElement[] {
   ).flat(depth);
 }
 
-export function getHostAnchor(host: PopoverAnchorElement) {
+export function getHostAnchor(host: PopoverAnchorElement, defaultAnchor = globalThis.document.body) {
   const anchor = host.anchor;
 
   if (typeof anchor === 'string' && anchor.length) {
@@ -52,11 +52,7 @@ export function getHostAnchor(host: PopoverAnchorElement) {
     );
   }
 
-  if (anchor instanceof HTMLElement && anchor !== globalThis.document.body) {
-    return anchor;
-  }
-
-  return globalThis.document.body;
+  return anchor instanceof HTMLElement ? anchor : defaultAnchor;
 }
 
 export function getStringValue(value: unknown) {
