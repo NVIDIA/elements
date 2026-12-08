@@ -285,7 +285,10 @@ function getBehaviorCategory(classDeclaration) {
     return 'button';
   }
 
-  if (JSON.stringify(classDeclaration.members).includes('TypeNativePopoverController')) {
+  if (
+    classDeclaration.attributes?.some(attribute => attribute.name === 'popover') ||
+    JSON.stringify(classDeclaration.members).includes('TypeNativePopoverController')
+  ) {
     return 'popover';
   }
 
