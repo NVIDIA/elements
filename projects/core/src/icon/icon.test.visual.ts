@@ -5,6 +5,10 @@ import { expect, test, describe } from 'vitest';
 import { visualRunner } from '@internals/vite';
 import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
 
+const iconImports = [...ICON_NAMES, ...ICON_NAMES_SOLID.map(name => `${name}-solid`)]
+  .map(name => `import '@nvidia-elements/core/icon/icons/${name}.js';`)
+  .join('\n');
+
 describe('icon visual', () => {
   test('icon should match visual baseline', async () => {
     const report = await visualRunner.render('icon', template(), { waitFor: waitForIcons });
@@ -34,10 +38,7 @@ describe('icon visual', () => {
     const report = await visualRunner.render(
       'icon.no-ghost-space',
       /* html */ `
-      <script type="module">
-        import '@nvidia-elements/core/icon/define.js';
-        document.documentElement.setAttribute('nve-theme', 'light');
-      </script>
+      ${renderIconSetup('light')}
 
       <style>
         nve-icon {
@@ -66,10 +67,7 @@ describe('icon visual', () => {
     const report = await visualRunner.render(
       'icon.explicit-optical-spacing',
       /* html */ `
-      <script type="module">
-        import '@nvidia-elements/core/icon/define.js';
-        document.documentElement.setAttribute('nve-theme', 'light');
-      </script>
+      ${renderIconSetup('light')}
   
       <style>
         nve-icon {
@@ -93,10 +91,7 @@ describe('icon visual', () => {
     const report = await visualRunner.render(
       'icon.solid',
       /* html */ `
-      <script type="module">
-        import '@nvidia-elements/core/icon/define.js';
-        document.documentElement.setAttribute('nve-theme', 'light');
-      </script>
+      ${renderIconSetup('light')}
   
       <style>
         nve-icon {
@@ -123,12 +118,19 @@ async function waitForIcons(waitForFunction: (...args: unknown[]) => Promise<unk
   );
 }
 
-function template(theme: '' | 'dark' = '') {
+function renderIconSetup(theme: '' | 'dark' | 'light') {
   return /* html */ `
   <script type="module">
+    ${iconImports}
     import '@nvidia-elements/core/icon/define.js';
     document.documentElement.setAttribute('nve-theme', '${theme}');
   </script>
+  `;
+}
+
+function template(theme: '' | 'dark' = '') {
+  return /* html */ `
+  ${renderIconSetup(theme)}
 
   <style>
     nve-icon {
