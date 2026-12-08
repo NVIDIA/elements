@@ -12,11 +12,6 @@
       "count": 2
     }
   },
-  "src/internal/validate.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 2
-    }
-  },
   "src/project/health.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 10

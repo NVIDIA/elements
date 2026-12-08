@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectElement } from '@internals/metadata';
-import { getAvailableElementTags, getElementImports, isDebug, wrapText } from './utils.js';
+import { getElementImports, isDebug, wrapText } from './utils.js';
 
 describe('getElementImports', () => {
   const elements: ProjectElement[] = [
@@ -105,25 +105,6 @@ describe('getElementImports', () => {
     const imports = getElementImports('<nve-button-group></nve-button-group>', elements);
 
     expect(imports).toHaveLength(0);
-  });
-});
-
-describe('getAvailableElementTags', () => {
-  it('should return non-deprecated element tags', () => {
-    const elements = [
-      { name: 'nve-button', manifest: {} },
-      { name: 'nve-badge', manifest: { deprecated: 'true' } },
-      { name: 'nve-input', manifest: {} }
-    ] as ProjectElement[];
-    const tags = getAvailableElementTags(elements);
-    expect(tags).toEqual(['nve-button', 'nve-input']);
-    expect(tags).not.toContain('nve-badge');
-  });
-
-  it('should handle elements without manifest', () => {
-    const elements = [{ name: 'nve-button' }, { name: 'nve-input', manifest: {} }] as ProjectElement[];
-    const tags = getAvailableElementTags(elements);
-    expect(tags).toEqual(['nve-button', 'nve-input']);
   });
 });
 

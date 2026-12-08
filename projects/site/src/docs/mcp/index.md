@@ -206,14 +206,6 @@ Call `api_validate` with `{ "paths": ["src/app.html"] }` or supplied content suc
     <nve-grid-cell>Render a custom Elements HTML template inline in the MCP Apps preview view.</nve-grid-cell>
   </nve-grid-row>
   <nve-grid-row>
-    <nve-grid-cell><code nve-text="code">playground_validate</code></nve-grid-cell>
-    <nve-grid-cell>Validates HTML templates specifically for playground examples.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell><code nve-text="code">playground_create</code></nve-grid-cell>
-    <nve-grid-cell>Create a shareable playground URL from an HTML template.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
     <nve-grid-cell><code nve-text="code">project_create</code></nve-grid-cell>
     <nve-grid-cell>Create a new starter project.</nve-grid-cell>
   </nve-grid-row>

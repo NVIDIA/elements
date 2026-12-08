@@ -7,7 +7,6 @@ The **@internals/tools** project is a shared utility library that provides stand
 This package provides:
 
 - **Unified services** for exposing component APIs and documentation
-- **Playground creation** and validation utilities
 - **Project management** tools for scaffolding and health checks
 - **Example template** management and search
 - **Agent skill** installation and distribution
@@ -29,7 +28,6 @@ projects/internals/tools/src/
 ├── api/              # Component API documentation service
 ├── examples/         # Example templates and patterns service
 ├── skills/           # Agent skill registry, installation, and distribution
-├── playground/       # Playground creation and validation service
 ├── project/          # Project creation, update, and health checks
 ├── changelogs/       # Release notes and changelog service
 ├── tokens/           # Design tokens/CSS custom properties service
@@ -54,12 +52,6 @@ projects/internals/tools/src/
 - `install()` - Install the complete Elements skill directory in a project or for the current user
 - Available as a CLI command; the MCP server does not expose skill management tools
 - Uses `.agents/skills/elements/` as the source for `SKILL.md` and all reference files
-
-#### **PlaygroundService** (`/playground/service.ts`)
-- `validate()` - Lint and check HTML templates for playground compliance
-- `create()` - Generate shareable playground URLs with framework support
-- Supports vanilla HTML, React, Preact, Angular, and Lit templates
-- Creates complete file structures with import maps and styling
 
 #### **ProjectService** (`/project/service.ts`)
 - `create()` - Generate new starter projects (React, Angular, Vue, Lit, etc.)
@@ -118,8 +110,7 @@ The `/internal` directory provides core infrastructure:
 
 - **`tools.ts`** - Decorator implementations and tool loading logic
 - **`types.ts`** - TypeScript interfaces for ToolMetadata, Schema, and ToolOutput
-- **`validate.ts`** - HTML template sanitization and validation using `sanitize-html`
-- **`utils.ts`** - Utility functions (element imports, text wrapping, available tags)
+- **`utils.ts`** - Utility functions (element imports and text wrapping)
 - **`search.ts`** - Fuzzy matching and search algorithms
 - **`prompts.ts`** - MCP prompt registration helpers
 
@@ -133,7 +124,6 @@ The package provides modular entry points for tree-shaking:
   "./api": "./dist/api/index.js",           // API service only
   "./examples": "./dist/examples/index.js", // Examples service only
   "./skills": "./dist/skills/index.js",
-  "./playground": "./dist/playground/index.js",
   "./project": "./dist/project/index.js",
   "./changelogs": "./dist/changelogs/index.js",
   "./tokens": "./dist/tokens/index.js"
@@ -143,7 +133,6 @@ The package provides modular entry points for tree-shaking:
 Users can import specific services:
 ```typescript
 import { ApiService } from '@internals/tools/api';
-import { PlaygroundService } from '@internals/tools/playground';
 ```
 
 ## Relationship to Other Projects
@@ -159,7 +148,6 @@ Tools enhance this metadata by:
 - Formatting for different output types (markdown, JSON)
 - Searching and filtering data
 - Validating user input against available options
-- Creating URLs and file structures for playgrounds
 
 ### **@nvidia-elements/cli**
 The CLI dynamically imports all tools from this package:
@@ -170,9 +158,8 @@ The CLI dynamically imports all tools from this package:
 
 ### **projects/site**
 The documentation site uses tools during build:
-- **Eleventy shortcodes** use `PlaygroundService.create()` for embedded playgrounds
 - **Build-time** imports `ExamplesService`, `ApiService` for static generation
-- **Canvas editable** provides interactive playground creation in browser
+- **Canvas editable** uses `PackagesService.versions()` to select preview bundles
 - **Version rendering** uses `ApiService.version()` for latest package versions
 
 ### **Starter Projects**

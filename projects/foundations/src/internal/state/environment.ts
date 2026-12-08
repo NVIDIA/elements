@@ -4,10 +4,7 @@
 /* istanbul ignore next -- @preserve */
 export function getEnv(): 'development' | 'production' {
   const runtime: typeof globalThis & { process?: { env?: { NODE_ENV?: string } } } = globalThis;
-  if (
-    runtime.process?.env?.NODE_ENV !== 'production' &&
-    (globalThis.location?.hostname === 'localhost' || globalThis.location?.href?.includes('elements-playground'))
-  ) {
+  if (runtime.process?.env?.NODE_ENV !== 'production' && globalThis.location?.hostname === 'localhost') {
     return 'development';
   } else {
     return 'production';

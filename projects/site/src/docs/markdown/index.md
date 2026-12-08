@@ -25,7 +25,9 @@ The `nve-markdown` component renders markdown content with Elements styling. It 
 
 ## Advanced Examples
 
-### Combined Markdown and HTML
+### Trusted HTML in Markdown
+
+Raw HTML in `source` and slotted templates displays as text by default. To render it, set the `allow-html` attribute or set `element.allowHtml = true` in JavaScript. Enable this option only for trusted content because the component inserts raw HTML without sanitizing it.
 
 {% example '@nvidia-elements/markdown/markdown/markdown.examples.json', 'CombinedFromTemplate' %}
 
@@ -42,7 +44,6 @@ The `nve-markdown` component renders markdown content with Elements styling. It 
 ## Features
 
 - **Markdown Processing** - The markdown parser processes all content
-- **HTML Support** - The renderer preserves and renders HTML tags within markdown
 - **Two Input Methods**:
   - `source` property for programmatic content
   - `<template>` slot for declarative content

@@ -76,12 +76,6 @@
   right: var(--nve-ref-space-sm);
 }
 
-.code nve-button {
-  position: absolute;
-  bottom: var(--nve-ref-space-sm);
-  right: var(--nve-ref-space-xxl);
-}
-
 .toolbar {
   display: flex;
   justify-content: space-between;

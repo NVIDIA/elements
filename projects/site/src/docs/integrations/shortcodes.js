@@ -124,15 +124,6 @@ export function renderIntegrationShortcode(integration) {
     ? /* html */ `
 <div nve-layout="row gap:xs">
   ${
-    integrationData.playgroundURL
-      ? /* html */ `<nve-button>
-    <nve-icon name="beaker" size="sm"></nve-icon>
-    <a target="_blank" href="${integrationData.playgroundURL}">Playground</a>
-  </nve-button>`
-      : ''
-  }
-
-  ${
     integrationData.starterDemo
       ? /* html */ `
   <nve-button>

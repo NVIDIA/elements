@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { PlaygroundService } from './playground/service.js';
 import { ExamplesService } from './examples/service.js';
 import { ApiService } from './api/service.js';
 import { PackagesService } from './packages/service.js';
@@ -32,10 +31,6 @@ export { type Report, type ReportCheck } from './internal/types.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const services: any[] = [ApiService, CliService, ExamplesService, ProjectService, PackagesService, SkillsService];
-
-if (process.env.ELEMENTS_PLAYGROUND_BASE_URL) {
-  services.push(PlaygroundService);
-}
 
 export const tools = services.flatMap(service => loadTools(service));
 

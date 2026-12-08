@@ -29,7 +29,7 @@ describe('noUnexpectedStyleCustomization', () => {
     expect(noUnexpectedStyleCustomization.meta.type).toBe('problem');
     expect(noUnexpectedStyleCustomization.meta.docs).toBeDefined();
     expect(noUnexpectedStyleCustomization.meta.docs.description).toBe(
-      'Disallow use of style customization in Elements playground template.'
+      'Disallow use of style customization in template.'
     );
     expect(noUnexpectedStyleCustomization.meta.docs.category).toBe('Best Practice');
     expect(noUnexpectedStyleCustomization.meta.docs.recommended).toBe(false);

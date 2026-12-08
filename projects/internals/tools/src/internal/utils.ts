@@ -6,13 +6,6 @@ import type { Element } from '@internals/metadata';
 export const markdownDescription = `Format of output. Use 'json' ONLY when you need to programmatically process the data. For reading/understanding, use   
   the default 'markdown' format which is more readable and uses fewer tokens.`;
 
-export const ELEMENTS_ENV_ICON = {
-  mcp: '🤖',
-  cli: '💻',
-  browser: '🌐',
-  docs: '📖'
-} as const;
-
 // The max agent MCP response size limit is 25,000 tokens (~100,000 characters).
 // Use a buffer to avoid unpredictable model behavior or response failure.
 export const MAX_CONTEXT_CHARS = 60_000;
@@ -21,10 +14,6 @@ export const MAX_CONTEXT_TOKENS = 15_000;
 
 export function isDebug() {
   return process.env.ELEMENTS_DEBUG === 'true' && process.env.ELEMENTS_ENV !== 'mcp';
-}
-
-export function getAvailableElementTags(elements: Element[]) {
-  return elements.filter(e => e.manifest?.deprecated !== 'true').map(e => e.name);
 }
 
 export function getElementImports(html: string, elements: Element[], lazy = false) {

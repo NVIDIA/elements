@@ -26,11 +26,6 @@ async function importExamplePage({
       examples: []
     }
   }));
-  vi.doMock('@internals/tools/playground', () => ({
-    PlaygroundService: {
-      create: vi.fn().mockResolvedValue('')
-    }
-  }));
 
   return import('./index.11ty.js');
 }
@@ -38,7 +33,6 @@ async function importExamplePage({
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock('../index.11tydata.js');
-  vi.doUnmock('@internals/tools/playground');
   vi.resetModules();
 });
 

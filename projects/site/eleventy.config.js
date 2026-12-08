@@ -9,7 +9,6 @@ import { BASE_URL } from './src/_11ty/layouts/metadata.js';
 import {
   ELEMENTS_PAGES_BASE_URL,
   ELEMENTS_REPO_BASE_URL,
-  ELEMENTS_PLAYGROUND_BASE_URL,
   ELEMENTS_REGISTRY_URL,
   ELEMENTS_CDN_BASE_URL,
   ELEMENTS_ESM_CDN_BASE_URL,
@@ -111,7 +110,6 @@ export default function (eleventyConfig) {
   // Expose env-backed globals for markdown/nunjucks templates.
   eleventyConfig.addGlobalData('ELEMENTS_PAGES_BASE_URL', ELEMENTS_PAGES_BASE_URL);
   eleventyConfig.addGlobalData('ELEMENTS_REPO_BASE_URL', ELEMENTS_REPO_BASE_URL);
-  eleventyConfig.addGlobalData('ELEMENTS_PLAYGROUND_BASE_URL', ELEMENTS_PLAYGROUND_BASE_URL);
   eleventyConfig.addGlobalData('ELEMENTS_REGISTRY_URL', ELEMENTS_REGISTRY_URL);
   eleventyConfig.addGlobalData('lintRules', lintRules);
 
@@ -148,7 +146,7 @@ export default function (eleventyConfig) {
       base: BASE_URL,
       build: {
         rolldownOptions: {
-          external: ['open', '@nvidia-elements/lint', '@nvidia-elements/lint/eslint/internals'], // todo: remove when tools have conditional exports
+          external: ['@nvidia-elements/lint', '@nvidia-elements/lint/eslint/internals'], // todo: remove when tools have conditional exports
           output: {
             codeSplitting: {
               groups: [

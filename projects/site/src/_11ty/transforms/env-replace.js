@@ -9,6 +9,5 @@ export function envReplaceTransform(content) {
   return content
     .replace(/\{\{ELEMENTS_PAGES_BASE_URL\}\}/g, data.ELEMENTS_PAGES_BASE_URL ?? '')
     .replace(/\{\{ELEMENTS_REPO_BASE_URL\}\}/g, data.ELEMENTS_REPO_BASE_URL ?? '')
-    .replace(/\{\{ELEMENTS_PLAYGROUND_BASE_URL\}\}/g, data.ELEMENTS_PLAYGROUND_BASE_URL ?? '')
     .replace(/\{\{ELEMENTS_REGISTRY_URL\}\}/g, data.ELEMENTS_REGISTRY_URL ?? '');
 }

@@ -14,7 +14,6 @@ import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 import '@nvidia-elements/monaco/input/define.js';
-import { PlaygroundService } from '@internals/tools/playground';
 import { PackagesService } from '@internals/tools/packages';
 
 import styles from './canvas-editable.css?inline';
@@ -131,7 +130,6 @@ export class CanvasEditable extends LitElement {
           @input=${this.#handleInput}
           @change=${this.#handleChange}></nve-monaco-input>
         <nve-copy-button container="flat" @click=${this.#handleCopyClick} behavior-copy .value=${this.editableSource}></nve-copy-button>
-        <nve-button .hidden=${!this.horizontalLayout} @click=${this.#handlePlaygroundClick}>Open in Playground</nve-button>
       </div>
     `;
   }
@@ -141,11 +139,7 @@ export class CanvasEditable extends LitElement {
       <div class="toolbar" .hidden=${this.horizontalLayout}>
         <nve-button container="flat" @click=${this.#handleSourceClick}>Source <nve-icon name="caret" size="sm" .direction=${this.showSource ? 'up' : 'down'}></nve-icon></nve-button>
 
-        <div>
-          <slot name="suffix"></slot>
-
-          <nve-button container="flat" .hidden=${this.horizontalLayout} @click=${this.#handlePlaygroundClick}>Open in Playground</nve-button>
-        </div>
+        <div><slot name="suffix"></slot></div>
       </div>
     `;
   }
@@ -245,17 +239,6 @@ export class CanvasEditable extends LitElement {
     } catch (error) {
       console.warn('Unable to load latest package versions for canvas preview.', error);
     }
-  }
-
-  async #handlePlaygroundClick() {
-    const playgroundResult = await PlaygroundService.create({ template: this.editableSource });
-    if (typeof playgroundResult !== 'string') {
-      return;
-    }
-
-    globalThis.open(playgroundResult, '_blank');
-
-    this.#sendAnalyticsEvent('elements-docs-source-playground');
   }
 
   #sendAnalyticsEvent(eventName: string) {

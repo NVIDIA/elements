@@ -10,5 +10,5 @@ The internals directory is the home for all common tooling, build scripts, and c
 | [`metadata`](./metadata/) | Metadata generation, indexes, and services for packages, APIs, examples, tests, and releases. |
 | [`patterns`](./patterns/) | Reusable HTML application-pattern examples. |
 | [`testing`](./testing/) | Web-component test fixtures, interaction helpers, lifecycle utilities, and axe support. |
-| [`tools`](./tools/) | Shared services for the CLI, site, starters, playgrounds, and agent tooling. |
+| [`tools`](./tools/) | Shared services for the CLI, site, starters, and agent tooling. |
 | [`vite`](./vite/) | Shared Vite build and Vitest configurations, plugins, runners, and setup. |

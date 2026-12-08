@@ -61,14 +61,6 @@
       "types": "./dist/skills/index.d.ts",
       "default": "./dist/skills/index.js"
     },
-    "./playground": {
-      "types": "./dist/playground/index.d.ts",
-      "default": "./dist/playground/index.js"
-    },
-    "./playground/index.js": {
-      "types": "./dist/playground/index.d.ts",
-      "default": "./dist/playground/index.js"
-    },
     "./project": {
       "types": "./dist/project/index.d.ts",
       "default": "./dist/project/index.js"
@@ -203,12 +195,9 @@
     "eslint": "catalog:",
     "fflate": "0.8.3",
     "fast-glob": "catalog:",
-    "html-format": "1.1.7",
     "ignore": "7.0.17",
     "minisearch": "7.2.0",
-    "open": "11.0.4",
     "publint": "catalog:",
-    "sanitize-html": "2.18.2",
     "ts-morph": "catalog:",
     "zod": "catalog:"
   },
