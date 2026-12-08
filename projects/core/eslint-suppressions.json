@@ -183,11 +183,6 @@
       "count": 1
     }
   },
-  "src/internal/controllers/type-native-popover.controller.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 6
-    }
-  },
   "src/internal/styles/index.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1

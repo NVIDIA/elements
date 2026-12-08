@@ -2,10 +2,35 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 :host {
-  inset: 0 !important;
-  margin: auto;
-  height: fit-content;
   --gap: var(--nve-ref-space-sm);
+  --animation-duration: var(--nve-ref-animation-duration-200);
+
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  opacity: 0;
+  transition:
+    opacity var(--animation-duration) ease-in-out,
+    display var(--animation-duration) allow-discrete,
+    overlay var(--animation-duration) allow-discrete;
+}
+
+:host(:not(:popover-open)) {
+  display: none;
+}
+
+:host(:popover-open) {
+  display: grid;
+  align-content: safe center;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 [internal-host] {
@@ -15,11 +40,12 @@
   align-items: center;
 }
 
-[internal-host] {
-  outline: 0;
+:host::backdrop {
+  background: hsl(0 0% 0% / 0.5); /* eslint-disable-line @nvidia-elements/lint/no-unexpected-css-value */
 }
 
-:host::backdrop {
-  /* not available on top layer */
-  background: hsl(0 0% 0% / 0.5); /* eslint-disable-line @nvidia-elements/lint/no-unexpected-css-value */
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
+  }
 }

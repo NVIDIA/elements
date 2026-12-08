@@ -5,6 +5,15 @@ import { LogService } from '../services/log.service.js';
 import { getIdMatchNotFoundWarning } from '../utils/audit-logs.js';
 import { getFlattenedDOMTree } from '../utils/dom.js';
 
+// A capturing listener can handle a directly dispatched, noncancelable command for its target.
+export const handledNoncancelablePopoverCommands = new WeakMap<CommandEvent, HTMLElement>();
+
+export function hasNativePopoverTrigger(host: HTMLElement) {
+  const root = host.getRootNode() as HTMLElement;
+  const id = CSS.escape(host.id);
+  return root.querySelector(`[popovertarget="${id}"], [commandfor="${id}"], [interestfor="${id}"]`) !== null;
+}
+
 export function getHostTrigger(element: HTMLElement, trigger: HTMLElement | string) {
   if (typeof trigger === 'string') {
     return (
