@@ -1,3 +1,12 @@
+## [1.4.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/foundations-v1.4.0...@nvidia-elements/foundations-v1.4.1) (2026-12-08)
+
+### Bug Fixes
+
+* **cli:** cleanup dependencies ([55eb56e](https://github.com/NVIDIA/elements/commit/55eb56ef679fc6bde07e95b35a2a51628803563d))
+* **foundations:** cleanup env check ([158f5d8](https://github.com/NVIDIA/elements/commit/158f5d89f1678e1421ae03e48db8d4bc842ea0e1))
+* **markdown:** trusted html parsing ([921df7a](https://github.com/NVIDIA/elements/commit/921df7a73d3acc2550269d9b3145ed1843de1464))
+* **pi:** cleanup dependencies ([ed01cec](https://github.com/NVIDIA/elements/commit/ed01cecda4fd404d472f544cb39868850dea9835))
+
 ## [1.4.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/foundations-v1.3.1...@nvidia-elements/foundations-v1.4.0) (2026-12-08)
 
 ### Features
