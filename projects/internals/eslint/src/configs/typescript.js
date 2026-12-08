@@ -121,7 +121,7 @@ const config = {
     'jsdoc/valid-types': 'error',
     'jsdoc/check-tag-names': 'error',
     'jsdoc/informative-docs': 'error',
-    'local-typescript/no-dead-code': ['warn'], // todo, this should be migrated to the internal playground template config
+    'local-typescript/no-dead-code': ['warn'],
     'local-typescript/no-deep-class-inheritance': [
       'error',
       { maxDepth: 2, allowedRoots: ['HTMLElement', 'LitElement', 'FormControlMixin', 'ButtonFormControlMixin'] }

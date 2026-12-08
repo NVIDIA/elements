@@ -8,7 +8,7 @@
 
 # Elements CLI
 
-<h2 nve-text="heading sm muted">The Elements CLI provides command-line access to the Elements design system. Use it to scaffold new projects pre-configured with Elements, look up component APIs and design tokens, validate templates, and generate shareable playgrounds -- all without leaving your terminal</h2>
+<h2 nve-text="heading sm muted">The Elements CLI provides command-line access to the Elements design system. Use it to scaffold new projects pre-configured with Elements, look up component APIs and design tokens, and validate templates -- all without leaving your terminal</h2>
 
 {% install-cli %}
 
@@ -135,14 +135,6 @@ nve skills.install --global
   <nve-grid-row>
     <nve-grid-cell><code nve-text="code">nve skills.install [--global]</code></nve-grid-cell>
     <nve-grid-cell>Install the Elements agent skill in the project or for the current user.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell><code nve-text="code">nve playground.validate &lt;template&gt;</code></nve-grid-cell>
-    <nve-grid-cell>Validates HTML templates specifically for playground examples.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell><code nve-text="code">nve playground.create &lt;template&gt; [type] [name] [author]</code></nve-grid-cell>
-    <nve-grid-cell>Create a shareable playground URL from an HTML template.</nve-grid-cell>
   </nve-grid-row>
   <nve-grid-row>
     <nve-grid-cell><code nve-text="code">nve project.create &lt;type&gt; [cwd] [start]</code></nve-grid-cell>

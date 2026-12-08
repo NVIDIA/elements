@@ -29,7 +29,7 @@ const rule = {
     type: 'problem' as const,
     docs: defineRuleDocumentation({
       name: 'no-unexpected-style-customization',
-      description: 'Disallow use of style customization in Elements playground template.',
+      description: 'Disallow use of style customization in template.',
       category: 'Best Practice',
       recommended: false,
       examples: {

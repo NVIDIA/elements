@@ -1,6 +1,6 @@
 ---
 name: authoring-patterns
-description: Convert validated playground templates or HTML compositions into reusable pattern files (*.examples.ts) in the pattern library. Use this skill whenever the user wants to save, persist, store, or catalog a template, prototype, composition, or playground result as a reusable pattern. Trigger on phrases like "save as pattern," "create pattern," "add to pattern library," "persist this template," "convert to examples.ts," or when the user has validated HTML and wants it stored in projects/internals/patterns/src/.
+description: Convert validated HTML templates or compositions into reusable pattern files (*.examples.ts) in the pattern library. Use this skill whenever the user wants to save, persist, store, or catalog a template, prototype, or composition as a reusable pattern. Trigger on phrases like "save as pattern," "create pattern," "add to pattern library," "persist this template," "convert to examples.ts," or when the user has validated HTML and wants it stored in projects/internals/patterns/src/.
 ---
 
 # Authoring Patterns
@@ -9,11 +9,11 @@ Persist a validated HTML template as a reusable pattern file in the Elements pat
 
 ## When to Use This Skill
 
-- User wants to save a playground template as a reusable pattern
+- User wants to save an HTML template as a reusable pattern
 - User asks to persist, save, or store a composition in the codebase
 - User wants to create a new pattern file from HTML
 - User says "save as pattern," "create pattern," or "add to pattern library"
-- User has a validated playground prototype and wants it cataloged
+- User has a validated prototype and wants it cataloged
 
 ## Must Read Files
 
@@ -28,7 +28,7 @@ You MUST review these files before proceeding:
 
 Find the validated HTML template to persist. Look for it in the conversation context:
 
-1. Check for a recently validated HTML template from a playground workflow
+1. Check for a recently validated HTML template
 2. Check for HTML the user has pasted or referenced
 3. If no template exists, ask the user to provide the HTML they want to save
 

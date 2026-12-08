@@ -32,7 +32,7 @@ export const DISTILLED_NVE_DISPLAY_VALUES = new Set(
   [...VALID_NVE_DISPLAY_VALUES].filter(v => !isComplexAttributeValue(v))
 );
 
-// also used in @internals/metadata, these are values that often confuse agents due to complexity in playground template generation within the same context window
+// Omit complex values from the metadata agents use to generate HTML templates.
 function isComplexAttributeValue(value: string) {
   return (
     value.includes('|') ||

@@ -6,7 +6,6 @@ declare module '*.md?inline' {
   export = content;
 }
 
-declare module 'sanitize-html';
 declare module 'archiver' {
   import type { Writable } from 'node:stream';
 

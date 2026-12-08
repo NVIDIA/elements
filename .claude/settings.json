@@ -9,8 +9,6 @@
       "mcp__nvidia_elements__api_tokens_list",
       "mcp__nvidia_elements__examples_list",
       "mcp__nvidia_elements__examples_get",
-      "mcp__nvidia_elements__playground_validate",
-      "mcp__nvidia_elements__playground_create",
       "mcp__nvidia_elements__project_create",
       "mcp__nvidia_elements__project_setup",
       "mcp__nvidia_elements__project_validate",

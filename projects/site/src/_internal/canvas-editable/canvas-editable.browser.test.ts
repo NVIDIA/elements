@@ -7,7 +7,6 @@ import type { Iframe } from '@nvidia-elements/core/iframe';
 import { CanvasEditable } from './canvas-editable.js';
 
 vi.mock('@internals/tools/packages', () => ({ PackagesService: { versions: vi.fn() } }));
-vi.mock('@internals/tools/playground', () => ({ PlaygroundService: { create: vi.fn() } }));
 
 const defaultScripts = ['/elements/local-bundles/core/index.js', '/elements/local-bundles/foundations/index.js'];
 

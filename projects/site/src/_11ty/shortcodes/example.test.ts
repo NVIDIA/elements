@@ -128,11 +128,6 @@ async function importShortcode() {
       ]
     }
   }));
-  vi.doMock('@internals/tools/playground', () => ({
-    PlaygroundService: {
-      create: vi.fn().mockResolvedValue('')
-    }
-  }));
 
   return import('./example.js');
 }
@@ -140,7 +135,6 @@ async function importShortcode() {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock('../../index.11tydata.js');
-  vi.doUnmock('@internals/tools/playground');
 });
 
 describe('exampleShortcode', () => {

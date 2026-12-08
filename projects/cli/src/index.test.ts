@@ -245,16 +245,6 @@ syncBuiltinESMExports();
     expect(help).toContain('--global');
   });
 
-  it('should conditionally provide playground.validate when url is available', () => {
-    const hasPlayground = output.includes('nve playground.validate');
-    expect(typeof hasPlayground).toBe('boolean');
-  });
-
-  it('should conditionally provide playground.create when url is available', () => {
-    const hasPlayground = output.includes('nve playground.create');
-    expect(typeof hasPlayground).toBe('boolean');
-  });
-
   it('should provide project.create', () => {
     expect(output).toContain('nve project.create <type> [cwd] [start]');
   });
