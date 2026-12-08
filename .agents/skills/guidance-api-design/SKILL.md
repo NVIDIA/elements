@@ -5,7 +5,7 @@ description: Component API design patterns following Elements conventions for pr
 
 # Guidance API Design
 
-You MUST review the relevant API design guidelines before designing or modifying component APIs.
+Before designing or modifying a component API, read the guideline below for each area the change touches.
 
 ## When to Use This Skill
 

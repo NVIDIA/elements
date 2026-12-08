@@ -161,7 +161,7 @@ Insert each image in the monthly Markdown post directly after the paragraph expl
 
 Preserve the explanatory prose and copyable examples, including the smaller updates summarized in the video's list scene. On revisions, replace the existing image reference for that feature instead of adding a duplicate, and remove obsolete references and image files, including any older “Also in …” list snapshots. Keep `datePublished` fixed; advance `dateModified` when revising a published post.
 
-Run the Vale, Prettier, and site build checks from `summarize-releases`. Inspect the built monthly page to confirm that each `feature`, `terminal`, and `fix` scene has its contextual image, each image URL resolves, and the snapshots fit the content column and remain readable. Confirm that the post has no list-scene images. Always include the published feature snapshots in the completed release work; temporary review stills remain disposable.
+Run the Vale, `oxfmt`, and site build checks from `summarize-releases`. Inspect the built monthly page to confirm that each `feature`, `terminal`, and `fix` scene has its contextual image, each image URL resolves, and the snapshots fit the content column and remain readable. Confirm that the post has no list-scene images. Always include the published feature snapshots in the completed release work; temporary review stills remain disposable.
 
 ## 9. Finish
 

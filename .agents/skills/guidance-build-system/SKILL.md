@@ -5,7 +5,7 @@ description: Wireit orchestration, build optimization, caching strategies, and b
 
 # Guidance Build System
 
-You MUST review the build system documentation before modifying build configurations or troubleshooting build issues.
+Read [the build system documentation](/projects/internals/BUILD.md) before modifying build configuration or troubleshooting build issues.
 
 ## When to Use This Skill
 
@@ -21,11 +21,11 @@ You MUST review the build system documentation before modifying build configurat
 ### Common Commands
 
 ```shell
-# Full CI locally (lint, build, test):same as CI pipeline
-pnpm run ci
+# Full CI locally (lint, build, test): same as CI pipeline
+mise exec -- pnpm run ci
 
 # Clean everything (node_modules, dist, .wireit caches)
-pnpm run ci:reset
+mise exec -- pnpm run ci:reset
 
 # Build a single project
 cd projects/core && pnpm run build
@@ -42,10 +42,10 @@ cd projects/core && pnpm run dev
 
 Wireit configs live in each project's `package.json` under the `wireit` key. Each task declares:
 
-- `command`:the shell command to run
-- `dependencies`:other wireit tasks that must complete first (can be cross-package)
-- `files`:input file globs for cache invalidation
-- `output`:output file globs that get cached
+- `command`: the shell command to run
+- `dependencies`: other wireit tasks that must complete first (can be cross-package)
+- `files`: input file globs for cache invalidation
+- `output`: output file globs that get cached
 
 Wireit skips tasks whose inputs have not changed since the last run. `WIREIT_CACHE=none` turns off output caching but does not bypass this incremental freshness check. To force a rerun, run `mise exec -- git clean -dfX -- .wireit` from the target project directory before invoking the project script.
 
@@ -87,13 +87,14 @@ Cross-package dependencies use the `<package>:<script>` format:
 
 ## Key Tools
 
-- **pnpm**:package manager with workspaces
-- **Wireit**:build orchestration with caching (like Bazel for Node)
-- **Vite**:TypeScript compilation and bundling
-- **Semantic Release**:automated versioning from conventional commits
+- **pnpm**: package manager with workspaces
+- **Wireit**: build orchestration with caching (like Bazel for Node)
+- **Vite**: TypeScript compilation and bundling
+- **Semantic Release**: automated versioning from conventional commits
 
 ## References
 
 - [Build System Documentation](/projects/internals/BUILD.md)
+- [Release Process](/projects/internals/RELEASE.md) - Semantic release setup, CI artifacts, commit scopes
 - [Root Wireit Configuration](/package.json)
 - Project `package.json` files for individual build patterns

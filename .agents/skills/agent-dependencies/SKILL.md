@@ -118,7 +118,7 @@ After editing an npm dependency, install from the repository root with the pinne
 
 ```shell
 CI=1 mise exec -- pnpm install --no-frozen-lockfile
-mise exec -- pnpm run notice
+mise exec -- node ./projects/internals/ci/notice/index.js
 ```
 
 Do not run `pnpm update --latest`, an unfiltered recursive update, or an automated fix that can rewrite manifests. Inspect the diff immediately after generation. The dependency source, lockfile resolution, and notices must all point to the intended target version.

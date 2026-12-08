@@ -211,4 +211,4 @@ mise exec -- pnpm run build
 mise exec -- pnpm run test:bench
 ```
 
-Also run Prettier, Vale for changed Markdown, and `git diff --check`. Confirm no benchmark source appears in production `dist/` output.
+Also run `mise exec -- pnpm exec oxfmt --check` on changed files, Vale for changed Markdown, and `git diff --check`. Confirm no benchmark source appears in production `dist/` output.

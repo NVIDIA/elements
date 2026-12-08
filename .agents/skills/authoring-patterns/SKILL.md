@@ -1,6 +1,6 @@
 ---
 name: authoring-patterns
-description: Convert validated HTML templates or compositions into reusable pattern files (*.examples.ts) in the pattern library. Use this skill whenever the user wants to save, persist, store, or catalog a template, prototype, or composition as a reusable pattern. Trigger on phrases like "save as pattern," "create pattern," "add to pattern library," "persist this template," "convert to examples.ts," or when the user has validated HTML and wants it stored in projects/internals/patterns/src/.
+description: Convert validated playground templates or HTML compositions into reusable pattern files (*.examples.ts) in the pattern library. Use this skill whenever the user wants to save, persist, store, or catalog a template, prototype, or composition as a reusable pattern, or has validated HTML to store in projects/internals/patterns/src/.
 ---
 
 # Authoring Patterns
@@ -17,7 +17,7 @@ Persist a validated HTML template as a reusable pattern file in the Elements pat
 
 ## Must Read Files
 
-You MUST review these files before proceeding:
+Read these before writing a pattern:
 
 - [Examples Guidelines](projects/site/src/docs/internal/guidelines/examples.md) -- authoritative rules for naming, `@summary`, and structure
 - Scan `projects/internals/patterns/src/*.examples.ts` to understand existing patterns and categories
@@ -67,21 +67,11 @@ Analyze the template and determine where and how to file it.
 **Category (default export `title`):**
 
 - Must use format `'Patterns/<Category>'`
-- Check existing categories before creating new ones:
+- Reuse an existing category before creating a new one. List the current categories and their files with:
 
-| Category           | File                                                                                     | Description                              |
-| ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Authentication     | `authentication.examples.ts`                                                             | Login forms, access states               |
-| Dashboard          | `dashboard.examples.ts`                                                                  | Monitoring dashboards, KPI views         |
-| Examples           | `browse.examples.ts`, `panel.examples.ts`, `subheader.examples.ts`, `editor.examples.ts` | General compositions and layout patterns |
-| Feedback           | `empty-states.examples.ts`                                                               | Empty states, error states, offline      |
-| Heatmap            | `heatmap.examples.ts`                                                                    | Data visualization grids                 |
-| Keyboard Shortcuts | `keyboard-shortcuts.examples.ts`                                                         | Keyboard shortcut displays               |
-| Logging            | `logging.examples.ts`                                                                    | Log viewers and log-related UI           |
-| Media              | `media.examples.ts`                                                                      | Media players, image galleries           |
-| Responsive         | `responsive.examples.ts`                                                                 | Responsive layout patterns               |
-| Search             | `search.examples.ts`                                                                     | Search interfaces                        |
-| Trend              | `trend.examples.ts`                                                                      | Trend charts and metrics                 |
+  ```shell
+  grep -H "title: 'Patterns/" projects/internals/patterns/src/*.examples.ts
+  ```
 
 **Add-to-existing vs. create-new:**
 
@@ -190,5 +180,5 @@ export const ExportName = {
 ## References
 
 - [Examples Guidelines](projects/site/src/docs/internal/guidelines/examples.md) -- naming, summary, structure rules
-- [Authoring Guidelines](projects/internals/tools/src/context/authoring.md) -- HTML authoring rules for `nve-*` components
+- [Elements skill](/.agents/skills/elements/SKILL.md) -- HTML authoring rules for `nve-*` components
 - Existing patterns: `projects/internals/patterns/src/*.examples.ts`

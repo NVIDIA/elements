@@ -1,6 +1,6 @@
 # Standalone component project checklist
 
-Use this checklist after scaffolding and before final verification. Commit `c88b885b` (`chore(ci): setup scene and plot`) established the reference integration surface, but this checklist corrects its omissions.
+Use this checklist after scaffolding and before final verification. Commit `0b11cf882` (`chore(ci): setup scene and plot`) established the reference integration surface, but this checklist corrects its omissions.
 
 ## Project package
 

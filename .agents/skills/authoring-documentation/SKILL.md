@@ -5,7 +5,7 @@ description: Guidelines for writing documentation files including 11ty templates
 
 # Documentation (`*.md`)
 
-You MUST review @projects/site/src/docs/internal/guidelines/documentation.md before making any documentation changes.
+Read @projects/site/src/docs/internal/guidelines/documentation.md before making documentation changes.
 
 ## When to Use This Skill
 
@@ -55,14 +55,14 @@ For metadata changes, use the affected project's documented build or analyzer ta
 ### How Vale Runs
 
 - **Pre-commit** (via lint-staged): automatically lints staged non-test `*.ts` and `*.md` files
-- **CI**:runs as part of `pnpm run ci`
+- **CI**: runs as part of `pnpm run ci`
 - **Manual**:`pnpm run lint:vale` from the repo root (pass specific files as args to narrow scope)
 
 ### Rule Sets by File Type
 
-- `*.md`:Vale, Google, write-good, Elements (full rule set)
-- `*.ts`:Vale, write-good, Elements (no Google rules or spelling checks to reduce noise on code identifiers)
-- `*.examples.ts`:same as `*.ts` plus three summary rules: `SummaryStyle`, `SummaryActionable`, `SummaryGerund`
+- `*.md` - Vale, Google, write-good, Elements (full rule set)
+- `*.ts` - Vale, write-good, Elements (no Google rules or spelling checks to reduce noise on code identifiers)
+- `*.examples.ts` - same as `*.ts` plus three summary rules: `SummaryStyle`, `SummaryActionable`, `SummaryGerund`
 
 ### Common Errors and Fixes
 
@@ -88,9 +88,9 @@ content here
 
 ### Key Files
 
-- `.vale.ini`:root config (rule toggles, file-type scopes, token ignores)
-- `config/vale/styles/Elements/`:custom rules (Branding, Terminology, Summary\*)
-- `config/vale/styles/config/vocabularies/Elements/accept.txt`:approved vocabulary
+- `.vale.ini`: root config (rule toggles, file-type scopes, token ignores)
+- `config/vale/styles/Elements/`: custom rules (Branding, Terminology, Summary\*)
+- `config/vale/styles/config/vocabularies/Elements/accept.txt`: approved vocabulary
 
 ## References
 
