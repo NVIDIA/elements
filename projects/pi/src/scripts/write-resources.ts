@@ -21,7 +21,7 @@ When a project or global \`elements\` skill is also available, use its design gu
 - \`nvidia_elements_packages_list\`, \`nvidia_elements_packages_get\`, and \`nvidia_elements_packages_changelogs_get\`: Inspect package integration and releases.
 - \`nvidia_elements_project_validate\`: Check an Elements project.
 
-Use Pi's built-in file tools to read, edit, and write project files. Project creation, project setup, and playground publication are not exposed as native tools; use the Elements CLI only when one of those operations is explicitly needed.
+Use Pi's built-in file tools to read, edit, and write project files. Use the Elements CLI for project creation and setup.
 `;
 
 const piToolNames = new Map([
