@@ -355,27 +355,45 @@ const poster = board.poster ?? (titleScene ? titleScene.start + 1.6 : 1.5);
 if (!Number.isFinite(poster) || poster < 0 || poster >= total) {
   fail(`Poster time must be between 0 and ${total} seconds (exclusive).`);
 }
-// one module script per import, so a failed import cannot stop the core bundle from loading
-const imports = (board.imports ?? []).map(url => `    <script type="module">import '${url}';</script>`).join('\n');
-// callbacks insert values literally; a string replacement would expand $&, $', and similar patterns
-const literal = value => () => value;
-const html = readFileSync(SHELL, 'utf8')
-  .replaceAll('{{TITLE}}', literal(esc(board.title ?? 'NVIDIA Elements release video')))
-  .replace('{{DURATION}}', literal(String(total)))
-  .replaceAll('{{CORE_VERSION}}', literal(board.versions.core))
-  .replaceAll('{{CODE_VERSION}}', literal(board.versions.code))
-  .replaceAll('{{STYLES_VERSION}}', literal(board.versions.styles))
-  .replaceAll('{{THEMES_VERSION}}', literal(board.versions.themes))
-  .replace('{{IMPORTS}}', literal(imports))
-  .replace(
-    '{{EXTRA_CSS}}',
-    literal(board.css ? `      /* storyboard-specific motion, tokens only */\n${board.css}` : '')
-  )
-  .replace('{{SCENES}}', literal(sceneHtml))
-  .replace(
-    '{{TIMELINE_JSON}}',
-    literal(JSON.stringify({ duration: total, cues, counters, poster }).replace(/</g, '\\u003c'))
-  );
+
+const moduleUrls = board.imports ?? [];
+if (!Array.isArray(moduleUrls)) fail('Storyboard imports must be an array of module URLs.');
+// Keep each module independent so a failed import cannot stop the core bundle from loading.
+const imports = moduleUrls
+  .map((url, index) => {
+    if (
+      typeof url !== 'string' ||
+      !/^(?:https?:\/\/|\/|\.\.?\/)/i.test(url) ||
+      !URL.canParse(url, 'https://example.test/')
+    ) {
+      fail(`Storyboard imports[${index}] must be an HTTP(S) URL or start with /, ./, or ../.`);
+    }
+    return `    <script type="module" src="${esc(url)}"></script>`;
+  })
+  .join('\n');
+
+const css = board.css ?? '';
+if (typeof css !== 'string') fail('Storyboard css must be a string.');
+// The HTML parser recognizes the end tag even inside CSS strings and comments.
+if (/<\/style(?=[\t\n\f\r />]|$)/i.test(css)) fail('Storyboard css must not contain a closing style tag.');
+
+const replacements = {
+  TITLE: esc(board.title ?? 'NVIDIA Elements release video'),
+  DURATION: String(total),
+  CORE_VERSION: board.versions.core,
+  CODE_VERSION: board.versions.code,
+  STYLES_VERSION: board.versions.styles,
+  THEMES_VERSION: board.versions.themes,
+  IMPORTS: imports,
+  EXTRA_CSS: css ? `      /* storyboard-specific motion, tokens only */\n${css}` : '',
+  SCENES: sceneHtml,
+  TIMELINE_JSON: JSON.stringify({ duration: total, cues, counters, poster }).replace(/</g, '\\u003c')
+};
+// Replace only placeholders in the shell and insert values literally.
+const html = readFileSync(SHELL, 'utf8').replace(
+  /\{\{([A-Z_]+)\}\}/g,
+  (placeholder, name) => replacements[name] ?? placeholder
+);
 
 mkdirSync(dirname(resolve(values.out)), { recursive: true });
 writeFileSync(resolve(values.out), html);

@@ -91,9 +91,6 @@ This product includes the following bundled third-party software:
 - fflate v0.8.3 [MIT] (used by: @nvidia-elements/pi)
   Copyright: Arjun Barrett <arjunbarrett@gmail.com>
 
-- html-format v1.1.7 [MIT] (used by: @nvidia-elements/pi)
-  Copyright: Mohamed Akram
-
 - ignore v7.0.12 [MIT] (used by: @nvidia-elements/cli)
   Copyright: kael
 
@@ -121,17 +118,11 @@ This product includes the following bundled third-party software:
 - monaco-editor v0.57.0 [MIT] (used by: @nvidia-elements/monaco)
   Copyright: Microsoft Corporation
 
-- open v11.0.4 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
-  Copyright: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
 - ora v9.4.1 [MIT] (used by: @nvidia-elements/cli)
   Copyright: Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 
 - publint v0.3.25 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
   Copyright: Bjorn Lu
-
-- sanitize-html v2.18.2 [MIT] (used by: @nvidia-elements/pi)
-  Copyright: Apostrophe Technologies, Inc.
 
 - ts-morph v28.0.0 [MIT] (used by: @nvidia-elements/pi)
   Copyright: David Sherret
@@ -394,7 +385,6 @@ archiver v8.0.0 - Copyright Chris Talkington (http://christalkington.com/)
 eslint v10.16.0 - Copyright Nicholas C. Zakas <nicholas+npm@nczconsulting.com>
 fast-glob v3.3.3 - Copyright Denis Malinochkin (https://mrmlnc.com)
 fflate v0.8.3 - Copyright Arjun Barrett <arjunbarrett@gmail.com>
-html-format v1.1.7 - Copyright Mohamed Akram
 ignore v7.0.12 - Copyright kael
 ignore v7.0.17 - Copyright kael
 markdown-it v15.0.3 - Copyright Unknown
@@ -402,10 +392,8 @@ marked v18.0.14 - Copyright Christopher Jeffrey
 marked-terminal v7.3.1 - Copyright Mikael Brevik
 minisearch v7.2.0 - Copyright Luca Ongaro
 monaco-editor v0.57.0 - Copyright Microsoft Corporation
-open v11.0.4 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
-sanitize-html v2.18.2 - Copyright Apostrophe Technologies, Inc.
 ts-morph v28.0.0 - Copyright David Sherret
 yargs v18.2.0 - Copyright Unknown
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>

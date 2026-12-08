@@ -42,7 +42,6 @@ const createConfig = production => ({
     'markdown-it',
     'minisearch',
     'monaco-editor',
-    'open',
     'publint',
     'stylelint',
     'stylelint-config-standard',
@@ -224,9 +223,7 @@ const createConfig = production => ({
         '@pnpm/workspace.read-manifest',
         'fast-glob',
         'fflate',
-        'html-format',
         'ignore',
-        'sanitize-html',
         'zod'
       ]
     },
