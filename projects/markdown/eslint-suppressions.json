@@ -1,7 +1,1 @@
-{
-  "src/markdown/markdown.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  }
-}
+{}

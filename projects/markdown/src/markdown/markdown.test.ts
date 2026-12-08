@@ -63,14 +63,15 @@ describe(Markdown.metadata.tag, () => {
       expect(content.innerHTML).toContain('<h1>Hello Markdown</h1>');
     });
 
-    it('should render HTML tags within markdown content', async () => {
-      element.source = '# Hello HTML\n\nThis is <strong>HTML</strong> content within markdown';
+    it('should render raw HTML as text by default', async () => {
+      const rawHtml = '<img alt=Example onerror>';
+      element.source = `# Hello Markdown\n\n${rawHtml}`;
       await waitForMarkdownParsing(element);
 
       const content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
-      expect(content).toBeTruthy();
-      expect(content.innerHTML).toContain('<h1>Hello HTML</h1>');
-      expect(content.innerHTML).toContain('<p>This is <strong>HTML</strong> content within markdown</p>');
+      expect(content.querySelector('h1')?.textContent).toBe('Hello Markdown');
+      expect(content.textContent).toContain(rawHtml);
+      expect(content.querySelector('img, [onerror]')).toBeNull();
     });
 
     it('should update content when source changes', async () => {
@@ -97,7 +98,7 @@ describe(Markdown.metadata.tag, () => {
       await waitForMarkdownParsing(element);
 
       content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
-      expect(content.innerHTML).toContain('<h2>Hello <strong>World</strong> with <em>HTML</em></h2>');
+      expect(content.innerHTML).toContain('<h2>Hello <strong>World</strong> with &lt;em&gt;HTML&lt;/em&gt;</h2>');
     });
   });
 
@@ -131,7 +132,7 @@ describe(Markdown.metadata.tag, () => {
       expect(content.innerHTML).toContain('<li>item 2</li>');
     });
 
-    it('should handle HTML tags within markdown template content', async () => {
+    it('should reparse slotted markdown when the allow-html attribute changes', async () => {
       fixture = await createFixture(html`
         <nve-markdown>
           <template># Markdown with <em>HTML</em>
@@ -147,10 +148,20 @@ describe(Markdown.metadata.tag, () => {
 
       const content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
       expect(content).toBeTruthy();
-      expect(content.innerHTML).toContain('<h1>Markdown with <em>HTML</em></h1>');
-      expect(content.innerHTML).toContain('<ul>');
+      expect(content.querySelector('em')).toBeNull();
+      expect(content.querySelector('h1')?.textContent).toBe('Markdown with <em>HTML</em>');
+
+      element.setAttribute('allow-html', '');
+      await waitForMarkdownParsing(element);
+
+      expect(content.querySelector('em')?.textContent).toBe('HTML');
       expect(content.innerHTML).toContain('<li>item <strong>1</strong> with <strong>bold</strong></li>');
-      expect(content.innerHTML).toContain('<li>item 2</li>');
+
+      element.removeAttribute('allow-html');
+      await waitForMarkdownParsing(element);
+
+      expect(content.querySelector('em')).toBeNull();
+      expect(content.querySelector('h1')?.textContent).toBe('Markdown with <em>HTML</em>');
     });
 
     it('should always parse markdown syntax in template content', async () => {
@@ -494,12 +505,23 @@ This is a paragraph with **bold** and *italic* text.
       expect(content.innerHTML).toContain('<a href="https://example.com">https://example.com</a>');
     });
 
-    it('should allow HTML when html option is enabled', async () => {
+    it('should reparse the current source when the allowHtml property changes', async () => {
       element.source = 'Markdown with <strong>HTML</strong> tags';
       await waitForMarkdownParsing(element);
 
       const content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
-      expect(content.innerHTML).toContain('<strong>HTML</strong>');
+      expect(content.querySelector('strong')).toBeNull();
+
+      element.allowHtml = true;
+      await waitForMarkdownParsing(element);
+
+      expect(content.querySelector('strong')?.textContent).toBe('HTML');
+
+      element.allowHtml = false;
+      await waitForMarkdownParsing(element);
+
+      expect(content.querySelector('strong')).toBeNull();
+      expect(content.textContent).toContain('<strong>HTML</strong>');
     });
   });
 
@@ -728,6 +750,22 @@ This is a paragraph with **bold** and *italic* text.
       const content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
       // Check that HTML content is cleared (Lit template markers may remain)
       expect(content.innerHTML).not.toContain('<h1>Initial content</h1>');
+    });
+
+    it('should clear previously trusted HTML when disabling it and parsing fails', async () => {
+      element.allowHtml = true;
+      element.source = '<strong>Trusted content</strong>';
+      await waitForMarkdownParsing(element);
+
+      const content = element.shadowRoot?.querySelector('div') as HTMLDivElement;
+      expect(content.querySelector('strong')?.textContent).toBe('Trusted content');
+
+      element.allowHtml = false;
+      (element as unknown as { source: boolean }).source = true;
+      await waitForMarkdownParsing(element);
+
+      expect(content.querySelector('strong')).toBeNull();
+      expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
     it('should handle undefined input gracefully by clearing content', async () => {

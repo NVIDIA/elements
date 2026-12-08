@@ -7,20 +7,12 @@ import { state } from 'lit/decorators/state.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type MarkdownIt from 'markdown-it';
 import styles from './markdown.css?inline';
-
-// Type definitions for the lazy-loaded MarkdownIt module
-interface MarkdownItInstance {
-  render(markdown: string): string;
-}
-
-interface MarkdownItConstructor {
-  new (config?: Record<string, unknown>): MarkdownItInstance;
-}
 
 /** Default configuration for markdown-it parser */
 const CONFIG = {
-  html: true,
+  html: false,
   linkify: true,
   typographer: true,
   breaks: false
@@ -58,14 +50,15 @@ export class Markdown extends LitElement {
   @property({ type: String }) source = '';
 
   /**
-   * Markdown-it constructor (lazy-loaded)
+   * Enables raw HTML in the source property and slotted templates. Defaults to false.
+   * Enable only for trusted content because raw HTML bypasses escaping and sanitization.
    */
-  #MarkdownItConstructor?: MarkdownItConstructor;
+  @property({ type: Boolean, attribute: 'allow-html' }) allowHtml = false;
 
   /**
    * Markdown-it instance for parsing markdown content (lazy-loaded)
    */
-  #markdownIt?: MarkdownItInstance;
+  #markdownIt?: InstanceType<typeof MarkdownIt>;
 
   /**
    * Internal state for the content to render
@@ -101,7 +94,12 @@ export class Markdown extends LitElement {
   }
 
   protected updated(changedProperties: Map<string | number | symbol, unknown>) {
-    if (changedProperties.has('source')) {
+    const allowHtmlChanged = changedProperties.has('allowHtml');
+    if (changedProperties.get('allowHtml') === true) {
+      // Clear trusted output even if reparsing fails.
+      this.#clearRenderedHtml();
+    }
+    if (changedProperties.has('source') || allowHtmlChanged) {
       if (this.source) {
         this.#renderMarkdown(this.source);
       } else {
@@ -133,14 +131,18 @@ export class Markdown extends LitElement {
   }
 
   #renderMarkdown(markdown: string): void {
-    this.#pendingMarkdownParsing = this.#parseMarkdown(markdown)
+    const allowHtml = this.allowHtml;
+    const pending = this.#parseMarkdown(markdown, { html: Object.is(allowHtml, true) })
       .then(parsed => {
-        this.renderedHtml = parsed;
+        if (this.#pendingMarkdownParsing === pending && this.allowHtml === allowHtml) {
+          this.renderedHtml = parsed;
+        }
       })
       .catch(_error => {
         // Don't update renderedHtml on parsing error - keep previous content
         console.debug('Markdown parsing failed, keeping previous content');
       });
+    this.#pendingMarkdownParsing = pending;
   }
 
   #clearRenderedHtml(): void {
@@ -153,24 +155,19 @@ export class Markdown extends LitElement {
    * Lazy-loads the markdown-it instance only when needed for better performance.
    *
    * @param markdown - The markdown content to parse
+   * @param options - Whether to allow raw HTML for this parse
    * @returns Parsed HTML content or empty string if input is empty
    */
-  async #parseMarkdown(markdown: string): Promise<string> {
+  async #parseMarkdown(markdown: string, options: { html: boolean }): Promise<string> {
     if (!markdown) return '';
 
-    // Lazy-load markdown-it constructor only when needed
-    if (!this.#MarkdownItConstructor) {
-      const module = await import('markdown-it');
-      this.#MarkdownItConstructor = module.default;
-    }
-
-    // Lazy-load markdown-it instance only when needed
     if (!this.#markdownIt) {
-      this.#markdownIt = new this.#MarkdownItConstructor!(CONFIG);
+      const { default: Parser } = await import('markdown-it');
+      this.#markdownIt ??= new Parser(CONFIG);
     }
 
     try {
-      return this.#markdownIt.render(markdown);
+      return this.#markdownIt.set(options).render(markdown);
     } catch (error) {
       console.error('Error parsing markdown:', error);
       // Re-throw the error so calling methods can handle it
