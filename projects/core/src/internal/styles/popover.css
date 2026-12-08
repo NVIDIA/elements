@@ -3,6 +3,7 @@
 
 :host {
   --animation-duration: var(--nve-ref-animation-duration-200);
+  --_nve-interest-delay-start: initial;
   margin: calc(var(--nve-sys-layer-popover-offset) + calc(var(--nve-sys-layer-popover-arrow-offset) * 2));
   border: 0;
   padding: 0;
@@ -13,7 +14,7 @@
   width: max-content;
   z-index: 99;
   inset: revert;
-  interest-delay-start: 0.5s;
+  interest-delay-start: var(--_nve-interest-delay-start, 0.5s);
 }
 
 :host([popover]) {

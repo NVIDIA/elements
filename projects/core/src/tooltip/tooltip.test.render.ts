@@ -114,6 +114,7 @@ function createTemplate(count: number, customDisplay: boolean) {
           for (const tooltip of tooltips) {
             tooltip.style.setProperty('--nve-ref-animation-duration-200', realMotion ? '0.04s' : '0s');
             tooltip.style.setProperty('interest-delay-start','10ms');
+            tooltip.style.setProperty('interest-delay-end','0s');
           }
           snapshot('fresh');
         },
