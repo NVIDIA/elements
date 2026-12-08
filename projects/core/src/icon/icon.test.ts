@@ -276,6 +276,37 @@ describe(Icon.metadata.tag, () => {
     expect(element.shadowRoot.querySelector('svg')).toBeNull();
   });
 
+  it('should ignore failed SVG URL loads after the icon name changes', async () => {
+    const pending = Promise.withResolvers<Response>();
+    vi.spyOn(window, 'fetch').mockImplementation(() => pending.promise);
+
+    element.name = '/icons/stale.svg';
+    await element.updateComplete;
+    element.name = 'person';
+    await elementIsStable(element);
+    const svg = element.shadowRoot.querySelector('svg');
+    expect(svg).not.toBeNull();
+
+    pending.reject(new Error('Network error'));
+    await new Promise(resolve => setTimeout(resolve));
+    await elementIsStable(element);
+
+    expect(element.shadowRoot.querySelector('svg')).toBe(svg);
+  });
+
+  it('should resolve icons from a replaced icon registry', async () => {
+    const icons = Icon._icons;
+    try {
+      Icon._icons = { ...icons, 'test:replaced': { svg: () => '<svg id="test-replaced"><path d=""/></svg>' } };
+      element.name = 'test:replaced';
+      await elementIsStable(element);
+
+      expect(element.shadowRoot.querySelector('svg')?.id).toBe('test-replaced');
+    } finally {
+      Icon._icons = icons;
+    }
+  });
+
   it('should treat registered strings as SVG markup', async () => {
     const fetchSpy = vi.spyOn(window, 'fetch');
     await Icon.add({ 'test:svg-url': 'https://example.com/icon.svg' });
