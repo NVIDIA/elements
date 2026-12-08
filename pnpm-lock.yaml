@@ -1829,8 +1829,8 @@ importers:
   projects/site:
     dependencies:
       3d-force-graph:
-        specifier: 1.80.2
-        version: 1.80.2
+        specifier: 1.80.3
+        version: 1.80.3
       '@nvidia/gui-icons':
         specifier: 1.0.0
         version: 1.0.0
@@ -3022,8 +3022,8 @@ importers:
 
 packages:
 
-  3d-force-graph@1.80.2:
-    resolution: {integrity: sha512-hStm8c4s2yLt0kj9JBLWLgLsJlS+G08AXTNeEw6YBD1kzCu4s1szwAZL9Z1tcPhVOlDkWliUzTuraBF86TmNCQ==}
+  3d-force-graph@1.80.3:
+    resolution: {integrity: sha512-FGCzWpd519k2yLHraEVbSej3MG0JBXMNYrk4SpeYwCdDwJAL67o19ySkQAHqp6GXGc1CRGYxDAqwDB7uYSSbFQ==}
     engines: {node: '>=12'}
 
   '@11ty/chokidar-with-glob-support@1.1.0':
@@ -14619,7 +14619,7 @@ packages:
 
 snapshots:
 
-  3d-force-graph@1.80.2:
+  3d-force-graph@1.80.3:
     dependencies:
       accessor-fn: 1.5.3
       kapsule: 1.16.3
