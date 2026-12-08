@@ -75,12 +75,9 @@
     "eslint": "catalog:",
     "fast-glob": "catalog:",
     "fflate": "0.8.3",
-    "html-format": "1.1.7",
     "ignore": "7.0.17",
     "minisearch": "7.2.0",
-    "open": "11.0.4",
     "publint": "catalog:",
-    "sanitize-html": "2.18.2",
     "ts-morph": "catalog:",
     "zod": "catalog:"
   },
