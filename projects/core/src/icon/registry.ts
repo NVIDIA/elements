@@ -129,7 +129,7 @@ export function getIconRegistry() {
 
 /**
  * Registers an SVG from a generated icon entrypoint.
- * @internal
+ * @private
  */
 export function registerIcon(name: string, svg: string | (() => string)) {
   const registry = getIconRegistry();

@@ -140,34 +140,6 @@ export const Large = {
 };
 
 /**
- * @summary Non-closable drawer requiring explicit user action to close. Use for critical workflows or multi-step processes where users must complete or explicitly cancel actions, preventing accidental dismissal.
- * @tags test-case
- */
-export const NonClosable = {
-  render: () => html`
-<nve-button id="open-btn">open</nve-button>
-<nve-drawer hidden modal>
-  <nve-drawer-header>
-    <h3 nve-text="heading">Drawer Header</h3>
-  </nve-drawer-header>
-  <nve-drawer-content>
-    <p nve-text="body">drawer content</p>
-  </nve-drawer-content>
-  <nve-drawer-footer>
-    <p nve-text="body">drawer footer</p>
-  </nve-drawer-footer>
-</nve-drawer>
-<script type="module">
-  const drawer = document.querySelector('nve-drawer');
-  const open = document.querySelector('#open-btn');
-  const cancel = document.querySelector('#cancel-btn');
-  open.addEventListener('click', () => drawer.hidden = false);
-  cancel.addEventListener('click', () => drawer.hidden = true);
-</script>
-  `
-};
-
-/**
  * @summary Drawer positioning from all four screen edges. Use position based on content type and user workflow: right for details/settings, left for navigation, top/bottom for notifications or quick actions that span the width.
  * @tags test-case
  */
