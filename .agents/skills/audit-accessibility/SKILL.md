@@ -5,7 +5,7 @@ description: Unified accessibility auditing workflow across static analysis, run
 
 # Accessibility Auditing
 
-You MUST read `projects/site/src/docs/internal/guidelines/testing-accessibility.md` before proceeding.
+Read `projects/site/src/docs/internal/guidelines/testing-accessibility.md` before auditing.
 
 ## Audit Scope
 

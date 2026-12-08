@@ -5,7 +5,7 @@ description: Write and run automated tests for Elements components including uni
 
 # Authoring Tests
 
-You MUST review @projects/site/src/docs/internal/guidelines/testing.md before making any testing changes.
+Read @projects/site/src/docs/internal/guidelines/testing.md before making testing changes.
 
 ## When to Use This Skill
 
@@ -43,7 +43,7 @@ Read the specific guideline based on the test type you're working with:
 
 1. **Test Isolation** - Each test should be independent with proper setup/teardown using `createFixture` and `removeFixture`
 2. **Wait for Stability** - Always use `elementIsStable()` before making assertions on Lit components
-3. **Comprehensive Coverage** - All new components require unit, accessibility, and visual tests at minimum
+3. **Comprehensive Coverage** - All new components require unit, accessibility, visual, SSR, and lighthouse tests
 4. **Real User Events** - Use `emulateClick` and `untilEvent` for realistic event testing
 5. **Theme Testing** - Visual tests should cover both light and dark themes
 

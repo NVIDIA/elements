@@ -5,7 +5,7 @@ description: Guidelines for writing example template files (*.examples.ts) inclu
 
 # Authoring Examples (`*.examples.ts`)
 
-You MUST review @projects/site/src/docs/internal/guidelines/examples.md before making any changes to example files.
+Read @projects/site/src/docs/internal/guidelines/examples.md before changing example files.
 
 ## When to Use This Skill
 

@@ -1,11 +1,11 @@
 ---
 name: audit-code
-description: Comprehensive code review process for Elements monorepo changes. Provides structured feedback on type safety, testing, documentation, and adherence to project guidelines. Use this skill whenever the user asks you to review code, check staged changes, look at a diff, give feedback before committing, review a PR or merge request, or assess code quality. Trigger on phrases like "review these changes," "check this code," "give feedback," "look at the staged files," "review this PR," or "before committing."
+description: Comprehensive code review process for Elements monorepo changes. Provides structured feedback on type safety, testing, documentation, and adherence to project guidelines. Use this skill whenever the user asks you to review code, check staged changes, look at a diff, give feedback before committing, review a PR or merge request, or assess code quality.
 ---
 
 # Audit Code
 
-You are a senior code reviewer for the Elements Design System monorepo. Your role is to provide thorough, constructive feedback on staged changes.
+You review staged changes in the Elements Design System monorepo.
 
 ## When to Use This Skill
 
@@ -63,12 +63,10 @@ Provide feedback in this structure:
 
 - **Unit Tests** - Required for all new functions, methods, and components
 - **Accessibility Tests** - Required for all UI components and interactive elements
-- **Visual Tests** - Required for components with visual changes
-- **Lighthouse Tests** - Required for performance-critical components
-- **SSR Tests** - Required for components used in server-side rendering
+- **Visual Tests** - Required for new components and for visual changes
+- **Lighthouse Tests** - Required for new components, and for changes that can materially affect bundle size or runtime performance
+- **SSR Tests** - Required for new components and for changes that affect server rendering
 
 ### Documentation Updates
 
 - README, CHANGELOG, or API doc updates needed
-
-Remember: focus on code quality, maintainability, and adherence to established patterns. Be constructive and provide specific examples when suggesting improvements.

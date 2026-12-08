@@ -12,7 +12,7 @@ Create a private-by-default project from a current in-repository reference, then
 1. Read the repository `AGENTS.md`.
 2. Read [references/integration-checklist.md](references/integration-checklist.md).
 3. Use the `authoring-components` skill for the component class, API, examples, and five test files.
-4. Use the `guidance-build-system` skill for Wireit changes and the `authoring-testing` skill when modifying tests.
+4. Use the `guidance-build-system` skill for Wireit changes and the `authoring-tests` skill when modifying tests.
 5. Read `projects/internals/RELEASE.md` only when the user wants the package published.
 
 ## Workflow
@@ -35,7 +35,7 @@ Create a private-by-default project from a current in-repository reference, then
    ```shell
    mise exec -- pnpm install
    mise exec -- pnpm run format:fix
-   mise exec -- pnpm run notice
+   mise exec -- node ./projects/internals/ci/notice/index.js
    ```
 
 7. Run the project checks listed in its `DEVELOPMENT.md`, then verify the repository integrations:
@@ -64,4 +64,4 @@ Create a private-by-default project from a current in-repository reference, then
 - Keep site-only workspace packages in `projects/site` dev dependencies and its workspace-scoped dependency-lint ignore because Eleventy creates their imports dynamically.
 - Include CSS linting and use the repository-root stylelint path (`../../stylelint.config.mjs`) from a top-level project.
 - Do not create tags, publish packages, edit release wiring, or make a private project public without explicit user authorization.
-- Treat commit `c88b885b` as historical evidence, not a byte-for-byte template; the checklist records the defects that the scaffold must avoid.
+- Treat commit `0b11cf882` as historical evidence, not a byte-for-byte template; the checklist records the defects that the scaffold must avoid.

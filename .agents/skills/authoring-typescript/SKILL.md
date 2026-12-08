@@ -5,7 +5,7 @@ description: Best practices for TypeScript code including type safety, discrimin
 
 # Authoring TypeScript
 
-You MUST review @projects/site/src/docs/internal/guidelines/typescript.md before making any TypeScript changes.
+Read @projects/site/src/docs/internal/guidelines/typescript.md before making TypeScript changes.
 
 ## When to Use This Skill
 

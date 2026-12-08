@@ -92,7 +92,7 @@ Best practices and guidelines for creating UI with NVIDIA Elements.
 - Prefer stateless/static HTML when possible
 - Use plain HTML/CSS and JavaScript unless specifically requested (angular, react, vue, lit, etc)
 - Do NOT use event handler content attributes such as `onclick` or `onchange` attributes. Use JavaScript event listeners instead.
-- Avoid applying custom CSS to nve-\* elements unless necessary for task completion.
+- Prefer Elements layout utilities. Use host CSS for layout or to set documented custom properties when needed. Override default component appearance only when the user asks.
 - Use `nve-text` on common typographic elements (`h1`-`h6`, `p`, `code`, `ol`, `ul`)
 - Prefer Elements APIs over custom CSS. If you need CSS, use design tokens via the `nve api.tokens.list` command.
 - Verify that each Elements API usage is correct by checking the API documentation via the `nve api.get` command.

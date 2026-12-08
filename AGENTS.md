@@ -15,7 +15,7 @@ When instructions conflict, follow this order (highest to lowest):
 Notes:
 
 - `README.md` is primarily for orientation and setup; it does not override agent policy.
-- If a skill says you MUST review a referenced guideline, treat that guideline as required for that task.
+- If a skill names a guideline to read before a task, treat that guideline as required for that task.
 - If two same-level sources conflict, prefer the more specific and recently maintained source, and note the assumption in your response.
 
 ## Repository Overview
@@ -48,20 +48,23 @@ mise run setup
 
 ```shell
 # Run full CI pipeline locally (lint, build, test)
-pnpm run ci
+mise exec -- pnpm run ci
 
-# Run all tests and lighthouse tests
-pnpm run ci:all
+# Run CI, then validate the Wireit cache
+mise exec -- pnpm run ci:all
 
-# Clean and reset repository
-pnpm run ci:reset
+# Run all lighthouse tests
+mise exec -- pnpm run lighthouse
+
+# Clean ignored files and reinstall dependencies (does not build or test; run ci afterward)
+mise exec -- pnpm run ci:reset
 
 # Format code
-pnpm run format
-pnpm run format:fix
+mise exec -- pnpm run format
+mise exec -- pnpm run format:fix
 
 # Prose lint (documentation and JSDoc)
-pnpm run lint:vale
+mise exec -- pnpm run lint:vale
 ```
 
 ### Individual Project Commands
@@ -118,60 +121,12 @@ The repository contains a top-level workspace with individual project directorie
 - `/projects/monaco` - Monaco editor integration
 - `/projects/pages` - GitHub Pages deployment project
 - `/projects/pi` - Native Pi extension and Elements agent tools
+- `/projects/foundations` - Shared foundational components and utilities for NVIDIA UI libraries and custom component development
+- `/projects/viewport` - Viewport for spatial content with pan and zoom navigation
+- `/projects/plot` - Plot components (private, unreleased)
+- `/projects/scene` - Scene components (private, unreleased)
 - `/projects/site` - Documentation site (11ty)
 - `/projects/internals` - Internal tooling (vite configs, eslint, patterns, metadata)
-
-### Component Architecture
-
-Each component in `/projects/core/src/` follows this structure:
-
-```
-component-name/
-├── component-name.ts                 # Main component class (extends LitElement or applies a forms mixin)
-├── component-name.css                # Component styles
-├── component-name.examples.ts        # Example templates for documentation
-├── component-name.test.ts            # Unit tests
-├── component-name.test.axe.ts        # Accessibility tests
-├── component-name.test.lighthouse.ts # Performance tests
-├── component-name.test.visual.ts     # Visual regression tests
-├── component-name.test.ssr.ts        # SSR tests
-├── index.ts                          # Exports component class (no side effects)
-└── define.ts                         # Registers component to customElementsRegistry
-```
-
-Components typically extend Lit's `LitElement` directly. Import forms mixins from `@nvidia-elements/forms/mixins`; reactive controllers and utilities remain under `@nvidia-elements/core/internal` for shared behavior such as keynav, state management, and i18n. Components use Lit decorators for properties, CSS custom properties for theming, and follow ARIA Authoring Practices Guide patterns.
-
-When adding a new core component, also add its `define.js` import and `export *` to `projects/core/src/bundle.ts` (alphabetical order). This file is the entry point for the core CDN bundle. The `no-missing-bundle-registration` lint rule validates completeness in CI.
-
-### Component Definition
-
-Components export both the class and auto-define:
-
-```typescript
-// component-name.ts
-export class ComponentName extends LitElement {
-  static styles = useStyles([styles]);
-  static readonly metadata = { tag: 'nve-component-name', version: '0.0.0' };
-
-  @property({ type: String, reflect: true }) status?: 'success' | 'error';
-
-  render() {
-    return html`<div internal-host><slot></slot></div>`;
-  }
-}
-
-// define.ts
-import { define } from '@nvidia-elements/core/internal';
-import { ComponentName } from '@nvidia-elements/core/component-name';
-
-define(ComponentName);
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'nve-component-name': ComponentName;
-  }
-}
-```
 
 ### Build System
 
@@ -215,6 +170,8 @@ git commit -m "feat(themes): add dark mode color tokens"
 git commit -m "chore(docs): update component examples"
 ```
 
+Every commit needs a `Signed-off-by:` trailer. Commitlint and the `commit-msg` hook reject commits without it.
+
 **Important:** the subject line (first line after `type(scope):`) must be entirely lowercase. Avoid starting with proper nouns or using uppercase letters. For example, use "add feature," not "Add feature," and "update api," not "Update API."
 
 **Commit types:**
@@ -223,7 +180,7 @@ git commit -m "chore(docs): update component examples"
 - `feat` - New features, components, APIs (triggers minor release)
 - `chore` - Non-production code modifications, build tooling, documentation (no release)
 
-**Common scopes:**
+**Common scopes** (`commitlint.config.js` holds the complete list):
 
 - `docs` - 11ty docs site and landing page (`/projects/site`)
 - `core` - Core Elements library (`/projects/core`)
@@ -240,6 +197,10 @@ git commit -m "chore(docs): update component examples"
 - `monaco` - Monaco editor integration (`/projects/monaco`)
 - `pages` - GitHub Pages deployment project (`/projects/pages`)
 - `pi` - Native Pi extension (`/projects/pi`)
+- `foundations` - Shared foundational components and utilities (`/projects/foundations`)
+- `viewport` - Pan and zoom viewport (`/projects/viewport`)
+- `plot` - Plot components (`/projects/plot`)
+- `scene` - Scene components (`/projects/scene`)
 - `ci` - Build/CI tooling (`/projects/internals`)
 
 ### Prose Linting (Vale)
@@ -257,21 +218,8 @@ When adding new technical terms, component names, or abbreviations that Vale fla
 
 ## Documentation References
 
-**Read before making changes:**
+Skills name the guidelines they require, such as testing, TypeScript, examples, and API design. Read those before the task. These apply outside any one skill:
 
-- `/projects/site/src/docs/internal/guidelines/testing.md` - When writing or modifying any test files; provides overview of testing strategy and test types
-- `/projects/site/src/docs/internal/guidelines/testing-unit.md` - When writing `.test.ts` files; covers createFixture, elementIsStable patterns
-- `/projects/site/src/docs/internal/guidelines/testing-accessibility.md` - When writing `.test.axe.ts` files; covers axe-core usage and WCAG compliance testing
-- `/projects/site/src/docs/internal/guidelines/testing-visual.md` - When writing `.test.visual.ts` files; covers Playwright screenshot patterns and theme testing
-- `/projects/site/src/docs/internal/guidelines/testing-ssr.md` - When writing `.test.ssr.ts` files; covers server-side rendering compatibility patterns
-- `/projects/site/src/docs/internal/guidelines/testing-lighthouse.md` - When writing `.test.lighthouse.ts` files; covers performance, accessibility, and best practices scoring
-- `/projects/site/src/docs/internal/guidelines/typescript.md` - When working with TypeScript code; covers type safety, type guards, discriminated unions, exhaustive checking
-- `/projects/site/src/docs/internal/guidelines/examples.md` - When creating or modifying `*.examples.ts` files; covers naming conventions, summary guidelines, and example structure
-- `/projects/site/src/docs/internal/guidelines/documentation.md` - When modifying the documentation site or working with Eleventy shortcodes
-- `/projects/site/src/docs/api-design/packaging.md` - When working with package exports, entrypoints, or registration patterns; covers dependencies, build output, side effects
-- `/projects/site/src/docs/api-design/properties-attributes.md` - When adding or modifying component properties/attributes; covers @property decorator, reflect option, impossible states
-- `/projects/site/src/docs/api-design/styles.md` - When working with component styles or CSS custom properties; covers theming strategies and custom property patterns
-- `/projects/site/src/docs/api-design/registration.md` - When naming components or working with tag registration; covers tag prefixes and naming conventions
 - `projects/*/DEVELOPMENT.md` - When working within a specific project; lists all available pnpm scripts for that project
 - `/projects/internals/BUILD.md` - When modifying build configuration, Wireit scripts, or CI/CD pipeline
 - `/projects/internals/RELEASE.md` - When creating new projects or modifying release process; covers semantic release setup, CI artifacts, commit scopes, initial tags
@@ -283,4 +231,4 @@ These notes are for cloud agents running in the prebuilt VM (dependencies alread
 ### Toolchain access
 
 - **mise** manages the toolchain, and the VM image already includes it. `~/.local/bin` sits on `PATH` and `mise activate` runs from `~/.bashrc`, so `node`, `pnpm`, `go`, `vale`, and `git-lfs` resolve directly. If a fresh shell ever lacks them, prefix commands with `mise exec --` (for example, `mise exec -- pnpm ...`) or run `mise run <task>`.
-- Run all repo commands through mise to guarantee the pinned versions, exactly as the root `AGENTS.md` examples show.
+- Run all repo commands through mise to guarantee the pinned versions, exactly as the Individual Project Commands examples show.

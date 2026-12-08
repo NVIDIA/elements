@@ -5,7 +5,7 @@ description: Diagnose and resolve common issues including test failures, build e
 
 # Troubleshooting
 
-You MUST review the troubleshooting guideline when diagnosing test failures, build errors, or performance issues.
+Read the [troubleshooting guide](/projects/site/src/docs/internal/guidelines/troubleshooting.md) before diagnosing test failures, build errors, or performance issues.
 
 ## When to Use This Skill
 
@@ -18,18 +18,14 @@ You MUST review the troubleshooting guideline when diagnosing test failures, bui
 - Resolving development environment setup issues
 - Investigating performance regressions in tests or builds
 
-## Must Read File
-
-Read the [troubleshooting guide](projects/site/src/docs/internal/guidelines/troubleshooting.md) to get critical context for troubleshooting guidance.
-
 ## Diagnostic Triage Workflow
 
 1. **Identify the symptom category:**
 
-   - **Test failure**:unit, axe, visual, SSR, or lighthouse?
-   - **Build failure**:Wireit cache, dependency resolution, TypeScript, or circular imports?
-   - **Environment issue**:Node version, pnpm version, Git LFS, or port conflict?
-   - **Performance regression**:slow tests, slow builds, or large bundles?
+   - **Test failure** - unit, axe, visual, SSR, or lighthouse?
+   - **Build failure** - Wireit cache, dependency resolution, TypeScript, or circular imports?
+   - **Environment issue** - Node version, pnpm version, Git LFS, or port conflict?
+   - **Performance regression** - slow tests, slow builds, or large bundles?
 
 2. **Run the relevant diagnostic commands:**
 
