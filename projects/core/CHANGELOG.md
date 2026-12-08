@@ -1,3 +1,15 @@
+## [2.31.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.30.1...@nvidia-elements/core-v2.31.0) (2026-12-08)
+
+### Features
+
+* **core:** draggable grid rows and columns ([db1ecdc](https://github.com/NVIDIA/elements/commit/db1ecdc2bb02fe4f5b3fd8ff20f8add3a5ab6aaf))
+* **foundations:** draggable list ([771bed6](https://github.com/NVIDIA/elements/commit/771bed6d836c94c29865340bbb3fef9477c01b28))
+
+### Bug Fixes
+
+* **docs:** update 3d-force-graph to 1.80.3 ([d87b639](https://github.com/NVIDIA/elements/commit/d87b639644437560fc893ecb597cb873bcc5535d))
+* **viewport:** use foundations utility ([290cba5](https://github.com/NVIDIA/elements/commit/290cba59a23386d90bf005e5d1ab434a174288a9))
+
 ## [2.30.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.30.0...@nvidia-elements/core-v2.30.1) (2026-12-04)
 
 ### Bug Fixes
