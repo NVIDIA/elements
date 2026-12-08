@@ -23,7 +23,7 @@ const i18nDefaults = {
 
 /**
  * @element nve-dropdown
- * @description Generic dropdown element for rendering a variety of different content such as interactive navigation or form controls.
+ * @description Dropdown for interactive navigation or form controls. Use `interestfor` to preview the dropdown and `popovertarget` or a popover command to open it.
  * @documentation https://nvidia.github.io/elements/docs/elements/dropdown/
  * @since 0.6.0
  * @entrypoint \@nvidia-elements/core/dropdown
@@ -42,7 +42,7 @@ const i18nDefaults = {
  * @cssprop --min-width
  * @cssprop --gap
  * @cssprop --arrow-transform - Transform applied to the popover arrow
- * @cssprop --animation-duration - Duration of dropdown open/close animations
+ * @cssprop --animation-duration - Duration of the dropdown close animation
  * @csspart icon-button - The close icon button element
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
  */
@@ -106,6 +106,9 @@ export class Dropdown extends LitElement {
 
   /** @private */
   @property({ type: String, attribute: 'popover-type' }) popoverType: PopoverType = 'auto';
+
+  /** @private */
+  declare _internals: ElementInternals;
 
   /** @private */
   @query('.arrow') popoverArrow: HTMLElement;

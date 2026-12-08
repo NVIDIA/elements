@@ -5,6 +5,7 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
 import type { PopoverAlign, PopoverPosition } from '@nvidia-elements/core/internal';
 import { popoverStyles, TypeNativePopoverController } from '@nvidia-elements/core/internal';
@@ -768,7 +769,7 @@ describe('type-popover.controller - legacy popovertarget hint', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-      <nve-button popovertarget="popover">anchor</nve-button>
+      <nve-button popovertarget="popover" style="interest-delay-end: 0s">anchor</nve-button>
       <type-native-popover-controller-test-element id="popover" .openDelay=${0} .popoverType=${'hint'}></type-native-popover-controller-test-element>
     `);
     element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
@@ -793,30 +794,34 @@ describe('type-popover.controller - legacy popovertarget hint', () => {
     expect(element.matches(':popover-open')).toBe(true);
   });
 
-  it('should close hint popover type when blured', async () => {
+  it('should close a hint preview after the invoker blurs', async () => {
+    const outside = document.createElement('button');
+    outside.textContent = 'Outside';
+    outside.style.cssText = 'position: fixed; inset-block-end: 1rem; inset-inline-start: 1rem';
+    fixture.prepend(outside);
+    await userEvent.hover(outside);
     await elementIsStable(element);
     expect(element.matches(':popover-open')).toBe(false);
 
-    button.focus();
-    await elementIsStable(element);
+    outside.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(button);
     expect(element.matches(':popover-open')).toBe(true);
 
     button.blur();
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
+    await expect.poll(() => element.matches(':popover-open')).toBe(false);
   });
 
   it('should open with delay when openDelay is set', async () => {
     await elementIsStable(element);
     expect(element.matches(':popover-open')).toBe(false);
 
-    element.openDelay = 5;
-    button.focus();
-
+    element.openDelay = 20;
     await elementIsStable(element);
+    const opened = untilEvent(element, 'open');
+    button.focus();
     expect(element.matches(':popover-open')).toBe(false);
-
-    await new Promise(r => setTimeout(() => r(null), 10));
+    await opened;
     expect(element.matches(':popover-open')).toBe(true);
   });
 
@@ -1015,165 +1020,60 @@ describe('type-popover.controller - interest invoker support', () => {
     removeFixture(fixture);
   });
 
-  it('should show popover when interest event is dispatched from custom element', async () => {
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
+  it('should open from an Elements interest invoker', () => {
+    button.dispatchEvent(new MouseEvent('mouseenter'));
     expect(element.matches(':popover-open')).toBe(true);
   });
 
-  it('should hide popover when loseinterest event is dispatched from custom element', async () => {
-    await elementIsStable(element);
+  it('should honor cancellation of the interest event', () => {
+    element.addEventListener('interest', event => event.preventDefault(), { once: true });
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(element.matches(':popover-open')).toBe(false);
+  });
+
+  it('should leave an explicitly opened popover open when the invoker loses interest', () => {
     element.showPopover();
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(true);
-
-    const loseInterestEvent = new Event('loseinterest', { cancelable: true }) as Event & { source: HTMLElement };
-    loseInterestEvent.source = button;
-    element.dispatchEvent(loseInterestEvent);
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-  });
-
-  it('should not show popover when interest event source is not a custom element', async () => {
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    const nativeDiv = document.createElement('div');
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = nativeDiv;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-  });
-
-  it('should not hide popover when loseinterest event source is not a custom element', async () => {
-    await elementIsStable(element);
-    element.showPopover();
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(true);
-
-    const nativeDiv = document.createElement('div');
-    const loseInterestEvent = new Event('loseinterest', { cancelable: true }) as Event & { source: HTMLElement };
-    loseInterestEvent.source = nativeDiv;
-    element.dispatchEvent(loseInterestEvent);
-    await elementIsStable(element);
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    button.dispatchEvent(new MouseEvent('mouseleave'));
     expect(element.matches(':popover-open')).toBe(true);
   });
 
-  it('should delay showing popover when openDelay is set', async () => {
+  it('should honor the deprecated openDelay property', async () => {
     element.openDelay = 20;
     await elementIsStable(element);
+    const opened = untilEvent(element, 'open');
+    button.dispatchEvent(new MouseEvent('mouseenter'));
     expect(element.matches(':popover-open')).toBe(false);
-
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    await new Promise(r => setTimeout(r, 30));
+    await opened;
     expect(element.matches(':popover-open')).toBe(true);
   });
 
-  it('should cancel delayed show when loseinterest event is dispatched before delay completes', async () => {
+  it('should cancel pending interest when the invoker loses interest', async () => {
     element.openDelay = 50;
     await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    // Dispatch loseinterest before delay completes
-    const loseInterestEvent = new Event('loseinterest', { cancelable: true }) as Event & { source: HTMLElement };
-    loseInterestEvent.source = button;
-    element.dispatchEvent(loseInterestEvent);
-
-    // Wait for original delay to pass
-    await new Promise(r => setTimeout(r, 60));
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    button.dispatchEvent(new MouseEvent('mouseleave'));
+    await new Promise(resolve => setTimeout(resolve, 60));
     expect(element.matches(':popover-open')).toBe(false);
   });
 
-  it('should cancel delayed show when the popover closes before delay completes', async () => {
+  it('should cancel pending interest when the popover closes', async () => {
     element.openDelay = 50;
     await elementIsStable(element);
-
-    const open = untilEvent(element, 'open');
+    button.dispatchEvent(new MouseEvent('mouseenter'));
     element.showPopover();
-    expect(await open).toBeDefined();
-
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-
-    const close = untilEvent(element, 'close');
     element.hidePopover();
-    expect(await close).toBeDefined();
-
-    await new Promise(r => setTimeout(r, 60));
+    await new Promise(resolve => setTimeout(resolve, 60));
     expect(element.matches(':popover-open')).toBe(false);
   });
 
-  it('should cancel delayed show when the popover receives hide-popover before delay completes', async () => {
+  it('should cancel pending interest when the popover receives a hide command', async () => {
     element.openDelay = 50;
     await elementIsStable(element);
-
-    const open = untilEvent(element, 'open');
-    element.showPopover();
-    expect(await open).toBeDefined();
-
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-
-    const close = untilEvent(element, 'close');
+    button.dispatchEvent(new MouseEvent('mouseenter'));
     element.dispatchEvent(new CommandEvent('command', { command: 'hide-popover', source: button }));
-    expect(await close).toBeDefined();
-
-    await new Promise(r => setTimeout(r, 60));
+    await new Promise(resolve => setTimeout(resolve, 60));
     expect(element.matches(':popover-open')).toBe(false);
-  });
-
-  it('should show popover immediately when openDelay and interest delay are unset', async () => {
-    element.openDelay = undefined;
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
-
-    const originalGetComputedStyle = window.getComputedStyle.bind(window);
-    const styleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((elt, pseudo) => {
-      const style = originalGetComputedStyle(elt, pseudo);
-      if (elt !== element) {
-        return style;
-      }
-      return new Proxy(style, {
-        get(target, prop, receiver) {
-          if (prop === 'interestDelayStart') {
-            return '';
-          }
-          const value = Reflect.get(target, prop, receiver);
-          return typeof value === 'function' ? value.bind(target) : value;
-        }
-      });
-    });
-
-    try {
-      const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-      interestEvent.source = button;
-      element.dispatchEvent(interestEvent);
-      await elementIsStable(element);
-      expect(element.matches(':popover-open')).toBe(true);
-    } finally {
-      styleSpy.mockRestore();
-    }
   });
 });
 
@@ -1458,20 +1358,10 @@ describe('type-popover.controller - interest timeout cleanup on disconnect', () 
     await elementIsStable(element);
     await elementIsStable(button);
 
-    // Trigger interest with a delay
-    const interestEvent = new Event('interest', { cancelable: true }) as Event & { source: HTMLElement };
-    interestEvent.source = button;
-    element.dispatchEvent(interestEvent);
-    await elementIsStable(element);
-    expect(element.matches(':popover-open')).toBe(false);
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    element.remove();
 
-    // Disconnect element before delay completes
-    element.disconnectedCallback();
-
-    // Wait for original delay to pass
-    await new Promise(r => setTimeout(r, 60));
-
-    // Popover should not have opened since timeout was cleared on disconnect
+    await new Promise(resolve => setTimeout(resolve, 60));
     expect(element.matches(':popover-open')).toBe(false);
     removeFixture(fixture);
   });

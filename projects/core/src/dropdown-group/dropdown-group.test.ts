@@ -508,6 +508,19 @@ describe(DropdownGroup.metadata.tag, () => {
           await reopened;
           expect(nested.matches(':popover-open')).toBe(false);
         });
+
+        it('should cancel a pending nested preview when the parent group closes', async () => {
+          const nestedClosed = untilEvent(nested, 'close');
+          nested.hidePopover();
+          await nestedClosed;
+          const nestedTrigger = outer.querySelector('nve-button[popovertarget="nested-menu"]');
+          nestedTrigger.setAttribute('interestfor', 'nested-menu');
+          nestedTrigger.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+          element.close();
+
+          await new Promise(resolve => setTimeout(resolve, 200));
+          expect(nested.matches(':popover-open')).toBe(false);
+        });
       });
     });
   });

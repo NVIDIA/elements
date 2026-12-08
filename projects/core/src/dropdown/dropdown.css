@@ -12,12 +12,22 @@
   --border-radius: var(--nve-ref-border-radius-md);
   --background: var(--nve-sys-layer-overlay-background);
   --color: var(--nve-sys-layer-overlay-color);
-  --padding: var(--nve-ref-size-400);
+  --_dropdown-padding: var(--nve-ref-size-300);
+  --padding: var(--_dropdown-padding);
   --box-shadow: var(--nve-ref-shadow-400);
   --width: fit-content;
   --min-width: fit-content;
   --gap: var(--nve-ref-space-sm);
   --_divider-padding: var(--padding);
+}
+
+:host(:popover-open) {
+  transition: none;
+}
+
+/* Outside dismissal can run while the pointer still reaches other controls. */
+:host([popover][modal])::before {
+  content: none;
 }
 
 [internal-host] {

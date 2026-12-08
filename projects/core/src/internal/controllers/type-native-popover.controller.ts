@@ -5,8 +5,13 @@ import type { ReactiveController, ReactiveElement } from 'lit';
 import { clickOutsideElementBounds, generateId } from '../utils/dom.js';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { focusElement } from '../utils/focus.js';
-import { getHostAnchor, getHostTrigger, hasOpenPopover } from './type-native-popover.utils.js';
-import type { InterestEvent, PopoverType } from '../types/index.js';
+import {
+  getHostAnchor,
+  getHostTrigger,
+  handledNoncancelablePopoverCommands,
+  hasOpenPopover
+} from './type-native-popover.utils.js';
+import type { PopoverType } from '../types/index.js';
 
 export interface NativePopover extends ReactiveElement {
   anchor?: HTMLElement | string;
@@ -28,16 +33,10 @@ export interface NativePopover extends ReactiveElement {
  * https://open-ui.org/components/popup.research.explainer
  */
 export class TypeNativePopoverController<T extends NativePopover> implements ReactiveController {
-  get #nativeTriggers(): HTMLElement[] {
+  get #hasNativeTrigger() {
     const root = this.host.getRootNode() as HTMLElement;
     const id = CSS.escape(this.host.id);
-    const popoverTargetTriggers = Array.from(root.querySelectorAll(`[popovertarget="${id}"]`)) as HTMLElement[];
-
-    const commandForTriggers = Array.from(root.querySelectorAll(`[commandfor="${id}"]`)) as HTMLElement[];
-
-    const interestForTriggers = Array.from(root.querySelectorAll(`[interestfor="${id}"]`)) as HTMLElement[];
-
-    return [...popoverTargetTriggers, ...commandForTriggers, ...interestForTriggers];
+    return root.querySelector(`[popovertarget="${id}"], [commandfor="${id}"], [interestfor="${id}"]`) !== null;
   }
 
   constructor(private host: T) {
@@ -73,16 +72,16 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     this.#updateLegacyTriggers();
     this.#setupLegacyTriggers(); // eslint-disable-line @typescript-eslint/no-floating-promises
     this.#setupModalLightDismiss();
-    this.host.inert = this.host.matches(':not(:popover-open)') && !!this.#nativeTriggers.length;
+    this.host.inert = this.host.matches(':not(:popover-open)') && this.#hasNativeTrigger;
 
     this.host.addEventListener('beforetoggle', this.#onBeforeToggle);
     this.host.addEventListener('toggle', this.#onToggle as EventListener);
-    this.host.addEventListener('command', this.#onCommand as EventListener);
-    this.host.addEventListener('interest', this.#onInterest as EventListener);
-    this.host.addEventListener('loseinterest', this.#onLoseInterest as EventListener);
+    this.host.addEventListener('command', this.#onCommand);
+    this.host.addEventListener('interest', this.#onInterest);
   }
 
-  #interestTimeout: ReturnType<typeof setTimeout> | null = null;
+  #receivingInterest = false;
+  #openedOnInterest = false;
   #closeTimeout: ReturnType<typeof setTimeout> | null = null;
   #observers: MutationObserver[] = [];
   #previousLegacyTrigger: HTMLButtonElement | null = null;
@@ -91,6 +90,10 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
   async hostUpdated() {
     this.host.popover = this.host.popoverType ?? null;
     this.#updateLegacyTriggers();
+    if ('openDelay' in this.host) {
+      const delay = this.host.openDelay;
+      this.host.style.setProperty('--_nve-interest-delay-start', typeof delay === 'number' ? `${delay}ms` : null);
+    }
   }
 
   hostDisconnected() {
@@ -98,13 +101,12 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     this.#observers.length = 0;
     this.host.removeEventListener('beforetoggle', this.#onBeforeToggle);
     this.host.removeEventListener('toggle', this.#onToggle as EventListener);
-    this.host.removeEventListener('command', this.#onCommand as EventListener);
-    this.host.removeEventListener('interest', this.#onInterest as EventListener);
-    this.host.removeEventListener('loseinterest', this.#onLoseInterest as EventListener);
+    this.host.removeEventListener('command', this.#onCommand);
+    this.host.removeEventListener('interest', this.#onInterest);
     this.host.removeEventListener('pointerdown', this.#onPointerDown);
     this.host.removeEventListener('pointerup', this.#onPointerUp);
     this.#removeHintTrigger();
-    this.#clearInterestTimeout();
+    this.#openedOnInterest = false;
     this.#clearCloseTimeout();
   }
 
@@ -120,23 +122,6 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
       clearTimeout(this.#closeTimeout);
       this.#closeTimeout = null;
     }
-  }
-
-  #clearInterestTimeout() {
-    if (this.#interestTimeout) {
-      clearTimeout(this.#interestTimeout);
-      this.#interestTimeout = null;
-    }
-  }
-
-  #parseInterestDelay(): number {
-    const style = getComputedStyle(this.host);
-    const raw = (style as unknown as { interestDelayStart: string }).interestDelayStart;
-    if (!raw) {
-      return 0;
-    }
-    const value = parseFloat(raw);
-    return raw.endsWith('ms') ? value : value * 1000;
   }
 
   #pointerdownWithinModal = false;
@@ -172,12 +157,7 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     this.#observers.push(observer);
 
     // determine if popover is open by default
-    if (
-      this.host.isConnected &&
-      !this.#nativeTriggers.length &&
-      !this.host.hidden &&
-      !this.host.matches(':popover-open')
-    ) {
+    if (this.host.isConnected && !this.#hasNativeTrigger && !this.host.hidden && !this.host.matches(':popover-open')) {
       this.host.popover = 'manual';
       this.host.showPopover();
     }
@@ -242,6 +222,8 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
   }
 
   #onBeforeToggle = (e: ToggleEvent) => {
+    this.#openedOnInterest = e.newState === 'open' && this.#receivingInterest;
+
     if (e.newState === 'open') {
       this.host._internals!.states.add('transition-start');
 
@@ -265,18 +247,16 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     }
 
     if (e.newState === 'closed') {
-      this.#clearInterestTimeout();
       this.#clearCloseTimeout();
     }
 
     this.host.inert = this.host.matches(':not(:popover-open)');
 
-    if (this.host.modal && e.newState === 'open' && !this.host.matches(':focus-within')) {
-      focusElement(this.host);
-    }
+    if (e.oldState === 'open' && e.newState === 'open') return;
 
+    this.#syncFocus(e);
     this.host.dispatchEvent(
-      new CustomEvent(e.newState === 'open' && e.oldState !== 'open' ? 'open' : 'close', {
+      new CustomEvent(e.newState === 'open' ? 'open' : 'close', {
         bubbles: true,
         composed: true,
         detail: { trigger: e.source }
@@ -284,44 +264,43 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     );
   };
 
-  #onCommand = (e: CommandEvent) => {
-    if (e.command === 'toggle-popover') {
-      this.host.togglePopover({ source: e.source as HTMLElement });
+  #syncFocus(event: ToggleEvent) {
+    if (
+      event.newState === 'open' &&
+      this.host.modal &&
+      !this.#openedOnInterest &&
+      !this.host.matches(':is(:focus-within, :interest-target)')
+    ) {
+      focusElement(this.host);
     }
+  }
 
-    if (e.command === 'hide-popover') {
-      this.host.hidePopover();
-      this.#clearInterestTimeout();
-    }
+  #onCommand = (event: Event) => {
+    if (event.isTrusted || event.defaultPrevented || !(event instanceof CommandEvent)) return;
+    const handler = handledNoncancelablePopoverCommands.get(event);
+    if (handler && event.currentTarget === event.target && event.composedPath().includes(handler)) return;
 
-    if (e.command === 'show-popover') {
-      this.host.showPopover({ source: e.source as HTMLElement });
+    const { command, source } = event;
+    switch (command) {
+      case 'hide-popover':
+        this.host.hidePopover();
+        break;
+      case 'show-popover':
+        this.host.showPopover({ source: source as HTMLElement });
+        break;
+      case 'toggle-popover':
+        this.host.togglePopover({ source: source as HTMLElement });
+        break;
     }
   };
 
-  #onInterest = (e: InterestEvent) => {
-    const isCustomElement = e.source?.localName.includes('-');
-    if (isCustomElement) {
-      const interestDelayStart = this.host.openDelay ?? this.#parseInterestDelay();
-      if (interestDelayStart) {
-        this.#interestTimeout = setTimeout(() => {
-          if (this.host.isConnected) {
-            this.host.showPopover({ source: e.source as HTMLElement });
-          }
-        }, interestDelayStart);
-      } else {
-        this.host.showPopover({ source: e.source as HTMLElement });
-      }
-    }
-  };
-
-  #onLoseInterest = (e: InterestEvent) => {
-    const isCustomElement = e.source?.localName.includes('-');
-    if (isCustomElement) {
-      this.host.hidePopover();
-    }
-
-    this.#clearInterestTimeout();
+  #onInterest = (event: Event) => {
+    if (event.isTrusted) return;
+    // Custom invokers dispatch interest immediately before opening a preview.
+    this.#receivingInterest = true;
+    queueMicrotask(() => {
+      this.#receivingInterest = false;
+    });
   };
 
   #onPointerDown = (e: PointerEvent) => {

@@ -3,7 +3,7 @@
 
 :host {
   --border-bottom: var(--nve-ref-border-width-md) solid var(--nve-ref-border-color);
-  --padding: var(--nve-ref-size-400);
+  --padding: var(--_dropdown-padding, var(--nve-ref-size-300));
   width: calc(100% + calc(var(--padding) * 2));
   margin: 0 calc(var(--padding) * -1) var(--padding) calc(var(--padding) * -1);
 }

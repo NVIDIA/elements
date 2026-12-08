@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { Dropdown } from '@nvidia-elements/core/dropdown';
@@ -154,5 +155,27 @@ describe(`${Dropdown.metadata.tag} - native visibility`, () => {
     await close;
     await expect.poll(() => element.getClientRects().length).toBe(0);
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('should dismiss the dropdown and deliver the click to an outside control', async () => {
+    const outside = document.createElement('button');
+    outside.textContent = 'Outside';
+    Object.assign(outside.style, { position: 'fixed', insetBlockEnd: '1rem', insetInlineStart: '1rem' });
+    fixture.append(outside);
+    element.modal = true;
+    await elementIsStable(element);
+
+    const opened = untilEvent(element, 'open');
+    await userEvent.click(trigger);
+    await opened;
+
+    const { x, y, width, height } = outside.getBoundingClientRect();
+    expect(document.elementFromPoint(x + width / 2, y + height / 2)).toBe(outside);
+
+    const clicked = untilEvent(outside, 'click');
+    const closed = untilEvent(element, 'close');
+    await userEvent.click(outside);
+    await Promise.all([clicked, closed]);
+    expect(element.matches(':popover-open')).toBe(false);
   });
 });

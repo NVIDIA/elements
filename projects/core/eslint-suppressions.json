@@ -195,7 +195,7 @@
   },
   "src/internal/controllers/type-native-popover.controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 6
+      "count": 1
     }
   },
   "src/internal/styles/index.test.ts": {
