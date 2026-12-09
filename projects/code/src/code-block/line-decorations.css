@@ -12,7 +12,7 @@ pre.decorated code {
 
 pre.numbered {
   padding-inline-start: calc(
-    var(--padding, 0em) + max(var(--nve-ref-size-600, 0em), var(--_gutter-width)) + var(--nve-ref-space-lg, 1ch)
+    var(--padding, 0em) + max(var(--nve-ref-size-600, 0em), var(--_gutter-width)) + var(--nve-ref-size-600, 1ch)
   );
 }
 
