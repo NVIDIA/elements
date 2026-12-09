@@ -115,7 +115,7 @@ This product includes the following bundled third-party software:
 - minisearch v7.2.0 [MIT] (used by: @nvidia-elements/lint, @nvidia-elements/pi)
   Copyright: Luca Ongaro
 
-- monaco-editor v0.57.0 [MIT] (used by: @nvidia-elements/monaco)
+- monaco-editor v0.58.0 [MIT] (used by: @nvidia-elements/monaco)
   Copyright: Microsoft Corporation
 
 - ora v9.4.1 [MIT] (used by: @nvidia-elements/cli)
@@ -391,7 +391,7 @@ markdown-it v15.0.3 - Copyright Unknown
 marked v18.0.14 - Copyright Christopher Jeffrey
 marked-terminal v7.3.1 - Copyright Mikael Brevik
 minisearch v7.2.0 - Copyright Luca Ongaro
-monaco-editor v0.57.0 - Copyright Microsoft Corporation
+monaco-editor v0.58.0 - Copyright Microsoft Corporation
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
 ts-morph v28.0.0 - Copyright David Sherret

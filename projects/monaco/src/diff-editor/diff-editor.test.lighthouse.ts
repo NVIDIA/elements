@@ -32,13 +32,13 @@ describe('monaco-diff-editor lighthouse report', () => {
     expect(report.scores.performance).toBeGreaterThanOrEqual(71);
     expect(report.scores.accessibility).toBe(100);
     expect(report.scores.bestPractices).toBe(100);
-    expect(report.payload.javascript.kb).toBeLessThan(1415);
+    expect(report.payload.javascript.kb).toBeLessThan(1455);
     expect(report.payload.javascript.requests['index.js'].kb).toBeLessThan(10.6);
     expect(report.payload.javascript.requests['editor2.global.css.js'].kb).toBeLessThan(100);
     expect(report.payload.javascript.requests['editor2.main.css.js'].kb).toBeLessThan(29);
-    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1192);
+    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1220);
     expect(report.payload.javascript.requests['dark.json.js'].kb).toBeLessThan(3);
     expect(report.payload.javascript.requests['light.json.js'].kb).toBeLessThan(3);
-    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(88);
+    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(89);
   });
 });

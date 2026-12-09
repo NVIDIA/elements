@@ -301,11 +301,12 @@ export abstract class BaseMonacoInput<
   }
 
   #applyOptions() {
+    const minimap = this.#monaco && this.#editor?.getOption(this.#monaco.editor.EditorOption.minimap);
     this._updateEditorOptions({
       folding: this.folding,
       insertSpaces: this.insertSpaces,
       lineNumbers: this.lineNumbers,
-      minimap: { ...this.#editor?.getOption(81 /* EditorOption.minimap */), enabled: this.minimap },
+      minimap: { ...minimap, enabled: this.minimap },
       readOnly: this.readOnly || this.disabled,
       tabSize: this.tabSize,
       wordWrap: this.wordWrap

@@ -427,7 +427,7 @@ overrides:
 
 patchedDependencies:
   '@mapbox/node-pre-gyp@2.0.3': 928e4366766de2a3e703c9fd11d23b849266f97938379008405810d031be9cb8
-  monaco-editor: 84f18e6eae545bde7d50d1ad63c53b48b3348946e90ab6c21a4571cadee5a25f
+  monaco-editor: adc99e8c339854b6efeb747d3a7b7d9539b50222bdd69c7c70a9eb3da693c056
   semantic-release-replace-plugin@1.2.7: 838f5f55e517638b56d787c5726ba2fb98fa0056a141362241c6b3bfe61515b5
 
 importers:
@@ -1550,8 +1550,8 @@ importers:
         specifier: 10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       monaco-editor:
-        specifier: 0.57.0
-        version: 0.57.0(patch_hash=84f18e6eae545bde7d50d1ad63c53b48b3348946e90ab6c21a4571cadee5a25f)
+        specifier: 0.58.0
+        version: 0.58.0(patch_hash=adc99e8c339854b6efeb747d3a7b7d9539b50222bdd69c7c70a9eb3da693c056)
       postcss:
         specifier: 'catalog:'
         version: 8.5.34
@@ -7662,6 +7662,9 @@ packages:
       typescript:
         optional: true
 
+  '@vscode/diff@0.0.2-145':
+    resolution: {integrity: sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg==}
+
   '@vscode/l10n@0.0.18':
     resolution: {integrity: sha512-KYSIHVmslkaCDyw013pphY+d7x1qV8IZupYfeIfzNA+nsaWHbn5uPuQRvdRFsa9zFzGeudPuoGoZ1Op4jrJXIQ==}
 
@@ -11135,8 +11138,8 @@ packages:
     resolution: {integrity: sha512-LYSks0tNVqbtez/9OB0YFP6qLRSqkdAxJWOQpVaR67lNTbj2zNLyYpowkRMia5lXLCZKzxwoxkxH2MbbBR2aEg==}
     engines: {node: '>=18.0.0'}
 
-  monaco-editor@0.57.0:
-    resolution: {integrity: sha512-5BkI9KGoqrNvBGUe15/QlZq3OooZ8WLg1AxTpaqHRCP3HNpzPPZKE2EDz8M7c+VRmCeUw1Brp4cx/PWm3kI/5A==}
+  monaco-editor@0.58.0:
+    resolution: {integrity: sha512-Lj5hlfT4zdM5GSG9VxTHslWnwibGBvO6d9Mq/+9zmb1CkTZnib4+uAZUKl1zg+tMHRgY2OGax6hHKZNBtldR1g==}
 
   moo@0.5.2:
     resolution: {integrity: sha512-iSAJLHYKnX41mKcJKjqvnAN9sf0LMDTXDEvFv+ffuRR9a1MIuXLjMNL6EsnDHSkKLTWNqQQ5uo61P4EbU4NU+Q==}
@@ -19558,6 +19561,8 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
+  '@vscode/diff@0.0.2-145': {}
+
   '@vscode/l10n@0.0.18': {}
 
   '@vue-macros/common@3.1.4(vue@3.5.45(typescript@6.0.3))':
@@ -23447,8 +23452,9 @@ snapshots:
 
   modern-tar@0.8.6: {}
 
-  monaco-editor@0.57.0(patch_hash=84f18e6eae545bde7d50d1ad63c53b48b3348946e90ab6c21a4571cadee5a25f):
+  monaco-editor@0.58.0(patch_hash=adc99e8c339854b6efeb747d3a7b7d9539b50222bdd69c7c70a9eb3da693c056):
     dependencies:
+      '@vscode/diff': 0.0.2-145
       dompurify: 3.5.0
       marked: 14.0.0
 
