@@ -112,6 +112,57 @@ describe('noUnexpectedCssVariable', () => {
     );
   });
 
+  it('should use size tokens for padding while preserving the declaration', () => {
+    tester.run('padding token family', noUnexpectedCssVariable, {
+      valid: [
+        ':root { padding: 0 var(--nve-ref-size-200); }',
+        ':root { padding: var(--padding); }',
+        ':root { scroll-padding: var(--nve-ref-space-sm); }'
+      ],
+      invalid: [
+        {
+          code: ':root { padding: var(--nve-ref-space-xxs, 2px) var(--nve-ref-size-300) calc(var(--nve-ref-space-xs) * 2) !important; }',
+          output:
+            ':root { padding: var(--nve-ref-size-100, 2px) var(--nve-ref-size-300) calc(var(--nve-ref-size-200) * 2) !important; }',
+          errors: [
+            {
+              messageId: 'unexpected-css-var',
+              data: { value: '--nve-ref-space-xxs', property: 'padding', alternate: 'var(--nve-ref-size-100)' }
+            },
+            {
+              messageId: 'unexpected-css-var',
+              data: { value: '--nve-ref-space-xs', property: 'padding', alternate: 'var(--nve-ref-size-200)' }
+            }
+          ]
+        },
+        ...['padding-top', 'padding-inline', 'padding-block-end'].map(property => ({
+          code: `:root { ${property}: var(--nve-ref-space-md); }`,
+          output: `:root { ${property}: var(--nve-ref-size-400); }`,
+          errors: [
+            {
+              messageId: 'unexpected-css-var',
+              data: { value: '--nve-ref-space-md', property, alternate: 'var(--nve-ref-size-400)' }
+            }
+          ]
+        })),
+        {
+          code: ':root { padding-inline-start: var(--nve-ref-space-xxl); }',
+          output: null,
+          errors: [
+            {
+              messageId: 'unexpected-css-var',
+              data: {
+                value: '--nve-ref-space-xxl',
+                property: 'padding-inline-start',
+                alternate: 'var(--nve-ref-size-*)'
+              }
+            }
+          ]
+        }
+      ]
+    });
+  });
+
   it('should report unexpected use of CSS variable - color', () => {
     tester.run(
       'should report unexpected use of CSS variable - color',

@@ -22,6 +22,16 @@ const sizeTokens = Object.entries(theme)
     name: `var(--${key})`
   }));
 
+const paddingProperty = /^padding(?:-(?:top|right|bottom|left|(?:block|inline)(?:-start|-end)?))?$/iu;
+
+function* findSpaceVariables(children: readonly CssValueChild[]): Generator<CssValueChild> {
+  for (const child of children) {
+    const variable = child.type === 'Function' && child.name.toLowerCase() === 'var' ? child.children?.[0] : undefined;
+    if (variable?.type === 'Identifier' && variable.name.startsWith('--nve-ref-space-')) yield variable;
+    yield* findSpaceVariables(child.children ?? []);
+  }
+}
+
 const rule = {
   meta: {
     type: 'problem' as const,
@@ -67,19 +77,19 @@ const rule = {
     }
 
     function checkSpaceVarInSizeProperty(node: CssDeclarationNode) {
-      if (node.property !== 'width' && node.property !== 'height') return;
-      const child = findVarChild(node, /^--nve-ref-space-/);
-      if (!child) return;
-      const spaceToken = spaceTokens.find(token => token.name.includes(child.name));
-      const alternate = sizeTokens.find(sizeToken => sizeToken.value === spaceToken?.value)?.name;
-      context.report({
-        messageId: 'unexpected-css-var',
-        node: node as unknown as Rule.Node,
-        data: { value: child.name, property: node.property, alternate: alternate ?? 'var(--nve-ref-size-*)' },
-        fix: alternate
-          ? (fixer: Rule.RuleFixer) => fixer.replaceText(node as unknown as Rule.Node, `${node.property}: ${alternate}`)
-          : undefined
-      });
+      const { property } = node;
+      if (property !== 'width' && property !== 'height' && !paddingProperty.test(property)) return;
+      for (const variable of findSpaceVariables(node.value.children ?? [])) {
+        const spaceToken = spaceTokens.find(token => variable.name === `--${token.id}`);
+        const alternate = sizeTokens.find(token => token.value === spaceToken?.value);
+        const location = variable as unknown as Rule.Node;
+        context.report({
+          messageId: 'unexpected-css-var',
+          node: location,
+          data: { value: variable.name, property, alternate: alternate?.name ?? 'var(--nve-ref-size-*)' },
+          fix: alternate ? fixer => fixer.replaceText(location, `--${alternate.id}`) : undefined
+        });
+      }
     }
 
     function checkColorVarInBackground(node: CssDeclarationNode) {
