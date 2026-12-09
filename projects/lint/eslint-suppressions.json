@@ -93,10 +93,5 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
     }
-  },
-  "src/eslint/rules/no-unknown-css-variable.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
   }
 }

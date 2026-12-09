@@ -63,7 +63,7 @@ const rule = {
         const children = node.value.children
           ?.filter(child => child.name === 'var')
           ?.flatMap(child => child.children ?? [])
-          ?.filter(child => child.name?.match(/^--nve-/) && !isGlobal(child.name!));
+          ?.filter(child => child.name?.match(/^--nve-/) && !isGlobal(child.name));
 
         const unknownReference = children?.find(
           child => child.name && theme[child.name.replace('--', '')] === undefined
