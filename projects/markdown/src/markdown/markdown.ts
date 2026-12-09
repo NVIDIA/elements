@@ -50,7 +50,7 @@ export class Markdown extends LitElement {
   @property({ type: String }) source = '';
 
   /**
-   * Enables raw HTML in the source property and slotted templates. Defaults to false.
+   * Enables raw HTML in the source property and slotted templates.
    * Enable only for trusted content because raw HTML bypasses escaping and sanitization.
    */
   @property({ type: Boolean, attribute: 'allow-html' }) allowHtml = false;
