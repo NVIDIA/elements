@@ -50,6 +50,18 @@ function hasProblemsChanged(value: Problem[], oldValue: Problem[] | undefined) {
   return !equalsProblems(value, oldValue ?? []);
 }
 
+function getDocumentationUrl(code: Problem['code']): string | undefined {
+  try {
+    const target: unknown = typeof code === 'object' ? code?.target?.toString() : undefined;
+    if (typeof target !== 'string' || !target.trim()) return undefined;
+
+    const url = new URL(target, globalThis.document.baseURI);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * @element nve-monaco-problems
  * @description Displays Monaco diagnostics in a selectable tree. Applications can respond when users select or activate a problem or request its context menu.
@@ -82,6 +94,11 @@ export class MonacoProblems extends LitElement {
     [MonacoEditor.metadata.tag]: MonacoEditor
   };
 
+  /**
+   * Diagnostics to display.
+   * Clicking a problem code opens its documentation only if the target resolves to an HTTP or HTTPS URL.
+   * Relative targets resolve against the document's base URL. The new tab has no access to the opener.
+   */
   @property({ type: Array, hasChanged: hasProblemsChanged })
   get problems(): Problem[] {
     return this.#problems;
@@ -397,7 +414,8 @@ export class MonacoProblems extends LitElement {
   #handleProblemClick(event: monaco.IMouseEvent, position: monaco.Position, problem: Problem) {
     if (event.leftButton) {
       if (this.#isProblemCodeDecoration(position)) {
-        globalThis.open((problem.code as ProblemCode).target.toString(), '_blank');
+        const href = getDocumentationUrl(problem.code);
+        if (href) globalThis.open(href, '_blank', 'noopener');
         return;
       }
       if (event.detail === 1) {

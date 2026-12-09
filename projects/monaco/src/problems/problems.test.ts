@@ -248,7 +248,7 @@ describe('nve-monaco-problems', () => {
   let editor: monaco.editor.IStandaloneCodeEditor;
   let model: monaco.editor.ITextModel;
 
-  let openSpy: Mock<(url: string, target: string) => Window>;
+  let openSpy: Mock<typeof globalThis.open>;
   let setModelValueSpy: Mock<(value: string) => void>;
   let dispatchEventSpy: Mock<(event: Event) => boolean>;
 
@@ -724,10 +724,9 @@ describe('nve-monaco-problems', () => {
   });
 
   it('should open the problem code link in a new tab', async () => {
-    element.problems = problems;
+    const target = editorEl.monaco.Uri.parse('https://eslint.org/docs/rules/no-var');
+    element.problems = [{ ...problems[4], code: { value: 'no-var', target } }];
     await elementIsStable(element);
-    expect(model.getLineCount()).toBe(expectedRows.length);
-    await expect.poll(() => editorEl.shadowRoot.querySelectorAll('.view-line').length).toBe(expectedRows.length);
     await expect.poll(() => getEditorSelector(editor, '.problem-source-target')).not.toBeNull();
 
     openSpy.mockImplementation(() => window);
@@ -736,7 +735,44 @@ describe('nve-monaco-problems', () => {
     const lineEl = targetEl.closest<HTMLElement>('.view-line');
 
     expect(() => emulateClick(lineEl, getOffsetRelativeTo(targetEl, lineEl))).not.toThrow();
-    expect(openSpy).toHaveBeenCalledTimes(1);
-    expect(openSpy).toHaveBeenCalledWith('https://eslint.org/docs/rules/no-var', '_blank');
+    expect(openSpy).toHaveBeenCalledExactlyOnceWith('https://eslint.org/docs/rules/no-var', '_blank', 'noopener');
+  });
+
+  it('should resolve a relative documentation target against the document base URL', async () => {
+    const target = '/docs/no-var#examples';
+    element.problems = [{ ...problems[4], code: { value: 'no-var', target } }];
+    await elementIsStable(element);
+    await expect.poll(() => getEditorSelector(editor, '.problem-source-target')).not.toBeNull();
+    openSpy.mockImplementation(() => null);
+
+    const targetEl = getEditorSelector(editor, '.problem-source-target');
+    const lineEl = targetEl.closest<HTMLElement>('.view-line');
+    emulateClick(lineEl, getOffsetRelativeTo(targetEl, lineEl));
+    expect(openSpy).toHaveBeenCalledExactlyOnceWith(new URL(target, document.baseURI).href, '_blank', 'noopener');
+  });
+
+  it('should block a documentation click when the rendered target becomes invalid', async () => {
+    const problem: Problem = { ...problems[4] };
+    element.problems = [problem];
+    await elementIsStable(element);
+    await expect.poll(() => getEditorSelector(editor, '.problem-source-target')).not.toBeNull();
+    openSpy.mockImplementation(() => null);
+
+    const targetEl = getEditorSelector(editor, '.problem-source-target');
+    const lineEl = targetEl.closest<HTMLElement>('.view-line');
+    const offset = getOffsetRelativeTo(targetEl, lineEl);
+    const unavailableTarget = {
+      toString(): string {
+        throw new Error('Cannot serialize documentation target');
+      }
+    };
+    for (const target of ['command:showDocumentation', 'https://', ' \t', unavailableTarget]) {
+      problem.code = { value: 'no-var', target };
+      emulateClick(lineEl, offset);
+    }
+
+    problem.code = 'no-var';
+    emulateClick(lineEl, offset);
+    expect(openSpy).not.toHaveBeenCalled();
   });
 });

@@ -21,6 +21,7 @@ export type ProblemSeverityValue = (typeof ProblemSeverity)[keyof typeof Problem
  */
 export interface ProblemCode {
   value: string;
+  /** Documentation target as a string or URI object. Activation opens HTTP and HTTPS destinations. */
   target: string | { toString(): string };
 }
 
