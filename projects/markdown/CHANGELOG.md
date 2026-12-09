@@ -1,3 +1,11 @@
+## [2.0.9](https://github.com/NVIDIA/elements/compare/@nvidia-elements/markdown-v2.0.8...@nvidia-elements/markdown-v2.0.9) (2026-12-09)
+
+### Bug Fixes
+
+* **core:** container type component vertical alignments ([8a71635](https://github.com/NVIDIA/elements/commit/8a71635c0ec80bf79e11b4fbfef9826895d547e4))
+* **markdown:** consistent directional space and wrap balance headings ([39e51a0](https://github.com/NVIDIA/elements/commit/39e51a08b60d171105f62596c32952f83413f6f9))
+* **styles:** balance wrap for headings ([1a48837](https://github.com/NVIDIA/elements/commit/1a48837d983522adca6cb3c3ebd9104ea986344b))
+
 ## [2.0.8](https://github.com/NVIDIA/elements/compare/@nvidia-elements/markdown-v2.0.7...@nvidia-elements/markdown-v2.0.8) (2026-12-08)
 
 ### Features
