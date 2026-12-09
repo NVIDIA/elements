@@ -1,24 +1,13 @@
-diff --git a/dev/vs/editor/editor.main.css b/dev/vs/editor/editor.main.css
---- a/dev/vs/editor/editor.main.css
-+++ b/dev/vs/editor/editor.main.css
-@@ -7651,7 +7651,8 @@
- 	overflow: hidden;
- 	border-bottom: 1px solid var(--vscode-editorStickyScroll-border);
- 	width: 100%;
--	box-shadow: var(--vscode-editorStickyScroll-shadow) 0 4px 2px -2px;
-+	/* PATCH: more consistent size sticky shadow through all of its states */
-+	box-shadow: var(--vscode-editorStickyScroll-shadow) 0 6px 6px -6px;
- 	z-index: 4;
- 	right: initial !important;
- 	margin-left: '0px';
 diff --git a/esm/vs/base/browser/motion.d.ts b/esm/vs/base/browser/motion.d.ts
 new file mode 100644
+index 0000000000000000000000000000000000000000..578c7b880ef9df6765c517f0120c6f8cb4778128
 --- /dev/null
 +++ b/esm/vs/base/browser/motion.d.ts
 @@ -0,0 +1 @@
 +export declare function getMotionDuration(element: HTMLElement | null, property: string, fallback: number): number;
 diff --git a/esm/vs/base/browser/motion.js b/esm/vs/base/browser/motion.js
 new file mode 100644
+index 0000000000000000000000000000000000000000..56e1d871be63b28e59d32df684288e88007788a5
 --- /dev/null
 +++ b/esm/vs/base/browser/motion.js
 @@ -0,0 +1,14 @@
@@ -37,6 +26,7 @@ new file mode 100644
 +}
 +export { getMotionDuration };
 diff --git a/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css b/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css
+index 1f5e70c95c00639657964120be7b24a7c8bbfe30..9869ca0a68b6ba10e6dc3989b32bf8381755cc14 100644
 --- a/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css
 +++ b/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css
 @@ -20,7 +20,7 @@
@@ -49,14 +39,16 @@ diff --git a/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css b/esm
  	transform-origin: center center;
  }
 diff --git a/esm/vs/base/browser/ui/contextview/contextview.js b/esm/vs/base/browser/ui/contextview/contextview.js
+index 912691c242685bd3c5779c207ce83ef3b1c69580..f89e8a07753f5290a4e52b44097d22455eb96fb4 100644
 --- a/esm/vs/base/browser/ui/contextview/contextview.js
 +++ b/esm/vs/base/browser/ui/contextview/contextview.js
-@@ -1,3 +1,4 @@
+@@ -1,4 +1,5 @@
+ import { getVisibleWCOTitlebarAreaRect } from '../../browser.js';
 +import { getMotionDuration } from '../../motion.js';
  import { BrowserFeatures } from '../../canIUse.js';
- import { $, hide, addStandardDisposableListener, clearNode, show, getWindow, getActiveWindow, getDomNodePagePosition, getTotalHeight, getTotalWidth, isHTMLElement, isAncestor, getDomNodeZoomLevel } from '../../dom.js';
+ import { $, hide, addDisposableListener, addStandardDisposableListener, getActiveDocument, isHTMLElement, clearNode, show, getWindow, EventType, isAncestor, getActiveWindow, getDomNodePagePosition, getDomNodeZoomLevel, getTotalHeight, getTotalWidth, getShadowRoot, getDevicePixelAlignmentOffset } from '../../dom.js';
  import { createStyleSheet } from '../../domStylesheets.js';
-@@ -38,7 +39,7 @@
+@@ -67,7 +68,7 @@ function getContextViewMenuMotionCss(enabledSelectorPrefix) {
  	}
  
  	${enabledSelectorPrefix} .context-view.${CONTEXT_VIEW_MENU_MOTION_CLASS} > .monaco-scrollable-element {
@@ -65,7 +57,7 @@ diff --git a/esm/vs/base/browser/ui/contextview/contextview.js b/esm/vs/base/bro
  		box-shadow: var(${CONTEXT_VIEW_MENU_MOTION_SHADOW_VARIABLE});
  		transform-origin: top left;
  		will-change: opacity;
-@@ -57,7 +58,7 @@
+@@ -86,7 +87,7 @@ function getContextViewMenuMotionCss(enabledSelectorPrefix) {
  	}
  
  	${enabledSelectorPrefix} .context-view.${CONTEXT_VIEW_MENU_MOTION_CLASS}.${CONTEXT_VIEW_MENU_MOTION_CLOSING_CLASS} > .monaco-scrollable-element {
@@ -74,14 +66,14 @@ diff --git a/esm/vs/base/browser/ui/contextview/contextview.js b/esm/vs/base/bro
  		pointer-events: none;
  	}
  
-@@ -283,12 +284,13 @@
-         this.toDisposeOnClean = Disposable.None;
-         delegate.onHide?.(data);
+@@ -556,12 +557,13 @@ class ContextView extends Disposable {
+             this.focusToRestore = null;
+         }
          const closeAnimation = delegate.closeAnimation;
--        if (!skipAnimation && closeAnimation && closeAnimation.duration > 0 && this.hasRequiredAncestorClasses(closeAnimation.requiredAncestorClasses)) {
+-        if (!skipAnimation && closeAnimation && closeAnimation.duration > 0 && hasRequiredAncestorClasses(this.view, closeAnimation.requiredAncestorClasses)) {
 -            this.view.style.setProperty(CONTEXT_VIEW_CLOSE_ANIMATION_DURATION_VARIABLE, `${closeAnimation.duration}ms`);
 +        const duration = getMotionDuration(this.view, '--vscode-animationDuration-short', closeAnimation?.duration ?? 0);
-+        if (!skipAnimation && closeAnimation && duration > 0 && this.hasRequiredAncestorClasses(closeAnimation.requiredAncestorClasses)) {
++        if (!skipAnimation && closeAnimation && duration > 0 && hasRequiredAncestorClasses(this.view, closeAnimation.requiredAncestorClasses)) {
 +            this.view.style.setProperty(CONTEXT_VIEW_CLOSE_ANIMATION_DURATION_VARIABLE, `${duration}ms`);
              this.prepareMenuCloseAnimation();
              this.view.inert = true;
@@ -92,6 +84,7 @@ diff --git a/esm/vs/base/browser/ui/contextview/contextview.js b/esm/vs/base/bro
                  disposable: toDisposable(() => clearTimeout(timeout)),
                  toDispose,
 diff --git a/esm/vs/base/browser/ui/findinput/findInput.css b/esm/vs/base/browser/ui/findinput/findInput.css
+index 3de2fd329aca8658d65e4335f171057dd1cc9736..29a79816c3a302196f5568e3ed6a4d07ee260cb7 100644
 --- a/esm/vs/base/browser/ui/findinput/findInput.css
 +++ b/esm/vs/base/browser/ui/findinput/findInput.css
 @@ -31,22 +31,22 @@
@@ -122,6 +115,7 @@ diff --git a/esm/vs/base/browser/ui/findinput/findInput.css b/esm/vs/base/browse
  
  @keyframes monaco-findInput-highlight-0 {
 diff --git a/esm/vs/base/browser/ui/hover/hoverWidget.css b/esm/vs/base/browser/ui/hover/hoverWidget.css
+index 4f801fbdcdd11a6a10465251a2724ddd110ebdb0..b2898fd224cb8dad3fe06126571c81f0263cdefc 100644
 --- a/esm/vs/base/browser/ui/hover/hoverWidget.css
 +++ b/esm/vs/base/browser/ui/hover/hoverWidget.css
 @@ -15,7 +15,7 @@
@@ -134,9 +128,10 @@ diff --git a/esm/vs/base/browser/ui/hover/hoverWidget.css b/esm/vs/base/browser/
  
  .monaco-hover.hidden {
 diff --git a/esm/vs/base/browser/ui/list/listView.js b/esm/vs/base/browser/ui/list/listView.js
+index 894cbe56f958a9cb560a0928f7a7660ac340402f..02b35a20f800c57c117b7768c260e74282cd5dc4 100644
 --- a/esm/vs/base/browser/ui/list/listView.js
 +++ b/esm/vs/base/browser/ui/list/listView.js
-@@ -12,7 +12,7 @@
+@@ -12,7 +12,7 @@ import { Range } from '../../../common/range.js';
  import { Scrollable } from '../../../common/scrollable.js';
  import { RangeMap, shift } from './rangeMap.js';
  import { RowCache } from './rowCache.js';
@@ -145,7 +140,7 @@ diff --git a/esm/vs/base/browser/ui/list/listView.js b/esm/vs/base/browser/ui/li
  import { clamp } from '../../../common/numbers.js';
  import { applyDragImage } from '../dnd/dnd.js';
  
-@@ -491,7 +491,10 @@
+@@ -512,7 +512,10 @@ class ListView {
              this.scrollableElementWidthDelayer.cancel();
              return;
          }
@@ -158,9 +153,10 @@ diff --git a/esm/vs/base/browser/ui/list/listView.js b/esm/vs/base/browser/ui/li
      updateScrollWidth() {
          if (!this.horizontalScrolling) {
 diff --git a/esm/vs/base/browser/ui/menu/menu.js b/esm/vs/base/browser/ui/menu/menu.js
+index a1b9915cce6002b609f7db93815e59afc35d4f95..908023b35f63d8046b761df5dbda2f92c6612230 100644
 --- a/esm/vs/base/browser/ui/menu/menu.js
 +++ b/esm/vs/base/browser/ui/menu/menu.js
-@@ -795,7 +795,7 @@
+@@ -911,7 +911,7 @@ ${formatRule(Codicon.menuSubmenu)}
  .monaco-menu .monaco-action-bar .action-item {
  	cursor: pointer;
  	display: inline-block;
@@ -169,16 +165,25 @@ diff --git a/esm/vs/base/browser/ui/menu/menu.js b/esm/vs/base/browser/ui/menu/m
  	position: relative;  /* DO NOT REMOVE - this is the key to preventing the ghosting icon bug in Chrome 42 */
  }
  
-@@ -981,7 +981,7 @@
- 	${CONTEXT_VIEW_MENU_MOTION_SHADOW_VARIABLE}: ${menuShadow};
- 	outline: 0;
- 	border: none;
+@@ -1107,7 +1107,7 @@ ${formatRule(Codicon.menuSubmenu)}
+ }
+ 
+ .context-view.monaco-menu-container:not(.monaco-submenu) {
 -	animation: fadeIn 0.083s linear;
-+	animation: fadeIn var(--vscode-animationDuration-short, 100ms) linear;
- 	-webkit-app-region: no-drag;
- 	box-shadow: var(${CONTEXT_VIEW_MENU_MOTION_SHADOW_VARIABLE});
- 	border-radius: var(--vscode-cornerRadius-large);
-@@ -1095,14 +1095,14 @@
++	animation: fadeIn var(--vscode-animationDuration-short, 83ms) linear;
+ }
+ 
+ @supports (backdrop-filter: blur(12px)) and (background-color: color-mix(in srgb, black 92%, transparent)) {
+@@ -1141,7 +1141,7 @@ ${formatRule(Codicon.menuSubmenu)}
+ 
+ 		${frostedGlassMotionMenuSelector}:not(.${CONTEXT_VIEW_MENU_MOTION_CLOSING_CLASS}) > .monaco-scrollable-element,
+ 		${frostedGlassMotionMenuSelector}:not(.${CONTEXT_VIEW_MENU_MOTION_CLOSING_CLASS})::before {
+-			animation: ${FROSTED_GLASS_MENU_OPEN_ANIMATION} ${CONTEXT_VIEW_MENU_MOTION_OPEN_DURATION_MS}ms ${CONTEXT_VIEW_MENU_MOTION_EASING} backwards;
++			animation: ${FROSTED_GLASS_MENU_OPEN_ANIMATION} var(--vscode-animationDuration-medium, ${CONTEXT_VIEW_MENU_MOTION_OPEN_DURATION_MS}ms) ${CONTEXT_VIEW_MENU_MOTION_EASING} backwards;
+ 		}
+ 
+ 		${frostedGlassMotionMenuSelector}.${CONTEXT_VIEW_MENU_MOTION_CLOSING_CLASS}::before {
+@@ -1340,14 +1340,14 @@ ${formatRule(Codicon.menuSubmenu)}
  				/* Background rule added for IE9 - to allow clicks on dom node */
  				background:rgba(0,0,0,0);
  
@@ -196,6 +201,7 @@ diff --git a/esm/vs/base/browser/ui/menu/menu.js b/esm/vs/base/browser/ui/menu/m
  
  			/* Scrollable Content Inset Shadow */
 diff --git a/esm/vs/base/browser/ui/progressbar/progressbar.css b/esm/vs/base/browser/ui/progressbar/progressbar.css
+index dc23cd255ecfcf1a6243f8b636d52ce83769f212..db44dbdcdef2965ad55608ce9bfdbffb2e79f8f6 100644
 --- a/esm/vs/base/browser/ui/progressbar/progressbar.css
 +++ b/esm/vs/base/browser/ui/progressbar/progressbar.css
 @@ -23,7 +23,7 @@
@@ -217,6 +223,7 @@ diff --git a/esm/vs/base/browser/ui/progressbar/progressbar.css b/esm/vs/base/br
  	transform: translate3d(0px, 0px, 0px);
  	animation-timing-function: linear;
 diff --git a/esm/vs/base/browser/ui/sash/sash.css b/esm/vs/base/browser/ui/sash/sash.css
+index 52419ac7d454939c41423b960c0d021cdc3df669..1b8beff5f9efc0f52913e5c21046dc59a71e337c 100644
 --- a/esm/vs/base/browser/ui/sash/sash.css
 +++ b/esm/vs/base/browser/ui/sash/sash.css
 @@ -112,7 +112,7 @@
@@ -229,6 +236,7 @@ diff --git a/esm/vs/base/browser/ui/sash/sash.css b/esm/vs/base/browser/ui/sash/
  
  .monaco-sash.hover:before,
 diff --git a/esm/vs/base/browser/ui/scrollbar/media/scrollbars.css b/esm/vs/base/browser/ui/scrollbar/media/scrollbars.css
+index c24eae8caedc09244b625fd0aece6637747b683b..9551392ae9c315617e6b08d7e1c9532ecd24a57d 100644
 --- a/esm/vs/base/browser/ui/scrollbar/media/scrollbars.css
 +++ b/esm/vs/base/browser/ui/scrollbar/media/scrollbars.css
 @@ -15,7 +15,7 @@
@@ -250,9 +258,10 @@ diff --git a/esm/vs/base/browser/ui/scrollbar/media/scrollbars.css b/esm/vs/base
  
  .disable-animations .monaco-scrollable-element > .visible,
 diff --git a/esm/vs/base/browser/ui/scrollbar/scrollableElement.js b/esm/vs/base/browser/ui/scrollbar/scrollableElement.js
+index 4b79be1282b6e197059a4f4fb8fbb2f596e779a2..1d5ca6345ffdc76abab97e97fdf97dd720b34760 100644
 --- a/esm/vs/base/browser/ui/scrollbar/scrollableElement.js
 +++ b/esm/vs/base/browser/ui/scrollbar/scrollableElement.js
-@@ -254,6 +254,10 @@
+@@ -255,6 +255,10 @@ class AbstractScrollableElement extends Widget {
       * Update configuration options for the scrollbar.
       */
      updateOptions(newOptions) {
@@ -264,6 +273,7 @@ diff --git a/esm/vs/base/browser/ui/scrollbar/scrollableElement.js b/esm/vs/base
              this._options.handleMouseWheel = newOptions.handleMouseWheel;
              this._setListeningToMouseWheel(this._options.handleMouseWheel);
 diff --git a/esm/vs/base/browser/ui/table/table.css b/esm/vs/base/browser/ui/table/table.css
+index 03dbcb31566ce542bf5f09df063eb72cc6f46373..1ddb1e70ffd459ceba66a03ffea66cfe6be152e6 100644
 --- a/esm/vs/base/browser/ui/table/table.css
 +++ b/esm/vs/base/browser/ui/table/table.css
 @@ -53,5 +53,5 @@
@@ -274,9 +284,10 @@ diff --git a/esm/vs/base/browser/ui/table/table.css b/esm/vs/base/browser/ui/tab
 +	transition: border-color var(--vscode-animationDuration-medium, 300ms) ease-out;
  }
 diff --git a/esm/vs/base/browser/ui/toggle/switch.css b/esm/vs/base/browser/ui/toggle/switch.css
+index ee86fbb44be19ba5d108764172115251a1f4ad22..d056f5f779151744a6c5510081e99e9777ee5272 100644
 --- a/esm/vs/base/browser/ui/toggle/switch.css
 +++ b/esm/vs/base/browser/ui/toggle/switch.css
-@@ -13,7 +13,7 @@
+@@ -15,7 +15,7 @@
  	border-radius: var(--vscode-cornerRadius-circle);
  	background: color-mix(in srgb, var(--vscode-descriptionForeground) 36%, transparent);
  	cursor: pointer;
@@ -285,46 +296,17 @@ diff --git a/esm/vs/base/browser/ui/toggle/switch.css b/esm/vs/base/browser/ui/t
  }
  
  .monaco-switch.checked {
-@@ -39,7 +39,7 @@
- 	height: var(--vscode-spacing-size120);
+@@ -48,7 +48,7 @@
  	border-radius: var(--vscode-cornerRadius-circle);
- 	background: var(--vscode-button-foreground);
--	transition: transform 120ms ease;
-+	transition: transform var(--vscode-animationDuration-short, 120ms) ease;
+ 	background-color: var(--vscode-button-foreground);
+ 	background-clip: padding-box;
+-	transition: left 120ms ease;
++	transition: left var(--vscode-animationDuration-short, 120ms) ease;
  }
  
  .monaco-switch.checked .monaco-switch-thumb {
-diff --git a/esm/vs/base/browser/ui/tree/abstractTree.js b/esm/vs/base/browser/ui/tree/abstractTree.js
---- a/esm/vs/base/browser/ui/tree/abstractTree.js
-+++ b/esm/vs/base/browser/ui/tree/abstractTree.js
-@@ -1,6 +1,7 @@
- import { isEditableElement, isActiveElement, isKeyboardEvent, hasParentWithClass, append, $, clearNode, addDisposableListener } from '../../dom.js';
- import { createStyleSheet } from '../../domStylesheets.js';
- import { asCssValueWithDefault } from '../../cssValue.js';
-+import { onUnexpectedError } from '../../../common/errors.js';
- import { Event, EventBufferer, Emitter, Relay } from '../../../common/event.js';
- import { StandardKeyboardEvent } from '../../keyboardEvent.js';
- import '../../browser.js';
-@@ -2142,6 +2143,9 @@
-         const activeNodesEmitter = this.modelDisposables.add(new Emitter());
-         const activeNodesDebounce = this.modelDisposables.add(new Delayer(0));
-         this.modelDisposables.add(Event.any(onDidModelSplice, this.focus.onDidChange, this.selection.onDidChange)(() => {
-+            // PATCH: Observe pending active-node updates canceled during disposal.
-+            // Preserve Delayer promise settlement; report errors other than cancellation.
-+            // Related disposal report: https://github.com/microsoft/monaco-editor/issues/4702
-             activeNodesDebounce.trigger(() => {
-                 const set = new Set();
-                 for (const node of this.focus.getNodes()) {
-@@ -2151,7 +2155,7 @@
-                     set.add(node);
-                 }
-                 activeNodesEmitter.fire([...set.values()]);
--            });
-+            }).catch(onUnexpectedError);
-         }));
-         this.onDidChangeActiveNodesRelay.input = activeNodesEmitter.event;
-         this.onDidChangeModelRelay.input = Event.signal(model.onDidSpliceModel);
 diff --git a/esm/vs/base/browser/ui/tree/indexTreeModel.js b/esm/vs/base/browser/ui/tree/indexTreeModel.js
+index 4e10ae5d10c139a5ba976f43de156d173bdd928b..8d1942975a892de2f0ebc135ca9ddc70630eb0c4 100644
 --- a/esm/vs/base/browser/ui/tree/indexTreeModel.js
 +++ b/esm/vs/base/browser/ui/tree/indexTreeModel.js
 @@ -1,3 +1,4 @@
@@ -332,7 +314,7 @@ diff --git a/esm/vs/base/browser/ui/tree/indexTreeModel.js b/esm/vs/base/browser
  import { TreeError } from './tree.js';
  import { splice, tail } from '../../../common/arrays.js';
  import { Delayer } from '../../../common/async.js';
-@@ -177,7 +178,10 @@
+@@ -177,7 +178,10 @@ class IndexTreeModel {
          while (node) {
              if (node.visibility === 2 /* TreeVisibility.Recurse */) {
                  // delayed to avoid excessive refiltering, see #135941
@@ -345,6 +327,7 @@ diff --git a/esm/vs/base/browser/ui/tree/indexTreeModel.js b/esm/vs/base/browser
              }
              node = node.parent;
 diff --git a/esm/vs/base/browser/ui/tree/media/tree.css b/esm/vs/base/browser/ui/tree/media/tree.css
+index 34fff0f97499d9663d52489d5b9e3befa2ded71e..4f3cea6b59370cc365fd61eae014bb972204adbb 100644
 --- a/esm/vs/base/browser/ui/tree/media/tree.css
 +++ b/esm/vs/base/browser/ui/tree/media/tree.css
 @@ -34,7 +34,7 @@
@@ -375,9 +358,10 @@ diff --git a/esm/vs/base/browser/ui/tree/media/tree.css b/esm/vs/base/browser/ui
  
  .monaco-tree-type-filter.disabled {
 diff --git a/esm/vs/editor/browser/controller/mouseHandler.js b/esm/vs/editor/browser/controller/mouseHandler.js
+index 4039082c58b954e57bcf30ff20603494fea03b9e..1b1fc743e7acca3d41dc44915ebc55a7c2160f25 100644
 --- a/esm/vs/editor/browser/controller/mouseHandler.js
 +++ b/esm/vs/editor/browser/controller/mouseHandler.js
-@@ -39,7 +39,10 @@
+@@ -39,7 +39,10 @@ class MouseHandler extends ViewEventHandler {
              // remove this listener
              if (!this._mouseLeaveMonitor) {
                  this._mouseLeaveMonitor = addDisposableListener(this.viewHelper.viewDomNode.ownerDocument, 'mousemove', (e) => {
@@ -390,9 +374,10 @@ diff --git a/esm/vs/editor/browser/controller/mouseHandler.js b/esm/vs/editor/br
                          this._onMouseLeave(new EditorMouseEvent(e, false, this.viewHelper.viewDomNode));
                      }
 diff --git a/esm/vs/editor/browser/controller/mouseTarget.js b/esm/vs/editor/browser/controller/mouseTarget.js
+index fa1d690a21494d8e615cd2377a7f20090a2563cb..e54ad2ad604506adef8dfa26890be5afbcaf9bae 100644
 --- a/esm/vs/editor/browser/controller/mouseTarget.js
 +++ b/esm/vs/editor/browser/controller/mouseTarget.js
-@@ -891,18 +891,26 @@
+@@ -891,18 +891,26 @@ class MouseTargetFactory {
          return result;
      }
  }
@@ -421,7 +406,7 @@ diff --git a/esm/vs/editor/browser/controller/mouseTarget.js b/esm/vs/editor/bro
          }
          // Grab its rect
          const rect = el.getBoundingClientRect();
-@@ -945,8 +953,9 @@
+@@ -945,8 +953,9 @@ function shadowCaretRangeFromPoint(shadowRoot, x, y) {
              }
          }
          // Creates a range with the text node of the element and set the offset found
@@ -434,11 +419,12 @@ diff --git a/esm/vs/editor/browser/controller/mouseTarget.js b/esm/vs/editor/bro
      return range;
  }
 diff --git a/esm/vs/editor/browser/viewParts/editorScrollbar/editorScrollbar.js b/esm/vs/editor/browser/viewParts/editorScrollbar/editorScrollbar.js
+index c57e9005be5d214fb0670e8480a26400877aa602..edc0fb509b8058409d867d826e0667eb73cfd8a6 100644
 --- a/esm/vs/editor/browser/viewParts/editorScrollbar/editorScrollbar.js
 +++ b/esm/vs/editor/browser/viewParts/editorScrollbar/editorScrollbar.js
-@@ -112,6 +112,8 @@
+@@ -112,6 +112,8 @@ class EditorScrollbar extends ViewPart {
              const fastScrollSensitivity = options.get(49 /* EditorOption.fastScrollSensitivity */);
-             const scrollPredominantAxis = options.get(120 /* EditorOption.scrollPredominantAxis */);
+             const scrollPredominantAxis = options.get(122 /* EditorOption.scrollPredominantAxis */);
              const newOpts = {
 +                // PATCH: Allow updateOptions() to update alwaysConsumeMouseWheel
 +                alwaysConsumeMouseWheel: scrollbar.alwaysConsumeMouseWheel,
@@ -446,6 +432,7 @@ diff --git a/esm/vs/editor/browser/viewParts/editorScrollbar/editorScrollbar.js 
                  horizontal: scrollbar.horizontal,
                  verticalScrollbarSize: scrollbar.verticalScrollbarSize,
 diff --git a/esm/vs/editor/browser/viewParts/gpuMark/gpuMark.css b/esm/vs/editor/browser/viewParts/gpuMark/gpuMark.css
+index 988c4bcb24ad04568f8678468d6d948b5d1a50eb..5892bf5e70c0fc147de00839117a9e188e516d73 100644
 --- a/esm/vs/editor/browser/viewParts/gpuMark/gpuMark.css
 +++ b/esm/vs/editor/browser/viewParts/gpuMark/gpuMark.css
 @@ -12,7 +12,7 @@
@@ -458,6 +445,7 @@ diff --git a/esm/vs/editor/browser/viewParts/gpuMark/gpuMark.css b/esm/vs/editor
  
  .monaco-editor .margin-view-overlays .gpu-mark:hover {
 diff --git a/esm/vs/editor/browser/viewParts/minimap/minimap.css b/esm/vs/editor/browser/viewParts/minimap/minimap.css
+index fc69fe32cc33a775553a08ce1b73756175b65f0a..26152cd07dbcd6dd9271af7bf1a3836a304ca02a 100644
 --- a/esm/vs/editor/browser/viewParts/minimap/minimap.css
 +++ b/esm/vs/editor/browser/viewParts/minimap/minimap.css
 @@ -6,7 +6,7 @@
@@ -467,18 +455,19 @@ diff --git a/esm/vs/editor/browser/viewParts/minimap/minimap.css b/esm/vs/editor
 -	transition: opacity 100ms linear;
 +	transition: opacity var(--vscode-animationDuration-short, 100ms) linear;
  }
- .monaco-editor .minimap.slider-mouseover:hover .minimap-slider {
- 	opacity: 1;
-@@ -47,7 +47,7 @@
+ .monaco-editor .minimap.slider-mouseover:hover .minimap-slider,
+ .monaco-editor .minimap.slider-mouseover.slider-scrolling .minimap-slider {
+@@ -48,7 +48,7 @@
  .minimap.minimap-autohide-mouseover,
  .minimap.minimap-autohide-scroll {
  	opacity: 0;
 -	transition: opacity 0.5s;
 +	transition: opacity var(--vscode-animationDuration-long, 500ms);
  }
- .minimap.minimap-autohide-scroll{
+ .minimap.minimap-autohide-scroll {
  	pointer-events: none;
 diff --git a/esm/vs/editor/browser/viewParts/viewCursors/viewCursors.css b/esm/vs/editor/browser/viewParts/viewCursors/viewCursors.css
+index 5549376d99d507c93f0da27de7d852aa85fe4a93..b54a5617183d45d33f62d8fae9b7d957a8d9fa67 100644
 --- a/esm/vs/editor/browser/viewParts/viewCursors/viewCursors.css
 +++ b/esm/vs/editor/browser/viewParts/viewCursors/viewCursors.css
 @@ -15,7 +15,7 @@
@@ -508,6 +497,7 @@ diff --git a/esm/vs/editor/browser/viewParts/viewCursors/viewCursors.css b/esm/v
 +	animation: monaco-cursor-expand var(--vscode-animationDuration-long, 500ms) ease-in-out 0s 20 alternate;
  }
 diff --git a/esm/vs/editor/browser/viewParts/viewLines/viewLines.css b/esm/vs/editor/browser/viewParts/viewLines/viewLines.css
+index 300603f6ca2bdf75940bf9b7bc648e0bc26f8136..f533b39c29f67f7164c290ebfd5e3d3a3c563014 100644
 --- a/esm/vs/editor/browser/viewParts/viewLines/viewLines.css
 +++ b/esm/vs/editor/browser/viewParts/viewLines/viewLines.css
 @@ -7,7 +7,7 @@
@@ -520,9 +510,10 @@ diff --git a/esm/vs/editor/browser/viewParts/viewLines/viewLines.css b/esm/vs/ed
  @keyframes flash-background {
  	0%   { background-color: lightgreen; }
 diff --git a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditors.js b/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditors.js
+index 527e939aa0ab46c1b43baff08db58cd50bb3628e..d2163da42349085ff95e8d945ecd430b368c3bf6 100644
 --- a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditors.js
 +++ b/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditors.js
-@@ -68,11 +68,14 @@
+@@ -68,11 +68,14 @@ let DiffEditorEditors = class DiffEditorEditors extends Disposable {
                  }
              }
          }, (reader, changeSummary) => {
@@ -539,7 +530,7 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditor
          }));
      }
      _createLeftHandSideEditor(options, codeEditorWidgetOptions) {
-@@ -157,7 +160,8 @@
+@@ -157,7 +160,8 @@ let DiffEditorEditors = class DiffEditorEditors extends Disposable {
          clonedOptions.scrollbar = { ...(clonedOptions.scrollbar || {}) };
          clonedOptions.folding = false;
          clonedOptions.codeLens = this._options.diffCodeLens.get();
@@ -550,9 +541,10 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorEditor
          clonedOptions.minimap = { ...(clonedOptions.minimap || {}) };
          clonedOptions.minimap.enabled = false;
 diff --git a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/inlineDiffDeletedCodeMargin.js b/esm/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/inlineDiffDeletedCodeMargin.js
+index de93da64743b02cc1ed34f8fdef780536ace06c9..2c5cf2a0c63a67a3a9879f991cd40f07dae035f7 100644
 --- a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/inlineDiffDeletedCodeMargin.js
 +++ b/esm/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/inlineDiffDeletedCodeMargin.js
-@@ -40,7 +40,7 @@
+@@ -40,7 +40,7 @@ class InlineDiffDeletedCodeMargin extends Disposable {
          this._diffActions.className = ThemeIcon.asClassName(Codicon.lightBulb) + ' lightbulb-glyph';
          this._diffActions.style.position = 'absolute';
          const lineHeight = this._modifiedEditor.getOption(75 /* EditorOption.lineHeight */);
@@ -562,9 +554,10 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/components/diffEditorViewZo
          this._diffActions.style.height = `${lineHeight}px`;
          this._diffActions.style.lineHeight = `${lineHeight}px`;
 diff --git a/esm/vs/editor/browser/widget/diffEditor/delegatingEditorImpl.js b/esm/vs/editor/browser/widget/diffEditor/delegatingEditorImpl.js
+index 8dd4050bd048abb31f44f69658d4403f91b52d26..b999412a3ff25d7c6882ee8a6701d26a5d290235 100644
 --- a/esm/vs/editor/browser/widget/diffEditor/delegatingEditorImpl.js
 +++ b/esm/vs/editor/browser/widget/diffEditor/delegatingEditorImpl.js
-@@ -106,6 +106,12 @@
+@@ -106,6 +106,12 @@ class DelegatingEditor extends Disposable {
      changeDecorations(callback) {
          return this._targetEditor.changeDecorations(callback);
      }
@@ -578,9 +571,10 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/delegatingEditorImpl.js b/e
  
  export { DelegatingEditor };
 diff --git a/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js b/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js
+index 671472dba69f30face3dce36c93e1427d52b1c0f..e83a091be6059978f5f1b05d8617b6e2eac7b7df 100644
 --- a/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js
 +++ b/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js
-@@ -92,6 +92,10 @@
+@@ -92,6 +92,10 @@ let DiffEditorGutter = class DiffEditorGutter extends Disposable {
          this._register(addDisposableListener(this.elements.root, 'click', () => {
              this._editors.modified.focus();
          }));
@@ -591,7 +585,7 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js b
          this._register(applyStyle(this.elements.root, { display: this._hasActions.map(a => a ? 'block' : 'none') }));
          derivedDisposable(this, reader => {
              const showSash = this._showSash.read(reader);
-@@ -190,6 +194,8 @@
+@@ -190,6 +194,8 @@ let DiffToolBar = class DiffToolBar extends Disposable {
                      primaryGroup: g => g.startsWith('primary'),
                  },
                  overflowBehavior: { maxItems: this._isSmall.read(reader) ? 1 : 3 },
@@ -601,6 +595,7 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/features/gutterFeature.js b
                  actionRunner: store.add(new ActionRunnerWithContext(() => {
                      const item = this._item.read(undefined);
 diff --git a/esm/vs/editor/browser/widget/diffEditor/style.css b/esm/vs/editor/browser/widget/diffEditor/style.css
+index d3a7953afd5fecef1e9e58707dac20af5e6bb482..1b2d99d4b05bbca8c6ded338afb340d9189a2e80 100644
 --- a/esm/vs/editor/browser/widget/diffEditor/style.css
 +++ b/esm/vs/editor/browser/widget/diffEditor/style.css
 @@ -23,7 +23,7 @@
@@ -631,9 +626,10 @@ diff --git a/esm/vs/editor/browser/widget/diffEditor/style.css b/esm/vs/editor/b
  
  	.gutterItem {
 diff --git a/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate.js b/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate.js
+index 579df491d411695d04bdf56325ce1366ba60ca68..be186af1fd4048beadd511a04ec0a509a72c580f 100644
 --- a/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate.js
 +++ b/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate.js
-@@ -95,7 +95,8 @@
+@@ -95,7 +95,8 @@ let DiffEditorItemTemplate = class DiffEditorItemTemplate extends VirtualizedIte
          ]);
          this.editor = this._register(this._instantiationService.createInstance(DiffEditorWidget, this._elements.editor, {
              overflowWidgetsDomNode: this._overflowWidgetsDomNode,
@@ -643,7 +639,7 @@ diff --git a/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate
          }, {
              variant: this._variantConfiguration.diffEditorVariant,
              runWithOriginalEditorScrollAnchor: (anchorLineNumber, update) => this._runWithEditorScrollAnchor(() => this._outerEditorHeight + this._getOriginalEditorLineTop(anchorLineNumber), update),
-@@ -323,7 +324,8 @@
+@@ -323,7 +324,8 @@ let DiffEditorItemTemplate = class DiffEditorItemTemplate extends VirtualizedIte
                      useShadows: false,
                  },
                  renderOverviewRuler: false,
@@ -654,9 +650,10 @@ diff --git a/esm/vs/editor/browser/widget/multiDiffEditor/diffEditorItemTemplate
              };
          }
 diff --git a/esm/vs/editor/common/model/textModel.js b/esm/vs/editor/common/model/textModel.js
+index 90e25ce6dde5977716f49baa20769e1f56d0707f..df7a31fa34ed9d040d8251b8878f4a4e03f76ea4 100644
 --- a/esm/vs/editor/common/model/textModel.js
 +++ b/esm/vs/editor/common/model/textModel.js
-@@ -179,6 +179,9 @@
+@@ -179,6 +179,9 @@ let TextModel = class TextModel extends Disposable {
          this._deltaDecorationCallCnt = 0;
          this._attachedViews = this._register(new AttachedViews());
          this._viewModels = new Set();
@@ -666,18 +663,19 @@ diff --git a/esm/vs/editor/common/model/textModel.js b/esm/vs/editor/common/mode
          // Generate a new unique model id
          MODEL_ID++;
          this.id = '$model' + MODEL_ID;
-@@ -268,6 +271,10 @@
-         emptyDisposedTextBuffer.dispose();
+@@ -269,6 +272,10 @@ let TextModel = class TextModel extends Disposable {
          this._buffer = emptyDisposedTextBuffer;
          this._bufferDisposable = Disposable.None;
-+    }
+     }
 +    // PATCH: Report validation completion for each model version.
 +    setVersionValidated(versionId) {
 +        this._onDidValidateVersion.fire(versionId);
-     }
++    }
      _assertNotDisposed() {
          if (this._isDisposed) {
+             throw new BugIndicatingError('Model is disposed!');
 diff --git a/esm/vs/editor/contrib/codelens/browser/codelensWidget.css b/esm/vs/editor/contrib/codelens/browser/codelensWidget.css
+index a7ec91c06d96824d0a54f95fa5c3d886e01a874a..5cb31704d917e126557ec6c06f1df0d1d7b9c724 100644
 --- a/esm/vs/editor/contrib/codelens/browser/codelensWidget.css
 +++ b/esm/vs/editor/contrib/codelens/browser/codelensWidget.css
 @@ -59,5 +59,5 @@
@@ -688,6 +686,7 @@ diff --git a/esm/vs/editor/contrib/codelens/browser/codelensWidget.css b/esm/vs/
 +	animation: fadein var(--vscode-animationDuration-short, 100ms) linear;
  }
 diff --git a/esm/vs/editor/contrib/find/browser/findWidget.css b/esm/vs/editor/contrib/find/browser/findWidget.css
+index 62c6056c1d98d4b2765fe6b2c9a754cf693e6781..4baa1bc13de7853cde7c599b6b10619f2bb60c65 100644
 --- a/esm/vs/editor/contrib/find/browser/findWidget.css
 +++ b/esm/vs/editor/contrib/find/browser/findWidget.css
 @@ -10,7 +10,7 @@
@@ -700,6 +699,7 @@ diff --git a/esm/vs/editor/contrib/find/browser/findWidget.css b/esm/vs/editor/c
  	margin-top: 4px;
  	box-sizing: border-box;
 diff --git a/esm/vs/editor/contrib/folding/browser/folding.css b/esm/vs/editor/contrib/folding/browser/folding.css
+index 11ee8010be44daf620f027ad67403e1a5ee6b0e5..83bc51f61a60614065add8ab39a698556eeb520a 100644
 --- a/esm/vs/editor/contrib/folding/browser/folding.css
 +++ b/esm/vs/editor/contrib/folding/browser/folding.css
 @@ -8,7 +8,7 @@
@@ -712,9 +712,10 @@ diff --git a/esm/vs/editor/contrib/folding/browser/folding.css b/esm/vs/editor/c
  	align-items: center;
  	justify-content: center;
 diff --git a/esm/vs/editor/contrib/gotoSymbol/browser/peek/referencesWidget.js b/esm/vs/editor/contrib/gotoSymbol/browser/peek/referencesWidget.js
+index b596c1b8d2875d94959021d4143c844dd7305c23..77f691830724cb1aacaa308b9555bcdc73405551 100644
 --- a/esm/vs/editor/contrib/gotoSymbol/browser/peek/referencesWidget.js
 +++ b/esm/vs/editor/contrib/gotoSymbol/browser/peek/referencesWidget.js
-@@ -295,7 +295,8 @@
+@@ -295,7 +295,8 @@ let ReferenceWidget = class ReferenceWidget extends PeekViewWidget {
                  alwaysConsumeMouseWheel: true
              },
              overviewRulerLanes: 2,
@@ -725,9 +726,10 @@ diff --git a/esm/vs/editor/contrib/gotoSymbol/browser/peek/referencesWidget.js b
                  enabled: false
              }
 diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.js b/esm/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.js
+index 2f849ed4732ede1d20f2a4f182fa93bd40d68ddc..80baafc72587de03d40d3e4e6ab63bfce6f5c4cf 100644
 --- a/esm/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.js
 +++ b/esm/vs/editor/contrib/inlineCompletions/browser/model/inlineCompletionsModel.js
-@@ -859,7 +859,7 @@
+@@ -859,7 +859,7 @@ let InlineCompletionsModel = class InlineCompletionsModel extends Disposable {
                          // do not move the cursor when the completion is displayed in a different location
                          editor.setSelections(state.kind === 'inlineEdit' ? selections.slice(-1) : selections, 'inlineCompletionAccept');
                      }
@@ -737,6 +739,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/model/inlineComplet
                          const dec = this._store.add(new FadeoutDecoration(editor, editRanges, () => {
                              this._store.delete(dec);
 diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.js b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.js
+index 526620d527eb676264dcccdc58e8382bcd82f12e..366a83217ac77f79b6f5b7088822ed4282d3f52d 100644
 --- a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.js
 +++ b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/components/gutterIndicatorView.js
 @@ -1,3 +1,4 @@
@@ -744,7 +747,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/co
  import { n } from '../../../../../../../base/browser/dom.js';
  import { renderIcon } from '../../../../../../../base/browser/ui/iconLabel/iconLabels.js';
  import { Codicon } from '../../../../../../../base/common/codicons.js';
-@@ -369,7 +370,7 @@
+@@ -369,7 +370,7 @@ let InlineEditsGutterIndicator = class InlineEditsGutterIndicator extends Dispos
                      borderRadius: `${INLINE_EDITS_BORDER_RADIUS}px`,
                      display: 'flex',
                      justifyContent: layout.map(l => l.iconDirection === 'bottom' ? 'flex-start' : 'flex-end'),
@@ -753,7 +756,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/co
                      ...rectToProps(reader => layout.read(reader).pillRect),
                  }
              }, [
-@@ -388,7 +389,7 @@
+@@ -388,7 +389,7 @@ let InlineEditsGutterIndicator = class InlineEditsGutterIndicator extends Dispos
                  n.div({
                      style: {
                          transform: layout.map(l => `rotate(${getRotationFromDirection(l.iconDirection)}deg)`),
@@ -762,7 +765,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/co
                          display: 'flex',
                          alignItems: 'center',
                          justifyContent: 'center',
-@@ -436,8 +437,8 @@
+@@ -436,8 +437,8 @@ let InlineEditsGutterIndicator = class InlineEditsGutterIndicator extends Dispos
          }));
      }
      triggerAnimation() {
@@ -773,7 +776,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/co
          }
          // PULSE ANIMATION:
          const animation = this._iconRef.element.animate([
-@@ -451,7 +452,7 @@
+@@ -451,7 +452,7 @@ let InlineEditsGutterIndicator = class InlineEditsGutterIndicator extends Dispos
                  outlineOffset: '10px',
                  offset: 1
              },
@@ -783,9 +786,10 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/co
      }
      _showHover() {
 diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/inlineEditsCollapsedView.js b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/inlineEditsCollapsedView.js
+index a2e6515b98c61587694eb2c457c4db66ab9dec97..66c2f1a5f526efd6cbf5758dfd832825a35143a5 100644
 --- a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/inlineEditsCollapsedView.js
 +++ b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/inlineEditsCollapsedView.js
-@@ -64,8 +64,8 @@
+@@ -64,8 +64,8 @@ let InlineEditsCollapsedView = class InlineEditsCollapsedView extends Disposable
          this.isVisible = this._edit.map((inlineEdit, reader) => !!inlineEdit && startPoint.read(reader) !== null);
      }
      triggerAnimation() {
@@ -797,9 +801,10 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/in
          // PULSE ANIMATION:
          const animation = this._iconRef.element.animate([
 diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/longDistanceHint/inlineEditsLongDistanceHint.js b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/longDistanceHint/inlineEditsLongDistanceHint.js
+index 5f68a225ee2b6b646e7ff9a3195d6be22a8db845..710f9c3f84108994949c770bc7cb5e8c74f1aa51 100644
 --- a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/longDistanceHint/inlineEditsLongDistanceHint.js
 +++ b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/inlineEditsViews/longDistanceHint/inlineEditsLongDistanceHint.js
-@@ -218,7 +218,7 @@
+@@ -219,7 +219,7 @@ let InlineEditsLongDistanceHint = class InlineEditsLongDistanceHint extends Disp
                  display: 'flex',
                  flexDirection: 'column',
                  opacity: derived(reader => this._viewState.read(reader)?.hint.isVisible ? '1' : '0'),
@@ -809,6 +814,7 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/in
              },
              onmousedown: e => {
 diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/view.css b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/view.css
+index 5359dc95b9d5f7954a5b42d7ed791e05ce7b61e8..9a22ecd652ca06f5d055a9b885c9dc2fbdf8d4f8 100644
 --- a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/view.css
 +++ b/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/view.css
 @@ -34,8 +34,8 @@
@@ -832,9 +838,10 @@ diff --git a/esm/vs/editor/contrib/inlineCompletions/browser/view/inlineEdits/vi
  				color: var(--vscode-inlineEdit-gutterIndicator-primaryForeground);
  			}
 diff --git a/esm/vs/editor/contrib/linkedEditing/browser/linkedEditing.js b/esm/vs/editor/contrib/linkedEditing/browser/linkedEditing.js
+index b38dc13bdcd0a007d6b3f567e35711641ee8657c..3228cbf6d2db828832be24862172edbcec1722f1 100644
 --- a/esm/vs/editor/contrib/linkedEditing/browser/linkedEditing.js
 +++ b/esm/vs/editor/contrib/linkedEditing/browser/linkedEditing.js
-@@ -106,11 +106,17 @@
+@@ -107,11 +107,17 @@ let LinkedEditingContribution = class LinkedEditingContribution extends Disposab
          }));
          const rangeUpdateScheduler = new Delayer(this._debounceInformation.get(model));
          const triggerRangeUpdate = () => {
@@ -855,6 +862,7 @@ diff --git a/esm/vs/editor/contrib/linkedEditing/browser/linkedEditing.js b/esm/
          this._localToDispose.add(this._editor.onDidChangeCursorPosition(() => {
              triggerRangeUpdate();
 diff --git a/esm/vs/editor/contrib/message/browser/messageController.css b/esm/vs/editor/contrib/message/browser/messageController.css
+index 6ea335781ce0df57917f086974bed027421f8411..9532c077395c83bc959d920bee5beea0a04ca635 100644
 --- a/esm/vs/editor/contrib/message/browser/messageController.css
 +++ b/esm/vs/editor/contrib/message/browser/messageController.css
 @@ -19,7 +19,7 @@
@@ -876,6 +884,7 @@ diff --git a/esm/vs/editor/contrib/message/browser/messageController.css b/esm/v
  
  .monaco-editor .monaco-editor-overlaymessage .message {
 diff --git a/esm/vs/editor/contrib/stickyScroll/browser/stickyScroll.css b/esm/vs/editor/contrib/stickyScroll/browser/stickyScroll.css
+index ecc59245decf80102324d31128af25843a108cb9..6e4946bac8cce9632033a4e8efeb10588875f4b2 100644
 --- a/esm/vs/editor/contrib/stickyScroll/browser/stickyScroll.css
 +++ b/esm/vs/editor/contrib/stickyScroll/browser/stickyScroll.css
 @@ -7,7 +7,8 @@
@@ -889,9 +898,10 @@ diff --git a/esm/vs/editor/contrib/stickyScroll/browser/stickyScroll.css b/esm/v
  	right: initial !important;
  	margin-left: '0px';
 diff --git a/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.js b/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.js
+index f433e48c760c5ec98b304e45d847bdac2055bfd3..6931bae41a3892da2ec316eb77b718058f051a08 100644
 --- a/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.js
 +++ b/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.js
-@@ -160,7 +160,7 @@
+@@ -160,7 +160,7 @@ class StickyScrollWidget extends Disposable {
          this._rootDomNode.style.width = `${layoutInfo.width - layoutInfo.verticalScrollbarWidth}px`;
      }
      _useFoldingOpacityTransition(requireTransitions) {
@@ -901,9 +911,10 @@ diff --git a/esm/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.js b/
      _setFoldingIconsVisibility(allVisible) {
          for (const line of this._renderedStickyLines) {
 diff --git a/esm/vs/editor/editor.api.d.ts b/esm/vs/editor/editor.api.d.ts
+index 84682fdc466f7d68486b4db9f602a38a20b46ff8..01908538a1cc20c098a9cb66da0efe2ad4e7833a 100644
 --- a/esm/vs/editor/editor.api.d.ts
 +++ b/esm/vs/editor/editor.api.d.ts
-@@ -1036,6 +1036,19 @@
+@@ -1036,6 +1036,19 @@ declare namespace editor {
  	 */
  	export function setModelLanguage(model: ITextModel, mimeTypeOrLanguageId: string): void;
  
@@ -923,20 +934,20 @@ diff --git a/esm/vs/editor/editor.api.d.ts b/esm/vs/editor/editor.api.d.ts
  	/**
  	 * Set the markers for a model.
  	 */
-@@ -1129,6 +1142,12 @@
- 	 * Switches to a theme.
+@@ -1130,6 +1143,12 @@ declare namespace editor {
  	 */
  	export function setTheme(themeName: string): void;
-+
+ 
 +	// PATCH: Add missing accessor for current theme.
 +	/**
 +	 * Get the current theme.
 +	 */
 +	export function getTheme(): string;
- 
++
  	/**
  	 * Clears all cached font measurements and triggers re-measurement.
-@@ -2437,6 +2456,18 @@
+ 	 */
+@@ -2437,6 +2456,18 @@ declare namespace editor {
  		 * Returns if this model is attached to an editor or not.
  		 */
  		isAttachedToEditor(): boolean;
@@ -955,7 +966,7 @@ diff --git a/esm/vs/editor/editor.api.d.ts b/esm/vs/editor/editor.api.d.ts
  	}
  
  	export enum PositionAffinity {
-@@ -4697,10 +4728,10 @@
+@@ -4725,10 +4756,10 @@ declare namespace editor {
  		 * Defaults to true.
  		 */
  		handleMouseWheel?: boolean;
@@ -968,9 +979,10 @@ diff --git a/esm/vs/editor/editor.api.d.ts b/esm/vs/editor/editor.api.d.ts
  		alwaysConsumeMouseWheel?: boolean;
  		/**
 diff --git a/esm/vs/editor/standalone/browser/standaloneEditor.js b/esm/vs/editor/standalone/browser/standaloneEditor.js
+index 3d08f1dbb68ecb24a51cf519782d0171ed7e3371..e0dd7e675f98a40cdfb5b2a8803e9bcd4367d73c 100644
 --- a/esm/vs/editor/standalone/browser/standaloneEditor.js
 +++ b/esm/vs/editor/standalone/browser/standaloneEditor.js
-@@ -188,6 +188,22 @@
+@@ -188,6 +188,22 @@ function setModelLanguage(model, mimeTypeOrLanguageId) {
      const languageId = languageService.getLanguageIdByMimeType(mimeTypeOrLanguageId) || mimeTypeOrLanguageId || PLAINTEXT_LANGUAGE_ID;
      model.setLanguage(languageService.createById(languageId));
  }
@@ -993,7 +1005,7 @@ diff --git a/esm/vs/editor/standalone/browser/standaloneEditor.js b/esm/vs/edito
  /**
   * Set the markers for a model.
   */
-@@ -336,6 +352,14 @@
+@@ -336,6 +352,14 @@ function defineTheme(themeName, themeData) {
      const standaloneThemeService = StandaloneServices.get(IStandaloneThemeService);
      standaloneThemeService.defineTheme(themeName, themeData);
  }
@@ -1008,7 +1020,7 @@ diff --git a/esm/vs/editor/standalone/browser/standaloneEditor.js b/esm/vs/edito
  /**
   * Switches to a theme.
   */
-@@ -430,6 +454,11 @@
+@@ -430,6 +454,11 @@ function createMonacoEditorAPI() {
          createModel: createModel,
          // eslint-disable-next-line local/code-no-any-casts
          setModelLanguage: setModelLanguage,
@@ -1016,11 +1028,11 @@ diff --git a/esm/vs/editor/standalone/browser/standaloneEditor.js b/esm/vs/edito
 +        // eslint-disable-next-line local/code-no-any-casts
 +        setModelVersionValidated: setModelVersionValidated,
 +        // eslint-disable-next-line local/code-no-any-casts
-+        onDidValidateModelVersion: onDidValidateModelVersion,        
++        onDidValidateModelVersion: onDidValidateModelVersion,
          // eslint-disable-next-line local/code-no-any-casts
          setModelMarkers: setModelMarkers,
          // eslint-disable-next-line local/code-no-any-casts
-@@ -459,6 +488,9 @@
+@@ -459,6 +488,9 @@ function createMonacoEditorAPI() {
          tokenize: tokenize,
          // eslint-disable-next-line local/code-no-any-casts
          defineTheme: defineTheme,
@@ -1031,9 +1043,10 @@ diff --git a/esm/vs/editor/standalone/browser/standaloneEditor.js b/esm/vs/edito
          setTheme: setTheme,
          remeasureFonts: remeasureFonts,
 diff --git a/esm/vs/languages/features/common/lspLanguageFeatures.js b/esm/vs/languages/features/common/lspLanguageFeatures.js
+index 06d7973f55030fc4699712c4e8f2e17dca90dc26..be6f4b585f6f751cb115969fb2e04bec87ca2794 100644
 --- a/esm/vs/languages/features/common/lspLanguageFeatures.js
 +++ b/esm/vs/languages/features/common/lspLanguageFeatures.js
-@@ -61,13 +61,23 @@
+@@ -61,13 +61,23 @@ class DiagnosticsAdapter {
      this._disposables.length = 0;
    }
    _doValidate(resource, languageId) {
@@ -1059,7 +1072,7 @@ diff --git a/esm/vs/languages/features/common/lspLanguageFeatures.js b/esm/vs/la
        }
      }).then(void 0, (err) => {
        console.error(err);
-@@ -410,25 +420,10 @@
+@@ -410,26 +420,11 @@ class DocumentSymbolAdapter {
        if (!items) {
          return;
        }
@@ -1077,35 +1090,36 @@ diff --git a/esm/vs/languages/features/common/lspLanguageFeatures.js b/esm/vs/la
 -          tags: []
 -        };
 -      });
--    });
--  }
--}
--function isDocumentSymbol(symbol) {
--  return "children" in symbol;
 +      // PATCH: Ensure the new standard DocumentSymbol data structure is provided from language services
 +      return items.map((item) => toDocumentSymbol(item));
-+    });
-+  }
+     });
+   }
  }
+-function isDocumentSymbol(symbol) {
+-  return "children" in symbol;
+-}
  function toDocumentSymbol(symbol) {
    return {
+     name: symbol.name,
 diff --git a/esm/vs/languages/features/css/cssWorker.js b/esm/vs/languages/features/css/cssWorker.js
+index a169b58e85893827c49e2ea4dfb55c3d205be72e..3cf41d609226baa2f99fe79543ff0387265f8d64 100644
 --- a/esm/vs/languages/features/css/cssWorker.js
 +++ b/esm/vs/languages/features/css/cssWorker.js
-@@ -94,7 +94,8 @@
+@@ -94,7 +94,8 @@ class CSSWorker {
        return [];
      }
      const stylesheet = this._languageService.parseStylesheet(document);
 -    const symbols = this._languageService.findDocumentSymbols(document, stylesheet);
 +    // PATCH: Ensure the new standard DocumentSymbol data structure is provided from language services
-+    const symbols = this._languageService.findDocumentSymbols2(document, stylesheet);    
++    const symbols = this._languageService.findDocumentSymbols2(document, stylesheet);
      return Promise.resolve(symbols);
    }
    async doCodeActions(uri, range, context) {
 diff --git a/esm/vs/languages/features/html/htmlWorker.js b/esm/vs/languages/features/html/htmlWorker.js
+index 7c72a2ba75de335184fb9c9d98bf6803b5723245..8edc9f7380f53378f3e3030a57380d7dd774817c 100644
 --- a/esm/vs/languages/features/html/htmlWorker.js
 +++ b/esm/vs/languages/features/html/htmlWorker.js
-@@ -79,7 +79,8 @@
+@@ -79,7 +79,8 @@ class HTMLWorker {
        return [];
      }
      let htmlDocument = this._languageService.parseHTMLDocument(document);
@@ -1116,9 +1130,10 @@ diff --git a/esm/vs/languages/features/html/htmlWorker.js b/esm/vs/languages/fea
    }
    async getFoldingRanges(uri, context) {
 diff --git a/esm/vs/languages/features/typescript/languageFeatures.js b/esm/vs/languages/features/typescript/languageFeatures.js
+index b3f75e0d8ba5b7c64c088177020cc7f1de38e7b1..25abe012065742b59b12ed0c7e579f39f1dcfac2 100644
 --- a/esm/vs/languages/features/typescript/languageFeatures.js
 +++ b/esm/vs/languages/features/typescript/languageFeatures.js
-@@ -189,6 +189,8 @@
+@@ -189,6 +189,8 @@ class DiagnosticsAdapter extends Adapter {
      this._disposables = [];
    }
    async _doValidate(model) {
@@ -1127,11 +1142,11 @@ diff --git a/esm/vs/languages/features/typescript/languageFeatures.js b/esm/vs/l
      const worker = await this._worker(model.uri);
      if (model.isDisposed()) {
        return;
-@@ -218,11 +220,17 @@
+@@ -218,11 +220,17 @@ class DiagnosticsAdapter extends Adapter {
      if (model.isDisposed()) {
        return;
      }
-+    // PATCH: Don't apply model markers if the language has changed. (Aligns this behavior with other language services.) 
++    // PATCH: Don't apply model markers if the language has changed. (Aligns this behavior with other language services.)
 +    if (model.getLanguageId() !== this._selector || model.getVersionId() !== modelVersionId) {
 +      return;
 +    }
@@ -1145,7 +1160,7 @@ diff --git a/esm/vs/languages/features/typescript/languageFeatures.js b/esm/vs/l
    }
    _convertDiagnostics(model, diag) {
      const diagStart = diag.start || 0;
-@@ -245,6 +253,8 @@
+@@ -245,6 +253,8 @@ class DiagnosticsAdapter extends Adapter {
        endLineNumber,
        endColumn,
        message: flattenDiagnosticMessageText(diag.messageText, "\n"),
@@ -1155,23 +1170,24 @@ diff --git a/esm/vs/languages/features/typescript/languageFeatures.js b/esm/vs/l
        tags,
        relatedInformation: this._convertRelatedInformation(model, diag.relatedInformation)
 diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages/features/typescript/tsWorker.js
+index d875e075fea0eb8da7159f2168660231ad017663..7abc711c253a6a53f5a8eaf8712dd01b48ee709a 100644
 --- a/esm/vs/languages/features/typescript/tsWorker.js
 +++ b/esm/vs/languages/features/typescript/tsWorker.js
-@@ -13,6 +13,13 @@
-     return !!libFileMap[resource.path.slice(1)];
+@@ -14,6 +14,13 @@ function fileNameIsLib(resource) {
    }
    return false;
-+}
+ }
 +// PATCH: Treat diff:// as isolated originals; excluded from diagnostics (akin to libs)
 +function fileNameIsDiff(resource) {
 +  if (typeof resource === 'string') {
 +    return /^diff:\//.test(resource);
 +  }
 +  return resource.scheme === 'diff';
- }
++}
  class TypeScriptWorker {
    constructor(ctx, createData) {
-@@ -35,7 +42,8 @@
+     this._extraLibs = /* @__PURE__ */ Object.create(null);
+@@ -35,7 +42,8 @@ class TypeScriptWorker {
    }
    getScriptFileNames() {
      const allModels = this._ctx.getMirrorModels().map((model) => model.uri);
@@ -1181,7 +1197,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
      return models.concat(Object.keys(this._extraLibs));
    }
    _getModel(fileName) {
-@@ -162,35 +170,40 @@
+@@ -162,35 +170,40 @@ class TypeScriptWorker {
      return diagnostics;
    }
    async getSyntacticDiagnostics(fileName) {
@@ -1227,7 +1243,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
        return void 0;
      }
      return this._languageService.getCompletionsAtPosition(fileName, position, void 0);
-@@ -207,61 +220,71 @@
+@@ -207,61 +220,71 @@ class TypeScriptWorker {
      );
    }
    async getSignatureHelpItems(fileName, position, options) {
@@ -1309,7 +1325,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
        return void 0;
      }
      return this._languageService.findRenameLocations(
-@@ -273,13 +296,15 @@
+@@ -273,13 +296,15 @@ class TypeScriptWorker {
      );
    }
    async getRenameInfo(fileName, position, options) {
@@ -1327,7 +1343,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
        return { outputFiles: [], emitSkipped: true };
      }
      const emitOutput = this._languageService.getEmitOutput(
-@@ -291,7 +316,8 @@
+@@ -291,7 +316,8 @@ class TypeScriptWorker {
      return { ...emitOutput, diagnostics };
    }
    async getCodeFixesAtPosition(fileName, start, end, errorCodes, formatOptions) {
@@ -1337,7 +1353,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
        return [];
      }
      const preferences = {};
-@@ -312,7 +338,8 @@
+@@ -312,7 +338,8 @@ class TypeScriptWorker {
      this._extraLibs = extraLibs;
    }
    async provideInlayHints(fileName, start, end) {
@@ -1348,6 +1364,7 @@ diff --git a/esm/vs/languages/features/typescript/tsWorker.js b/esm/vs/languages
      }
      const preferences = this._inlayHintsOptions ?? {};
 diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm/vs/platform/accessibility/browser/accessibilityService.js
+index 81088e7ec050e2d5697fefd5ff1caba12d80ffe5..bdaea4694ab0de5ea4c7c8b1b69118ac12f1d93f 100644
 --- a/esm/vs/platform/accessibility/browser/accessibilityService.js
 +++ b/esm/vs/platform/accessibility/browser/accessibilityService.js
 @@ -1,3 +1,4 @@
@@ -1355,7 +1372,7 @@ diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm
  import { addDisposableListener } from '../../../base/browser/dom.js';
  import { mainWindow } from '../../../base/browser/window.js';
  import { Emitter } from '../../../base/common/event.js';
-@@ -39,7 +40,7 @@
+@@ -39,7 +40,7 @@ let AccessibilityService = class AccessibilityService extends Disposable {
                  this._onDidChangeScreenReaderOptimized.fire();
              }
              if (e.affectsConfiguration('workbench.reduceMotion')) {
@@ -1364,7 +1381,7 @@ diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm
                  this._onDidChangeReducedMotion.fire();
              }
              if (e.affectsConfiguration('workbench.reduceTransparency')) {
-@@ -51,7 +52,7 @@
+@@ -51,7 +52,7 @@ let AccessibilityService = class AccessibilityService extends Disposable {
          this._register(this.onDidChangeScreenReaderOptimized(() => updateContextKey()));
          const reduceMotionMatcher = mainWindow.matchMedia(`(prefers-reduced-motion: reduce)`);
          this._systemMotionReduced = reduceMotionMatcher.matches;
@@ -1373,7 +1390,7 @@ diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm
          const reduceTransparencyMatcher = mainWindow.matchMedia(`(prefers-reduced-transparency: reduce)`);
          this._systemTransparencyReduced = reduceTransparencyMatcher.matches;
          this._configTransparencyReduced = this._configurationService.getValue('workbench.reduceTransparency');
-@@ -68,7 +69,7 @@
+@@ -68,7 +69,7 @@ let AccessibilityService = class AccessibilityService extends Disposable {
              }
          }));
          const updateContainerClasses = (container) => {
@@ -1382,7 +1399,7 @@ diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm
              container.classList.toggle('monaco-reduce-motion', reduce);
              container.classList.toggle('monaco-enable-motion', !reduce);
          };
-@@ -136,9 +137,11 @@
+@@ -136,9 +137,11 @@ let AccessibilityService = class AccessibilityService extends Disposable {
      get onDidChangeReducedMotion() {
          return this._onDidChangeReducedMotion.event;
      }
@@ -1397,19 +1414,22 @@ diff --git a/esm/vs/platform/accessibility/browser/accessibilityService.js b/esm
      get onDidChangeReducedTransparency() {
          return this._onDidChangeReducedTransparency.event;
 diff --git a/esm/vs/platform/actionWidget/browser/actionList.js b/esm/vs/platform/actionWidget/browser/actionList.js
+index 2a47fbeaee1f1bd3a88a57b354903119b424192e..bedafb2150851692d3ae29e721c85a2d17f8ca7b 100644
 --- a/esm/vs/platform/actionWidget/browser/actionList.js
 +++ b/esm/vs/platform/actionWidget/browser/actionList.js
-@@ -1635,7 +1635,8 @@
+@@ -1910,8 +1910,8 @@ let ActionListWidget = ActionListWidget_1 = class ActionListWidget extends Dispo
+         if (index < 0) {
              return null;
          }
-         // eslint-disable-next-line no-restricted-syntax
+-        // eslint-disable-next-line eslint-js/no-restricted-syntax
 -        return this.domNode.ownerDocument.getElementById(this._list.getElementID(index));
 +        // PATCH: Resolve rows in the containing shadow root for measurement, focus and anchoring.
 +        return this.domNode.getRootNode().getElementById(this._list.getElementID(index));
      }
-     _showTabThroughPanelForFocusedItem() {
-         const focused = this._list.getFocus();
+     _getTabThroughPanelControls(element, row) {
+         if (element.hover?.tabThroughPanel && this._currentSubmenuElement !== element) {
 diff --git a/esm/vs/platform/actionWidget/browser/actionWidget.css b/esm/vs/platform/actionWidget/browser/actionWidget.css
+index 81c5a46d8e1e9fb23c7f638c22810c4591683d32..f8f03d496507efbc7f0d9e3cfd8cb11e415cbde3 100644
 --- a/esm/vs/platform/actionWidget/browser/actionWidget.css
 +++ b/esm/vs/platform/actionWidget/browser/actionWidget.css
 @@ -19,7 +19,7 @@
@@ -1431,24 +1451,25 @@ diff --git a/esm/vs/platform/actionWidget/browser/actionWidget.css b/esm/vs/plat
  }
  
 diff --git a/esm/vs/platform/actionWidget/browser/actionWidget.js b/esm/vs/platform/actionWidget/browser/actionWidget.js
+index 76f906c935ae3f599a7a142ec64b05ae8598a6ca..1df1f22ece5a326fbea3bda91b29a48c901f1aa5 100644
 --- a/esm/vs/platform/actionWidget/browser/actionWidget.js
 +++ b/esm/vs/platform/actionWidget/browser/actionWidget.js
 @@ -1,3 +1,4 @@
 +import { getMotionDuration } from '../../../base/browser/motion.js';
  import { getWindow, addStandardDisposableListener, EventHelper, addDisposableGenericMouseDownListener, addDisposableListener, trackFocus, $, getActiveElement } from '../../../base/browser/dom.js';
  import { ActionBar } from '../../../base/browser/ui/actionbar/actionbar.js';
- import { disposableTimeout } from '../../../base/common/async.js';
-@@ -96,7 +97,8 @@
+ import { hasRequiredAncestorClasses } from '../../../base/browser/ui/contextview/contextview.js';
+@@ -100,7 +101,8 @@ let ActionWidgetService = class ActionWidgetService extends Disposable {
              return;
          }
          const closeAnimation = list.closeAnimation;
--        if (!widget || !closeAnimation || closeAnimation.duration <= 0 || !this._hasRequiredAncestorClasses(widget, closeAnimation.requiredAncestorClasses)) {
+-        if (!widget || !closeAnimation || closeAnimation.duration <= 0 || !hasRequiredAncestorClasses(widget, closeAnimation.requiredAncestorClasses)) {
 +        const duration = getMotionDuration(widget, '--vscode-animationDuration-short', closeAnimation?.duration ?? 0);
-+        if (!widget || !closeAnimation || duration <= 0 || !this._hasRequiredAncestorClasses(widget, closeAnimation.requiredAncestorClasses)) {
++        if (!widget || !closeAnimation || duration <= 0 || !hasRequiredAncestorClasses(widget, closeAnimation.requiredAncestorClasses)) {
              this._closingList = list;
              list.hide(didCancel);
              return;
-@@ -111,7 +113,7 @@
+@@ -116,7 +118,7 @@ let ActionWidgetService = class ActionWidgetService extends Disposable {
              if (this._list.value === list) {
                  this._contextViewService.hideContextView(didCancel);
              }
@@ -1458,6 +1479,7 @@ diff --git a/esm/vs/platform/actionWidget/browser/actionWidget.js b/esm/vs/platf
      clear() {
          this._closeAnimation.clear();
 diff --git a/esm/vs/platform/quickinput/browser/media/quickInput.css b/esm/vs/platform/quickinput/browser/media/quickInput.css
+index 39cb78c445deec678b407e20195f55e2b657ee03..bb050ddf16b7806e40cde570e59d2d2674d77424 100644
 --- a/esm/vs/platform/quickinput/browser/media/quickInput.css
 +++ b/esm/vs/platform/quickinput/browser/media/quickInput.css
 @@ -14,13 +14,13 @@
@@ -1477,14 +1499,15 @@ diff --git a/esm/vs/platform/quickinput/browser/media/quickInput.css b/esm/vs/pl
  }
  
 diff --git a/esm/vs/platform/quickinput/browser/quickInputController.js b/esm/vs/platform/quickinput/browser/quickInputController.js
+index 15bedd3058a9e5934b79122acad5aa33b7741bd8..f31c90ad72b81d747db917d176cf223dc18ce481 100644
 --- a/esm/vs/platform/quickinput/browser/quickInputController.js
 +++ b/esm/vs/platform/quickinput/browser/quickInputController.js
 @@ -1,3 +1,4 @@
 +import { getMotionDuration } from '../../../base/browser/motion.js';
- import { onDidRegisterWindow, onWillUnregisterWindow, getWindow, EventType, addDisposableListener, append, $ as $$1, trackFocus, isAncestor, isHTMLElement, reset, isAncestorOfActiveElement, hasParentWithClass, getActiveWindow, addDisposableGenericMouseUpListener, addDisposableGenericMouseDownListener, addDisposableGenericMouseMoveListener } from '../../../base/browser/dom.js';
+ import { onDidRegisterWindow, getWindows, onWillUnregisterWindow, getWindow, EventType, addDisposableListener, append, $ as $$1, trackFocus, isAncestor, isHTMLElement, reset, DisposableResizeObserver, scheduleAtNextAnimationFrame, getShadowRoot, hasParentWithClass, getActiveWindow, addDisposableGenericMouseUpListener, addDisposableGenericMouseDownListener, addDisposableGenericMouseMoveListener } from '../../../base/browser/dom.js';
  import { createStyleSheet } from '../../../base/browser/domStylesheets.js';
  import { ToolBar } from '../../../base/browser/ui/toolbar/toolbar.js';
-@@ -725,10 +726,11 @@
+@@ -791,7 +792,8 @@ let QuickInputController = class QuickInputController extends Disposable {
          this.controller = null;
          this.onHideEmitter.fire();
          if (container) {
@@ -1493,8 +1516,13 @@ diff --git a/esm/vs/platform/quickinput/browser/quickInputController.js b/esm/vs
 +            if (duration > 0 && !container.classList.contains(QUICK_INPUT_OVERLAY_CLASS) && hasParentWithClass(container, QUICK_INPUT_MOTION_ANCESTOR_CLASSES)) {
                  container.inert = true;
                  container.classList.add(QUICK_INPUT_MOTION_CLOSING_CLASS);
--                this.closeAnimation.value = disposableTimeout(() => this.completeCloseAnimation(), QUICK_INPUT_CLOSE_ANIMATION_DURATION);
-+                this.closeAnimation.value = disposableTimeout(() => this.completeCloseAnimation(), duration);
-             }
-             else {
-                 container.style.display = 'none';
+                 const animationDisposables = new DisposableStore();
+@@ -802,7 +804,7 @@ let QuickInputController = class QuickInputController extends Disposable {
+                     for (const event of ['finish', 'cancel']) {
+                         animationDisposables.add(addDisposableListener(animation, event, () => this.completeCloseAnimation()));
+                     }
+-                    animationDisposables.add(disposableTimeout(() => this.completeCloseAnimation(), QUICK_INPUT_CLOSE_ANIMATION_DURATION));
++                    animationDisposables.add(disposableTimeout(() => this.completeCloseAnimation(), duration));
+                 }
+                 else {
+                     this.completeCloseAnimation();

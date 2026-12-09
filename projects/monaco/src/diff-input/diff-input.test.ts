@@ -236,6 +236,18 @@ describe('nve-monaco-diff-input', () => {
       expect(updateOriginalEditorOptionsSpy).toHaveBeenCalledWith(expect.objectContaining(mockOptions));
     });
 
+    it('preserves minimap settings when the minimap property toggles visibility', async () => {
+      element.updateEditorOptions({ minimap: { enabled: false, side: 'left' } });
+      updateOriginalEditorOptionsSpy.mockClear();
+
+      element.minimap = true;
+      await elementIsStable(element);
+
+      expect(updateOriginalEditorOptionsSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ minimap: expect.objectContaining({ enabled: true, side: 'left' }) })
+      );
+    });
+
     it('should also support updating original editor options with additional Monaco editor options', async () => {
       const mockOptions = {
         fontSize: 14,

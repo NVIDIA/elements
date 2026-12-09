@@ -16,14 +16,14 @@ describe('monaco-input lighthouse report', () => {
     expect(report.scores.performance).toBeGreaterThanOrEqual(90);
     expect(report.scores.accessibility).toBe(100);
     expect(report.scores.bestPractices).toBe(100);
-    expect(report.payload.javascript.kb).toBeLessThan(1420);
+    expect(report.payload.javascript.kb).toBeLessThan(1460);
     expect(report.payload.javascript.requests['index.js'].kb).toBeLessThan(14.7);
     expect(report.payload.javascript.requests['editor2.global.css.js'].kb).toBeLessThan(100);
     expect(report.payload.javascript.requests['editor2.main.css.js'].kb).toBeLessThan(29);
-    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1192);
+    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1220);
     expect(report.payload.javascript.requests['dark.json.js'].kb).toBeLessThan(3);
     expect(report.payload.javascript.requests['light.json.js'].kb).toBeLessThan(3);
-    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(88);
+    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(89);
   });
 
   test('monaco-input worker bundles should meet lighthouse benchmarks', async () => {
@@ -40,14 +40,14 @@ describe('monaco-input lighthouse report', () => {
 
     expect(report.scores.accessibility).toBe(100);
     expect(report.scores.bestPractices).toBe(100);
-    expect(report.payload.javascript.kb).toBeLessThan(3445);
+    expect(report.payload.javascript.kb).toBeLessThan(3510);
     expect(report.payload.javascript.requests['index.js'].kb).toBeLessThan(14.7);
     expect(report.payload.javascript.requests['editor2.global.css.js'].kb).toBeLessThan(100);
     expect(report.payload.javascript.requests['editor2.main.css.js'].kb).toBeLessThan(29);
-    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1192);
+    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1220);
     expect(report.payload.javascript.requests['dark.json.js'].kb).toBeLessThan(3);
     expect(report.payload.javascript.requests['light.json.js'].kb).toBeLessThan(3);
-    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(88);
+    expect(report.payload.javascript.requests['editor2.worker.js'].kb).toBeLessThan(89);
     expect(report.payload.javascript.requests['css2.worker.js'].kb).toBeLessThan(243);
     expect(report.payload.javascript.requests['html2.worker.js'].kb).toBeLessThan(192);
     expect(report.payload.javascript.requests['json2.worker.js'].kb).toBeLessThan(124);

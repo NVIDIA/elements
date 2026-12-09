@@ -12,7 +12,7 @@ describe('lighthouse report', () => {
       </script>
     `);
 
-    expect(report.payload.javascript.kb).toBeLessThan(1193);
-    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1192);
+    expect(report.payload.javascript.kb).toBeLessThan(1221);
+    expect(report.payload.javascript.requests['dist.js'].kb).toBeLessThan(1220);
   });
 });
