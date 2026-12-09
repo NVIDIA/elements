@@ -219,7 +219,7 @@ const TAILWIND_PREFIXES: ReadonlySet<string> = new Set([
  * Matches a Tailwind utility value (the segment after `<prefix>-`). Covers
  * numbers and fractions (`4`, `0.5`, `1/2`), size keywords (`xs`...`9xl`,
  * `full`, `screen`, `auto`), color shades (`red-500`, `blue-700/50`), font and
- * tracking keywords, alignment keywords, and arbitrary values (`[#ff0000]`).
+ * tracking keywords, alignment keywords, and arbitrary values in square brackets.
  * Custom kebab-case words (`card`, `custom-class`) deliberately fall through.
  */
 const TAILWIND_VALUE_PATTERN = new RegExp(

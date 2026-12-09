@@ -8,6 +8,7 @@ import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
 import noInternalExternalImports from '../local/no-internal-external-imports.js';
 import noStyleElementCreation from '../local/no-style-element-creation.js';
 import noItEach from '../local/no-it-each.js';
+import noJsdocImplementationValues from '../local/no-jsdoc-implementation-values.js';
 import exampleMetadata from '../local/example-metadata.js';
 import exampleNaming from '../local/example-naming.js';
 import exampleTemplateSize from '../local/example-template-size.js';
@@ -64,6 +65,7 @@ const config = {
         'no-internal-external-imports': noInternalExternalImports,
         'no-style-element-creation': noStyleElementCreation,
         'no-it-each': noItEach,
+        'no-jsdoc-implementation-values': noJsdocImplementationValues,
         'example-metadata': exampleMetadata,
         'example-naming': exampleNaming,
         'example-template-size': exampleTemplateSize,
@@ -191,6 +193,14 @@ const config = {
   }
 };
 
+const implementationDocumentationConfig = {
+  files: source,
+  ignores: [...ignores, ...tests, ...examples],
+  rules: {
+    'local-typescript/no-jsdoc-implementation-values': 'error'
+  }
+};
+
 /** @type {import('eslint').Linter.Config[]} */
 export const browserTypescriptConfig = [
   {
@@ -214,6 +224,7 @@ export const browserTypescriptConfig = [
       }
     }
   },
+  implementationDocumentationConfig,
   {
     files: [...tests],
     rules: {
@@ -266,6 +277,7 @@ export const nodeTypescriptConfig = [
       }
     }
   },
+  implementationDocumentationConfig,
   {
     files: [...tests],
     rules: {

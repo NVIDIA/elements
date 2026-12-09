@@ -56,6 +56,8 @@ Grouped by the config that enables them.
 
 Applied to `src/**/*.ts`, `src/**/*.tsx`, test files, and `*.examples.ts`.
 
+- **`no-jsdoc-implementation-values`**. Flags CSS dimensions, color literals, and explicit default values in source JSDoc. Describe how callers use the API and keep implementation values in CSS or JavaScript. The rule skips `@example` tags and fenced examples.
+
 **Component API shape**
 
 - **`require-component-metadata`**. Every component class must declare `static readonly metadata = { tag: 'nve-*', version }`. Flags missing metadata, missing fields, or tags that do not start with `nve-`.
