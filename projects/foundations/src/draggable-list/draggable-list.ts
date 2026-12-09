@@ -30,6 +30,7 @@ const dropzoneSelector = '[nve-draggable~="dropzone"]';
  * With virtual lists, only rendered items can move. The application handles offscreen movement.
  * @event draggable-end - The source container reports DraggableEndDetail with dropped indicating that a request fired, not application acceptance. Cancellation and cleanup emit dropped: false.
  * Set `dragDropped` and `dragCanceled` in Foundations i18n to translate the outcome announcements. Both messages accept `{label}`.
+ * @cssprop --gap - Space between list items.
  * @stable false
  */
 export class DraggableList extends LitElement {
