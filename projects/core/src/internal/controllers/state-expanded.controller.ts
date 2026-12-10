@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import type { LegacyDecoratorTarget } from '../types/index.js';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 
 /**
@@ -10,16 +9,36 @@ import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
  * https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals/states
  * https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-expanded
  */
-export function stateExpanded<T extends Expanded>(): ClassDecorator {
-  return (target: LegacyDecoratorTarget) =>
-    target.addInitializer!((instance: T) => new StateExpandedController(instance));
+export function stateExpanded<T extends StateExpandedControllerHost>(
+  config?: (host: T) => StateExpandedControllerConfig
+): ClassDecorator {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+  return (target: Function & { addInitializer?: (initializer: (host: T) => void) => void }) => {
+    target.addInitializer?.(host => new StateExpandedController(host, config ? () => config(host) : undefined));
+  };
 }
 
-export type Expanded = ReactiveElement & { expanded: boolean; readOnly?: boolean; _internals?: ElementInternals };
+export interface StateExpandedControllerConfig {
+  /** Whether to expose expanded ARIA and CSS state. Defaults to !host.readOnly. */
+  readonly isExpandable?: boolean;
+}
 
-export class StateExpandedController<T extends Expanded> implements ReactiveController {
-  constructor(private host: T) {
+interface StateExpandedControllerHost extends ReactiveElement {
+  expanded: boolean;
+  readOnly?: boolean;
+  _internals?: ElementInternals;
+}
+
+export class StateExpandedController implements ReactiveController {
+  constructor(
+    private readonly host: StateExpandedControllerHost,
+    private readonly getConfig?: () => StateExpandedControllerConfig
+  ) {
     this.host.addController(this);
+  }
+
+  get #isExpandable() {
+    return this.getConfig?.().isExpandable ?? !this.host.readOnly;
   }
 
   hostConnected() {
@@ -37,7 +56,7 @@ export class StateExpandedController<T extends Expanded> implements ReactiveCont
       this.host._internals!.states.delete('expanded');
     }
 
-    if (this.host.readOnly) {
+    if (!this.#isExpandable) {
       this.host._internals!.ariaExpanded = null;
       this.host._internals!.states.delete('expanded');
     }
