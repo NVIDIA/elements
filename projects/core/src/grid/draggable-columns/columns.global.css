@@ -1,0 +1,55 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+nve-grid-column[nve-draggable~='active']:not([nve-draggable~='native']) {
+  opacity: var(--nve-ref-opacity-600);
+}
+
+nve-grid-column[nve-draggable~='lifted'] {
+  --_lifted-background: var(--nve-sys-layer-container-background);
+}
+
+nve-grid:has(nve-grid-column[nve-draggable~='lifted']) nve-grid-column::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 101;
+  height: 100vh;
+}
+
+nve-grid-column[nve-draggable~='lifted']::after,
+nve-grid-column[nve-draggable~='target']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 101;
+  border: 0 solid var(--nve-sys-accent-secondary-background);
+}
+
+nve-grid-column[nve-draggable~='lifted']::after {
+  inset: var(--nve-ref-size-100);
+  background: color-mix(in oklab, var(--nve-ref-color-gray-denim-1200), transparent 97%);
+  border-radius: var(--nve-ref-border-radius-xs);
+}
+
+nve-grid-column[nve-draggable~='target']::after {
+  height: 100vh;
+}
+
+nve-grid-column[nve-draggable~='before']::after {
+  border-inline-start-width: var(--nve-ref-border-width-md);
+}
+
+nve-grid-column[nve-draggable~='after']::after {
+  border-inline-end-width: var(--nve-ref-border-width-md);
+}
+
+nve-grid:active-view-transition-type(nve-grid-column-reorder) > nve-grid-header > nve-grid-column,
+nve-grid:active-view-transition-type(nve-grid-column-reorder) > nve-grid-row > nve-grid-cell {
+  view-transition-name: match-element;
+}
+
+nve-grid:active-view-transition-type(nve-grid-column-reorder)::view-transition-group(*) {
+  animation-duration: 150ms;
+}

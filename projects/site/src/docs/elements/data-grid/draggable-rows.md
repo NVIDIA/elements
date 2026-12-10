@@ -10,6 +10,13 @@
 
 ## Draggable rows
 
+For modular builds, import the grid and the row drag feature.
+
+```js
+import '@nvidia-elements/core/grid/define.js';
+import '@nvidia-elements/core/grid/draggable-rows/define.js';
+```
+
 {% api 'nve-grid' 'property' 'draggableRows' %}
 
 {% example '@nvidia-elements/core/grid/grid.examples.json' 'DraggableRows' %}

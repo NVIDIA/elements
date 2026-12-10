@@ -55,6 +55,16 @@ describe(Grid.metadata.tag, () => {
     expect(customElements.get(Grid.metadata.tag)).toBeDefined();
   });
 
+  it('renders a flagged grid without installing drag behavior from the base import', async () => {
+    element.draggableRows = true;
+    element.draggableColumns = true;
+    await elementIsStable(element);
+
+    expect(element.shadowRoot?.querySelector('[aria-live="polite"]')).not.toBeNull();
+    expect(element.querySelector('[draggable]')).toBeNull();
+    expect(customElements.get('nve-drag-handle')).toBeUndefined();
+  });
+
   it('should stretch to the available width after horizontal margins', async () => {
     expect(CSS.supports('width', 'stretch')).toBe(true);
     fixture.style.width = '300px';

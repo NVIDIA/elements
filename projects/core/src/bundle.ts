@@ -38,6 +38,8 @@ import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/gauge/define.js';
 import '@nvidia-elements/core/ghost/define.js';
 import '@nvidia-elements/core/grid/define.js';
+import '@nvidia-elements/core/grid/draggable-columns/define.js';
+import '@nvidia-elements/core/grid/draggable-rows/define.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 import '@nvidia-elements/core/iframe/define.js';

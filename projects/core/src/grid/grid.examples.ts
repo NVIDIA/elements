@@ -1429,7 +1429,7 @@ export const DraggableRows = {
         <nve-grid-column>Job</nve-grid-column>
         <nve-grid-column>Status</nve-grid-column>
       </nve-grid-header>
-      ${['Prepare data', 'Train model', 'Evaluate model'].map(label => html`
+      ${['Prepare data', 'Train model', 'Evaluate model', 'Export model', 'Deploy model'].map(label => html`
         <nve-grid-row>
           <nve-grid-cell>
             <nve-drag-handle aria-label=${'Move ' + label}></nve-drag-handle>
@@ -1441,7 +1441,7 @@ export const DraggableRows = {
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
-      import '@nvidia-elements/core/drag-handle/define.js';
+      import '@nvidia-elements/core/grid/draggable-rows/define.js';
       document.querySelector('#row-order').addEventListener('draggable-drop', event => {
         const { source, target, placement } = event.detail;
         target.insertAdjacentElement(placement === 'after' ? 'afterend' : 'beforebegin', source);
@@ -1470,7 +1470,7 @@ export const DraggableColumns = {
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
-      import '@nvidia-elements/core/drag-handle/define.js';
+      import '@nvidia-elements/core/grid/draggable-columns/define.js';
       const grid = document.querySelector('#column-order');
       grid.addEventListener('draggable-drop', event => {
         const { sourceIndex, targetIndex } = event.detail;
@@ -1536,7 +1536,7 @@ export const RowTransfers = {
     </section>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
-      import '@nvidia-elements/core/drag-handle/define.js';
+      import '@nvidia-elements/core/grid/draggable-rows/define.js';
       const queues = document.querySelector('#grid-queues');
       queues.addEventListener('draggable-drop', event => {
         const { source, target, placement } = event.detail;
@@ -1561,7 +1561,7 @@ export const VirtualReorder = {
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
-      import '@nvidia-elements/core/drag-handle/define.js';
+      import '@nvidia-elements/core/grid/draggable-rows/define.js';
       import '@nvidia-elements/foundations/virtual-list/define.js';
       const grid = document.querySelector('#virtual-order');
       const viewport = grid.querySelector('nve-virtual-list');

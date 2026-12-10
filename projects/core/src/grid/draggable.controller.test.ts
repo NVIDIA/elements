@@ -8,7 +8,8 @@ import { Grid, type GridColumn } from '@nvidia-elements/core/grid';
 import type { DragHandle } from '@nvidia-elements/core/drag-handle';
 import type { DraggableDropDetail } from '@nvidia-elements/foundations/draggable-list';
 import '@nvidia-elements/core/grid/define.js';
-import '@nvidia-elements/core/drag-handle/define.js';
+import '@nvidia-elements/core/grid/draggable-rows/define.js';
+import '@nvidia-elements/core/grid/draggable-columns/define.js';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 function key(target: HTMLElement, value: string) {
@@ -83,6 +84,7 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
       </nve-grid>
     `);
     [grid, other] = Array.from(fixture.querySelectorAll('nve-grid'));
+    Object.defineProperty(grid, 'startViewTransition', { configurable: true, value: undefined });
     await elementIsStable(grid);
     await elementIsStable(other);
     drop = vi.fn();
@@ -136,6 +138,8 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
   });
 
   it('transfers rows into an empty grid and leaves the mutation to the application', () => {
+    const start = vi.fn();
+    Object.defineProperty(grid, 'startViewTransition', { value: start });
     const row = grid.querySelector('nve-grid-row')!;
     drag(row.querySelector('nve-drag-handle')!, 'dragstart');
     drag(other.querySelector('nve-grid-placeholder')!, 'drop');
@@ -148,6 +152,7 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
     });
     expect(row.parentElement).toBe(grid);
     expect(other.querySelector('nve-grid-row')).toBeNull();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('keeps row and column sessions separate when both features are enabled', () => {
@@ -163,11 +168,13 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
     expect(drop).not.toHaveBeenCalled();
   });
 
-  it('keeps a row handle unpressed when a column pickup rejects it', () => {
+  it('keeps a row handle unpressed when a column pickup rejects it', async () => {
     const columnHandle = grid.querySelector<DragHandle>('nve-grid-column nve-drag-handle')!;
     const rowHandle = grid.querySelector<DragHandle>('nve-grid-row nve-drag-handle')!;
     columnHandle.click();
     expect(columnHandle.pressed).toBe(true);
+    await grid.updateComplete;
+    expect(grid.shadowRoot?.querySelector('[role="status"]')?.textContent).toContain('Picked up Move job column.');
 
     rowHandle.click();
     expect(rowHandle.pressed).toBe(false);
@@ -237,6 +244,8 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
     key(handle, ' ');
     await elementIsStable(handle);
     expect(handle.pressed).toBe(true);
+    await grid.updateComplete;
+    expect(grid.shadowRoot?.querySelector('[role="status"]')?.textContent).toContain('Picked up Move A.');
     expect(key(handle, 'ArrowDown').defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(handle);
     key(handle, 'Enter');
@@ -356,6 +365,8 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
   });
 
   it('uses rendered virtual-row indices and cancels when the rendered window changes', async () => {
+    const start = vi.fn();
+    Object.defineProperty(grid, 'startViewTransition', { value: start });
     const viewport = document.createElement('nve-virtual-list');
     viewport.itemCount = 2;
     viewport.itemHeight = 44;
@@ -373,6 +384,7 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
     key(handle, 'End');
     key(handle, 'Enter');
     expect(drop.mock.calls[0][0].detail).toMatchObject({ sourceIndex: 0, targetIndex: 1 });
+    expect(start).not.toHaveBeenCalled();
     key(handle, ' ');
     key(handle, 'End');
     viewport.replaceChildren();
