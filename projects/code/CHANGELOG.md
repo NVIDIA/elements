@@ -1,3 +1,37 @@
+## [2.4.6](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.5...@nvidia-elements/code-v2.4.6) (2026-12-10)
+
+### Features
+
+* **core:** add scrollbar-gutter to nve-page ([9ef37cc](https://github.com/NVIDIA/elements/commit/9ef37cc5b64cacd2a9b345f36e4b53297d79f750))
+* **core:** draggable grid rows and columns ([db1ecdc](https://github.com/NVIDIA/elements/commit/db1ecdc2bb02fe4f5b3fd8ff20f8add3a5ab6aaf))
+* **foundations:** draggable list ([771bed6](https://github.com/NVIDIA/elements/commit/771bed6d836c94c29865340bbb3fef9477c01b28))
+* **monaco:** upgrade monaco editor to 0.58.0 ([d966204](https://github.com/NVIDIA/elements/commit/d9662043c7db8dc404452f4052499c586898b8f8))
+
+### Bug Fixes
+
+* **cli:** cleanup dependencies ([55eb56e](https://github.com/NVIDIA/elements/commit/55eb56ef679fc6bde07e95b35a2a51628803563d))
+* **code:** theme correction ([87e5065](https://github.com/NVIDIA/elements/commit/87e506542bca9fc16ab0feb236c977a5bfd6671e))
+* **core:** container type component vertical alignments ([8a71635](https://github.com/NVIDIA/elements/commit/8a71635c0ec80bf79e11b4fbfef9826895d547e4))
+* **core:** missing api docs ([d2c5aae](https://github.com/NVIDIA/elements/commit/d2c5aae40bccc9ba2cd9c028de063d3883d77990))
+* **core:** readonly controller state ([c67ad89](https://github.com/NVIDIA/elements/commit/c67ad89d4fb546a08d845a5a041d5bfbeb6b631e))
+* **core:** theme utility support adopted style sheets ([5388fee](https://github.com/NVIDIA/elements/commit/5388feeb21631b237b8bb6d3f775d922dd5de8a7))
+* **docs:** update 3d-force-graph to 1.80.3 ([d87b639](https://github.com/NVIDIA/elements/commit/d87b639644437560fc893ecb597cb873bcc5535d))
+* **forms:** readonly controller state ([4a4e5e3](https://github.com/NVIDIA/elements/commit/4a4e5e34fdd0e34251dbe374ab6a82f5f5057d90))
+* **foundations:** api descriptions ([d69178e](https://github.com/NVIDIA/elements/commit/d69178e97e554fee6013229a6ab321f71441863e))
+* **foundations:** cleanup env check ([158f5d8](https://github.com/NVIDIA/elements/commit/158f5d89f1678e1421ae03e48db8d4bc842ea0e1))
+* **lint:** layout check for padding ([224023e](https://github.com/NVIDIA/elements/commit/224023ef6b373422103122d39c24930f7c19b503))
+* **markdown:** consistent directional space and wrap balance headings ([39e51a0](https://github.com/NVIDIA/elements/commit/39e51a08b60d171105f62596c32952f83413f6f9))
+* **markdown:** theme correction ([75d988b](https://github.com/NVIDIA/elements/commit/75d988b2b7dcd10346158ae0d55a950335f664d4))
+* **markdown:** trusted html parsing ([921df7a](https://github.com/NVIDIA/elements/commit/921df7a73d3acc2550269d9b3145ed1843de1464))
+* **media:** missing api docs ([27fd46c](https://github.com/NVIDIA/elements/commit/27fd46c6d9e9b6e90d28fd7a16ef9d8475c03f61))
+* **monaco:** missing api docs ([dead50a](https://github.com/NVIDIA/elements/commit/dead50afbbd5a75345fb04688e4264db800845f8))
+* **monaco:** restrict diagnostic documentation link activation ([d531f84](https://github.com/NVIDIA/elements/commit/d531f844f0ee928c1b836180766fd741e02c877d))
+* **pi:** cleanup dependencies ([ed01cec](https://github.com/NVIDIA/elements/commit/ed01cecda4fd404d472f544cb39868850dea9835))
+* **styles:** balance wrap for headings ([1a48837](https://github.com/NVIDIA/elements/commit/1a48837d983522adca6cb3c3ebd9104ea986344b))
+* **viewport:** expand zoom slider hit area ([717f882](https://github.com/NVIDIA/elements/commit/717f882aeeb2b5917cc977c26c227c6bcfd89a15))
+* **viewport:** missing api docs ([5b93b58](https://github.com/NVIDIA/elements/commit/5b93b58ab77d3f6883eb9afdb7aeca8103b41e49))
+* **viewport:** use foundations utility ([290cba5](https://github.com/NVIDIA/elements/commit/290cba59a23386d90bf005e5d1ab434a174288a9))
+
 ## [2.4.5](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.4...@nvidia-elements/code-v2.4.5) (2026-12-03)
 
 ### Bug Fixes
