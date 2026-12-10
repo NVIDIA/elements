@@ -1,11 +1,12 @@
+import ts from 'typescript';
+
 /**
- * ESLint rule that ensures component classes have `static readonly metadata = { tag: 'nve-*', version: '0.0.0' }`.
+ * Requires `static readonly metadata = { tag: 'nve-*', version: '0.0.0' }` on classes assignable to `HTMLElement`.
  * Missing metadata breaks registration, testing, and documentation.
  *
  * Exemptions:
  * - Classes in `/internal/` or `/polyfills/` paths
  * - Class names starting with `Base`
- * - Classes without a superclass (not components)
  *
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -28,6 +29,23 @@ export default {
     }
   },
   create(context) {
+    const filename = context.filename;
+    if (filename.includes('/internal/') || filename.includes('/polyfills/')) {
+      return {};
+    }
+
+    const services = context.sourceCode.parserServices;
+    if (!services?.program || !services.esTreeNodeToTSNodeMap) {
+      return {};
+    }
+
+    const checker = services.program.getTypeChecker();
+    const elementSymbol = checker.resolveName('HTMLElement', undefined, ts.SymbolFlags.Type, false);
+    if (!elementSymbol) {
+      return {};
+    }
+    const elementType = checker.getDeclaredTypeOfSymbol(elementSymbol);
+
     return {
       ClassDeclaration(node) {
         if (!node.superClass) {
@@ -40,8 +58,8 @@ export default {
           return;
         }
 
-        const filename = context.filename;
-        if (filename.includes('/internal/') || filename.includes('/polyfills/')) {
+        const classType = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node));
+        if (!checker.isTypeAssignableTo(classType, elementType)) {
           return;
         }
 
