@@ -23,7 +23,7 @@ export async function loadMonaco(): Promise<Monaco> {
   // NOTE: Guards against repeated evaluations of await import() from different import paths. (Encountered in Vitest.)
   lazyLoadedMonaco ??= (async () => {
     await injectMonacoGlobalStyles();
-    const monaco = (await import('@nvidia-elements/monaco')) as Monaco;
+    const monaco = await import('@nvidia-elements/monaco');
 
     await defineThemes(monaco);
     applyThemeForColorScheme(monaco, globalThis.document.documentElement);
