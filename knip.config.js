@@ -15,7 +15,7 @@ const VITEST_CONFIGS = ['vitest*.ts'];
 /** @type {(production: boolean) => import('knip').KnipConfig} */
 const createConfig = production => ({
   exclude: ['catalog'],
-  ignoreBinaries: ['vale'],
+  ignoreBinaries: ['mise', 'vale'],
   ignoreDependencies: [
     '@eslint/js',
     '@internals/patterns',

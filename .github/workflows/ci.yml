@@ -72,6 +72,12 @@ jobs:
           echo "::error::Select the main branch when requesting a release."
           exit 1
       - uses: $/.github/actions/setup-ci
+      - name: Validate commit scopes
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: node projects/internals/ci/commit-scope.js "$BASE_SHA" "$HEAD_SHA"
       - name: Run CI checks
         env:
           ELEMENTS_PAGES_BASE_URL: ${{vars.ELEMENTS_PAGES_BASE_URL}}

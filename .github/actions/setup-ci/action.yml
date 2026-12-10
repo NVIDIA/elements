@@ -39,7 +39,7 @@ runs:
     - name: Sync Vale styles and grammars
       if: steps.cache-vale.outputs.cache-hit != 'true'
       shell: bash
-      run: vale sync
+      run: mise run vale:sync
     - name: Resolve Playwright version
       if: inputs.install-playwright == 'true'
       id: playwright-version
