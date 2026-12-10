@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.2.0...@nvidia-elements/monaco-v2.2.1) (2026-12-10)
+
+### Bug Fixes
+
+* **monaco:** restrict diagnostic documentation link activation ([d531f84](https://github.com/NVIDIA/elements/commit/d531f844f0ee928c1b836180766fd741e02c877d))
+
 ## [2.2.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.1.3...@nvidia-elements/monaco-v2.2.0) (2026-12-09)
 
 ### Features
