@@ -18,6 +18,11 @@
   --line-height: 0;
 }
 
+:host([size='xs']) {
+  --height: var(--nve-ref-size-600);
+  --width: var(--nve-ref-size-600);
+}
+
 :host([size='sm']) {
   --padding: 0;
   --height: var(--nve-ref-size-700);

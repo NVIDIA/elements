@@ -176,4 +176,31 @@ describe(IconButton.metadata.tag, () => {
     expect(element.getAttribute('size')).toBe('sm');
     expect(element.shadowRoot.querySelector<Icon>(Icon.metadata.tag).size).toBe('sm');
   });
+
+  it('should support a 24px size while retaining the small icon dimensions', async () => {
+    element.size = 'sm';
+    await elementIsStable(element);
+    const icon = element.shadowRoot.querySelector<Icon>(Icon.metadata.tag);
+    await elementIsStable(icon);
+    const smallIcon = icon.getBoundingClientRect();
+    const host = element.shadowRoot.querySelector<HTMLElement>('[internal-host]');
+
+    element.size = 'xs';
+    await elementIsStable(element);
+    await elementIsStable(icon);
+
+    expect(element.getAttribute('size')).toBe('xs');
+    expect(host.getBoundingClientRect().width).toBe(24);
+    expect(host.getBoundingClientRect().height).toBe(24);
+    expect(icon.size).toBe('sm');
+    expect(icon.getBoundingClientRect().width).toBe(smallIcon.width);
+    expect(icon.getBoundingClientRect().height).toBe(smallIcon.height);
+
+    element.size = undefined;
+    await elementIsStable(element);
+    await elementIsStable(icon);
+    expect(host.getBoundingClientRect().width).toBe(32);
+    expect(host.getBoundingClientRect().height).toBe(32);
+    expect(icon.hasAttribute('size')).toBe(false);
+  });
 });

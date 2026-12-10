@@ -46,8 +46,9 @@ export class IconButton extends Button {
 
   /**
    * Sets size of the icon button.
+   * - `xs` - Extra small size with 24px square bounds and the small icon size.
    */
-  @property({ type: String, reflect: true }) size?: Size;
+  @property({ type: String, reflect: true }) size?: Size | 'xs';
 
   /**
    * Selects the outline or solid form of the named icon. Solid icons use an optional `-solid` asset and fall back to
@@ -70,7 +71,7 @@ export class IconButton extends Button {
     return html`
       <div internal-host interaction-state focus-within aria-hidden="true">
         <slot @slotchange=${(e: Event) => removeEmptySlotWhitespace(e.target as HTMLSlotElement)}>
-          <nve-icon .name=${this.iconName} .appearance=${this.appearance} .direction=${this.direction} .size=${this.size} aria-hidden="true" part="icon"></nve-icon>
+          <nve-icon .name=${this.iconName} .appearance=${this.appearance} .direction=${this.direction} .size=${this.size === 'xs' ? 'sm' : this.size} aria-hidden="true" part="icon"></nve-icon>
         </slot>
       </div>
       <slot name="anchor"></slot>
