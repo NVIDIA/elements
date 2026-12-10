@@ -68,10 +68,13 @@ export class KeyNavigationListController<T extends ReactiveElement & KeynavListE
     const { manageFocus, manageTabindex, items, initialItem } = this.#config;
     if (!manageFocus || !manageTabindex || this.#keynavDisabled) return;
 
-    const activeItem =
-      items.find(item => item.matches(':focus-within')) ??
-      items.find(item => previousItems.includes(item) && item.tabIndex === 0) ??
-      (initialItem && items.includes(initialItem) ? initialItem : items[0]);
+    let activeItem = items.find(item => item.matches(':focus-within'));
+    if (!activeItem) {
+      const previousItemSet = new Set(previousItems);
+      activeItem =
+        items.find(item => item.tabIndex === 0 && previousItemSet.has(item)) ??
+        (initialItem && items.includes(initialItem) ? initialItem : items[0]);
+    }
     Array.from(this.host.keynavListConfig.items).forEach(item => {
       item.tabIndex = item === activeItem ? 0 : -1;
     });

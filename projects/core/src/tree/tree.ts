@@ -5,7 +5,12 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import type { KeynavListConfig } from '@nvidia-elements/core/internal';
-import { appendRootNodeStyle, audit, keyNavigationList, onChildListMutation } from '@nvidia-elements/core/internal';
+import {
+  appendRootNodeStyle,
+  audit,
+  KeyNavigationListController,
+  onChildListMutation
+} from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { updateNodeSelection } from './utils.js';
@@ -29,7 +34,6 @@ import globalStyles from './tree.global.css?inline';
  *
  */
 @audit()
-@keyNavigationList<Tree>()
 export class Tree extends LitElement {
   /**
    * Determines whether all nodes can be in a selected state. Nodes can be in a single or multi select state.
@@ -61,6 +65,14 @@ export class Tree extends LitElement {
 
   _internals: ElementInternals;
 
+  #keynavController = new KeyNavigationListController(this);
+  #previousKeynavItems: HTMLElement[] = [];
+
+  #nodesChanged = false;
+  #keynavUpdatePending = true;
+
+  #observers: MutationObserver[] = [];
+
   /** Returns the tree nodes in document order. */
   get nodes() {
     return Array.from(this.querySelectorAll<TreeNode>(TreeNode.metadata.tag));
@@ -70,17 +82,20 @@ export class Tree extends LitElement {
   get keynavListConfig(): KeynavListConfig {
     return {
       items: this.openNodes
-        .map(node => node.shadowRoot!.querySelector('[part="_node-header"]'))
-        .filter((el): el is HTMLElement => el !== null),
+        .map(node => node.shadowRoot?.querySelector('[part="_node-header"]'))
+        .filter((el): el is HTMLElement => el instanceof HTMLElement),
       layout: 'vertical'
     };
   }
 
   /** @private */
   get openNodes(): TreeNode[] {
-    return this.nodes.filter(
-      node => node.expanded || (node.parentNode as TreeNode).expanded || (node.parentNode as Tree) === this
-    );
+    const expandedAncestors = new Set<Element>([this]);
+    return this.nodes.filter(node => {
+      if (!node.parentElement || !expandedAncestors.has(node.parentElement)) return false;
+      if (node.expanded) expandedAncestors.add(node);
+      return true;
+    });
   }
 
   render() {
@@ -90,8 +105,6 @@ export class Tree extends LitElement {
       </div>
     `;
   }
-
-  #observers: MutationObserver[] = [];
 
   connectedCallback() {
     super.connectedCallback();
@@ -103,7 +116,9 @@ export class Tree extends LitElement {
       onChildListMutation(
         this,
         () => {
-          this.#syncNodes();
+          this.#nodesChanged = true;
+          this.#keynavUpdatePending = true;
+          this.requestUpdate();
         },
         { subtree: true }
       )
@@ -118,12 +133,22 @@ export class Tree extends LitElement {
   async updated(props: PropertyValues<this>) {
     super.updated(props);
     await this.updateComplete;
-    this.#syncNodes();
+    if (this.#nodesChanged || props.has('selectable') || props.has('behaviorExpand') || props.has('behaviorSelect')) {
+      this.#nodesChanged = false;
+      this.#syncNodeOptions();
+    }
+    this.#syncNodeSelections();
+    if (this.#keynavUpdatePending) {
+      this.#keynavUpdatePending = false;
+      this.#keynavController.refreshItems(this.#previousKeynavItems);
+      this.#previousKeynavItems = Array.from(this.keynavListConfig.items);
+    }
   }
 
-  #syncNodes() {
-    this.#syncNodeOptions();
-    this.#syncNodeSelections();
+  /** @internal */
+  _handleNodeExpansionChange() {
+    this.#keynavUpdatePending = true;
+    this.requestUpdate();
   }
 
   #syncNodeOptions() {

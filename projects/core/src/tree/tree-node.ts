@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, isServer, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
@@ -32,6 +32,10 @@ import { updateNodeSelection } from './utils.js';
 const i18nDefaults = {
   expand: 'expand'
 } satisfies I18nDefaults;
+
+function isExpandable(node: TreeNode) {
+  return node.expandable || node.expanded || !!node.nodes?.length;
+}
 
 /**
  * @element nve-tree-node
@@ -69,7 +73,7 @@ const i18nDefaults = {
  */
 @audit()
 @typeSSR({ log: false }) // warning about ssr mismatch disabled as tree node will never be a 1:1 match in ssr due to performance constraints and slot complexity
-@stateExpanded()
+@stateExpanded<TreeNode>(node => ({ isExpandable: isExpandable(node) }))
 @scopedRegistry()
 @stateHighlighted()
 export class TreeNode extends LitElement {
@@ -153,10 +157,6 @@ export class TreeNode extends LitElement {
     return this.#typeAnchorController.readOnly;
   }
 
-  get #isExpandable() {
-    return this.expandable || this.expanded || !!this.nodes?.length;
-  }
-
   static metadata = {
     tag: 'nve-tree-node',
     version: '0.0.0',
@@ -179,7 +179,7 @@ export class TreeNode extends LitElement {
       <div internal-host @slotchange=${this.#nodeUpdate}>
         <div part="_node">
           ${
-            this.#isExpandable
+            isExpandable(this)
               ? html`
             <nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @pointerup=${this.#toggleExpand} role="presentation" tabindex="-1" size="sm" container="inline" nofocus>
               <nve-icon part="icon" name="caret" direction=${this.expanded ? 'down' : 'right'} size="sm"></nve-icon>
@@ -203,7 +203,7 @@ export class TreeNode extends LitElement {
             <slot name="content" part="_content"></slot>
           </div>
         </div>
-        <div role="group" part="_nodes"><slot name="nodes"></slot></div>
+        <div role="group" part="_nodes" ?inert=${!this.expanded}><slot name="nodes"></slot></div>
       </div>
     `;
   }
@@ -223,6 +223,24 @@ export class TreeNode extends LitElement {
     this.removeEventListener('keyup', this.#onKeyup);
   }
 
+  protected willUpdate(properties: PropertyValues<this>) {
+    super.willUpdate(properties);
+    if (isServer || !properties.has('expanded')) return;
+    // Move focus before rendering makes the collapsed child group inert.
+    if (!this.expanded && this.#hasFocusInChildNodes) {
+      this.shadowRoot?.querySelector<HTMLElement>('[part="_node-header"]')?.focus({ preventScroll: true });
+    }
+  }
+
+  protected updated(properties: PropertyValues<this>) {
+    super.updated(properties);
+    if (properties.has('expanded')) this.#tree?._handleNodeExpansionChange();
+  }
+
+  get #hasFocusInChildNodes() {
+    return this.nodes.some(node => node.matches(':focus-within'));
+  }
+
   /** opens and sets the expanded state automatically if behaviorExpand is true */
   open() {
     this.#typeExpandableController.open();
@@ -239,12 +257,12 @@ export class TreeNode extends LitElement {
   }
 
   #toggleExpandableState() {
-    this.#isExpandable ? this._internals.states.add('is-expandable') : this._internals.states.delete('is-expandable');
+    isExpandable(this) ? this._internals.states.add('is-expandable') : this._internals.states.delete('is-expandable');
   }
 
   #onKeydown = (e: KeyboardEvent) => {
     const isSelectionKey = this.selectable && e.code === 'Space';
-    const isExpansionKey = this.#isExpandable && (e.code === 'ArrowLeft' || e.code === 'ArrowRight');
+    const isExpansionKey = isExpandable(this) && (e.code === 'ArrowLeft' || e.code === 'ArrowRight');
 
     if (e.target === this && (isSelectionKey || isExpansionKey)) {
       e.preventDefault();
@@ -264,11 +282,11 @@ export class TreeNode extends LitElement {
 
   #onKeyup = (e: KeyboardEvent) => {
     this.#invokeFromKeyboard(e);
-    if (this.#isExpandable && e.code === 'ArrowLeft' && e.target === this) {
+    if (isExpandable(this) && e.code === 'ArrowLeft' && e.target === this) {
       this.close();
     }
 
-    if (this.#isExpandable && e.code === 'ArrowRight' && e.target === this) {
+    if (isExpandable(this) && e.code === 'ArrowRight' && e.target === this) {
       this.open();
     }
 
@@ -279,7 +297,7 @@ export class TreeNode extends LitElement {
 
   #nodeHeaderClick(e: Event) {
     const hasFocusableElements = getFlattenedFocusableItems(e.currentTarget as HTMLElement).length;
-    if (this.#isExpandable && !this.selectable && !hasFocusableElements) {
+    if (isExpandable(this) && !this.selectable && !hasFocusableElements) {
       this.#toggleExpand();
     }
 

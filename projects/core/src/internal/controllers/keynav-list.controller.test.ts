@@ -82,6 +82,24 @@ describe('keynav-list.controller', () => {
   });
 
   describe('refreshing items', () => {
+    it('should choose one tab stop after replacing all items without moving outside focus', () => {
+      const container = element.shadowRoot.querySelector('section');
+      const previousItems = Array.from({ length: 50 }, () => document.createElement('button'));
+      container.replaceChildren(...previousItems);
+      element.controller.refreshItems([]);
+      const outside = document.createElement('button');
+      fixture.append(outside);
+      outside.focus();
+      const items = Array.from({ length: 50 }, () => document.createElement('button'));
+      container.replaceChildren(...items);
+
+      element.controller.refreshItems(previousItems);
+
+      expect(items[0].tabIndex).toBe(0);
+      expect(items.slice(1).every(item => item.tabIndex === -1)).toBe(true);
+      expect(outside.matches(':focus')).toBe(true);
+    });
+
     it('should preserve the existing tab stop when a new item is inserted', () => {
       const previousItems = Array.from(element.keynavListConfig.items);
       const inserted = document.createElement('button');

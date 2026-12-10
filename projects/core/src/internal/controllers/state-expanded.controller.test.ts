@@ -6,7 +6,7 @@ import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
-import { stateExpanded } from '@nvidia-elements/core/internal';
+import { StateExpandedController, stateExpanded } from '@nvidia-elements/core/internal';
 
 @stateExpanded<StateExpandedControllerTestElement>()
 @customElement('state-expanded-controller-test-element')
@@ -14,6 +14,19 @@ class StateExpandedControllerTestElement extends LitElement {
   @property({ type: Boolean }) expanded: boolean;
   @property({ type: Boolean, attribute: 'readonly' }) readOnly = false;
   declare _internals: ElementInternals;
+}
+
+@customElement('configured-state-expanded-controller-test-element')
+class ConfiguredStateExpandedControllerTestElement extends LitElement {
+  @property({ type: Boolean }) expanded: boolean;
+  @property({ type: Boolean }) readOnly = false;
+  @property({ type: Boolean }) isExpandable?: boolean;
+  declare _internals: ElementInternals;
+
+  constructor() {
+    super();
+    new StateExpandedController(this, () => ({ isExpandable: this.isExpandable }));
+  }
 }
 
 /**
@@ -69,6 +82,52 @@ describe('state-expanded.controller', () => {
     element.readOnly = true;
     await elementIsStable(element);
     expect(element._internals.ariaExpanded).toBe(null);
+    expect(element.matches(':state(expanded)')).toBe(false);
+  });
+});
+
+describe('state-expanded.controller with an injected configuration provider', () => {
+  let element: ConfiguredStateExpandedControllerTestElement;
+  let fixture: HTMLElement;
+
+  beforeEach(async () => {
+    fixture = await createFixture(
+      html`<configured-state-expanded-controller-test-element></configured-state-expanded-controller-test-element>`
+    );
+    element = fixture.querySelector('configured-state-expanded-controller-test-element');
+  });
+
+  afterEach(() => {
+    removeFixture(fixture);
+  });
+
+  it('should omit expanded semantics when configured as not expandable', async () => {
+    element.expanded = true;
+    element.isExpandable = false;
+    await elementIsStable(element);
+    expect(element._internals.ariaExpanded).toBeNull();
+    expect(element.matches(':state(expanded)')).toBe(false);
+  });
+
+  it('should preserve expanded semantics on a readonly host configured as expandable', async () => {
+    element.expanded = true;
+    element.readOnly = true;
+    element.isExpandable = true;
+    await elementIsStable(element);
+    expect(element._internals.ariaExpanded).toBe('true');
+    expect(element.matches(':state(expanded)')).toBe(true);
+  });
+
+  it('should restore the default readonly rule when expandability is unspecified', async () => {
+    element.expanded = true;
+    element.readOnly = true;
+    element.isExpandable = true;
+    await elementIsStable(element);
+    expect(element._internals.ariaExpanded).toBe('true');
+    expect(element.matches(':state(expanded)')).toBe(true);
+    element.isExpandable = undefined;
+    await elementIsStable(element);
+    expect(element._internals.ariaExpanded).toBeNull();
     expect(element.matches(':state(expanded)')).toBe(false);
   });
 });
