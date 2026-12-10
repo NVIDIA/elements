@@ -1,3 +1,16 @@
+## [2.2.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.2.1...@nvidia-elements/monaco-v2.2.2) (2026-12-10)
+
+### Bug Fixes
+
+* **code:** theme correction ([87e5065](https://github.com/NVIDIA/elements/commit/87e506542bca9fc16ab0feb236c977a5bfd6671e))
+* **core:** missing api docs ([d2c5aae](https://github.com/NVIDIA/elements/commit/d2c5aae40bccc9ba2cd9c028de063d3883d77990))
+* **foundations:** api descriptions ([d69178e](https://github.com/NVIDIA/elements/commit/d69178e97e554fee6013229a6ab321f71441863e))
+* **lint:** layout check for padding ([224023e](https://github.com/NVIDIA/elements/commit/224023ef6b373422103122d39c24930f7c19b503))
+* **markdown:** theme correction ([75d988b](https://github.com/NVIDIA/elements/commit/75d988b2b7dcd10346158ae0d55a950335f664d4))
+* **media:** missing api docs ([27fd46c](https://github.com/NVIDIA/elements/commit/27fd46c6d9e9b6e90d28fd7a16ef9d8475c03f61))
+* **monaco:** missing api docs ([dead50a](https://github.com/NVIDIA/elements/commit/dead50afbbd5a75345fb04688e4264db800845f8))
+* **viewport:** missing api docs ([5b93b58](https://github.com/NVIDIA/elements/commit/5b93b58ab77d3f6883eb9afdb7aeca8103b41e49))
+
 ## [2.2.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/monaco-v2.2.0...@nvidia-elements/monaco-v2.2.1) (2026-12-10)
 
 ### Bug Fixes
