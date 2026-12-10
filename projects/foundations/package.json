@@ -92,6 +92,14 @@
       "types": "./dist/internal/define/index.d.ts",
       "default": "./dist/internal/define/index.js"
     },
+    "./internal/controllers": {
+      "types": "./dist/internal/controllers/index.d.ts",
+      "default": "./dist/internal/controllers/index.js"
+    },
+    "./internal/controllers/index.js": {
+      "types": "./dist/internal/controllers/index.d.ts",
+      "default": "./dist/internal/controllers/index.js"
+    },
     "./internal/decorators": {
       "types": "./dist/internal/decorators/index.d.ts",
       "default": "./dist/internal/decorators/index.js"

@@ -64,8 +64,12 @@ interface Session {
   abort: AbortController;
 }
 
+type FinishDrop = (action?: 'commit') => void;
+
 const sessions = new WeakMap<Document, Session>();
-const controllers = new WeakMap<HTMLElement, Set<DraggableListController>>();
+const pendingDrops = new WeakMap<Document, FinishDrop>();
+// A host defines one event boundary even when it has controllers for both axes.
+const hosts = new WeakSet<HTMLElement>();
 const listPresses = new WeakSet<PointerEvent>();
 const handleAvailabilityAttributes = ['disabled', 'readonly', 'hidden', 'inert', 'aria-disabled'];
 const handleSelector = '[nve-draggable~="handle"]';
@@ -113,7 +117,7 @@ function hasHandle(root: HTMLElement | ShadowRoot): boolean {
 }
 
 function marker(element: HTMLElement, value: string, present: boolean) {
-  const values = new Set(element.getAttribute('nve-draggable')?.split(/\s+/).filter(Boolean));
+  const values = new Set(element.getAttribute('nve-draggable')?.match(/\S+/g));
   if (present) values.add(value);
   else values.delete(value);
   if (values.size) element.setAttribute('nve-draggable', [...values].join(' '));
@@ -133,6 +137,16 @@ function isOriginalPosition(session: Session, candidate: Placement): boolean {
   return candidate.controller === session.owner && candidate.index === session.detail.sourceIndex;
 }
 
+function getDropDetail(session: Session, candidate: Placement): DraggableDropDetail {
+  return {
+    ...session.detail,
+    target: candidate.target,
+    targetContainer: candidate.controller.host,
+    targetIndex: candidate.index,
+    placement: candidate.placement
+  };
+}
+
 function markIndicator(session: Session, candidate: Placement, present: boolean) {
   if (isOriginalPosition(session, candidate)) return;
   const { target, placement, direction } = candidate.indicator;
@@ -144,7 +158,6 @@ function markIndicator(session: Session, candidate: Placement, present: boolean)
 /** Shared native drag and pick–choose–drop behavior. The application owns item order and data. */
 export class DraggableListController implements ReactiveController {
   #abort?: AbortController;
-  #observer?: MutationObserver;
   #managed = new Set<HTMLElement>();
   #activationKey?: string;
 
@@ -174,17 +187,10 @@ export class DraggableListController implements ReactiveController {
 
   hostConnected() {
     this.#abort = new AbortController();
-    const registered = controllers.get(this.host) ?? new Set<DraggableListController>();
-    registered.add(this);
-    controllers.set(this.host, registered);
-    this.#listen(this.#abort.signal);
-    this.#observer = new MutationObserver(() => this.#sync());
-    this.#observer.observe(this.host, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['draggable', ...handleAvailabilityAttributes, 'tabindex', 'slot']
-    });
+    hosts.add(this.host);
+    const { signal } = this.#abort;
+    this.#listen(signal);
+    this.#observe([this.host], ['draggable', ...handleAvailabilityAttributes, 'tabindex', 'slot'], signal);
     this.#sync();
   }
 
@@ -192,33 +198,25 @@ export class DraggableListController implements ReactiveController {
     const options = { capture: true, signal };
     this.host.addEventListener('dragstart', this.#dragStart, options);
     this.host.addEventListener('drag', this.#drag, options);
-    this.host.addEventListener('dragenter', this.#dragEnter, options);
-    this.host.addEventListener('dragover', this.#dragOver, options);
+    this.host.addEventListener('dragenter', this.#placeNative, options);
+    this.host.addEventListener('dragover', this.#placeNative, options);
     this.host.addEventListener('dragleave', this.#dragLeave, options);
-    this.host.addEventListener('drop', this.#drop, options);
+    this.host.addEventListener('drop', this.#placeNative, options);
     this.host.addEventListener('click', this.#click, options);
     this.host.addEventListener('keydown', this.#keydown, options);
     this.host.addEventListener('keyup', this.#keyup, options);
-    this.host.addEventListener('pointerdown', this.#onPointerDown, options);
+    this.host.addEventListener('pointerdown', event => listPresses.add(event), options);
   }
-
-  #onPointerDown = (event: PointerEvent) => {
-    listPresses.add(event);
-  };
 
   hostUpdate() {
     this.#sync();
   }
 
   hostDisconnected() {
-    const session = this.#session;
-    if (session && (session.owner === this || session.candidate?.controller === this)) session.owner.cancel();
+    this.cancel();
     this.#abort?.abort();
     this.#abort = undefined;
-    this.#observer?.disconnect();
-    this.#observer = undefined;
-    controllers.get(this.host)?.delete(this);
-    this.#restoreItems();
+    this.#syncItems([]);
     this.#activationKey = undefined;
   }
 
@@ -228,26 +226,16 @@ export class DraggableListController implements ReactiveController {
     if (session && (session.owner === this || session.candidate?.controller === this)) this.#finish(session);
   }
 
-  #restoreItems() {
-    for (const item of this.#managed) if (item.getAttribute('draggable') === 'true') item.removeAttribute('draggable');
-    this.#managed.clear();
-  }
-
-  #sync() {
+  #sync = () => {
     if (!this.#abort || !this.host.isConnected) return;
-    this.#syncItems();
+    const config = this.getConfig();
+    this.#syncItems(config.disabled ? [] : config.items);
     const session = this.#session;
     if (session && !this.#valid(session)) session.owner.cancel();
-  }
+  };
 
-  #syncItems() {
-    const config = this.getConfig();
-    if (config.disabled) {
-      this.#restoreItems();
-      return;
-    }
-
-    const items = new Set(config.items);
+  #syncItems(current: Iterable<HTMLElement>) {
+    const items = new Set(current);
     for (const item of this.#managed) {
       if (items.has(item)) continue;
       if (item.getAttribute('draggable') === 'true') item.removeAttribute('draggable');
@@ -296,7 +284,7 @@ export class DraggableListController implements ReactiveController {
 
   #eventTarget(event: Event): HTMLElement | undefined {
     const path = event.composedPath();
-    if (path.find(node => node instanceof HTMLElement && controllers.has(node)) !== this.host) return;
+    if (path.find(node => node instanceof HTMLElement && hosts.has(node)) !== this.host) return;
     const targets = [...this.#items, ...this.#dropZones];
     return targets.find(item => path.includes(item));
   }
@@ -314,10 +302,9 @@ export class DraggableListController implements ReactiveController {
   }
 
   #accepts(session: Session) {
-    return (
-      !this.getConfig().disabled &&
-      (this.getConfig().accepts?.(session.detail.source, session.detail.sourceContainer) ?? true)
-    );
+    const config = this.getConfig();
+    const { source, sourceContainer } = session.detail;
+    return !config.disabled && (config.accepts?.(source, sourceContainer) ?? true);
   }
 
   #emit(type: string, detail: DraggableSourceDetail | DraggableDropDetail | DraggableEndDetail) {
@@ -340,8 +327,8 @@ export class DraggableListController implements ReactiveController {
     session: Session,
     placement?: Placement
   ) {
-    const position = placement ? placement.index : session.detail.sourceIndex;
-    let count = placement ? placement.items.length : session.items.length;
+    const position = placement?.index ?? session.detail.sourceIndex;
+    let count = (placement?.items ?? session.items).length;
     if (placement && placement.controller !== session.owner) count++;
     const values: Record<string, string> = {
       label: this.#label(session),
@@ -354,6 +341,7 @@ export class DraggableListController implements ReactiveController {
 
   #begin(item: HTMLElement, control: HTMLElement, input: 'drag' | 'keyboard' | 'click'): Session | undefined {
     if (!this.#canPickup(item, control)) return;
+    pendingDrops.get(this.host.ownerDocument)?.();
     this.#session?.owner.cancel();
     if (this.#session) return;
     const items = this.#items;
@@ -397,59 +385,47 @@ export class DraggableListController implements ReactiveController {
     this.#watchControl(session);
     const document = this.host.ownerDocument;
     const options = { signal: session.abort.signal };
-    document.addEventListener('dragend', () => this.#finish(session), { ...options, capture: true });
-    document.addEventListener('drop', () => this.#finish(session), options);
+    const cancel = () => this.#finish(session);
+    document.addEventListener('dragend', cancel, { ...options, capture: true });
+    document.addEventListener('drop', cancel, options);
     document.addEventListener(
       'keydown',
       event => {
         if (event.key !== 'Escape') return;
         event.preventDefault();
-        this.#finish(session);
+        cancel();
       },
       options
     );
     document.addEventListener(
       'pointerdown',
       event => {
-        if (!listPresses.delete(event)) this.#finish(session);
+        if (!listPresses.delete(event)) cancel();
       },
       options
     );
-    document.defaultView?.addEventListener('blur', () => this.#finish(session), options);
+    document.defaultView?.addEventListener('blur', cancel, options);
   }
 
   #watchControl(session: Session) {
     const roots = descendantShadowRoots(session.detail.source, session.control);
-    if (!roots?.length) return;
-    const observer = new MutationObserver(() => this.#sync());
-    for (const root of roots) {
-      observer.observe(root, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: handleAvailabilityAttributes
-      });
-    }
-    session.abort.signal.onabort = () => observer.disconnect();
+    if (roots?.length) this.#observe(roots, handleAvailabilityAttributes, session.abort.signal);
   }
 
-  #detail(session: Session, candidate: Placement): DraggableDropDetail {
-    return {
-      ...session.detail,
-      target: candidate.target,
-      targetContainer: candidate.controller.host,
-      targetIndex: candidate.index,
-      placement: candidate.placement
-    };
+  #observe(targets: Iterable<Node>, attributeFilter: string[], signal: AbortSignal) {
+    const observer = new MutationObserver(this.#sync);
+    for (const target of targets) {
+      observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter });
+    }
+    signal.onabort = () => observer.disconnect();
   }
 
   #clearCandidate(session: Session) {
-    if (!session.candidate) return;
     const previous = session.candidate;
+    if (!previous) return;
     session.candidate = undefined;
-    const { controller } = previous;
     markIndicator(session, previous, false);
-    controller.#emit('leave', controller.#detail(session, previous));
+    previous.controller.#emit('leave', getDropDetail(session, previous));
   }
 
   #choose(session: Session, proposal: PlacementTarget): boolean {
@@ -471,7 +447,7 @@ export class DraggableListController implements ReactiveController {
   #setCandidate(session: Session, candidate: Placement): boolean {
     session.candidate = candidate;
     markIndicator(session, candidate, true);
-    this.#emit('enter', this.#detail(session, candidate));
+    this.#emit('enter', getDropDetail(session, candidate));
     if (this.#session !== session) return false;
     this.#announce('dragPosition', session, candidate);
     return true;
@@ -514,15 +490,41 @@ export class DraggableListController implements ReactiveController {
     return before !== (direction === 'rtl') ? 'before' : 'after';
   }
 
-  #committedDetail(session: Session, candidate?: Placement): DraggableDropDetail | undefined {
-    if (!candidate || this.#session || !this.#valid(session, candidate) || isOriginalPosition(session, candidate))
-      return;
-    return candidate.controller.#detail(session, candidate);
-  }
+  /** Call update immediately or from the update callback of a host transition. */
+  protected runDropUpdate?(detail: DraggableDropDetail, update: () => void): void;
 
   #finish(session: Session, candidate?: Placement) {
     if (this.#session !== session) return;
-    sessions.delete(this.host.ownerDocument);
+    const document = this.host.ownerDocument;
+    sessions.delete(document);
+    this.#clearSession(session);
+
+    const { owner } = session;
+    const complete = (drop?: DraggableDropDetail) => {
+      if (drop && candidate) candidate.controller.#emit('drop', drop);
+      owner.#announce(drop ? 'dragDropped' : 'dragCanceled', session);
+      owner.#emit('end', { ...session.detail, dropped: !!drop });
+      this.#restoreFocus(session);
+    };
+    const valid = (placement?: Placement): placement is Placement =>
+      !!placement && !this.#session && this.#valid(session, placement) && !isOriginalPosition(session, placement);
+    const detail = valid(candidate) ? getDropDetail(session, candidate) : undefined;
+    if (!detail || !owner.runDropUpdate) {
+      complete(detail);
+      return;
+    }
+
+    const connection = owner.#abort;
+    const finish: FinishDrop = action => {
+      if (pendingDrops.get(document) !== finish) return;
+      pendingDrops.delete(document);
+      complete(action && connection === owner.#abort && valid(candidate) ? detail : undefined);
+    };
+    pendingDrops.set(document, finish);
+    owner.runDropUpdate(detail, () => finish('commit'));
+  }
+
+  #clearSession(session: Session) {
     session.abort.abort();
     const { source } = session.detail;
     marker(source, 'active', false);
@@ -532,18 +534,14 @@ export class DraggableListController implements ReactiveController {
     }
     this.#restoreControl(session);
     this.#clearCandidate(session);
-    const detail = this.#committedDetail(session, candidate);
-    if (detail && candidate) candidate.controller.#emit('drop', detail);
-    session.owner.#announce(detail ? 'dragDropped' : 'dragCanceled', session);
-    session.owner.#emit('end', { ...session.detail, dropped: !!detail });
-    this.#restoreFocus(session);
   }
 
   #restoreControl(session: Session) {
     if (session.mode !== 'placement') return;
-    if (session.pressed !== undefined && 'pressed' in session.control) session.control.pressed = session.pressed;
-    else if (session.ariaPressed === null) session.control.removeAttribute('aria-pressed');
-    else session.control.setAttribute('aria-pressed', session.ariaPressed);
+    const { control, pressed, ariaPressed } = session;
+    if (pressed !== undefined && 'pressed' in control) control.pressed = pressed;
+    else if (ariaPressed === null) control.removeAttribute('aria-pressed');
+    else control.setAttribute('aria-pressed', ariaPressed);
   }
 
   #restoreFocus(session: Session) {
@@ -584,12 +582,12 @@ export class DraggableListController implements ReactiveController {
     queueMicrotask(() => {
       if (event.defaultPrevented) {
         this.#finish(session);
-        return;
+      } else {
+        // The browser can capture the drag image after dispatching dragstart.
+        this.host.ownerDocument.defaultView?.requestAnimationFrame(() => {
+          if (!session.abort.signal.aborted) marker(item, 'lifted', true);
+        });
       }
-      // The browser can capture the drag image after dispatching dragstart.
-      this.host.ownerDocument.defaultView?.requestAnimationFrame(() => {
-        if (!session.abort.signal.aborted) marker(item, 'lifted', true);
-      });
     });
   };
 
@@ -599,23 +597,20 @@ export class DraggableListController implements ReactiveController {
       this.#emit('drag', session.detail);
   };
 
-  #dragEnter = (event: DragEvent) => {
-    const session = this.#session;
-    if (session?.mode !== 'native') return;
-    const target = this.#eventTarget(event);
-    if (target) this.#choose(session, { target, placement: this.#pointerPlacement(event, target) });
-  };
-
-  #dragOver = (event: DragEvent) => {
+  #placeNative = (event: DragEvent) => {
     const session = this.#session;
     if (session?.mode !== 'native') return;
     const target = this.#eventTarget(event);
     if (!target) return;
-    if (!this.#choose(session, { target, placement: this.#pointerPlacement(event, target) }) || !session.candidate)
-      return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    this.#emit('over', this.#detail(session, session.candidate));
+    if (!this.#choose(session, { target, placement: this.#pointerPlacement(event, target) })) return;
+    if (event.type === 'drop') {
+      event.preventDefault();
+      this.#finish(session, session.candidate);
+    } else if (event.type === 'dragover' && session.candidate) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      this.#emit('over', getDropDetail(session, session.candidate));
+    }
   };
 
   #dragLeave = (event: DragEvent) => {
@@ -625,16 +620,6 @@ export class DraggableListController implements ReactiveController {
     if (this.#eventTarget(event) !== target) return;
     if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
     this.#clearCandidate(session);
-  };
-
-  #drop = (event: DragEvent) => {
-    const session = this.#session;
-    if (session?.mode !== 'native') return;
-    const target = this.#eventTarget(event);
-    if (!target) return;
-    if (!this.#choose(session, { target, placement: this.#pointerPlacement(event, target) })) return;
-    event.preventDefault();
-    this.#finish(session, session.candidate);
   };
 
   #click = (event: MouseEvent) => {
@@ -721,12 +706,10 @@ export class DraggableListController implements ReactiveController {
     return getComputedStyle(this.host).direction === 'rtl' ? 'rtl' : 'ltr';
   }
 
-  #movementKeys() {
+  #movementKeys(): readonly [previous: string, next: string] {
     const direction = this.#movementDirection;
-    if (direction === 'vertical') return { previous: 'ArrowUp', next: 'ArrowDown' };
-    return direction === 'rtl'
-      ? { previous: 'ArrowRight', next: 'ArrowLeft' }
-      : { previous: 'ArrowLeft', next: 'ArrowRight' };
+    if (direction === 'vertical') return ['ArrowUp', 'ArrowDown'];
+    return direction === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
   }
 
   #keyboardBaseline(session: Session, target: HTMLElement, remaining: readonly HTMLElement[]): number {
@@ -751,7 +734,7 @@ export class DraggableListController implements ReactiveController {
 
   #navigate(event: KeyboardEvent, target: HTMLElement, session: Session) {
     if (!this.#accepts(session)) return;
-    const { previous, next } = this.#movementKeys();
+    const [previous, next] = this.#movementKeys();
     if (![previous, next, 'Home', 'End'].includes(event.key)) return;
     this.#consume(event);
     const remaining = this.#items.filter(item => item !== session.detail.source);
@@ -777,14 +760,11 @@ export class DraggableListController implements ReactiveController {
   #consume(event: KeyboardEvent) {
     event.preventDefault();
     event.stopPropagation();
-    this.#activationKey = event.key;
+    this.#activationKey = event.type === 'keydown' ? event.key : undefined;
   }
 
   #keyup = (event: KeyboardEvent) => {
-    if (event.key !== this.#activationKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.#activationKey = undefined;
+    if (event.key === this.#activationKey) this.#consume(event);
   };
 }
 
