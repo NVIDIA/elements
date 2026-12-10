@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.2.4...@nvidia-elements/viewport-v1.3.0) (2026-12-10)
+
+### Features
+
+* **viewport:** add the detailset semantic zoom family ([14ea59d](https://github.com/NVIDIA/elements/commit/14ea59dbffde1850b672756d4f004bee5f359758))
+
+### Bug Fixes
+
+* **lint:** enforce viewport detail parent ownership ([d6a7581](https://github.com/NVIDIA/elements/commit/d6a75814d8eef6cdad0c20892e341f623e23638b))
+
 ## [1.2.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.2.3...@nvidia-elements/viewport-v1.2.4) (2026-12-10)
 
 ### Features
