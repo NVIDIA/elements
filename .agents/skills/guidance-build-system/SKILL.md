@@ -25,7 +25,7 @@ Read [the build system documentation](/projects/internals/BUILD.md) before modif
 mise exec -- pnpm run ci
 
 # Clean everything (node_modules, dist, .wireit caches)
-mise exec -- pnpm run ci:reset
+mise run reset
 
 # Build a single project
 cd projects/core && pnpm run build
@@ -76,7 +76,7 @@ Cross-package dependencies use the `<package>:<script>` format:
 | "Cannot find module" after package changes | Run `pnpm i --frozen-lockfile` to re-link workspaces                  |
 | TypeScript errors after dependency update  | Rebuild dependencies first: `cd projects/themes && pnpm run build`    |
 | CI passes locally but fails in pipeline    | Check Node version (`node -v` should match `.nvmrc`) and pnpm version |
-| Full reset                                 | `pnpm run ci:reset && pnpm i --frozen-lockfile && pnpm run ci`        |
+| Full reset and CI                          | `mise run setup`                                                      |
 
 ### Adding a New Wireit Task
 

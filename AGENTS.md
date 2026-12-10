@@ -57,7 +57,7 @@ mise exec -- pnpm run ci:all
 mise exec -- pnpm run lighthouse
 
 # Clean ignored files and reinstall dependencies (does not build or test; run ci afterward)
-mise exec -- pnpm run ci:reset
+mise run reset
 
 # Format code
 mise exec -- pnpm run format
@@ -165,12 +165,12 @@ git checkout -b topic/fix-button-accessibility
 Follow conventional commit format with **lowercase subjects** (enforced by commitlint):
 
 ```shell
-git commit -m "fix(core): resolve keyboard navigation in dropdown"
-git commit -m "feat(themes): add dark mode color tokens"
-git commit -m "chore(docs): update component examples"
+git commit -s -m "fix(core): resolve keyboard navigation in dropdown"
+git commit -s -m "feat(themes): add dark mode color tokens"
+git commit -s -m "chore(docs): update component examples"
 ```
 
-Every commit needs a `Signed-off-by:` trailer. Commitlint and the `commit-msg` hook reject commits without it.
+Every commit needs a `Signed-off-by:` trailer. Pass `-s` to add it. The `commit-msg` hook checks the trailer before Commitlint runs. The `pre-push` hook checks outgoing commits. If you skipped hook installation during setup, run `mise exec -- node .husky/install.mjs` from the repository root.
 
 **Important:** the subject line (first line after `type(scope):`) must be entirely lowercase. Avoid starting with proper nouns or using uppercase letters. For example, use "add feature," not "Add feature," and "update api," not "Update API."
 

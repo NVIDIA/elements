@@ -45,7 +45,6 @@
       "command": "node --test './*.test.js'",
       "files": [
         "ci-profile.js",
-        "ci-profile.test.js",
         "ci-validate.js",
         "coverage-projects.js",
         "coverage.js",

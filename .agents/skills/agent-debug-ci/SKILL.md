@@ -86,7 +86,7 @@ practical.
   when they can affect the result.
 - Repeat a narrow test when needed to confirm flakiness or ordering, but
   record the number of attempts and results.
-- Use `mise exec -- pnpm run ci:reset` only when evidence points to stale generated output or
+- Use `mise run reset` only when evidence points to stale generated output or
   cache state; do not use cleanup to erase unrelated work.
 
 If you cannot reproduce the failure locally, continue investigating the run

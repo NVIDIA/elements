@@ -60,11 +60,12 @@ If you actively switch between different repositories, run commands through `mis
 
 Both the top-level repository and each project have a set of standardized npm scripts. To build and test all projects, run `mise exec -- pnpm run ci` at the root of the repository.
 
+Run `mise run reset` from the repository root to clear ignored files and reinstall dependencies.
+
 #### Top-Level Repository
 
 - `ci`: run full build/lint/test
 - `ci:all`: entire CI process: build, lint, unit/lighthouse/visual tests
-- `ci:reset`: clear all caches/dependencies then reinstall dependencies
 
 #### Individual Projects
 

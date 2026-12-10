@@ -1,5 +1,6 @@
-[ -n "$CI" ] && exit 0
-
 HOOK_DIR=$(cd "$(dirname "$0")" && pwd)
 . "$HOOK_DIR/mise.sh"
+run_mise node projects/internals/ci/git-hooks.js --message "$1" || exit $?
+
+[ -n "$CI" ] && exit 0
 run_mise pnpm exec commitlint --edit "$1"
