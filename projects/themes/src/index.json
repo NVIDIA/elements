@@ -2110,7 +2110,7 @@
         "description": "Use as the default ratio when computing dynamic interaction states"
       },
       "ratio-hover": {
-        "value": "4%",
+        "value": "6%",
         "description": "Use as the ratio when computing hover interaction states"
       },
       "ratio-disabled": {
@@ -2118,7 +2118,7 @@
         "description": "Use as the ratio when computing disabled interaction states"
       },
       "ratio-active": {
-        "value": "8%",
+        "value": "10%",
         "description": "Use as the ratio when computing active interaction states"
       },
       "ratio-selected": {
