@@ -238,7 +238,7 @@ export function renderReport({ metadata, runs, scripts }) {
     '',
     '## Methodology',
     '',
-    `The profiler used reset mode \`${metadata.reset ?? 'cold'}\` for ${runs.length} samples, then timed \`pnpm run ${target}\` with \`CI=true\`, \`WIREIT_CACHE=none\`, \`PAGES_BASE_URL=/elements/\`, and ${concurrency}. Cold mode runs \`pnpm run ci:reset\`; none mode preserves existing outputs and incremental freshness. Reset and dependency installation time is separate from execution time. Lighthouse samples must execute every test command in the current Wireit graph. Rankings exclude dependency wait time, cache hits, commandless targets, and composite commands.`,
+    `The profiler used reset mode \`${metadata.reset ?? 'cold'}\` for ${runs.length} samples, then timed \`pnpm run ${target}\` with \`CI=true\`, \`WIREIT_CACHE=none\`, \`PAGES_BASE_URL=/elements/\`, and ${concurrency}. Cold mode clears ignored files and reinstalls dependencies before each sample. The \`none\` mode preserves existing outputs and incremental freshness. Reset and dependency installation time is separate from execution time. Lighthouse samples must execute every test command in the current Wireit graph. Rankings exclude dependency wait time, cache hits, commandless targets, and composite commands.`,
     '',
     `Environment: ${metadata.platform} ${metadata.release}, ${metadata.cpuModel}, ${metadata.cpuCount} logical CPUs, ${metadata.memoryGiB} GiB memory, Node ${metadata.node}, pnpm ${metadata.pnpm}, Wireit ${metadata.wireit}.`,
     '',
@@ -394,11 +394,14 @@ async function benchmarkRun(index, temporaryDirectory, options, graph) {
   const resetStart = performance.now();
   if (options.reset === 'cold') {
     console.log(`Run ${index}/${options.samples}: resetting ignored outputs and dependencies...`);
-    await runChild('mise', ['exec', '--', 'pnpm', 'run', 'ci:reset'], {
+    // Older comparison revisions predate the Mise reset task.
+    const { scripts } = JSON.parse(readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+    const resetArgs = scripts?.['ci:reset'] ? ['exec', '--', 'pnpm', 'run', 'ci:reset'] : ['run', 'reset'];
+    await runChild('mise', resetArgs, {
       env: { ...process.env, CI: 'true' },
       logPath: resetLog
     });
-    // Reset deletes ignored Vale packages; CI preparation skips reinstalling them.
+    // Restore the Vale packages deleted by reset before falling back to a sync.
     if (!restoreValeStyles(ROOT_DIR, path.join(temporaryDirectory, 'vale-styles'))) {
       await runChild('mise', ['exec', '--', 'pnpm', 'run', 'lint:vale:sync'], {
         env: { ...process.env, CI: 'true' },
@@ -584,7 +587,7 @@ async function compareRevisions(options, metadata) {
         try {
           runSync('git', ['worktree', 'add', '--detach', worktree, revisions[role]]);
           registered = true;
-          // Metadata needs Wireit before reset. ci:reset removes this symlink and
+          // Metadata needs Wireit before reset. The reset step removes this symlink and
           // installs the revision's own dependencies before the timed command.
           symlinkSync(path.join(ROOT_DIR, 'node_modules'), path.join(worktree, 'node_modules'), 'dir');
           // Use identical profiling instrumentation for both workload revisions.

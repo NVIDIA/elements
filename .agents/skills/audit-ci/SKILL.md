@@ -28,7 +28,7 @@ Run all repository commands through mise.
 
 1. Inspect `git status --short`.
 2. Preview ignored files that reset would delete with `git clean -ndX`.
-3. Stop and ask before profiling if that preview includes user data, local assets, secrets, or other non-reproducible files. The profiler runs `pnpm run ci:reset`, which deletes ignored files and reinstalls dependencies before every sample.
+3. Stop and ask before profiling if that preview includes user data, local assets, secrets, or other non-reproducible files. Cold profiling runs `mise run reset` to delete ignored files and reinstall dependencies before every sample.
 4. Never stash, commit, discard, or clean tracked changes merely to make the profiler accept the worktree.
 5. Use the clean command when the worktree is clean:
 

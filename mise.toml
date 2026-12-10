@@ -22,7 +22,21 @@ run = [
   "mise install",
   "mise exec -- git lfs install --skip-repo",
   "mise exec -- git lfs pull",
-  "mise exec -- pnpm i --frozen-lockfile --prefer-offline --config.confirmModulesPurge=false",
+  "mise run install:dependencies",
+  "mise run vale:sync",
+]
+
+[tasks."install:dependencies"]
+run = "pnpm i --frozen-lockfile --prefer-offline --config.confirmModulesPurge=false"
+
+[tasks."vale:sync"]
+run = "vale sync"
+
+[tasks.reset]
+run = [
+  "mise run clean",
+  "mise run install:dependencies",
+  'test -n "$CI" || mise run vale:sync',
 ]
 
 [tasks.setup]
