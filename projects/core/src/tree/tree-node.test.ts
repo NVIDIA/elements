@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+import { userEvent } from 'vitest/browser';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
 import { Tree, TreeNode } from '@nvidia-elements/core/tree';
@@ -133,6 +134,22 @@ describe('nve-tree-node - invoker commands', () => {
       expect(handler).not.toHaveBeenCalled();
     }
   );
+
+  it('should leave selection and commands alone when clicking a suffix checkbox label', async () => {
+    const label = document.createElement('label');
+    label.slot = 'suffix';
+    label.innerHTML = '<input type="checkbox" /><span>Option</span>';
+    node.append(label);
+    await elementIsStable(node);
+    const select = vi.fn();
+    node.addEventListener('select', select);
+    await userEvent.click(label.querySelector('span'));
+    await elementIsStable(node);
+    expect(label.querySelector('input').checked).toBe(true);
+    expect(node.selected).toBe(false);
+    expect(select).not.toHaveBeenCalled();
+    expect(handler).not.toHaveBeenCalled();
+  });
 
   it('should not invoke from the disclosure control or checkbox', async () => {
     const tree = fixture.querySelector<Tree>('nve-tree')!;
@@ -810,5 +827,132 @@ describe(TreeNode.metadata.tag, () => {
     // Event should still fire even though selected state doesn't change
     expect(selectHandler).toHaveBeenCalledTimes(1);
     expect(element.selected).toBe(false);
+  });
+});
+
+describe(`${TreeNode.metadata.tag} nested links`, () => {
+  let fixture: HTMLElement;
+  let node: TreeNode;
+  let command: ReturnType<typeof vi.fn>;
+  let select: ReturnType<typeof vi.fn>;
+  let originalUrl: string;
+
+  beforeEach(async () => {
+    originalUrl = location.href;
+    fixture = await createFixture(html`
+      <div id="command-target"></div>
+      <button class="before">Before tree</button>
+      <nve-tree selectable="single" behavior-select>
+        <nve-tree-node command="--activate" commandfor="command-target">
+          <span>
+            <span class="label">Title</span>
+            <a href="#nested-link" style="display: inline-block; padding: 4px;"><span>Related link</span></a>
+          </span>
+        </nve-tree-node>
+      </nve-tree>
+    `);
+    node = fixture.querySelector('nve-tree-node');
+    await elementIsStable(fixture.querySelector('nve-tree'));
+    await elementIsStable(node);
+    command = vi.fn();
+    fixture.querySelector('#command-target').addEventListener('command', command);
+    select = vi.fn();
+    node.addEventListener('select', select);
+  });
+
+  afterEach(() => {
+    removeFixture(fixture);
+    history.replaceState(null, '', originalUrl);
+  });
+
+  it('should select and invoke its command when title text is clicked beside a nested link', async () => {
+    await userEvent.click(fixture.querySelector('.label'));
+    await elementIsStable(node);
+    expect(command).toHaveBeenCalledOnce();
+    expect(select).toHaveBeenCalledOnce();
+    expect(node.selected).toBe(true);
+  });
+
+  it('should follow a nested link without selecting the node or invoking its command', async () => {
+    const link = fixture.querySelector('a');
+    const click = vi.fn();
+    link.addEventListener('click', click);
+    // Click the anchor's padding so the target is the anchor rather than its nested span.
+    await userEvent.click(link, { position: { x: 1, y: 1 } });
+    await elementIsStable(node);
+    expect(click).toHaveBeenCalledOnce();
+    expect(click.mock.calls[0][0].defaultPrevented).toBe(false);
+    expect(command).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(node.selected).toBe(false);
+    expect(location.hash).toBe('#nested-link');
+  });
+
+  it('should follow nested link text without changing an existing selection', async () => {
+    node.selected = true;
+    await elementIsStable(node);
+    const link = fixture.querySelector('a');
+    const click = vi.fn();
+    link.addEventListener('click', click);
+    await userEvent.click(link.querySelector('span'));
+    await elementIsStable(node);
+    expect(click).toHaveBeenCalledOnce();
+    expect(click.mock.calls[0][0].defaultPrevented).toBe(false);
+    expect(command).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(node.selected).toBe(true);
+    expect(location.hash).toBe('#nested-link');
+  });
+
+  it('should allow a nested link to be activated with Tab and Enter', async () => {
+    fixture.querySelector<HTMLButtonElement>('.before').focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(node);
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(fixture.querySelector('a'));
+    await userEvent.keyboard('{Enter}');
+    await elementIsStable(node);
+    expect(location.hash).toBe('#nested-link');
+    expect(node.selected).toBe(false);
+    expect(command).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+  });
+});
+
+describe(`${TreeNode.metadata.tag} primary navigation link`, () => {
+  let fixture: HTMLElement;
+  let node: TreeNode;
+  let command: ReturnType<typeof vi.fn>;
+  let originalUrl: string;
+
+  beforeEach(async () => {
+    originalUrl = location.href;
+    fixture = await createFixture(html`
+      <div id="navigation-target"></div>
+      <nve-tree selectable="single" behavior-select>
+        <nve-tree-node command="--activate" commandfor="navigation-target">
+          <a href="#primary-navigation"><span>Primary navigation</span></a>
+        </nve-tree-node>
+      </nve-tree>
+    `);
+    node = fixture.querySelector('nve-tree-node');
+    await elementIsStable(fixture.querySelector('nve-tree'));
+    await elementIsStable(node);
+    command = vi.fn();
+    fixture.querySelector('#navigation-target').addEventListener('command', command);
+  });
+
+  afterEach(() => {
+    removeFixture(fixture);
+    history.replaceState(null, '', originalUrl);
+  });
+
+  it('should preserve full-width primary link activation and selection', async () => {
+    // Click beyond the label to exercise the slotted link's full-width overlay.
+    await userEvent.click(node, { position: { x: node.clientWidth - 4, y: 12 } });
+    await elementIsStable(node);
+    expect(node.selected).toBe(true);
+    expect(command).not.toHaveBeenCalled();
+    expect(location.hash).toBe('#primary-navigation');
   });
 });

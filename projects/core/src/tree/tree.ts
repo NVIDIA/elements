@@ -111,6 +111,9 @@ export class Tree extends LitElement {
     attachInternals(this);
     appendRootNodeStyle(this, globalStyles);
     this._internals.role = 'tree';
+    this.#nodesChanged = true;
+    this.#keynavUpdatePending = true;
+    this.requestUpdate();
 
     this.#observers.push(
       onChildListMutation(
@@ -149,6 +152,13 @@ export class Tree extends LitElement {
   _handleNodeExpansionChange() {
     this.#keynavUpdatePending = true;
     this.requestUpdate();
+  }
+
+  /** @internal */
+  _handleNodeSelectionChange() {
+    if (this.behaviorSelect && this.selectable === 'multi') {
+      this.requestUpdate();
+    }
   }
 
   #syncNodeOptions() {
