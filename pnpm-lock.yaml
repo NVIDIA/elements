@@ -1905,8 +1905,8 @@ importers:
         specifier: 10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
       html-minifier:
-        specifier: 5.5.2
-        version: 5.5.2
+        specifier: 5.5.3
+        version: 5.5.3
       lighthouse:
         specifier: 'catalog:'
         version: 13.7.0(supports-color@10.2.2)
@@ -9991,8 +9991,8 @@ packages:
     engines: {node: ^14.13.1 || >=16.0.0}
     hasBin: true
 
-  html-minifier@5.5.2:
-    resolution: {integrity: sha512-nQ1UFkW1nmYBlH+WU0wtq0GZq8MJ7I9z/a5MMl3tMjv/FuO+VMCTOSBGGB27fzYjlSe/prJsk7ISCCadhApc5A==}
+  html-minifier@5.5.3:
+    resolution: {integrity: sha512-HCnxcoAiGX7gNEaaZoqoc0uiPPfbv6moWEQxUq1XN5oeiEk4b1+oieMfxEtjPBkaLb/KVjhfxIYDH9b02KY22Q==}
     engines: {node: '>=22.13'}
     hasBin: true
     peerDependencies:
@@ -22071,7 +22071,7 @@ snapshots:
       relateurl: 0.2.7
       terser: 5.51.4
 
-  html-minifier@5.5.2:
+  html-minifier@5.5.3:
     dependencies:
       acorn: 8.19.0
       commander: 15.1.0
