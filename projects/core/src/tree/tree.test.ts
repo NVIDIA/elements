@@ -105,6 +105,7 @@ describe(Tree.metadata.tag, () => {
 
   afterEach(() => {
     removeFixture(fixture);
+    vi.restoreAllMocks();
   });
 
   it('should define element', () => {
@@ -167,7 +168,7 @@ describe(Tree.metadata.tag, () => {
     expect(element.nodes[4].selected).toBe(true);
   });
 
-  it('should synchronize programmatic child selection on explicit updates', async () => {
+  it('should synchronize parent selection when child selection changes', async () => {
     element.selectable = 'multi';
     element.behaviorSelect = true;
     await elementIsStable(element);
@@ -179,7 +180,6 @@ describe(Tree.metadata.tag, () => {
     const child = required(parent.nodes[0], 'Child must exist');
 
     child.selected = true;
-    element.requestUpdate();
     await elementIsStable(element);
     await Promise.all(element.nodes.map(node => elementIsStable(node)));
     expect(parent.selected).toBe(true);
@@ -187,10 +187,72 @@ describe(Tree.metadata.tag, () => {
     // Selection and expansion can change in the same batch.
     child.selected = false;
     parent.expanded = true;
-    element.requestUpdate();
     await elementIsStable(element);
     await Promise.all(element.nodes.map(node => elementIsStable(node)));
     expect(parent.selected).toBe(false);
+  });
+
+  it('should synchronize nested ancestors without emitting selection requests', async () => {
+    element.selectable = 'multi';
+    element.behaviorSelect = true;
+    const parent = required(
+      element.nodes.find(node => node.nodes.length === 1),
+      'Parent must exist'
+    );
+    const child = required(parent.nodes[0], 'Child must exist');
+    const leaf = document.createElement('nve-tree-node');
+    leaf.textContent = 'Leaf';
+    child.append(leaf);
+    await elementIsStable(element);
+    await Promise.all(element.nodes.map(node => elementIsStable(node)));
+    const select = vi.fn();
+    element.addEventListener('select', select);
+
+    for (const selected of [true, false]) {
+      leaf.selected = selected;
+      await elementIsStable(leaf);
+      await elementIsStable(element);
+      await Promise.all(element.nodes.map(node => elementIsStable(node)));
+      expect(child.selected).toBe(selected);
+      expect(parent.selected).toBe(selected);
+    }
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('should leave parent selection to the app when automatic selection is off', async () => {
+    element.selectable = 'multi';
+    await elementIsStable(element);
+    await Promise.all(element.nodes.map(node => elementIsStable(node)));
+    const parent = required(
+      element.nodes.find(node => node.nodes.length === 1),
+      'Parent must exist'
+    );
+    const child = required(parent.nodes[0], 'Child must exist');
+
+    child.selected = true;
+    await elementIsStable(child);
+    await elementIsStable(element);
+    expect(child.selected).toBe(true);
+    expect(parent.selected).toBe(false);
+  });
+
+  it('should batch programmatic selection changes without refreshing keyboard items', async () => {
+    element.selectable = 'multi';
+    element.behaviorSelect = true;
+    const nodes = Array.from({ length: 50 }, () => document.createElement('nve-tree-node'));
+    element.replaceChildren(...nodes);
+    await elementIsStable(element);
+    await Promise.all(nodes.map(node => elementIsStable(node)));
+    const update = vi.spyOn(element, 'updated');
+    const refresh = vi.spyOn(KeyNavigationListController.prototype, 'refreshItems');
+
+    nodes.forEach(node => {
+      node.selected = true;
+    });
+    await Promise.all(nodes.map(node => elementIsStable(node)));
+    await elementIsStable(element);
+    expect(update).toHaveBeenCalledOnce();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
@@ -690,6 +752,26 @@ describe(`${Tree.metadata.tag} keyboard navigation and dynamic nodes`, () => {
     const inserted = document.createElement('nve-tree-node');
     inserted.innerHTML = '<span>Inserted branch</span><nve-tree-node>Inserted child</nve-tree-node>';
     tree.append(inserted);
+    await stable();
+    await userEvent.click(inserted.querySelector('span'));
+    await stable();
+    expect(inserted.selected).toBe(true);
+    await userEvent.keyboard('{ArrowRight}');
+    await stable();
+    expect(inserted.expanded).toBe(true);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(inserted.querySelector('nve-tree-node'));
+  });
+
+  it('should apply selection and expansion behavior to rows inserted while detached', async () => {
+    tree.selectable = 'single';
+    tree.behaviorSelect = true;
+    await stable();
+    const inserted = document.createElement('nve-tree-node');
+    inserted.innerHTML = '<span>Inserted branch</span><nve-tree-node>Inserted child</nve-tree-node>';
+    tree.remove();
+    tree.append(inserted);
+    fixture.insertBefore(tree, after);
     await stable();
     await userEvent.click(inserted.querySelector('span'));
     await stable();

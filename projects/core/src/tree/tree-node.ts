@@ -235,6 +235,7 @@ export class TreeNode extends LitElement {
   protected updated(properties: PropertyValues<this>) {
     super.updated(properties);
     if (properties.has('expanded')) this.#tree?._handleNodeExpansionChange();
+    if (properties.has('selected')) this.#tree?._handleNodeSelectionChange();
   }
 
   get #hasFocusInChildNodes() {
@@ -301,17 +302,28 @@ export class TreeNode extends LitElement {
       this.#toggleExpand();
     }
 
-    if (this.selectable && (!hasFocusableElements || (e.target as HTMLElement).localName === 'a')) {
+    const clickedControl = this.#getClickedControl(e);
+    if (this.selectable && (!clickedControl || this.#isDefaultSlotLink(clickedControl))) {
       this.#toggleSelection();
     }
 
-    const path = e.composedPath();
-    const hasInteractiveTarget = path
-      .slice(0, path.indexOf(e.currentTarget as HTMLElement))
-      .some(target => target instanceof Element && isFocusable(target));
-    if (!hasInteractiveTarget && !e.defaultPrevented) {
+    if (!clickedControl && !e.defaultPrevented) {
       this.#typeCommandController.invoke();
     }
+  }
+
+  #getClickedControl(e: Event) {
+    // Stop at the title so the focusable row and its ancestors aren't treated as clicked controls.
+    for (const target of e.composedPath()) {
+      if (target === e.currentTarget) break;
+      if (target instanceof Element && isFocusable(target)) return target;
+      if (target instanceof HTMLLabelElement && target.control && isFocusable(target.control)) return target.control;
+    }
+    return undefined;
+  }
+
+  #isDefaultSlotLink(target: Element) {
+    return target instanceof HTMLAnchorElement && target.parentElement === this && !target.slot;
   }
 
   #toggleExpand() {
