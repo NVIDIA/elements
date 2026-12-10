@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { ssrRunner } from '@internals/vite';
 import { Grid } from '@nvidia-elements/core/grid';
 import '@nvidia-elements/core/grid/define.js';
-import '@nvidia-elements/core/drag-handle/define.js';
+import '@nvidia-elements/core/grid/draggable-rows/define.js';
+import '@nvidia-elements/core/grid/draggable-columns/define.js';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 describe(Grid.metadata.tag, () => {

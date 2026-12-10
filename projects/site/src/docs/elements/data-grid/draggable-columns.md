@@ -10,6 +10,13 @@
 
 ## Draggable columns
 
+For modular builds, import the grid and the column drag feature.
+
+```js
+import '@nvidia-elements/core/grid/define.js';
+import '@nvidia-elements/core/grid/draggable-columns/define.js';
+```
+
 {% api 'nve-grid' 'property' 'draggableColumns' %}
 
 {% example '@nvidia-elements/core/grid/grid.examples.json' 'DraggableColumns' %}

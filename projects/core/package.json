@@ -513,6 +513,14 @@
       "types": "./dist/grid/define.d.ts",
       "default": "./dist/grid/define.js"
     },
+    "./grid/draggable-rows/define.js": {
+      "types": "./dist/grid/draggable-rows/define.d.ts",
+      "default": "./dist/grid/draggable-rows/define.js"
+    },
+    "./grid/draggable-columns/define.js": {
+      "types": "./dist/grid/draggable-columns/define.d.ts",
+      "default": "./dist/grid/draggable-columns/define.js"
+    },
     "./icon": {
       "types": "./dist/icon/index.d.ts",
       "default": "./dist/icon/index.js"

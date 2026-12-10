@@ -19,7 +19,8 @@ function template(theme = '', sourceState = 'active') {
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
-      import '@nvidia-elements/core/drag-handle/define.js';
+      import '@nvidia-elements/core/grid/draggable-rows/define.js';
+      import '@nvidia-elements/core/grid/draggable-columns/define.js';
       document.documentElement.setAttribute('nve-theme', '${theme}');
       const grid = document.querySelector('nve-grid');
       grid.addEventListener('draggable-drop', ({detail}) => {
@@ -100,20 +101,26 @@ describe('draggable grid visual', () => {
       });
       const row = page.locator('nve-grid-row').nth(2);
       await page.locator('nve-drag-handle[aria-label="Move A"]').dragTo(row, { targetPosition: { x: 150, y: 35 } });
-      expect(
-        await page
-          .locator('nve-grid-row nve-drag-handle')
-          .evaluateAll(handles => handles.map(handle => handle.getAttribute('aria-label')))
-      ).toEqual(['Move B', 'Move C', 'Move A']);
+      await expect
+        .poll(() =>
+          page
+            .locator('nve-grid-row nve-drag-handle')
+            .evaluateAll(handles => handles.map(handle => handle.getAttribute('aria-label')))
+        )
+        .toEqual(['Move B', 'Move C', 'Move A']);
+      await page.locator('nve-grid:active-view-transition').waitFor({ state: 'detached' });
       await page.locator('nve-drag-handle[aria-label="Move A"]').focus();
       await page.keyboard.press('Space');
       await page.keyboard.press('Home');
       await page.keyboard.press('Enter');
-      expect(
-        await page
-          .locator('nve-grid-row nve-drag-handle')
-          .evaluateAll(handles => handles.map(handle => handle.getAttribute('aria-label')))
-      ).toEqual(['Move A', 'Move B', 'Move C']);
+      await expect
+        .poll(() =>
+          page
+            .locator('nve-grid-row nve-drag-handle')
+            .evaluateAll(handles => handles.map(handle => handle.getAttribute('aria-label')))
+        )
+        .toEqual(['Move A', 'Move B', 'Move C']);
+      await page.locator('nve-grid:active-view-transition').waitFor({ state: 'detached' });
       expect(
         await page
           .locator('nve-drag-handle[aria-label="Move A"]')
