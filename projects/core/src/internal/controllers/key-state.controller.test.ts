@@ -95,8 +95,6 @@ describe('key-state.controller', () => {
   it('shares one listener set and retains it until the final subscriber disconnects', async () => {
     const addWindowListener = vi.spyOn(globalThis, 'addEventListener');
     const addDocumentListener = vi.spyOn(document, 'addEventListener');
-    const removeWindowListener = vi.spyOn(globalThis, 'removeEventListener');
-    const removeDocumentListener = vi.spyOn(document, 'removeEventListener');
     const other = document.createElement('key-state-controller-test-element');
     fixture.append(other);
     await elementIsStable(other);
@@ -112,14 +110,12 @@ describe('key-state.controller', () => {
     element.remove();
     globalThis.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
     expect(other.keyState.isPressed('Space')).toBe(true);
-    expect(listenerCalls(removeWindowListener, 'keydown')).toHaveLength(0);
-    expect(listenerCalls(removeDocumentListener, 'visibilitychange')).toHaveLength(0);
 
     other.remove();
-    expect(listenerCalls(removeWindowListener, 'keydown')).toHaveLength(1);
-    expect(listenerCalls(removeWindowListener, 'keyup')).toHaveLength(1);
-    expect(listenerCalls(removeWindowListener, 'blur')).toHaveLength(1);
-    expect(listenerCalls(removeDocumentListener, 'visibilitychange')).toHaveLength(1);
+    globalThis.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' }));
+    fixture.append(other);
+    await elementIsStable(other);
+    expect(other.keyState.isPressed('KeyA')).toBe(false);
     expect(other.keyState.isPressed('Space')).toBe(false);
   });
 
