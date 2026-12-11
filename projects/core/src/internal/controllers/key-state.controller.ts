@@ -19,6 +19,7 @@ class DocumentKeyStateSource {
   readonly #document: Document;
   readonly #pressedCodes = new Set<string>();
   readonly #subscribers = new Set<KeyStateSubscriber>();
+  #listeners?: AbortController;
 
   constructor(document: Document) {
     this.#document = document;
@@ -41,19 +42,17 @@ class DocumentKeyStateSource {
   }
 
   #addListeners(): void {
+    const listeners = (this.#listeners = new AbortController());
     const view = this.#document.defaultView;
-    view?.addEventListener('keydown', this.#handleKeyDown, true);
-    view?.addEventListener('keyup', this.#handleKeyUp, true);
-    view?.addEventListener('blur', this.#clear);
-    this.#document.addEventListener('visibilitychange', this.#handleVisibilityChange);
+    view?.addEventListener('keydown', this.#handleKeyDown, { capture: true, signal: listeners.signal });
+    view?.addEventListener('keyup', this.#handleKeyUp, { capture: true, signal: listeners.signal });
+    view?.addEventListener('blur', this.#clear, { signal: listeners.signal });
+    this.#document.addEventListener('visibilitychange', this.#handleVisibilityChange, { signal: listeners.signal });
   }
 
   #removeListeners(): void {
-    const view = this.#document.defaultView;
-    view?.removeEventListener('keydown', this.#handleKeyDown, true);
-    view?.removeEventListener('keyup', this.#handleKeyUp, true);
-    view?.removeEventListener('blur', this.#clear);
-    this.#document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
+    this.#listeners?.abort();
+    this.#listeners = undefined;
   }
 
   #handleKeyDown = (event: KeyboardEvent): void => {
