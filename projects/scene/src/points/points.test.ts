@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { POINT } from '@nvidia-elements/scene';
 import { PointBuffer } from '@nvidia-elements/scene/points';
-import { LAYER_CHILD } from '../internal/diagnostics/errors.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
+import { getStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
 import { ScenePoints } from './points.js';
 import './define.js';
 
@@ -48,22 +47,17 @@ describe(ScenePoints.metadata.tag, () => {
     expect(layer.countLimit).toBe(1);
   });
 
-  it('rejects element children through the layer contract', async () => {
+  it('renders the point source independently of light DOM children', async () => {
     fixture = await createFixture(html`<nve-scene-points></nve-scene-points>`);
     const layer = required(fixture.querySelector<ScenePoints>(ScenePoints.metadata.tag), 'Expected points fixture.');
-    if (!layer) throw new Error('Expected point layer.');
-    const errors: SceneErrorDetail[] = [];
-    layer.addEventListener('nve-scene-error', event => errors.push(event.detail));
-    layer.innerHTML = '<div></div>';
+    const points = new PointBuffer({ capacity: 1 });
+    points.add({ position: [0, 0, 0] });
+    layer.source = points;
+    const child = document.createElement('span');
+    layer.append(child);
     await elementIsStable(layer);
-    expect(errors.at(-1)).toMatchObject({ code: LAYER_CHILD, severity: 'error', element: layer });
-    layer.replaceChildren();
-    await elementIsStable(layer);
-    layer.remove();
-    layer.append(document.createElement('span'));
-    fixture.append(layer);
-    await elementIsStable(layer);
-    expect(errors.filter(error => error.code === LAYER_CHILD)).toHaveLength(2);
+    expect(child.assignedSlot).toBeNull();
+    expect(getStreamingLayerRenderData(layer)).toMatchObject({ count: 1, ready: true });
   });
 
   it('restores the default size for invalid values', async () => {

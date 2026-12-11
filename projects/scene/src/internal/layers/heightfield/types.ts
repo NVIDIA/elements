@@ -3,7 +3,7 @@
 
 /** A uniformly spaced, row-major terrain elevation grid. */
 export interface HeightfieldGrid {
-  /** Frame-local xy position of sample (0, 0). Defaults to [0, 0]. */
+  /** Frame-local XY position of the first sample, which starts at the frame origin when omitted. */
   readonly origin?: readonly [number, number];
   /** Uniform distance between samples in meters. */
   readonly spacing: number;

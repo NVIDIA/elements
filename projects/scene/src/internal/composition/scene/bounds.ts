@@ -28,7 +28,7 @@ export interface SceneBoundsQueryOptions {
   readonly content: Iterable<Element>;
   /** Elements and subtrees omitted from the selection. */
   readonly exclude?: Iterable<Element>;
-  /** Includes layers beneath hidden attributes. Defaults to false. */
+  /** Opts in to including layers beneath hidden attributes. */
   readonly includeHidden?: boolean;
 }
 

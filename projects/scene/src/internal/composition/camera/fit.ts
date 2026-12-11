@@ -7,7 +7,7 @@ import type { Vec3 } from '../../math/types.js';
 import { assertCameraState, type SceneCameraState } from './math.js';
 
 export interface SceneCameraFitOptions {
-  /** Fraction of each viewport dimension reserved at each edge. Defaults to 0.1. */
+  /** Fraction of each viewport dimension to leave as a margin at each edge. */
   readonly padding?: number;
   /** Positive viewport width divided by height. Defaults to the scene's current aspect. */
   readonly aspect?: number;

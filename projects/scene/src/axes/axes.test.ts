@@ -4,9 +4,7 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { LAYER_CHILD } from '../internal/diagnostics/errors.js';
 import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneAxes } from './axes.js';
 import './define.js';
 import { readLineVertex } from '../../test/records.js';
@@ -95,20 +93,14 @@ describe(SceneAxes.metadata.tag, () => {
     expect(axes.getAttribute('direction')).toBe('unsupported');
   });
 
-  it('becomes inert for element children and recovers after they are removed', async () => {
+  it('renders axes independently of light DOM children', async () => {
     fixture = await createFixture(html`<nve-scene-axes></nve-scene-axes>`);
     const axes = fixture.querySelector<SceneAxes>(SceneAxes.metadata.tag);
     if (!axes) throw new Error('Expected axes layer.');
-    const errors: SceneErrorDetail[] = [];
-    axes.addEventListener('nve-scene-error', event => errors.push(event.detail));
-
-    axes.append(document.createElement('span'));
+    const child = document.createElement('span');
+    axes.append(child);
     await elementIsStable(axes);
-    expect(errors.at(-1)).toMatchObject({ code: LAYER_CHILD, element: axes, severity: 'error' });
-    expect(takeStreamingLayerRenderData(axes).ready).toBe(false);
-
-    axes.replaceChildren();
-    await elementIsStable(axes);
+    expect(child.assignedSlot).toBeNull();
     expect(takeStreamingLayerRenderData(axes)).toMatchObject({ count: 6, ready: true });
   });
 

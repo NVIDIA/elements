@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
+import { LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { positiveFiniteOr } from '@nvidia-elements/core/internal';
@@ -13,7 +13,6 @@ import { scenePlatform } from '../internal/gpu/platform.js';
 import { createCheckerboardVertices, createGridVertices, gridVertexCount, MAX_GRID_COUNT } from './utils.js';
 import { registerGridlinesStyleSampler, setGridlinesCheckerboard } from '../internal/layers/gridlines.js';
 import {
-  reconcileStreamingLayerChildren,
   registerStreamingLayer,
   setStreamingLayerCount,
   setStreamingLayerSource
@@ -154,10 +153,6 @@ export class SceneGridlines extends LitElement {
     this.#replaceVertices();
   }
 
-  render(): TemplateResult<1> {
-    return html`<slot hidden @slotchange=${this.#handleSlotChange}></slot>`;
-  }
-
   protected override updated(): void {
     this.#sampleColors();
   }
@@ -205,10 +200,6 @@ export class SceneGridlines extends LitElement {
     const source = createLineVertexSource({ bytes, count });
     setStreamingLayerSource(this, source);
     setStreamingLayerCount(this, count);
-  }
-
-  #handleSlotChange(): void {
-    reconcileStreamingLayerChildren(this);
   }
 }
 

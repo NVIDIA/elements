@@ -12,7 +12,13 @@ import { cwd } from 'process';
 const root = cwd();
 const dirs = readdirSync(root, { withFileTypes: true });
 for (const dir of dirs) {
-  if (dir.isDirectory() && !dir.name.startsWith('.') && dir.name !== 'dist' && dir.name !== 'node_modules') {
+  if (
+    dir.isDirectory() &&
+    !dir.name.startsWith('.') &&
+    dir.name !== 'dist' &&
+    dir.name !== 'node_modules' &&
+    existsSync(join(root, dir.name, 'package.json'))
+  ) {
     await archiveStarter(dir.name, 'dist');
   }
 }

@@ -18,6 +18,8 @@
     "build": {
       "command": "node ./index.js",
       "files": [
+        "./*/package.json",
+        "!./{.*,dist,node_modules}/**",
         "../internals/tools/dist/.agents/**",
         "../internals/tools/dist/**/project/**",
         "../internals/tools/dist/**/skills/**",

@@ -4,13 +4,11 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { LAYER_CHILD } from '../internal/diagnostics/errors.js';
 import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
 import { SceneContent } from '../internal/composition/scene/content.js';
 import { createSceneLayerRenderItem, resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
 import { MAX_GRID_COUNT } from './utils.js';
 import { getGridlinesStyleSampler } from '../internal/layers/gridlines.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneGridlines } from './gridlines.js';
 import './define.js';
 import '../frame/define.js';
@@ -105,20 +103,14 @@ describe(SceneGridlines.metadata.tag, () => {
     expect(grid.getAttribute('width')).toBe('NaN');
   });
 
-  it('becomes inert for element children and recovers after they are removed', async () => {
+  it('renders gridlines independently of light DOM children', async () => {
     fixture = await createFixture(html`<nve-scene-gridlines></nve-scene-gridlines>`);
     const grid = fixture.querySelector<SceneGridlines>(SceneGridlines.metadata.tag);
     if (!grid) throw new Error('Expected grid layer.');
-    const errors: SceneErrorDetail[] = [];
-    grid.addEventListener('nve-scene-error', event => errors.push(event.detail));
-
-    grid.append(document.createElement('span'));
+    const child = document.createElement('span');
+    grid.append(child);
     await elementIsStable(grid);
-    expect(errors.at(-1)).toMatchObject({ code: LAYER_CHILD, element: grid, severity: 'error' });
-    expect(takeStreamingLayerRenderData(grid).ready).toBe(false);
-
-    grid.replaceChildren();
-    await elementIsStable(grid);
+    expect(child.assignedSlot).toBeNull();
     expect(takeStreamingLayerRenderData(grid)).toMatchObject({ count: 84, ready: true });
   });
 
@@ -260,15 +252,10 @@ describe(SceneGridlines.metadata.tag, () => {
       await elementIsStable(grid);
       const record = resolveSceneLayer(grid);
       if (!record) throw new Error('Expected registered grid layer.');
-      expect(createSceneLayerRenderItem(record)).toMatchObject({ checkerboard: 10, data: { opaque, transparent } });
-      grid.append(document.createElement('span'));
-      await elementIsStable(grid);
       expect(createSceneLayerRenderItem(record)).toMatchObject({
-        data: { opaque: false, transparent: false, ready: false }
+        checkerboard: 10,
+        data: { opaque, transparent, ready: true }
       });
-      grid.replaceChildren();
-      await elementIsStable(grid);
-      expect(createSceneLayerRenderItem(record)).toMatchObject({ data: { opaque, transparent, ready: true } });
     }
   );
 

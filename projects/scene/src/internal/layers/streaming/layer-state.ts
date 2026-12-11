@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  LAYER_CHILD,
   LAYOUT_STRIDE_MISMATCH,
   LAYOUT_VALUE_INVALID,
   LINES_COUNT,
@@ -65,7 +64,6 @@ interface StreamingLayerState {
   readonly pickable: boolean;
   topology: LineTopology;
   widthUnit: LineWidthUnit;
-  childError: boolean;
   source: StreamingLayerSource | null;
   publicationError: boolean;
   streamedCount: number;
@@ -84,7 +82,6 @@ const RECORD_KINDS: Readonly<Record<StreamingLayerKind, PackedRecordKind>> = {
 export function registerStreamingLayer(layer: HTMLElement, options: StreamingLayerOptions): void {
   states.set(layer, {
     buffer: createVertexStreamBuffer(options),
-    childError: false,
     depthBias: options.depthBias ?? false,
     kind: options.kind,
     pickable: options.pickable ?? true,
@@ -95,11 +92,6 @@ export function registerStreamingLayer(layer: HTMLElement, options: StreamingLay
     topology: options.topology ?? 'strip',
     widthUnit: options.widthUnit ?? 'world'
   });
-}
-
-export function reconcileStreamingLayerChildren(layer: HTMLElement): void {
-  const state = getState(layer);
-  reconcileChildren(layer, state);
 }
 
 export function getStreamingLayerSource(layer: HTMLElement): StreamingLayerSource | null {
@@ -225,14 +217,11 @@ function createStreamingLayerRenderData(
 ): StreamingLayerRenderData {
   const state = getState(layer);
   const countValid = lineCountIsValidForState(state);
-  // Keep ranges queued while structural errors make the layer inert. This
-  // lets recovery upload bytes changed during the invalid episode.
-  const data = state.buffer.toRenderData({
-    consumeUploadRanges: options.consumeUploadRanges && !state.childError && countValid
-  });
+  // Keep ranges queued until the line topology has a valid count.
+  const data = state.buffer.toRenderData({ consumeUploadRanges: options.consumeUploadRanges && countValid });
   if (options.consumeUploadRanges) updateDataDiagnostics(layer, state);
   const issues = new Set<VertexStreamIssue>(data.issues);
-  const ready = !state.childError && !state.publicationError && countValid && data.ready;
+  const ready = !state.publicationError && countValid && data.ready;
   const passes = getStreamPasses(state, data, ready);
   return {
     ...data,
@@ -281,18 +270,6 @@ function getStreamPasses(state: StreamingLayerState, data: VertexStreamRenderDat
 
 export function isStreamingLayerRegistered(layer: HTMLElement): boolean {
   return states.has(layer);
-}
-
-function reconcileChildren(layer: HTMLElement, state: StreamingLayerState): void {
-  state.childError = layer.children.length > 0;
-  diagnosticReporterService.update({
-    active: state.childError,
-    code: LAYER_CHILD,
-    element: layer,
-    message: 'Streaming layers do not accept element children.',
-    severity: 'error'
-  });
-  notifyOwningScene(layer);
 }
 
 function updateDataDiagnostics(layer: HTMLElement, state: StreamingLayerState): void {
