@@ -25,20 +25,20 @@ class ViewportAccessoryTestTarget extends LitElement implements ViewportTarget {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hasUpdated) this.dispatchEvent(new Event('viewportready', { bubbles: true, composed: true }));
+    if (this.hasUpdated) this.dispatchEvent(new Event('viewport-ready', { bubbles: true, composed: true }));
   }
 
   protected override firstUpdated(): void {
-    if (this.isConnected) this.dispatchEvent(new Event('viewportready', { bubbles: true, composed: true }));
+    if (this.isConnected) this.dispatchEvent(new Event('viewport-ready', { bubbles: true, composed: true }));
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     if (!this.isConnected) return;
     if (changed.has('scale') && changed.get('scale') !== undefined) {
-      this.dispatchEvent(new Event('viewportchange', { bubbles: true, composed: true }));
+      this.dispatchEvent(new Event('viewport-change', { bubbles: true, composed: true }));
     }
     if (changed.has('zoomable') && changed.get('zoomable') !== undefined) {
-      this.dispatchEvent(new Event('capabilitieschange', { bubbles: true, composed: true }));
+      this.dispatchEvent(new Event('capabilities-change', { bubbles: true, composed: true }));
     }
   }
 }
@@ -284,7 +284,7 @@ describe('ViewportAccessoryMixin', () => {
       const addListener = vi.spyOn(host.getRootNode(), 'addEventListener');
       host.commandfor = '';
       expect(host.resolveViewport()).toBeNull();
-      expect(addListener).not.toHaveBeenCalledWith('viewportready', expect.any(Function));
+      expect(addListener).not.toHaveBeenCalledWith('viewport-ready', expect.any(Function));
     });
 
     it('rejects a target that is not a viewport', () => {
@@ -398,13 +398,13 @@ describe('ViewportAccessoryMixin', () => {
       target.id = host.commandfor ?? '';
       fixture.append(target);
       await elementIsStable(target);
-      expect(removeListener).toHaveBeenCalledWith('viewportready', expect.any(Function));
+      expect(removeListener).toHaveBeenCalledWith('viewport-ready', expect.any(Function));
       removeListener.mockClear();
 
       host.commandfor = 'missing-target';
       host.resolveViewport();
       host.remove();
-      expect(removeListener).toHaveBeenCalledWith('viewportready', expect.any(Function));
+      expect(removeListener).toHaveBeenCalledWith('viewport-ready', expect.any(Function));
     });
 
     it('does not initialize a previous target that becomes ready after retargeting', async () => {

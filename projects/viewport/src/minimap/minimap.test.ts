@@ -187,9 +187,9 @@ describe(ViewportMinimap.metadata.tag, () => {
       minimap.refresh();
       minimap.remove();
 
-      for (const type of ['viewportready', 'viewportchange', 'capabilitieschange']) {
-        expect(removeViewportListener).toHaveBeenCalledWith(type, expect.any(Function));
-      }
+      expect(removeViewportListener).toHaveBeenCalledWith('viewport-ready', expect.any(Function));
+      expect(removeViewportListener).toHaveBeenCalledWith('viewport-change', expect.any(Function));
+      expect(removeViewportListener).toHaveBeenCalledWith('capabilities-change', expect.any(Function));
       expect(removeSlotListener).toHaveBeenCalledWith('slotchange', expect.any(Function));
       expect(disconnectObserver).toHaveBeenCalledTimes(2);
       expect(cancelFrame).toHaveBeenCalled();

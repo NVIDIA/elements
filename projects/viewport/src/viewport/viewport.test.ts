@@ -236,7 +236,7 @@ describe(Viewport.metadata.tag, () => {
         expect(viewport.hasUpdated).toBe(true);
         expect(viewport.shadowRoot?.querySelector('slot')).toBeInstanceOf(HTMLSlotElement);
       });
-      viewport.addEventListener('viewportready', ready);
+      viewport.addEventListener('viewport-ready', ready);
       expect(viewport.hasUpdated).toBe(false);
       fixture.append(viewport);
       expect(viewport.hasUpdated).toBe(false);
@@ -250,7 +250,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('immediately announces a rendered viewport moved without pending updates', () => {
       const ready = vi.fn();
-      element.addEventListener('viewportready', ready);
+      element.addEventListener('viewport-ready', ready);
       element.remove();
       fixture.append(element);
       expect(element.hasUpdated).toBe(true);
@@ -259,7 +259,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('announces a rendered viewport immediately on reconnection with a pending update', async () => {
       const scales: number[] = [];
-      element.addEventListener('viewportready', () => scales.push(element.scale));
+      element.addEventListener('viewport-ready', () => scales.push(element.scale));
       element.remove();
       expect(element.hasUpdated).toBe(true);
       element.scale = 3;
@@ -274,7 +274,7 @@ describe(Viewport.metadata.tag, () => {
     it('announces on reconnection after the first render completed while disconnected', async () => {
       const viewport = document.createElement('nve-viewport');
       const ready = vi.fn();
-      viewport.addEventListener('viewportready', ready);
+      viewport.addEventListener('viewport-ready', ready);
       fixture.append(viewport);
       viewport.remove();
       await viewport.updateComplete;
@@ -292,7 +292,7 @@ describe(Viewport.metadata.tag, () => {
       const container = document.createElement('div');
       fixture.append(container);
       const ready = vi.fn();
-      viewport.addEventListener('viewportready', ready);
+      viewport.addEventListener('viewport-ready', ready);
       fixture.append(viewport);
       container.append(viewport);
 
@@ -304,9 +304,9 @@ describe(Viewport.metadata.tag, () => {
   });
 
   describe('change notifications', () => {
-    it('coalesces synchronous transform writes into one viewportchange after rendering', async () => {
+    it('coalesces synchronous transform writes into one viewport-change after rendering', async () => {
       const changes: ViewportTransform[] = [];
-      element.addEventListener('viewportchange', event =>
+      element.addEventListener('viewport-change', event =>
         changes.push((event as CustomEvent<ViewportTransform>).detail)
       );
 
@@ -321,7 +321,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('allows a change listener to read the rendered transform and schedule another update', async () => {
       const changes: number[] = [];
-      element.addEventListener('viewportchange', () => {
+      element.addEventListener('viewport-change', () => {
         const plane = element.shadowRoot?.querySelector<HTMLElement>('.plane');
         const transform = new DOMMatrix(plane?.style.transform);
         changes.push(element.x);
@@ -335,9 +335,9 @@ describe(Viewport.metadata.tag, () => {
       expect(changes).toEqual([10, 20]);
     });
 
-    it('does not publish viewportchange for a no-op transform write', async () => {
+    it('does not publish viewport-change for a no-op transform write', async () => {
       const changes = vi.fn();
-      element.addEventListener('viewportchange', changes);
+      element.addEventListener('viewport-change', changes);
 
       element.x = element.x;
       element.y = element.y;
@@ -347,9 +347,9 @@ describe(Viewport.metadata.tag, () => {
       expect(changes).not.toHaveBeenCalled();
     });
 
-    it('publishes one viewportchange when synchronous writes return to their initial transform', async () => {
+    it('publishes one viewport-change when synchronous writes return to their initial transform', async () => {
       const changes: ViewportTransform[] = [];
-      element.addEventListener('viewportchange', event =>
+      element.addEventListener('viewport-change', event =>
         changes.push((event as CustomEvent<ViewportTransform>).detail)
       );
 
@@ -361,13 +361,13 @@ describe(Viewport.metadata.tag, () => {
       expect(changes).toEqual([{ scale: 1, x: 0, y: 0 }]);
     });
 
-    it('does not publish initial declarative setup as viewportchange', async () => {
+    it('does not publish initial declarative setup as viewport-change', async () => {
       const configured = document.createElement('nve-viewport');
       configured.setAttribute('x', '10');
       configured.setAttribute('y', '20');
       configured.setAttribute('scale', '2');
       const changes = vi.fn();
-      configured.addEventListener('viewportchange', changes);
+      configured.addEventListener('viewport-change', changes);
 
       fixture.append(configured);
       await elementIsStable(configured);
@@ -376,7 +376,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('does not publish transform updates rendered while disconnected', async () => {
       const changes = vi.fn();
-      element.addEventListener('viewportchange', changes);
+      element.addEventListener('viewport-change', changes);
       element.remove();
       element.x = 30;
       element.scale = 3;
@@ -395,7 +395,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('publishes pending transform updates rendered after reconnection', async () => {
       const changes: ViewportTransform[] = [];
-      element.addEventListener('viewportchange', event =>
+      element.addEventListener('viewport-change', event =>
         changes.push((event as CustomEvent<ViewportTransform>).detail)
       );
       element.remove();
@@ -409,7 +409,7 @@ describe(Viewport.metadata.tag, () => {
 
     it('publishes changed scale limits even when the current scale remains valid', async () => {
       const changes = vi.fn();
-      element.addEventListener('capabilitieschange', changes);
+      element.addEventListener('capabilities-change', changes);
       element.minScale = 0.25;
       expect(changes).toHaveBeenCalledOnce();
       element.maxScale = 8;
@@ -423,7 +423,7 @@ describe(Viewport.metadata.tag, () => {
       'announces each %s capability transition synchronously without render duplicates',
       async property => {
         const states: boolean[] = [];
-        element.addEventListener('capabilitieschange', event => {
+        element.addEventListener('capabilities-change', event => {
           states.push(Boolean(element[property]));
           expect(event.bubbles).toBe(true);
           expect(event.composed).toBe(true);
@@ -441,10 +441,10 @@ describe(Viewport.metadata.tag, () => {
     it('announces normalized scale limits and clamped scale before the transform render', async () => {
       const states: { min: number; max: number; scale: number }[] = [];
       const transforms = vi.fn();
-      element.addEventListener('capabilitieschange', () => {
+      element.addEventListener('capabilities-change', () => {
         states.push({ min: element.minScale, max: element.maxScale, scale: element.scale });
       });
-      element.addEventListener('viewportchange', transforms);
+      element.addEventListener('viewport-change', transforms);
       element.minScale = 2;
       expect(states).toEqual([{ min: 2, max: 20, scale: 2 }]);
       element.maxScale = 0.5;
@@ -461,7 +461,7 @@ describe(Viewport.metadata.tag, () => {
     it('does not announce capability changes for equivalent normalized assignments', () => {
       element.behaviorPan = true;
       const changes = vi.fn();
-      element.addEventListener('capabilitieschange', changes);
+      element.addEventListener('capabilities-change', changes);
       element.behaviorPan = 'space';
       element.behaviorZoom = false;
       element.minScale = element.minScale;
@@ -569,7 +569,7 @@ describe(Viewport.metadata.tag, () => {
       element.maxScale = 4;
       await elementIsStable(element);
       const changes = vi.fn((event: Event) => event.preventDefault());
-      element.addEventListener('viewportchange', changes);
+      element.addEventListener('viewport-change', changes);
       const point = Object.assign(document.createElement('div'), { x: 25, y: 5 });
       fixture.append(point);
       element.dispatchEvent(new CommandEvent('command', { command: '--pan-to', source: point }));
@@ -1082,9 +1082,9 @@ describe(Viewport.metadata.tag, () => {
       expect(animateTo).not.toHaveBeenCalled();
     });
 
-    it('reports an animateTo transform in one viewportchange after rendering', async () => {
+    it('reports an animateTo transform in one viewport-change after rendering', async () => {
       const changes: ViewportTransform[] = [];
-      element.addEventListener('viewportchange', event =>
+      element.addEventListener('viewport-change', event =>
         changes.push((event as CustomEvent<ViewportTransform>).detail)
       );
       const target = { scale: 2, x: 10, y: 20 };
@@ -1168,9 +1168,9 @@ describe(Viewport.metadata.tag, () => {
       );
       element.append(content);
       const changes = vi.fn();
-      element.addEventListener('viewportchange', changes);
+      element.addEventListener('viewport-change', changes);
 
-      const fitted = untilEvent(element, 'viewportchange');
+      const fitted = untilEvent(element, 'viewport-change');
       element.fitInset = 20;
       element.autoFit = true;
       await fitted;
@@ -1224,7 +1224,7 @@ describe(Viewport.metadata.tag, () => {
       );
       element.append(custom);
       const changes = vi.fn();
-      element.addEventListener('viewportchange', changes);
+      element.addEventListener('viewport-change', changes);
 
       element.autoFit = true;
       await elementIsStable(element);
@@ -1250,7 +1250,7 @@ describe(Viewport.metadata.tag, () => {
       const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {});
 
       element.animateTo({ x: 25 });
-      const fitted = untilEvent(element, 'viewportchange');
+      const fitted = untilEvent(element, 'viewport-change');
       element.autoFit = true;
       await fitted;
 
@@ -1271,7 +1271,7 @@ describe(Viewport.metadata.tag, () => {
       );
       element.append(content);
 
-      const fitted = untilEvent(element, 'viewportchange');
+      const fitted = untilEvent(element, 'viewport-change');
       element.autoFit = true;
       await fitted;
       const fittedTransform = element.getTransform();
