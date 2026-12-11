@@ -135,9 +135,9 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
     #bindTarget(target: ViewportCandidate | null): void {
       this.#unbindTarget();
       this.#target = target;
-      target?.addEventListener('viewportready', this.#handleReady);
-      target?.addEventListener('viewportchange', this.#handleChange);
-      target?.addEventListener('capabilitieschange', this.#handleChange);
+      target?.addEventListener('viewport-ready', this.#handleReady);
+      target?.addEventListener('viewport-change', this.#handleChange);
+      target?.addEventListener('capabilities-change', this.#handleChange);
     }
 
     #syncReadyTarget(): void {
@@ -155,9 +155,9 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
 
     #setDiscoveryRoot(root: Node | null): void {
       if (root === this.#discoveryRoot) return;
-      this.#discoveryRoot?.removeEventListener('viewportready', this.#handleDiscovery);
+      this.#discoveryRoot?.removeEventListener('viewport-ready', this.#handleDiscovery);
       this.#discoveryRoot = root;
-      root?.addEventListener('viewportready', this.#handleDiscovery);
+      root?.addEventListener('viewport-ready', this.#handleDiscovery);
     }
 
     #hasValidTarget(input: HTMLElement | string | null): boolean {
@@ -169,9 +169,9 @@ export function ViewportAccessoryMixin<TBase extends Constructor>(Base: TBase): 
     }
 
     #unbindTarget(): void {
-      this.#target?.removeEventListener('viewportready', this.#handleReady);
-      this.#target?.removeEventListener('viewportchange', this.#handleChange);
-      this.#target?.removeEventListener('capabilitieschange', this.#handleChange);
+      this.#target?.removeEventListener('viewport-ready', this.#handleReady);
+      this.#target?.removeEventListener('viewport-change', this.#handleChange);
+      this.#target?.removeEventListener('capabilities-change', this.#handleChange);
       this.#target = null;
     }
 

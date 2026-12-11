@@ -372,7 +372,7 @@ describe(ViewportGridlines.metadata.tag, () => {
     const removeListener = vi.spyOn(viewport, 'removeEventListener');
     const disconnectObserver = vi.spyOn(ResizeObserver.prototype, 'disconnect');
     gridlines.remove();
-    expect(removeListener).toHaveBeenCalledWith('viewportchange', expect.any(Function));
+    expect(removeListener).toHaveBeenCalledWith('viewport-change', expect.any(Function));
     expect(disconnectObserver).toHaveBeenCalled();
   });
 });
