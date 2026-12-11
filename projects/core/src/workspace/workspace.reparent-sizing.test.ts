@@ -9,11 +9,10 @@ import { createFixture, elementIsStable, removeFixture } from '@internals/testin
 import { decidePlacement } from './utils/interaction/placement-decision.utils.js';
 import { sizePreferredSplit } from './utils/placement/split-sizing.utils.js';
 
-import type { WorkspacePlacement } from './utils/interaction/command.utils.js';
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from './utils/model/layout.utils.js';
-
 import type { ResizeHandle } from '../resize-handle/resize-handle.js';
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout, WorkspaceNode, WorkspacePlacement, WorkspaceSplit } from './workspace.types.js';
 
 import './define.js';
 

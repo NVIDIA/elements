@@ -12,7 +12,7 @@ import { allocateWorkspace } from '../utils/geometry/allocation.utils.js';
 import type { GestureInput } from '@nvidia-elements/core/internal';
 import type { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
+import type { WorkspaceLayout } from '../workspace.types.js';
 
 import '@nvidia-elements/core/resize-handle/define.js';
 

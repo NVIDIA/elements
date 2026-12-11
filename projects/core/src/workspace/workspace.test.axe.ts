@@ -69,7 +69,7 @@ describe(Workspace.metadata.tag, () => {
         <nve-dropdown-group>
           <nve-dropdown id="view-actions">
             <nve-menu>
-              <nve-menu-item command="--close" commandfor="editor">Close</nve-menu-item>
+              <nve-menu-item command="--request-close" commandfor="editor">Close</nve-menu-item>
               <nve-menu-item popovertarget="view-placement">Split</nve-menu-item>
             </nve-menu>
           </nve-dropdown>

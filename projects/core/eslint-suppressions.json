@@ -338,11 +338,6 @@
       "count": 1
     }
   },
-  "src/workspace/utils/interaction/command.utils.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 4
-    }
-  },
   "src/workspace/utils/interaction/drag-preview.utils.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1

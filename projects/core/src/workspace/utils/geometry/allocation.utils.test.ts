@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { allocateWorkspace } from './allocation.utils.js';
 
-import type { WorkspaceGroup, WorkspaceSplit } from '../model/layout.utils.js';
+import type { WorkspaceGroup, WorkspaceSplit } from '../../workspace.types.js';
 
 const group = (id: string): WorkspaceGroup => ({ type: 'group', panels: [id], active: id });
 

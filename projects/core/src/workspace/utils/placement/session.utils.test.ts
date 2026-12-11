@@ -9,7 +9,9 @@ import { getPanelIds } from '../model/layout.utils.js';
 import { projectLayout } from '../model/operations.utils.js';
 import { planWorkspacePlacement } from './planner.utils.js';
 import { WorkspacePlacementSession } from './session.utils.js';
-import type { WorkspaceGroup, WorkspaceLayout } from '../model/layout.utils.js';
+
+import type { WorkspaceGroup, WorkspaceLayout } from '../../workspace.types.js';
+
 import '../../define.js';
 
 function group(...panels: string[]): WorkspaceGroup {

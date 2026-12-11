@@ -25,7 +25,8 @@ import styles from './panel.css?inline';
  * @command --exit-fullscreen - Exit native fullscreen.
  * @command --toggle-fullscreen - Toggle native fullscreen for this panel's group.
  * @command --open - Open and activate the targeted supplied panel. Repeated activation is silent.
- * @command --close - Close the targeted panel when its workspace is closable.
+ * @command --request-close - Request to close the targeted panel when its workspace is closable. `close-request` listeners can cancel the request.
+ * @command --close - Close the target panel immediately when its workspace is closable. Skips `close-request`.
  * @command --select - Activate an open supplied panel without reopening a closed panel.
  * @command --place - Apply the invoker's typed placement request when rearrangeable; membership changes also require groupable.
  * @slot - Application content.

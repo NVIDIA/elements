@@ -96,6 +96,21 @@ describe('WorkspaceFullscreenController', () => {
     await vi.waitFor(() => expect(controller.canExit).toBe(false));
   });
 
+  it('toggles into fullscreen and exits from a companion panel after entry is disabled', async () => {
+    expect(controller.canToggle('a')).toBe(true);
+    controller.toggle('a');
+    await vi.waitFor(() => expect(controller.active).toBe(true));
+
+    host.fullscreenable = false;
+    expect(controller.canToggle('b')).toBe(true);
+    expect(controller.canToggle('c')).toBe(false);
+    controller.toggle('b');
+    await vi.waitFor(() => expect(controller.active).toBe(false));
+
+    expect(host.requestFullscreen).toHaveBeenCalledOnce();
+    expect(document.exitFullscreen).toHaveBeenCalledOnce();
+  });
+
   it('rejects group entry queries and execution until native exit settles', async () => {
     controller.enter('a');
     await vi.waitFor(() => expect(controller.active).toBe(true));

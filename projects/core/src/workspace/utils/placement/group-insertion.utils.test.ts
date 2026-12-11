@@ -8,7 +8,7 @@ import { normalizeWorkspaceValue } from '../model/value.utils.js';
 import { getGroupInsertion, planGroupInsertion } from './group-insertion.utils.js';
 import { WorkspacePlacementSession } from './session.utils.js';
 
-import type { WorkspaceNode } from '../model/layout.utils.js';
+import type { WorkspaceNode } from '../../workspace.types.js';
 
 const group = (...panels: string[]): WorkspaceNode => ({ type: 'group', panels, active: panels.at(-1)! });
 const split = (axis: 'horizontal' | 'vertical', weights: number[], ...children: WorkspaceNode[]): WorkspaceNode => ({

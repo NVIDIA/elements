@@ -10,13 +10,14 @@ import { getAllocatedScopeRect } from '../placement/scope.utils.js';
 
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import type { WorkspaceDropIntent } from './drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { GroupInsertion } from '../placement/group-insertion.utils.js';
 import type { WorkspacePlacementPlan, WorkspacePlacementPlanner } from '../placement/planner.utils.js';
 import type { WorkspaceScopeRectResolver } from '../placement/scope.utils.js';
 import type { WorkspacePlacementSession } from '../placement/session.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspaceInsertionOffer {
   kind: 'order' | 'insert';

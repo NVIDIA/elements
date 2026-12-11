@@ -13,13 +13,14 @@ import { getTabCue } from '../presentation/groups.utils.js';
 import { getOfferAllocation, getOfferPresentation } from '../presentation/offers.utils.js';
 
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
-import type { WorkspacePlacementIntent } from '../interaction/command.utils.js';
+import type { WorkspacePlacementIntent } from './placement.types.js';
 import type { WorkspaceDragOffer, WorkspaceOfferContext } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceLayout } from '../model/layout.utils.js';
 import type { WorkspacePlacementPlan, WorkspacePlacementPlanner } from './planner.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
 import type { WorkspaceMeasurements } from '../presentation/measurements.utils.js';
 import type { WorkspaceEvaluation } from '../evaluation.utils.js';
+
+import type { WorkspaceLayout } from '../../workspace.types.js';
 
 interface PreparationInput {
   evaluation: WorkspaceEvaluation;
@@ -147,7 +148,8 @@ function placementOffer(
           measurements,
           viewport: evaluation.bounds(),
           client: target => evaluation.client(target),
-          scroll: target => evaluation.scroll(target)
+          scroll: target => evaluation.scroll(target),
+          tabStrip: target => evaluation.tabStripGeometry(target, measurements)
         })
       : { cue: rect, bounds: evaluation.bounds() };
   const feasible =

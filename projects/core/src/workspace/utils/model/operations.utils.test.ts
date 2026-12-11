@@ -8,6 +8,7 @@ import {
   createDetachedLayout,
   findGroup,
   getFullscreenWorkspaceLayout,
+  openAndSelectPanel,
   openPanel,
   placePanels,
   projectLayout,
@@ -15,7 +16,7 @@ import {
   selectPanel
 } from './operations.utils.js';
 
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from './layout.utils.js';
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 function group(...panels: string[]): WorkspaceGroup {
   return { type: 'group', panels, active: panels[0] ?? '' };
@@ -203,6 +204,32 @@ describe('workspace operations', () => {
     expect(closePanel(only, 'a')).toBeUndefined();
     expect(openPanel(only, 'a')).toEqual(layout('a'));
     expect(openPanel(saved, 'a')).toBeUndefined();
+  });
+
+  it('opens a closed panel and makes it active', () => {
+    const saved = { ...layout('a', 'b', 'c'), closed: ['b', 'c'] };
+
+    expect(openAndSelectPanel(saved, 'b')).toEqual({
+      ...saved,
+      root: { ...group('a', 'b', 'c'), active: 'b' },
+      closed: ['c']
+    });
+  });
+
+  it('reopens a closed panel that is already the saved active panel', () => {
+    const saved = { ...layout('a', 'b'), closed: ['a'] };
+
+    expect(openAndSelectPanel(saved, 'a')).toEqual(layout('a', 'b'));
+  });
+
+  it('selects an already open inactive panel', () => {
+    const saved = layout('a', 'b');
+
+    expect(openAndSelectPanel(saved, 'b')).toEqual({ ...saved, root: { ...group('a', 'b'), active: 'b' } });
+  });
+
+  it('returns no layout change when opening the active open panel', () => {
+    expect(openAndSelectPanel(layout('a', 'b'), 'a')).toBeUndefined();
   });
 
   it('moves closed companions with a whole group while a tab move leaves them at their saved source', () => {

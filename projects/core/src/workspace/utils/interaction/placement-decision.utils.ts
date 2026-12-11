@@ -23,7 +23,6 @@ import { createScopeRectResolver } from '../placement/scope.utils.js';
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import type { WorkspaceDragPreview, WorkspaceDropIntent, WorkspacePlacementAcquisition } from './drag-preview.utils.js';
 import type { WorkspaceInsertionOffer } from './insertion-offers.utils.js';
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementPlanner } from '../placement/planner.utils.js';
@@ -31,6 +30,8 @@ import type { WorkspaceScopeRectResolver } from '../placement/scope.utils.js';
 import type { WorkspacePlacementSession } from '../placement/session.utils.js';
 import type { WorkspaceTarget } from '../presentation/groups.utils.js';
 import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 interface WorkspacePlacementQuery {
   resolveScopeRect?: WorkspaceScopeRectResolver;
