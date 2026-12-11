@@ -10,9 +10,10 @@ import { WorkspaceCompositionController } from './controllers/workspace-composit
 
 import type { WorkspacePanelHeader } from './panel-header/panel-header.js';
 import type { WorkspacePanel } from './panel/panel.js';
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
 
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';

@@ -11,9 +11,9 @@ import { WorkspaceRearrangeController } from './controllers/workspace-rearrange.
 import { WorkspaceResizeController } from './controllers/workspace-resize.controller.js';
 import { Workspace } from './workspace.js';
 
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
-
 import type { WorkspacePanel } from './panel/panel.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';

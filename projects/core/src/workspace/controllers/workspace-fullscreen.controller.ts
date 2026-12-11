@@ -10,7 +10,7 @@ interface WorkspaceFullscreenHost extends HTMLElement, ReactiveControllerHost {
 }
 
 interface WorkspaceFullscreenDelegate {
-  readonly getGroup: (targetPanelId: string) => readonly string[];
+  readonly getGroup: (anchor: string) => readonly string[];
   readonly cancelInteractions: () => void;
   readonly invalidateCommandAvailability: () => void;
 }
@@ -57,27 +57,23 @@ export class WorkspaceFullscreenController {
     } else this.exit();
   }
 
-  isSelectedGroup(targetPanelId: string) {
-    return this.#targetPanelId !== undefined && this.#delegate.getGroup(targetPanelId).includes(this.#targetPanelId);
+  isSelectedGroup(anchor: string) {
+    return this.#targetPanelId !== undefined && this.#delegate.getGroup(anchor).includes(this.#targetPanelId);
   }
 
-  canEnter(targetPanelId: string) {
-    if (
-      this.isSelectedGroup(targetPanelId) ||
-      !this.#host.fullscreenable ||
-      !this.#delegate.getGroup(targetPanelId).length
-    )
+  canEnter(anchor: string) {
+    if (this.isSelectedGroup(anchor) || !this.#host.fullscreenable || !this.#delegate.getGroup(anchor).length)
       return false;
     return this.#native.canEnter;
   }
 
-  enter(targetPanelId: string) {
-    if (!this.canEnter(targetPanelId)) return;
+  enter(anchor: string) {
+    if (!this.canEnter(anchor)) return;
 
-    const groupPanelIds = this.#delegate.getGroup(targetPanelId);
+    const groupPanelIds = this.#delegate.getGroup(anchor);
     const switching = this.#targetPanelId !== undefined;
     this.#delegate.cancelInteractions();
-    this.#targetPanelId = targetPanelId;
+    this.#targetPanelId = anchor;
     this.#groupPanelIds = groupPanelIds;
     if (switching) this.#invalidate();
     else this.#native.enter();
@@ -85,6 +81,19 @@ export class WorkspaceFullscreenController {
 
   exit() {
     this.#native.exit();
+  }
+
+  canToggle(anchor: string) {
+    if (this.isSelectedGroup(anchor)) return this.canExit;
+    return this.canEnter(anchor);
+  }
+
+  toggle(anchor: string) {
+    if (this.isSelectedGroup(anchor)) {
+      this.exit();
+    } else {
+      this.enter(anchor);
+    }
   }
 
   #nativeChanged = () => {

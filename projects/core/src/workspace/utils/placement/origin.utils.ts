@@ -5,7 +5,8 @@ import { getSplitSide } from '../model/layout.utils.js';
 import { findGroup, projectLayout } from '../model/operations.utils.js';
 
 import type { WorkspaceDragCue, WorkspaceDragOffer, WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 /** Reserves the actual unchanged origin, including a source with no neighboring group. */
 export function createInitialReservation(input: {

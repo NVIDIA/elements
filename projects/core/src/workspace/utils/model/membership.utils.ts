@@ -3,8 +3,9 @@
 
 import { findGroup } from './operations.utils.js';
 
-import type { WorkspacePlacementIntent } from '../interaction/command.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from './layout.utils.js';
+import type { WorkspacePlacementIntent } from '../placement/placement.types.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 /** Identifies panel membership independently of its order. */
 export function getPanelMembershipKey(members: readonly string[]): string {

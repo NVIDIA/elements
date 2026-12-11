@@ -5,7 +5,9 @@ import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { WorkspaceRestorationController } from './workspace-restoration.controller.js';
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
+
+import type { WorkspaceLayout } from '../workspace.types.js';
+
 import '../define.js';
 
 function createHost() {

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
-
 import { html } from 'lit';
 import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +13,8 @@ import type { DragHandle } from '@nvidia-elements/core/drag-handle';
 import type { Ghost } from '@nvidia-elements/core/ghost';
 
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';

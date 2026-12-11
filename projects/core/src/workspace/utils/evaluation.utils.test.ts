@@ -12,7 +12,8 @@ import { WorkspaceEvaluation, WorkspaceEvaluationCache } from './evaluation.util
 
 import type { WorkspacePlacementCatalog } from './evaluation.utils.js';
 import type { WorkspaceDragPreview } from './interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from './model/layout.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 
 import '../define.js';
 
@@ -116,6 +117,50 @@ describe('workspace evaluations', () => {
     const source = ['a'];
     expect(evaluation.detached(source)).toBe(evaluation.detached(source));
     expect(evaluation.detached(['b']).groups[0]!.panels[0]!.id).toBe('a');
+  });
+
+  it('uses the visible recipient selection and suffix for rendering and reservation hits', () => {
+    const host = document.createElement('div');
+    const readBounds = vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 100));
+    const measured = { ...measurements, panels: { b: { suffixWidth: 80, footerHeight: 0 } } };
+    const saved: WorkspaceLayout = { ...layout, root: { type: 'group', panels: ['a', 'b'], active: 'a' } };
+    const preview: WorkspaceDragPreview = {
+      phase: 'attached',
+      source: ['a'],
+      intent: { kind: 'invalid' },
+      blocked: false,
+      cue: { kind: 'group', rect: { x: 0, y: 0, width: 300, height: 100 } }
+    };
+    const evaluation = new WorkspaceEvaluation(
+      host,
+      {
+        panels: createPanels(),
+        layout: saved,
+        source: preview.source,
+        measurements: measured,
+        policy: 'stop',
+        strip: () => null
+      },
+      {
+        getCurrentLayout: () => saved,
+        getCurrentMeasurements: () => measured,
+        getCurrentPreview: () => preview,
+        getFullscreenTarget: () => undefined,
+        getResizePreview: () => undefined
+      }
+    );
+
+    const placement = evaluation.presentationGeometry();
+    const rendered = evaluation.getRenderGeometry();
+
+    expect(rendered.groups[0]?.active).toBe('b');
+    expect(placement.groups[0]?.active).toBe('a');
+    expect(rendered.regions).toBe(placement.regions);
+    expect(rendered.boundaries).toBe(placement.boundaries);
+    expect(readBounds).not.toHaveBeenCalled();
+    expect(evaluation.getPlacementCatalog(preview.source, { x: 110, y: 10 }).reservationHit).toBe('tab');
+    expect(evaluation.getPlacementCatalog(preview.source, { x: 140, y: 10 }).reservationHit).toBeUndefined();
+    expect(readBounds).toHaveBeenCalledOnce();
   });
 
   it('separates the queried source from live reservation occupancy without reading animated panels', () => {

@@ -21,21 +21,25 @@ import {
   createPresentedGroups,
   findTabHeaderTarget,
   getTabReservationHit,
+  getTabStripGeometry,
   preserveRecipientSelection,
   projectTabMembership
 } from './presentation/groups.utils.js';
 import { sameWorkspaceMeasurementScalars } from './presentation/measurements.utils.js';
+import { preparePreviewBoundaries } from './presentation/preview.utils.js';
 import { sameArrayItems, sameRect } from './comparison.utils.js';
 
 import type { WorkspaceBoundary, WorkspacePlacedRegion } from './geometry/allocation.utils.js';
 import type { WorkspaceRequirements } from './geometry/sizing.utils.js';
 import type { WorkspaceDragPreview } from './interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from './model/layout.utils.js';
 import type { WorkspaceScopeRectResolver } from './placement/scope.utils.js';
 import type { WorkspacePresentedGroup, WorkspaceTarget } from './presentation/groups.utils.js';
 import type { WorkspaceMeasurements } from './presentation/measurements.utils.js';
+import type { PreviewBoundary } from './presentation/preview.utils.js';
 
 import type { WorkspacePanel } from '../panel/panel.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 
 interface WorkspaceEvaluationInputs {
   panels: WorkspacePanel[];
@@ -61,6 +65,7 @@ export interface WorkspaceEvaluationDelegate {
   readonly getCurrentPreview: () => WorkspaceDragPreview | undefined;
   readonly getFullscreenTarget: () => string | undefined;
   readonly getResizePreview: () => WorkspaceLayout | undefined;
+  readonly getGroupActionWidth?: (group: WorkspacePresentedGroup, measurements: WorkspaceMeasurements) => number;
 }
 
 export interface WorkspacePlacementCatalog {
@@ -138,12 +143,20 @@ interface CachedPlacementCatalog {
   catalog: StructuralPlacementCatalog;
 }
 
-/** Owns retained geometry and catalog data and the current synchronous evaluation for one Workspace. */
+interface CachedPreviewBoundaries {
+  catalogRegions: WorkspacePlacedRegion[];
+  placedRegions: WorkspacePlacedRegion[];
+  source: string[];
+  boundaries: PreviewBoundary[];
+}
+
+/** Owns retained geometry, placement catalogs, preview boundaries, and the current evaluation for one Workspace. */
 export class WorkspaceEvaluationCache {
   readonly #host: HTMLElement;
   #current?: WorkspaceEvaluation;
   geometry?: CachedWorkspaceGeometry;
   catalog?: CachedPlacementCatalog;
+  previewBoundaries?: CachedPreviewBoundaries;
 
   constructor(host: HTMLElement) {
     this.#host = host;
@@ -171,6 +184,7 @@ export class WorkspaceEvaluationCache {
   clear() {
     this.geometry = undefined;
     this.catalog = undefined;
+    this.previewBoundaries = undefined;
   }
 }
 
@@ -319,7 +333,7 @@ export class WorkspaceEvaluation {
       client: (rect: Rect) => this.client(rect),
       headerHeight: measurements.headerHeight
     };
-    if (!this.#cacheOwner || !this.#canReuseCatalog(preview)) {
+    if (!this.#cacheOwner || !this.#canCacheDetachedPreview(preview)) {
       this.#cacheOwner?.clear();
       return workspaceInputCatalog(input);
     }
@@ -339,12 +353,15 @@ export class WorkspaceEvaluation {
   }
 
   getPlacementCatalog(source: string[], point: Point): WorkspacePlacementCatalog {
-    const headerTarget = findTabHeaderTarget(this.#headerInput(source, point));
+    const header = this.#headerInput(source, point);
+    const headerTarget = findTabHeaderTarget(header);
     const catalog: WorkspacePlacementCatalog = this.targetCatalog(source);
+    const previewSource = this.#delegate?.getCurrentPreview()?.source;
     catalog.headerTarget = headerTarget;
     catalog.reservationHit = computedReservationHit({
-      ...this.#headerInput(this.#delegate?.getCurrentPreview()?.source ?? [], point),
-      groups: this.presentationGeometry().groups
+      ...header,
+      source: previewSource ?? [],
+      groups: this.#groupsWithRecipientSelection(this.presentationGeometry().groups, previewSource)
     });
     return catalog;
   }
@@ -370,6 +387,11 @@ export class WorkspaceEvaluation {
     return scroll;
   }
 
+  tabStripGeometry(group: WorkspacePresentedGroup, measurements = this.#currentMeasurements) {
+    const groupActionWidth = this.#delegate?.getGroupActionWidth?.(group, measurements);
+    return getTabStripGeometry(group, measurements, groupActionWidth);
+  }
+
   presentationGeometry() {
     const fullscreen = getFullscreenWorkspaceLayout(
       this.project(this.#currentLayout),
@@ -379,6 +401,33 @@ export class WorkspaceEvaluation {
       return this.geometry(fullscreen);
     }
     return this.#getArrangementGeometry();
+  }
+
+  getRenderGeometry(): WorkspaceGeometry {
+    const geometry = this.presentationGeometry();
+    const source = this.#delegate?.getCurrentPreview()?.source;
+    const groups = this.#groupsWithRecipientSelection(geometry.groups, source);
+    return groups === geometry.groups ? geometry : { ...geometry, groups };
+  }
+
+  previewBoundaries(placedRegions: WorkspacePlacedRegion[], preview: WorkspaceDragPreview): PreviewBoundary[] {
+    const catalogRegions = this.geometry(this.project(this.#currentLayout)).regions;
+    const { source } = preview;
+    const cache = this.#canCacheDetachedPreview(preview) ? this.#cacheOwner : undefined;
+    const previous = cache?.previewBoundaries;
+    if (
+      previous &&
+      previous.catalogRegions === catalogRegions &&
+      previous.placedRegions === placedRegions &&
+      sameArrayItems(previous.source, source)
+    ) {
+      return previous.boundaries;
+    }
+
+    if (this.#cacheOwner) this.#cacheOwner.previewBoundaries = undefined;
+    const boundaries = preparePreviewBoundaries(catalogRegions, placedRegions, source);
+    if (cache) cache.previewBoundaries = { catalogRegions, placedRegions, source: source.slice(), boundaries };
+    return boundaries;
   }
 
   #retainedMinimum(node: WorkspaceNode | null) {
@@ -397,7 +446,7 @@ export class WorkspaceEvaluation {
     );
   }
 
-  #canReuseCatalog(preview: WorkspaceDragPreview | undefined): preview is DetachedPreview {
+  #canCacheDetachedPreview(preview: WorkspaceDragPreview | undefined): preview is DetachedPreview {
     return this.#cacheOwner?.current === this && preview?.phase === 'detached' && this.#host.isConnected;
   }
 
@@ -473,15 +522,22 @@ export class WorkspaceEvaluation {
     return this.geometry(this.project(this.#delegate?.getResizePreview() ?? this.#currentLayout));
   }
 
+  #groupsWithRecipientSelection(groups: WorkspacePresentedGroup[], source?: string[]) {
+    if (!source) return groups;
+    return preserveRecipientSelection(groups, this.#currentLayout.root, source);
+  }
+
   #headerInput(source: string[], point: Point) {
+    const measurements = this.#currentMeasurements;
     return {
-      groups: preserveRecipientSelection(this.nonOrderGeometry(source).groups, this.#currentLayout.root, source),
-      measurements: this.#currentMeasurements,
+      groups: this.#groupsWithRecipientSelection(this.nonOrderGeometry(source).groups, source),
+      measurements,
       source,
       point,
       bounds: this.bounds(),
       client: (rect: Rect) => this.client(rect),
-      scroll: (group: WorkspacePresentedGroup) => this.scroll(group)
+      scroll: (group: WorkspacePresentedGroup) => this.scroll(group),
+      tabStrip: (group: WorkspacePresentedGroup) => this.tabStripGeometry(group, measurements)
     };
   }
 }

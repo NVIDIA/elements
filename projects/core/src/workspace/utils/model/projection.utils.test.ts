@@ -12,7 +12,7 @@ import {
 } from './projection.utils.js';
 import { normalizeWorkspaceValue } from './value.utils.js';
 
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from './layout.utils.js';
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 function group(...panels: string[]): WorkspaceGroup {
   return { type: 'group', panels, active: panels[0] ?? '' };

@@ -19,7 +19,7 @@ import { createInitialReservation } from '../utils/placement/origin.utils.js';
 import { evaluatePlacementOffer } from '../utils/placement/preparation.utils.js';
 import { WorkspacePlacementSession } from '../utils/placement/session.utils.js';
 import { captureTabScroll, captureWorkspaceFocus } from '../utils/presentation/composition.utils.js';
-import { getAllocatedTabWidth, getInitialDragCue } from '../utils/presentation/groups.utils.js';
+import { getInitialDragCue } from '../utils/presentation/groups.utils.js';
 
 import type {
   WorkspaceDragAllocation,
@@ -29,9 +29,10 @@ import type {
   WorkspaceDropIntent,
   WorkspaceOfferContext
 } from '../utils/interaction/drag-preview.utils.js';
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
 import type { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
+
+import type { WorkspaceLayout } from '../workspace.types.js';
 
 export interface WorkspaceRearrangeCapabilities {
   rearrangeable: boolean;
@@ -403,7 +404,7 @@ export class WorkspaceRearrangeController {
         bounds: evaluation.bounds(),
         client: rect => evaluation.client(rect),
         measurements,
-        width: group => getAllocatedTabWidth(group, measurements),
+        width: group => evaluation.tabStripGeometry(group, measurements).tabWidth,
         scroll: group => evaluation.scroll(group)
       });
     });
