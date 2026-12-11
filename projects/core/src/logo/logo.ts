@@ -17,6 +17,7 @@ import styles from './logo.css?inline';
  * @entrypoint \@nvidia-elements/core/logo
  * @slot - Text, an image, or other visual content representing the brand or application.
  * @cssprop --background
+ * @cssprop --border
  * @cssprop --gap
  * @cssprop --color
  * @cssprop --height

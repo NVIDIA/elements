@@ -70,3 +70,7 @@ nve-icon {
   --text-decoration: none;
   --cursor: cursor;
 }
+
+:host(:not([prominence='emphasis'])) {
+  --border: var(--nve-ref-border-width-sm) solid var(--state-color-border);
+}

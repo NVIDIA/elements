@@ -77,3 +77,7 @@ nve-icon,
   --width: initial;
   --height: initial;
 }
+
+:host(:not([prominence='emphasis'], [container='flat'])) {
+  --border: var(--nve-ref-border-width-sm) solid var(--state-color-border);
+}
