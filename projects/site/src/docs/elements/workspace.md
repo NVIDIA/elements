@@ -40,6 +40,10 @@
 
 {% example '@nvidia-elements/core/workspace/workspace.examples.json' 'SaveRestore' %}
 
+## Close Confirmation
+
+{% example '@nvidia-elements/core/workspace/workspace.examples.json' 'CloseConfirmation' %}
+
 ## Container
 
 {% example '@nvidia-elements/core/workspace/workspace.examples.json' 'Container' %}

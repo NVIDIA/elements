@@ -12,8 +12,9 @@ import { isResizeKey } from '../utils/interaction/resize-input.utils.js';
 import { rebaseProjectedSplit } from '../utils/model/projection.utils.js';
 
 import type { WorkspaceBoundary } from '../utils/geometry/allocation.utils.js';
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
+
+import type { WorkspaceLayout } from '../workspace.types.js';
 
 interface WorkspaceResizeHost extends HTMLElement, ReactiveControllerHost {
   readonly resizePolicy: 'stop' | 'propagate';

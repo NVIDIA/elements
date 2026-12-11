@@ -1,26 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-export type WorkspaceNode = WorkspaceGroup | WorkspaceSplit;
-
-export interface WorkspaceGroup {
-  type: 'group';
-  panels: string[];
-  active: string;
-}
-
-export interface WorkspaceSplit {
-  type: 'split';
-  axis: 'horizontal' | 'vertical';
-  weights: number[];
-  children: WorkspaceNode[];
-}
-
-export interface WorkspaceLayout {
-  version: 1;
-  root: WorkspaceNode | null;
-  closed: string[];
-}
+import type { WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export function getPanelIds(node: WorkspaceNode | null): string[] {
   if (!node) return [];

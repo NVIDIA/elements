@@ -10,10 +10,11 @@ import { getAllocatedScopeRect } from './scope.utils.js';
 
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
-import type { WorkspaceNode, WorkspaceSplit } from '../model/layout.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementPlan } from './planner.utils.js';
 import type { WorkspaceScopeRectResolver } from './scope.utils.js';
+
+import type { WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export interface WorkspaceSplitPreference {
   allocation: WorkspacePlacedRegion[];

@@ -3,11 +3,12 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
-import type { WorkspaceLayout } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspacePlacementPlan } from '../placement/planner.utils.js';
 import type { WorkspacePlacementScope } from '../placement/scope.utils.js';
 import type { WorkspaceSeamPreview } from '../presentation/offers.utils.js';
+
+import type { WorkspaceLayout } from '../../workspace.types.js';
 
 type TabDestination = Omit<WorkspaceDestination, 'position'> & { position: 'tab' };
 

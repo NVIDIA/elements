@@ -4,7 +4,7 @@
 import { getPanelIds, normalizeLayout, normalizeLayoutWithSharing } from './layout.utils.js';
 import { sameWorkspaceLayout } from './value.utils.js';
 
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from './layout.utils.js';
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspaceDestination {
   target: string;
@@ -180,15 +180,24 @@ function moveSource(layout: WorkspaceLayout, source: string[], destination: Work
   return { sourceGroup, targetGroup };
 }
 
+export function canClosePanel(layout: WorkspaceLayout | undefined, id: string): boolean {
+  return !!layout && !layout.closed.includes(id) && !!findGroup(layout.root, id);
+}
+
 /** Retains panel placement and active preference when closing. */
 export function closePanel(layout: WorkspaceLayout, id: string): WorkspaceLayout | undefined {
-  if (!findGroup(layout.root, id) || layout.closed.includes(id)) return undefined;
+  if (!canClosePanel(layout, id)) return undefined;
   return { ...layout, closed: [...layout.closed, id] };
 }
 
 export function openPanel(layout: WorkspaceLayout, id: string): WorkspaceLayout | undefined {
   if (!layout.closed.includes(id)) return undefined;
   return { ...layout, closed: layout.closed.filter(panel => panel !== id) };
+}
+
+export function openAndSelectPanel(layout: WorkspaceLayout, id: string): WorkspaceLayout | undefined {
+  const opened = openPanel(layout, id);
+  return selectPanel(opened ?? layout, id) ?? opened;
 }
 
 /** Retains saved panel positions when supplied panels change. */

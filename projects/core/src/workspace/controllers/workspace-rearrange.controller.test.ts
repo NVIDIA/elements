@@ -12,13 +12,14 @@ import { getInitialDragCue } from '../utils/presentation/groups.utils.js';
 import { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
 
 import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../utils/interaction/drag-preview.utils.js';
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
 import type { WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
 
 vi.mock('../utils/interaction/placement-decision.utils.js', { spy: true });
 vi.mock('../utils/placement/preparation.utils.js', { spy: true });
 vi.mock('../utils/presentation/groups.utils.js', { spy: true });
 import { WorkspaceRearrangeController } from './workspace-rearrange.controller.js';
+
+import type { WorkspaceLayout } from '../workspace.types.js';
 
 class RearrangeTestHost extends HTMLElement {
   rearrangeable = true;

@@ -11,8 +11,9 @@ import { planWorkspacePlacement } from './planner.utils.js';
 
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const makeGroup = (...panels: string[]): WorkspaceNode => ({ type: 'group', panels, active: panels.at(-1)! });
 

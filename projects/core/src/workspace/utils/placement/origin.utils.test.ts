@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createInitialReservation } from './origin.utils.js';
 
-import type { WorkspaceLayout } from '../model/layout.utils.js';
+import type { WorkspaceLayout } from '../../workspace.types.js';
 
 const group = (...panels: string[]) => ({ type: 'group' as const, panels, active: panels.at(-1)! });
 const layout: WorkspaceLayout = {

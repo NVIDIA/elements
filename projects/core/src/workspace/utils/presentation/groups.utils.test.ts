@@ -11,16 +11,17 @@ import {
   createPresentedGroups,
   createTabStripIdentityResolver,
   findTabHeaderTarget,
-  getAllocatedTabWidth,
   getTabReservationHit,
+  getTabStripGeometry,
   preserveRecipientSelection,
   projectTabMembership
 } from './groups.utils.js';
 
-import type { WorkspaceGroup, WorkspaceNode } from '../model/layout.utils.js';
 import type { WorkspacePresentedGroup } from './groups.utils.js';
 
 import type { WorkspacePanel } from '../../panel/panel.js';
+
+import type { WorkspaceGroup, WorkspaceNode } from '../../workspace.types.js';
 
 import '../../define.js';
 
@@ -144,14 +145,19 @@ describe('workspace tab allocation', () => {
   };
 
   it('shares the width remaining after the grip, selected suffix, and group controls', () => {
-    expect(getAllocatedTabWidth(group, measurements)).toBe(110);
+    expect(getTabStripGeometry(group, measurements)).toEqual({
+      stripWidth: 220,
+      tabWidth: 110,
+      suffixWidth: 40,
+      groupActionWidth: 20
+    });
   });
 
   it('enforces tab minimums without imposing them on passive singleton titles', () => {
     const narrow = { ...group, rect: { ...group.rect, width: 100 } };
-    expect(getAllocatedTabWidth(narrow, measurements)).toBe(90);
-    expect(getAllocatedTabWidth(narrow, { ...measurements, tabWidth: 120 })).toBe(120);
-    expect(getAllocatedTabWidth({ ...narrow, panels: [panels[0]!], tabbed: false }, measurements)).toBe(20);
+    expect(getTabStripGeometry(narrow, measurements).tabWidth).toBe(90);
+    expect(getTabStripGeometry(narrow, { ...measurements, tabWidth: 120 }).tabWidth).toBe(120);
+    expect(getTabStripGeometry({ ...narrow, panels: [panels[0]!], tabbed: false }, measurements).tabWidth).toBe(20);
   });
 
   it('projects proposed membership without replacing the current group geometry', () => {
@@ -246,6 +252,21 @@ describe('workspace computed acquisition headers', () => {
     const action = { ...frame, point: { x: 280, y: 110 } };
     expect(findTabHeaderTarget(action)).toBeUndefined();
     expect(getTabReservationHit(action)).toBeUndefined();
+  });
+
+  it('uses the visible strip when measurements still include a hidden group action', async () => {
+    const input = await createHeaderTargetInput();
+    const measurements = { ...input.measurements, groupActionWidth: 40 };
+    const frame = {
+      ...input,
+      measurements,
+      source: ['c'],
+      point: { x: 280, y: 110 },
+      tabStrip: (group: WorkspacePresentedGroup) => getTabStripGeometry(group, measurements, 0)
+    };
+
+    expect(findTabHeaderTarget(frame)?.rect.width).toBe(190);
+    expect(getTabReservationHit(frame)).toBe('tab');
   });
 
   it('uses the rendered tab width and excludes the selected header suffix from acquisition', async () => {

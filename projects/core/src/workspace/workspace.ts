@@ -19,6 +19,7 @@ import { IconButton } from '@nvidia-elements/core/icon-button';
 import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 import { Tabs, TabsItem, TabsItemGroup } from '@nvidia-elements/core/tabs';
 
+import { WorkspaceCloseController } from './controllers/workspace-close.controller.js';
 import { WorkspaceCommandController } from './controllers/workspace-command.controller.js';
 import { WorkspaceCompositionController } from './controllers/workspace-composition.controller.js';
 import { WorkspaceFullscreenController } from './controllers/workspace-fullscreen.controller.js';
@@ -26,53 +27,48 @@ import { WorkspaceMeasurementController } from './controllers/workspace-measurem
 import { WorkspaceRearrangeController } from './controllers/workspace-rearrange.controller.js';
 import { WorkspaceResizeController } from './controllers/workspace-resize.controller.js';
 import { WorkspaceRestorationController } from './controllers/workspace-restoration.controller.js';
+
+import { WorkspaceEvaluationCache } from './utils/evaluation.utils.js';
 import { getPanelMembershipKey } from './utils/model/membership.utils.js';
 import {
-  closePanel,
   findGroup,
-  openPanel,
+  openAndSelectPanel,
   projectLayout,
   reconcilePanels,
   selectPanel
 } from './utils/model/operations.utils.js';
 import { normalizeWorkspaceValue, sameWorkspaceLayout } from './utils/model/value.utils.js';
+import { resolveWorkspacePlacement } from './utils/placement/placement-request.utils.js';
 import { getAdmissiblePlacementLayout } from './utils/placement/preparation.utils.js';
 import {
   focusWorkspacePanel,
+  focusWorkspacePanelAfterClose,
   getPanelLabel,
   shouldFocusAfterWorkspaceClose
 } from './utils/presentation/composition.utils.js';
-import { getAllocatedTabWidth, preserveRecipientSelection } from './utils/presentation/groups.utils.js';
-import {
-  getRegionCornerStyle,
-  preparePreviewBoundaries,
-  shouldEmphasizeReservedDestination
-} from './utils/presentation/preview.utils.js';
-import { WorkspaceEvaluationCache } from './utils/evaluation.utils.js';
+import { getTabStripGeometry } from './utils/presentation/groups.utils.js';
+import { getRegionCornerStyle, shouldEmphasizeReservedDestination } from './utils/presentation/preview.utils.js';
 
 import { WorkspacePanel } from './panel/panel.js';
 
 import type { WorkspaceRearrangeCapabilities } from './controllers/workspace-rearrange.controller.js';
+import type { WorkspaceEvaluation, WorkspaceEvaluationDelegate } from './utils/evaluation.utils.js';
 import type { WorkspaceBoundary, WorkspacePlacedRegion } from './utils/geometry/allocation.utils.js';
-import type { WorkspaceCommandContext, WorkspacePlacementIntent } from './utils/interaction/command.utils.js';
 import type { WorkspaceDragPreview } from './utils/interaction/drag-preview.utils.js';
 import type { WorkspaceInsertionOffer } from './utils/interaction/insertion-offers.utils.js';
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
+import type { WorkspacePlacementIntent } from './utils/placement/placement.types.js';
 import type { WorkspacePresentedGroup } from './utils/presentation/groups.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from './utils/presentation/measurements.utils.js';
 import type { PreviewBoundary } from './utils/presentation/preview.utils.js';
-import type { WorkspaceEvaluation, WorkspaceEvaluationDelegate } from './utils/evaluation.utils.js';
 
-import type { WorkspaceAnimationOptions } from './workspace.types.js';
+import type {
+  WorkspaceAnimationOptions,
+  WorkspaceCloseDetail,
+  WorkspaceCommandContext,
+  WorkspaceLayout
+} from './workspace.types.js';
 
 import styles from './workspace.css?inline';
-
-interface CachedPreviewBoundaries {
-  catalogRegions: WorkspacePlacedRegion[];
-  placedRegions: WorkspacePlacedRegion[];
-  sourcePanelIds: string[];
-  boundaries: PreviewBoundary[];
-}
 
 const i18nDefaults = {
   close: 'close',
@@ -93,10 +89,13 @@ const i18nDefaults = {
  * @command --exit-fullscreen - Exit native fullscreen.
  * @command --toggle-fullscreen - Toggle native fullscreen for the invoking panel's group.
  * @command --open - Open and activate the targeted supplied panel. Repeated activation is silent.
- * @command --close - Close the targeted panel when its workspace is closable.
+ * @command --request-close - Request to close the targeted panel when the workspace is closable. Listeners can cancel the request.
+ * @command --close - Close the target panel immediately when its workspace is closable. Skips `close-request`.
  * @command --select - Activate an open supplied panel without reopening a closed panel.
  * @command --place - Apply the invoker's typed placement request when rearrangeable; membership changes also require groupable.
  * @slot - Workspace panels with durable IDs and application dropdown groups.
+ * @event {{ readonly panel: HTMLElement }} close-request - Fires when a built-in close control or `--request-close` requests to close a panel. Read the supplied panel from `detail.panel`. Call `preventDefault()` during dispatch to keep it open. The event bubbles across shadow boundaries. After dispatch, Workspace checks that the same panel is still supplied under its original ID and can close in the current layout. Workspace ignores nested requests for the same panel during dispatch.
+ * @event {{ readonly panel: HTMLElement }} close - The workspace emits this bubbling, composed, non-cancelable custom event after committing a requested or direct close and before `change`. Read the supplied panel element from `detail.panel` and the updated arrangement from `value`. The panel content stays in the DOM. Assigning `value`, calling `animateTo()`, and removing supplied panels bypass both events.
  * @event change - Announces a committed arrangement value after interaction, commands, or reconciliation of newly supplied panels. Read value on the workspace.
  * @event command-availability-change - Command availability may have changed; query relevant commands again.
  * @cssprop --height - Workspace height. It fills a parent with a definite height by default.
@@ -187,89 +186,80 @@ export class Workspace extends LitElement {
 
   set value(value: WorkspaceLayout | null | undefined) {
     const next = normalizeWorkspaceValue(value ?? undefined);
-    this.#restoration.finish();
+    this.#restorationController.finish();
     this.#restore(next);
   }
 
   #layout?: WorkspaceLayout;
   #value?: WorkspaceLayout;
   #restoring = false;
+  readonly #closeController = new WorkspaceCloseController(this, {
+    getPanel: id => this.#panels.find(panel => panel.id === id),
+    getLayout: () => this.#layout,
+    commit: (layout, panel) => this.#commitClose(layout, panel)
+  });
   #dragPreview?: WorkspaceDragPreview;
-  #cachedPreviewBoundaries?: CachedPreviewBoundaries;
   readonly #evaluationCache = new WorkspaceEvaluationCache(this);
 
-  readonly #restoration = new WorkspaceRestorationController(this, {
+  readonly #restorationController = new WorkspaceRestorationController(this, {
     getLayout: () => this.#layout,
     applyLayout: layout => this.#restore(layout),
-    getTransitionTargets: () => this.#composition.getTransitionTargets()
+    getTransitionTargets: () => this.#compositionController.getTransitionTargets()
   });
 
-  readonly #commands = new WorkspaceCommandController(this, {
-    getState: () => ({
-      panels: this.#panels,
-      layout: this.#layout
-    }),
-    isRearrangementAllowed: () => !this.#fullscreen.active,
-    isPlacementAvailable: (source, intent) => !!this.#getPlacementLayout(source, intent),
-    canEnterFullscreen: targetPanelId => this.#fullscreen.canEnter(targetPanelId),
-    canExitFullscreen: () => this.#fullscreen.canExit,
-    isFullscreenGroup: targetPanelId => this.#fullscreen.isSelectedGroup(targetPanelId),
-    enterFullscreen: targetPanelId => this.#fullscreen.enter(targetPanelId),
-    exitFullscreen: () => this.#fullscreen.exit(),
+  readonly #commandController = new WorkspaceCommandController(this, {
+    getPanels: () => this.#panels,
+    canOpenPanel: anchor => this.#canOpenPanel(anchor),
+    canSelectPanel: anchor => this.#canSelectPanel(anchor),
+    canClosePanel: id => this.#closeController.canClose(id),
+    canPlacePanel: (anchor, placement) => this.#preparePlacement(anchor, placement) !== undefined,
+    canEnterFullscreen: anchor =>
+      this.#getPanelLayoutState(anchor) !== undefined && this.#fullscreenController.canEnter(anchor),
+    canExitFullscreen: anchor => this.#getPanelLayoutState(anchor) !== undefined && this.#fullscreenController.canExit,
+    canToggleFullscreen: anchor =>
+      this.#getPanelLayoutState(anchor) !== undefined && this.#fullscreenController.canToggle(anchor),
+
     activatePanel: (anchor, operation) => this.#activatePanel(anchor, operation),
-    closePanel: anchor => this.#close(anchor),
-    placePanel: (source, intent) => this.#move(source, intent)
+    closePanel: id => this.#closeController.closePanel(id),
+    requestClosePanel: id => this.#closeController.requestClosePanel(id),
+    placePanel: (anchor, placement) => this.#placePanel(anchor, placement),
+    enterFullscreen: anchor => this.#fullscreenController.enter(anchor),
+    exitFullscreen: () => this.#fullscreenController.exit(),
+    toggleFullscreen: anchor => this.#fullscreenController.toggle(anchor)
   });
 
-  readonly #fullscreen = new WorkspaceFullscreenController(this, {
-    getGroup: targetPanelId =>
-      findGroup(this.#getProjectedLayout(this.#currentLayout).root, targetPanelId)?.panels ?? [],
+  readonly #fullscreenController = new WorkspaceFullscreenController(this, {
+    getGroup: anchor => findGroup(this.#getProjectedLayout(this.#currentLayout).root, anchor)?.panels ?? [],
     cancelInteractions: () => {
-      this.#restoration.finish();
-      this.#rearrange.cancel();
-      this.#resize.cancel();
+      this.#restorationController.finish();
+      this.#rearrangeController.cancel();
+      this.#resizeController.cancel();
     },
     invalidateCommandAvailability: () => {
-      this.#commands.invalidateAvailability();
+      this.#commandController.invalidateAvailability();
       this.#measurementController.invalidate();
     }
   });
 
-  readonly #rearrange: WorkspaceRearrangeController = new WorkspaceRearrangeController(this, {
+  readonly #rearrangeController: WorkspaceRearrangeController = new WorkspaceRearrangeController(this, {
     evaluateWithContext: work => this.#withEvaluation(work),
-    isRearrangementAllowed: () => !this.#fullscreen.active && !this.#restoration.active,
+    isRearrangementAllowed: () => !this.#fullscreenController.active && !this.#restorationController.active,
     getLayout: () => this.#layout,
     getMeasurements: () => this.#measurements,
     getAvailablePanels: () => this.#available,
     activateSource: (source, group) => this.#activateSource(source, group),
     applyPreview: preview => {
-      if (preview?.phase !== 'detached') {
-        this.#evaluationCache.clear();
-        this.#cachedPreviewBoundaries = undefined;
-      }
+      if (preview?.phase !== 'detached') this.#evaluationCache.clear();
       this.#dragPreview = preview;
       this.requestUpdate();
     },
-    commitPlacement: (source, intent, layout) =>
-      this.#move(source, intent, { layout, capabilities: this.#placementCapabilities, focus: false })
+    commitPlacement: (source, intent, candidate) => this.#commitDraggedPlacement(source, intent, candidate)
   });
 
   #presentedGroups: WorkspacePresentedGroup[] = [];
   #boundaries: WorkspaceBoundary[] = [];
 
-  #latestMeasurements: WorkspaceMeasurements = {
-    gap: 0,
-    headerHeight: 0,
-    gripWidth: 0,
-    actionWidth: 0,
-    groupActionWidth: 0,
-    tabWidth: 0,
-    tabMinWidth: 0,
-    width: 0,
-    height: 0
-  };
-
-  readonly #resize: WorkspaceResizeController = new WorkspaceResizeController(this, {
+  readonly #resizeController: WorkspaceResizeController = new WorkspaceResizeController(this, {
     isEnabled: () => this.#canResize,
     getLayout: () => this.#layout,
     getBoundaries: () => this.#boundaries,
@@ -280,7 +270,7 @@ export class Workspace extends LitElement {
       closable: this.closable,
       fullscreenable: this.fullscreenable
     }),
-    cancelForUser: () => this.#restoration.transition(() => this.#resize.cancel()),
+    cancelForUser: () => this.#restorationController.transition(() => this.#resizeController.cancel()),
     commitLayout: layout => this.#commitResize(layout)
   });
 
@@ -292,18 +282,18 @@ export class Workspace extends LitElement {
     applyMeasurements: change => this.#applyMeasurements(change)
   });
 
-  readonly #composition = new WorkspaceCompositionController(this, {
+  readonly #compositionController = new WorkspaceCompositionController(this, {
     getPanels: () => this.#panels,
     getGroups: () => this.#presentedGroups,
     getLayout: () => this.#layout,
     getPreview: () => this.#dragPreview,
-    scrollChanged: () => this.#rearrange.refresh(),
+    scrollChanged: () => this.#rearrangeController.refresh(),
     contentChanged: kind => {
       if (kind === 'panels') {
-        this.#restoration.finish();
-        this.#commands.invalidateAvailability();
-        this.#resize.cancel();
-        this.#rearrange.cancel();
+        this.#restorationController.finish();
+        this.#commandController.invalidateAvailability();
+        this.#resizeController.cancel();
+        this.#rearrangeController.cancel();
       }
       this.#measurementController.invalidate();
       this.requestUpdate();
@@ -314,29 +304,30 @@ export class Workspace extends LitElement {
     getCurrentLayout: () => this.#currentLayout,
     getCurrentMeasurements: () => this.#measurements,
     getCurrentPreview: () => this.#dragPreview,
-    getFullscreenTarget: () => this.#fullscreen.targetPanelId,
-    getResizePreview: () => this.#resize.preview
+    getFullscreenTarget: () => this.#fullscreenController.targetPanelId,
+    getResizePreview: () => this.#resizeController.preview,
+    getGroupActionWidth: (group, measurements) =>
+      this.#showsFullscreenControl(group.active) ? (measurements.groupActionWidth ?? 0) : 0
   };
 
   connectedCallback() {
     super.connectedCallback();
-    this.#composition.startObserving();
+    this.#compositionController.startObserving();
   }
 
   disconnectedCallback() {
     this.#evaluationCache.clear();
-    this.#cachedPreviewBoundaries = undefined;
-    this.#rearrange.cancel();
-    this.#composition.stopObserving();
+    this.#rearrangeController.cancel();
+    this.#compositionController.stopObserving();
     super.disconnectedCallback();
   }
 
   protected willUpdate(changed: PropertyValues) {
     super.willUpdate(changed);
-    this.#composition.captureFocus();
+    this.#compositionController.captureFocus();
 
     if (['fullscreenable', 'closable', 'rearrangeable', 'groupable', 'resizePolicy'].some(key => changed.has(key))) {
-      this.#commands.invalidateAvailability();
+      this.#commandController.invalidateAvailability();
     }
     if (['fullscreenable', 'closable', 'rearrangeable', 'groupable'].some(key => changed.has(key))) {
       this.#measurementController.invalidate();
@@ -347,19 +338,19 @@ export class Workspace extends LitElement {
   }
 
   protected updated() {
-    this.#composition.sync();
-    this.#commands.flushAvailability();
+    this.#compositionController.sync();
+    this.#commandController.flushAvailability();
   }
 
   /** Restores an arrangement with animated geometry while retaining application content. */
   animateTo(value: WorkspaceLayout | null | undefined, options: WorkspaceAnimationOptions = {}): void {
     const next = normalizeWorkspaceValue(value ?? undefined);
-    this.#restoration.animateTo(next, options);
+    this.#restorationController.animateTo(next, options);
   }
 
-  /** Reports whether a command can change the panel identified by `context.value` in the current arrangement. Native fullscreen admission remains subject to browser permission. */
-  isCommandAvailable(command: string, context: WorkspaceCommandContext = {}): boolean {
-    return this.#commands.isCommandAvailable(command, context);
+  /** Reports eligibility for the panel identified by `context.value` in the current arrangement. Listeners can still cancel close requests. Native fullscreen remains subject to browser permission. */
+  isCommandAvailable(command: string, context?: WorkspaceCommandContext): boolean {
+    return this.#commandController.isCommandAvailable(command, context);
   }
 
   get #currentLayout(): WorkspaceLayout {
@@ -378,24 +369,51 @@ export class Workspace extends LitElement {
     return this.#evaluationCache.current?.available ?? this.#panels.map(panel => panel.id);
   }
 
+  #canOpenPanel(id: string) {
+    const panel = this.#getPanelLayoutState(id);
+    if (!panel) return false;
+    return panel.closed || !panel.active;
+  }
+
+  #canSelectPanel(id: string) {
+    const panel = this.#getPanelLayoutState(id);
+    if (!panel) return false;
+    return !panel.closed && !panel.active;
+  }
+
+  #getPanelLayoutState(id: string) {
+    const layout = this.#layout;
+    if (!layout || !this.#panels.some(panel => panel.id === id)) return undefined;
+    const group = findGroup(layout.root, id);
+    if (!group) return undefined;
+    return { closed: layout.closed.includes(id), active: group.active === id };
+  }
+
   get #measurements(): WorkspaceMeasurements {
-    return this.#resize.presentation?.measurements ?? this.#latestMeasurements;
+    return this.#resizeController.presentation?.measurements ?? this.#measurementController.measurements;
   }
 
   get #placementCapabilities() {
-    return this.#rearrange.capabilities ?? { rearrangeable: this.rearrangeable, groupable: this.groupable };
+    return this.#rearrangeController.capabilities ?? { rearrangeable: this.rearrangeable, groupable: this.groupable };
   }
 
   get #presentationClosable() {
-    return this.#resize.presentation?.closable ?? this.closable;
+    return this.#resizeController.presentation?.closable ?? this.closable;
+  }
+
+  #showsFullscreenControl(id: string, selected?: boolean) {
+    return (
+      (this.#resizeController.presentation?.fullscreenable ?? this.fullscreenable) ||
+      (selected ?? this.#fullscreenController.isSelectedGroup(id))
+    );
   }
 
   get #canResize() {
-    return this.resizable && !this.#fullscreen.active;
+    return this.resizable && !this.#fullscreenController.active;
   }
 
   get #showResizeHandles() {
-    return this.#canResize || this.#resize.retainingHandles;
+    return this.#canResize || this.#resizeController.retainingHandles;
   }
 
   #reconcile() {
@@ -414,40 +432,42 @@ export class Workspace extends LitElement {
   }
 
   #applyMeasurements(change: WorkspaceMeasurementChange) {
-    this.#latestMeasurements = change.measurements;
-    this.#commands.invalidateAvailability();
+    this.#commandController.invalidateAvailability();
     this.requestUpdate();
-    this.#resize.handleMeasurementsChange(change);
-    this.#restoration.handleMeasurementsChange(change);
-    this.#rearrange.handleMeasurementsChange(change);
+    this.#resizeController.handleMeasurementsChange(change);
+    this.#restorationController.handleMeasurementsChange(change);
+    this.#rearrangeController.handleMeasurementsChange(change);
   }
 
   #setLayout(layout: WorkspaceLayout | undefined) {
     if (sameWorkspaceLayout(this.#layout, layout)) return false;
     this.#layout = layout;
     this.#value = structuredClone(layout);
-    this.#commands.invalidateAvailability();
+    this.#commandController.invalidateAvailability();
     return true;
   }
 
   #restore(next: WorkspaceLayout | undefined) {
-    this.#rearrange.cancel();
+    this.#rearrangeController.cancel();
     const old = this.value;
-    this.#resize.resetForRestore();
+    this.#resizeController.resetForRestore();
     if (!this.#setLayout(next)) this.#value = structuredClone(next);
     this.#restoring = true;
     this.requestUpdate('value', old);
   }
 
-  #commit() {
-    this.#commands.invalidateAvailability();
+  #commit(panel?: WorkspacePanel) {
+    this.#commandController.invalidateAvailability();
+    if (panel) {
+      this.dispatchEvent(
+        new CustomEvent<WorkspaceCloseDetail>('close', { detail: { panel }, bubbles: true, composed: true })
+      );
+    }
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   #commitResize(layout: WorkspaceLayout) {
-    const changed = !sameWorkspaceLayout(this.#layout, layout);
-    if (changed) {
-      this.#setLayout(layout);
+    if (this.#setLayout(layout)) {
       this.#commit();
     } else {
       this.requestUpdate();
@@ -465,73 +485,83 @@ export class Workspace extends LitElement {
   }
 
   #activatePanel(id: string, operation: 'open' | 'select') {
-    this.#restoration.finish();
+    this.#restorationController.finish();
     if (!this.#layout || !this.#panels.some(panel => panel.id === id)) return;
 
-    let opened = this.#layout;
-    if (operation === 'open') {
-      opened = openPanel(this.#layout, id) ?? this.#layout;
-    }
-    let next = selectPanel(opened, id);
-    if (next === undefined && opened !== this.#layout) {
-      next = opened;
-    }
+    const next = operation === 'open' ? openAndSelectPanel(this.#layout, id) : selectPanel(this.#layout, id);
     if (!next) return;
 
-    this.#rearrange.cancel();
-    this.#resize.cancel();
+    this.#rearrangeController.cancel();
+    this.#resizeController.cancel();
     this.#setLayout(next);
     this.#commit();
   }
 
   #selectTab(id: string) {
-    if (!this.#rearrange.suppressSelection) this.#activatePanel(id, 'select');
+    if (!this.#rearrangeController.suppressSelection) this.#activatePanel(id, 'select');
   }
 
-  #move(
-    source: string[],
-    intent: WorkspacePlacementIntent,
-    options: { layout?: WorkspaceLayout; capabilities?: WorkspaceRearrangeCapabilities; focus?: boolean } = {}
-  ) {
-    const capabilities = options.capabilities ?? { rearrangeable: this.rearrangeable, groupable: this.groupable };
-    if (!capabilities.rearrangeable || this.#fullscreen.active) return false;
+  #preparePlacement(anchor: string, placement: unknown) {
+    if (!this.rearrangeable || this.#fullscreenController.active) return undefined;
+    const request = resolveWorkspacePlacement({ layout: this.#layout, available: this.#available, anchor, placement });
+    if (!request) return undefined;
 
+    const layout = this.#getPlacementLayout(request.source, request.intent);
+    if (!layout) return undefined;
+
+    return { source: request.source, layout };
+  }
+
+  #placePanel(anchor: string, placement: unknown) {
+    const prepared = this.#preparePlacement(anchor, placement);
+    if (!prepared) return;
+
+    this.#commitPlacement(prepared.layout);
+    this.#focusPanel(
+      prepared.source.find(id => !this.#layout?.closed.includes(id) && this.#panels.some(panel => panel.id === id))
+    );
+  }
+
+  #commitDraggedPlacement(source: string[], intent: WorkspacePlacementIntent, candidate?: WorkspaceLayout) {
     const next = this.#getPlacementLayout(source, intent, {
-      candidate: options.layout,
-      groupable: capabilities.groupable
+      candidate,
+      capabilities: this.#placementCapabilities
     });
     if (!next) return false;
 
-    this.#restoration.finish();
-    this.#rearrange.cancel();
-    this.#resize.cancel();
-    this.#setLayout(next);
-    this.#commit();
-    this.#focusPlacement(source, options);
+    this.#commitPlacement(next);
     return true;
   }
 
-  #close(id: string) {
-    this.#restoration.finish();
-    if (!this.closable || !this.#layout) return;
-    const next = closePanel(this.#layout, id);
-    if (!next) return;
-    const recoverFocus = shouldFocusAfterWorkspaceClose(this, id);
-    this.#rearrange.cancel();
-    this.#resize.cancel();
+  #commitPlacement(next: WorkspaceLayout) {
+    this.#restorationController.finish();
+    this.#rearrangeController.cancel();
+    this.#resizeController.cancel();
     this.#setLayout(next);
     this.#commit();
-    const group = this.#presentedGroups.find(item => item.panels.some(panel => panel.id === id));
-    if (recoverFocus) {
-      this.#focusPanel(group?.panels.find(panel => panel.id !== id)?.id);
-    }
   }
 
-  #focusPlacement(source: string[], options: { focus?: boolean }) {
-    if (options.focus === false) return;
-    this.#focusPanel(
-      source.find(id => !this.#layout?.closed.includes(id) && this.#panels.some(panel => panel.id === id))
-    );
+  #commitClose(next: WorkspaceLayout, panel: WorkspacePanel) {
+    this.#restorationController.finish();
+    const focus = this.#captureCloseFocus(panel.id);
+    this.#rearrangeController.cancel();
+    this.#resizeController.cancel();
+    this.#setLayout(next);
+    this.#commit(panel);
+    if (focus) void this.#restoreCloseFocus(focus);
+  }
+
+  #captureCloseFocus(panelId: string) {
+    if (!shouldFocusAfterWorkspaceClose(this, panelId)) return;
+    const group = findGroup(this.#getProjectedLayout(this.#currentLayout).root, panelId);
+    const companions = group?.panels.filter(id => id !== panelId) ?? [];
+    return { panelId, companions };
+  }
+
+  async #restoreCloseFocus({ panelId, companions }: { panelId: string; companions: readonly string[] }) {
+    await this.updateComplete;
+    if (!this.isConnected || !shouldFocusAfterWorkspaceClose(this, panelId)) return;
+    focusWorkspacePanelAfterClose(this, companions);
   }
 
   #focusPanel(id?: string) {
@@ -546,8 +576,8 @@ export class Workspace extends LitElement {
       layout: this.#currentLayout,
       source: this.#dragPreview?.source ?? [],
       measurements: this.#measurements,
-      policy: this.#resize.policy,
-      strip: (group: WorkspacePresentedGroup) => this.#composition.findTabStrip(group)
+      policy: this.#resizeController.policy,
+      strip: (group: WorkspacePresentedGroup) => this.#compositionController.findTabStrip(group)
     };
     return this.#evaluationCache.run(inputs, this.#evaluationDelegate, work);
   }
@@ -559,9 +589,13 @@ export class Workspace extends LitElement {
   #getPlacementLayout(
     source: string[],
     intent: WorkspacePlacementIntent,
-    options: { candidate?: WorkspaceLayout; groupable?: boolean } = {}
+    { candidate, capabilities }: { candidate?: WorkspaceLayout; capabilities?: WorkspaceRearrangeCapabilities } = {}
   ) {
-    if (!this.#layout) return undefined;
+    const { rearrangeable, groupable } = capabilities ?? {
+      rearrangeable: this.rearrangeable,
+      groupable: this.groupable
+    };
+    if (!rearrangeable || this.#fullscreenController.active || !this.#layout) return undefined;
     return this.#withEvaluation(evaluation =>
       getAdmissiblePlacementLayout({
         evaluation,
@@ -569,8 +603,8 @@ export class Workspace extends LitElement {
         measurements: this.#measurements,
         source,
         intent,
-        groupable: options.groupable ?? this.groupable,
-        candidate: options.candidate
+        groupable,
+        candidate
       })
     );
   }
@@ -598,15 +632,11 @@ export class Workspace extends LitElement {
 
   #renderWorkspace(evaluation: WorkspaceEvaluation) {
     const drag = this.#dragPreview;
-    const geometry = evaluation.presentationGeometry();
-    this.#presentedGroups = preserveRecipientSelection(
-      geometry.groups,
-      this.#layout?.root ?? null,
-      this.#dragPreview?.source
-    );
+    const geometry = evaluation.getRenderGeometry();
+    this.#presentedGroups = geometry.groups;
     this.#boundaries = geometry.boundaries;
     const preview = this.#renderDragPreview(geometry.regions, evaluation);
-    this.#composition.applyPresentation({
+    this.#compositionController.applyPresentation({
       groups: this.#presentedGroups,
       extent: geometry,
       container: this.container,
@@ -614,20 +644,21 @@ export class Workspace extends LitElement {
       closable: this.#presentationClosable,
       animate: !!drag,
       source: drag?.source ?? [],
-      scroll: group => evaluation.scroll(group)
+      scroll: group => evaluation.scroll(group),
+      tabStrip: group => evaluation.tabStripGeometry(group)
     });
     return html`
       <div internal-host
-        ?data-resizing=${this.#resize.resizing}
-        ?data-fullscreen=${this.#fullscreen.active}
+        ?data-resizing=${this.#resizeController.resizing}
+        ?data-fullscreen=${this.#fullscreenController.active}
         ?data-rearranging=${!!drag}
         data-preview-allocation=${ifDefined(drag && 'allocation' in drag ? drag.allocation : undefined)}
         style=${`--_minimum-height:${evaluation.minimum(evaluation.project(this.#currentLayout).root).height}px`}>
-        <div class="viewport" @scroll=${() => this.#rearrange.refresh()}>
+        <div class="viewport" @scroll=${() => this.#rearrangeController.refresh()}>
           <div class="canvas" style=${`min-width:${geometry.minimum.width}px;min-height:${geometry.minimum.height}px`}>
             ${repeat(
               this.#presentedGroups,
-              group => this.#composition.getGroupIdentity(group),
+              group => this.#compositionController.getGroupIdentity(group),
               group => this.#renderTabs(group)
             )}
             <slot @slotchange=${() => this.requestUpdate()}></slot>
@@ -638,35 +669,6 @@ export class Workspace extends LitElement {
         ${this.#renderMeasurementProbe()}
       </div>
     `;
-  }
-
-  #getPreviewBoundaries(
-    catalogRegions: WorkspacePlacedRegion[],
-    placedRegions: WorkspacePlacedRegion[],
-    sourcePanelIds: string[]
-  ): PreviewBoundary[] {
-    const eligible = this.isConnected && this.#dragPreview?.phase === 'detached';
-    const previous = this.#cachedPreviewBoundaries;
-    if (
-      eligible &&
-      previous &&
-      previous.catalogRegions === catalogRegions &&
-      previous.placedRegions === placedRegions &&
-      previous.sourcePanelIds.length === sourcePanelIds.length &&
-      previous.sourcePanelIds.every((id, index) => id === sourcePanelIds[index])
-    )
-      return previous.boundaries;
-    this.#cachedPreviewBoundaries = undefined;
-    const boundaries = preparePreviewBoundaries(catalogRegions, placedRegions, sourcePanelIds);
-    if (eligible) {
-      this.#cachedPreviewBoundaries = {
-        catalogRegions,
-        placedRegions,
-        sourcePanelIds: sourcePanelIds.slice(),
-        boundaries
-      };
-    }
-    return boundaries;
   }
 
   #renderPreviewBoundaries(boundaries: PreviewBoundary[], preview: WorkspaceDragPreview) {
@@ -689,10 +691,9 @@ export class Workspace extends LitElement {
     if (!preview) return null;
     const { x, y } = evaluation.client({ x: 0, y: 0, width: 0, height: 0 });
     const { title, layers } = this.#getCarriedPreviewContent(preview.source);
-    const catalogRegions = evaluation.geometry(evaluation.project(this.#currentLayout)).regions;
-    const boundaries = this.#getPreviewBoundaries(catalogRegions, placedRegions, preview.source);
+    const boundaries = evaluation.previewBoundaries(placedRegions, preview);
     const bounds = evaluation.bounds();
-    const hint = this.#rearrange.getPreviewHint(preview, evaluation);
+    const hint = this.#rearrangeController.getPreviewHint(preview, evaluation);
     const { rect, kind } = preview.cue;
     const destination = { ...rect, x: rect.x - x, y: rect.y - y };
     const point = preview.point;
@@ -784,8 +785,8 @@ export class Workspace extends LitElement {
     const measurements = this.#measurements;
     const { headerHeight } = measurements;
     const carried = this.#retainsPreviewSpace() && group.panels.every(panel => this.#isCarried(panel.id));
-    const fullscreenSelected = this.#fullscreen.isSelectedGroup(group.active);
-    const fullscreen = (this.#resize.presentation?.fullscreenable ?? this.fullscreenable) || fullscreenSelected;
+    const fullscreenSelected = this.#fullscreenController.isSelectedGroup(group.active);
+    const fullscreen = this.#showsFullscreenControl(group.active, fullscreenSelected);
     const actionWidth = fullscreen ? (measurements.groupActionWidth ?? 0) : 0;
     return html`
       <div class="group-chrome"
@@ -804,8 +805,8 @@ export class Workspace extends LitElement {
 
   #renderGroupGrip(group: WorkspacePresentedGroup) {
     const rearrangeable =
-      (this.#resize.presentation?.rearrangeable ?? this.#placementCapabilities.rearrangeable) &&
-      !this.#fullscreen.active;
+      (this.#resizeController.presentation?.rearrangeable ?? this.#placementCapabilities.rearrangeable) &&
+      !this.#fullscreenController.active;
     return rearrangeable && group.gripWidth > 0
       ? html`
           <nve-drag-handle part="drag-handle"
@@ -818,15 +819,14 @@ export class Workspace extends LitElement {
   }
 
   #renderTabStrip(group: WorkspacePresentedGroup, actionWidth: number) {
-    const width = getAllocatedTabWidth(group, this.#measurements);
-    const suffixWidth = this.#measurements.panels?.[group.active]?.suffixWidth ?? 0;
+    const { stripWidth, tabWidth, suffixWidth } = getTabStripGeometry(group, this.#measurements, actionWidth);
     return html`
       <div class="tablist"
         ?data-scrollable=${group.panels.length > 1}
-        style=${`width:${Math.max(0, group.rect.width - group.gripWidth - suffixWidth - actionWidth)}px;margin-right:${suffixWidth}px`}
-        data-group=${this.#composition.getGroupIdentity(group)}
-        @scroll=${(event: Event) => this.#composition.handleScroll(group, event)}>
-        ${this.#renderTabTrack(group, width)}
+        style=${`width:${stripWidth}px;margin-right:${suffixWidth}px`}
+        data-group=${this.#compositionController.getGroupIdentity(group)}
+        @scroll=${(event: Event) => this.#compositionController.handleScroll(group, event)}>
+        ${this.#renderTabTrack(group, tabWidth)}
       </div>
     `;
   }
@@ -856,6 +856,7 @@ export class Workspace extends LitElement {
   }
 
   #renderTabEntry(group: WorkspacePresentedGroup, panel: WorkspacePanel, position: { left: number; width: number }) {
+    const id = panel.id;
     const style = styleMap({
       left: `${position.left}px`,
       width: `${position.width}px`,
@@ -870,9 +871,9 @@ export class Workspace extends LitElement {
           <nve-icon-button
             slot=${ifDefined(group.tabbed ? 'suffix' : undefined)}
             part="icon-button close-button" icon-name="cancel" container="flat" size="sm"
-            data-close=${panel.id}
+            data-close=${id}
             aria-label=${`${this.i18n.close} ${getPanelLabel(panel)}`}
-            @click=${() => this.#close(panel.id)}></nve-icon-button>
+            @click=${() => this.#closeController.requestClosePanel(id, panel)}></nve-icon-button>
         `
       : null;
     return group.tabbed
@@ -885,8 +886,8 @@ export class Workspace extends LitElement {
               data-panel=${panel.id}
               ?selected=${group.active === panel.id}
               aria-label=${panel.id}
-              @pointerenter=${() => this.#composition.setHeaderHovered(panel.id, true)}
-              @pointerleave=${() => this.#composition.setHeaderHovered(panel.id, false)}
+              @pointerenter=${() => this.#compositionController.setHeaderHovered(panel.id, true)}
+              @pointerleave=${() => this.#compositionController.setHeaderHovered(panel.id, false)}
               @click=${() => this.#selectTab(panel.id)}>${title}</nve-tabs-item>
             ${close}
           </nve-tabs-item-group>
@@ -939,10 +940,10 @@ export class Workspace extends LitElement {
           .max=${item.max}
           .step=${10}
           .value=${item.value}
-          @nve-gesture-input=${this.#resize.gesture}
+          @nve-gesture-input=${this.#resizeController.gesture}
           @toggle=${(event: Event) => event.preventDefault()}
-          @input=${(event: Event) => this.#resize.input(event, item)}
-          @change=${(event: Event) => this.#resize.change(event, item)}></nve-resize-handle>
+          @input=${(event: Event) => this.#resizeController.input(event, item)}
+          @change=${(event: Event) => this.#resizeController.change(event, item)}></nve-resize-handle>
       </div>
     `;
   }
@@ -950,7 +951,8 @@ export class Workspace extends LitElement {
   #renderMeasurementProbe() {
     const { rearrangeable } = this.#placementCapabilities;
     const fullscreenable =
-      this.fullscreenable || this.#presentedGroups.some(group => this.#fullscreen.isSelectedGroup(group.active));
+      this.fullscreenable ||
+      this.#presentedGroups.some(group => this.#fullscreenController.isSelectedGroup(group.active));
     return html`
       <div class="chrome" data-chrome inert aria-hidden="true">
         <div class="gap-probe"></div>

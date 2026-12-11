@@ -15,11 +15,12 @@ import { findWorkspaceRegion, placeRegion } from './region.utils.js';
 import { createPlacementScope } from './scope.utils.js';
 import { sameArrayItems } from '../comparison.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementScope } from './scope.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export interface WorkspacePlacementPlan {
   kind: 'reorder' | 'split' | 'tab' | 'insert';

@@ -9,8 +9,9 @@ import { createFixture, elementIsStable, removeFixture } from '@internals/testin
 import { getPanelMembershipKey } from './utils/model/membership.utils.js';
 import { preparePreviewBoundaries } from './utils/presentation/preview.utils.js';
 
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 
