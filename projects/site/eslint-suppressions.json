@@ -54,21 +54,6 @@
       "count": 1
     }
   },
-  "src/_internal/canvas/canvas.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/_internal/stories/icon/all-icons.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
-  "src/_internal/stories/theme/theme-generator.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/docs/elements/_tabs/permalinks.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1
