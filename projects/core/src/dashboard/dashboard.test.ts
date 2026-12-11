@@ -177,7 +177,7 @@ describe(Dashboard.metadata.tag, () => {
     const available: boolean[] = [];
     const change = vi.fn();
 
-    dashboard.addEventListener('commandavailabilitychange', () => {
+    dashboard.addEventListener('command-availability-change', () => {
       available.push(dashboard.isCommandAvailable('--move-right', { value: 'a' }));
     });
     dashboard.addEventListener('change', change);
@@ -1247,7 +1247,7 @@ describe(Dashboard.metadata.tag, () => {
     const availability = vi.fn();
     const changed = vi.fn();
 
-    dashboard.addEventListener('commandavailabilitychange', availability);
+    dashboard.addEventListener('command-availability-change', availability);
     dashboard.addEventListener('change', changed);
 
     const restored = normalizeDashboardValue(initial)!;

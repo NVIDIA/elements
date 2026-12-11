@@ -61,7 +61,7 @@ export class DashboardCommandController {
     if (!this.#dirty || !this.#host.isConnected) return;
 
     this.#dirty = false;
-    this.#host.dispatchEvent(new Event('commandavailabilitychange', { bubbles: true, composed: true }));
+    this.#host.dispatchEvent(new Event('command-availability-change', { bubbles: true, composed: true }));
   }
 
   isCommandAvailable(command: string, context: DashboardCommandContext = {}): boolean {

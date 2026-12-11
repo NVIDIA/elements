@@ -552,7 +552,7 @@ describe('workspace panel composition', () => {
       await elementIsStable(workspace);
       const height = row.getBoundingClientRect().height;
       const changed = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', changed);
+      workspace.addEventListener('command-availability-change', changed);
       const suffix = vi.spyOn(header.shadowRoot!.querySelector('.suffix-content')!, 'getBoundingClientRect');
 
       control.style.height = '24px';

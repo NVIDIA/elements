@@ -445,7 +445,7 @@ export const CustomPanelActions = {
           if (event.target.id === 'a-menu') panelId = event.source?.value;
           refresh();
         }, true);
-        workspace.addEventListener('commandavailabilitychange', refresh);
+        workspace.addEventListener('command-availability-change', refresh);
         workspace.addEventListener('command', () => dropdownGroup.close());
       </script>
     </div>

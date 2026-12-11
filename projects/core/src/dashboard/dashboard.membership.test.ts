@@ -606,7 +606,7 @@ describe('dashboard live membership', () => {
     const dashboard = await createDashboard();
     const available = vi.fn();
 
-    dashboard.addEventListener('commandavailabilitychange', available);
+    dashboard.addEventListener('command-availability-change', available);
     dashboard.append(createPanel(''));
     await stable(dashboard);
 
