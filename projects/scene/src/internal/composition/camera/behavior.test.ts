@@ -13,7 +13,6 @@ describe('camera behavior contributions', () => {
     expect(sceneCameraController.getContribution(camera)).toMatchObject({ kind: 'orbit' });
     camera.distance = -1;
     expect(sceneCameraController.getContribution(camera)).toBeNull();
-    expect(sceneCameraController.isActive(camera)).toBe(false);
     camera.distance = 10;
     camera.disabled = true;
     expect(sceneCameraController.getContribution(camera)).toBeNull();
@@ -21,19 +20,11 @@ describe('camera behavior contributions', () => {
     expect(sceneCameraController.getContribution(camera)?.kind).toBe('orbit');
   });
 
-  it('resolves follow frames and separates conflict from frame availability', () => {
+  it('normalizes the frame name in a follow contribution', () => {
     const camera = new SceneCamera();
     camera.behavior = 'follow';
     camera.frame = ' arm ';
     expect(sceneCameraController.getContribution(camera)).toMatchObject({ kind: 'follow', frame: 'arm' });
-    sceneCameraController.setConflict(camera, true);
-    expect(sceneCameraController.isActive(camera)).toBe(false);
-    expect(sceneCameraController.isResolvable(camera)).toBe(true);
-    sceneCameraController.setFrameResolved(camera, false);
-    expect(sceneCameraController.isResolvable(camera)).toBe(false);
-    sceneCameraController.setFrameResolved(camera, true);
-    sceneCameraController.setConflict(camera, false);
-    expect(sceneCameraController.isActive(camera)).toBe(true);
   });
 
   it('keeps navigation writes from becoming authored input overrides', () => {

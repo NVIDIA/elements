@@ -19,9 +19,9 @@ import { CameraController } from '../internal/composition/camera/camera.controll
 import { PickController } from '../internal/interaction/picking/pick.controller.js';
 import { SceneRenderer } from '../internal/rendering/renderer.js';
 import { SceneContent } from '../internal/composition/scene/content.js';
-import { createReadyCycle, type ReadyCycle } from '../internal/composition/scene/ready-cycle.js';
+import { createSceneSubmission, type SceneSubmission } from '../internal/composition/scene/submission.js';
 import styles from './scene.css?inline';
-import { invertPreciseMat4 } from '../internal/math/mat4.js';
+import { invertPreciseMat4, transformPointMat4 } from '../internal/math/mat4.js';
 import {
   createProjectionRay,
   isInsideClipVolume,
@@ -34,6 +34,10 @@ import { isFiniteVec3 } from '../internal/math/tuples.js';
 import { getDevicePixelSize } from '../internal/dom/viewport-size.js';
 import { SceneInteractionSource } from '../internal/interaction/source.js';
 import type { SceneCamera } from '../camera/camera.js';
+import type { SceneBody } from '../body/body.js';
+import type { SceneFrame } from '../frame/frame.js';
+import type { SceneJoint } from '../joint/joint.js';
+import type { SceneModel } from '../model/model.js';
 import type { SceneBounds } from '../internal/math/bounds.js';
 import { getSceneBounds, type SceneBoundsQueryOptions } from '../internal/composition/scene/bounds.js';
 import type { SceneCameraFitOptions } from '../internal/composition/camera/fit.js';
@@ -68,6 +72,11 @@ export interface SceneClientPoint {
   readonly visibility: 'clipped' | 'visible';
 }
 
+export interface SceneClientPointOptions {
+  /** Interprets the point in this element's submitted coordinate frame. */
+  readonly frame: SceneFrame | SceneBody | SceneJoint | SceneModel;
+}
+
 export interface SceneRay {
   readonly direction: Readonly<Vec3>;
   readonly origin: Readonly<Vec3>;
@@ -85,6 +94,7 @@ export interface SceneRay {
  * @event {ScenePointerLeave} nve-scene-pointerleave - Dispatched once for the last hovered target when the pointer leaves or cancels over the canvas. Pending hover work cancels; late readback cannot restore it. Transitions to overlays inside the scene do not create false leaves. Down, up, and click work remains ordered independently; reentry starts a fresh hover query.
  * @event {SceneCameraChangeDetail} nve-scene-camera-change - Dispatched after the resolved camera state changes.
  * @event {void} nve-scene-ready - Dispatched after the scene submits the first frame of the current initialization or recovery cycle.
+ * @event {void} nve-scene-frame-submitted - Dispatched after each color frame submission. Listeners can read the new projection before GPU completion.
  * @event {SceneErrorDetail} nve-scene-error - Dispatched when the scene reports a rendering or configuration error.
  * @slot - default slot for scene-owned composition and components introduced together.
  * @slot fallback - slot for non-WebGPU content while scene rendering is unavailable.
@@ -111,7 +121,7 @@ export class Scene extends LitElement {
   #needsRender = true;
   readonly #picking: PickController;
   readonly #interactionSource: SceneInteractionSource;
-  #readyCycle: ReadyCycle = createReadyCycle();
+  #readyCycle: SceneSubmission = createSceneSubmission();
   readonly #renderer: SceneRenderer;
   #resizeObserver?: ResizeObserver;
   #state: SceneState = 'disconnected';
@@ -127,7 +137,7 @@ export class Scene extends LitElement {
   constructor() {
     super();
     this.#renderer = new SceneRenderer(
-      () => this.#scheduleTick(),
+      () => this.#requestRender(),
       error => this.#failWebGPU(error)
     );
     this.#content = new SceneContent(this);
@@ -206,17 +216,21 @@ export class Scene extends LitElement {
   }
 
   /**
-   * Projects a world point through the last submitted frame to viewport coordinates and WebGPU
-   * depth, with visible or clipped status. Returns null for invalid input, unavailable projection,
-   * or points behind a perspective camera. Assumes an axis-aligned canvas and ignores occlusion.
+   * Projects a point to viewport coordinates and WebGPU depth. Pass a frame for local coordinates,
+   * or omit it for world coordinates. Both transforms come from the same color submission.
+   * Returns null for invalid input, an unavailable or hidden frame, an unavailable projection,
+   * or a point behind a perspective camera. Assumes an axis-aligned canvas and ignores occlusion.
    */
-  getClientPoint(worldPoint: Readonly<Vec3>): SceneClientPoint | null {
-    if (!isFiniteVec3(worldPoint)) return null;
+  getClientPoint(position: Readonly<Vec3>, options?: SceneClientPointOptions): SceneClientPoint | null {
+    if (!isFiniteVec3(position)) return null;
     const snapshot = this.#renderer.getSubmittedProjection();
     if (!snapshot) return null;
+    const transform = options && snapshot.frameTransforms?.get(options.frame);
+    if (options && !transform) return null;
+    const worldPoint = transform ? transformPointMat4(transform, position) : position;
     const point = projectPoint(snapshot.projection, worldPoint);
     if (!point) return null;
-    const rect = snapshot.canvas.getBoundingClientRect();
+    const { rect } = snapshot;
     const viewport = ndcToViewport(point, rect);
     const visibility = isInsideClipVolume(point) ? 'visible' : 'clipped';
     return Object.freeze({
@@ -237,7 +251,7 @@ export class Scene extends LitElement {
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
     const snapshot = this.#renderer.getSubmittedProjection();
     if (!snapshot) return null;
-    const rect = snapshot.canvas.getBoundingClientRect();
+    const { rect } = snapshot;
     if (!clientPointIsInside(rect, clientX, clientY)) return null;
     const inverse = invertPreciseMat4(snapshot.projection);
     if (!inverse) return null;
@@ -287,7 +301,7 @@ export class Scene extends LitElement {
 
   #prepareConnection(): Promise<SharedDeviceLease> | undefined {
     const resumedLease = this.#hasConnected ? sharedDeviceService.resumeRecoveryAfterReconnect() : undefined;
-    if (this.#hasConnected) this.#readyCycle = createReadyCycle();
+    if (this.#hasConnected) this.#readyCycle = createSceneSubmission();
     this.#hasConnected = true;
     this.#state = 'initializing';
     this.#requestRender();
@@ -435,8 +449,6 @@ export class Scene extends LitElement {
     if (!this.isConnected) return;
     this.#sampleBackground();
     this.#trackRuntimeChanges();
-    const rendererRequested = this.#renderer.consumeRenderRequest();
-    this.#needsRender = this.#needsRender || rendererRequested;
     this.#renderIfNeeded();
     this.#refreshIdentityIfNeeded();
     if (this.#renderer.active && this.#content.hasStyleSamplers) this.#scheduleTick();
@@ -450,21 +462,28 @@ export class Scene extends LitElement {
 
   #renderIfNeeded(): void {
     if (!this.#needsRender || !this.#renderer.active) return;
+    // Requests raised during this attempt belong to a later frame.
+    this.#needsRender = false;
     try {
       this.#content.resolveFrames();
       this.#camera.resolve();
       const viewProjection = this.#camera.viewProjection();
-      const items = this.#content.compileRenderItems();
+      const { items, frameTransforms } = this.#content.prepareRenderFrame();
       this.#picking.reconcileInteractionAvailability();
-      if (this.#renderer.render(items, viewProjection)) {
-        this.#needsIdentityRefresh = false;
-        this.#needsRender = false;
-        this.#interactionSource.refresh();
-        this.#completeReadyCycle();
-        this.#camera.dispatchPendingChange();
-      }
+      if (this.#renderer.render(items, viewProjection, frameTransforms)) this.#completeSubmission();
+      else this.#needsRender = true;
     } catch (error) {
       this.#failWebGPU(error);
+    }
+  }
+
+  #completeSubmission(): void {
+    this.#needsIdentityRefresh = false;
+    this.#interactionSource.refresh();
+    this.#completeReadyCycle();
+    this.#camera.dispatchPendingChange();
+    if (this.isConnected) {
+      this.dispatchEvent(new CustomEvent('nve-scene-frame-submitted', { bubbles: true, composed: true }));
     }
   }
 
@@ -493,7 +512,7 @@ export class Scene extends LitElement {
     this.#picking.invalidate(new DOMException('The WebGPU device was lost while picking.', 'AbortError'));
     this.#renderer.disconnect();
     this.#readyCycle.reject(new DOMException('The WebGPU device was lost.', 'AbortError'));
-    this.#readyCycle = createReadyCycle();
+    this.#readyCycle = createSceneSubmission();
     this.#state = 'failed';
     this.#requestRender();
     this.#dispatchError(DEVICE_LOST, info.message ?? 'The WebGPU device was lost.');

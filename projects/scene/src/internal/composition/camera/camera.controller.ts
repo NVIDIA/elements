@@ -238,20 +238,17 @@ export class CameraController implements ReactiveController {
   }
 
   #resolveBehaviorContributions(snapshot: readonly CameraBehaviorSnapshot[]): ResolvedCameraBehavior[] {
-    const configured = snapshot
-      .map(({ behavior, contribution }) => ({ behavior, contribution }))
-      .filter(
-        (entry): entry is { behavior: CameraElement; contribution: CameraBehaviorContribution } =>
-          entry.contribution !== null
-      );
-    for (const entry of configured) {
-      const resolved = this.#isCameraFrameResolved(entry.contribution, entry.behavior);
-      sceneCameraController.setFrameResolved(entry.behavior, resolved);
+    const resolved: ResolvedCameraBehavior[] = [];
+    for (const { behavior, contribution } of snapshot) {
+      if (!contribution) continue;
+      const frameResolved = this.#isCameraFrameResolved(contribution, behavior);
+      sceneCameraController.reportFrameResolution(behavior, frameResolved);
+      if (frameResolved) resolved.push({ behavior, contribution });
     }
-    const resolvable = configured.filter(entry => sceneCameraController.isResolvable(entry.behavior));
+    const resolvable = resolved.filter(({ behavior }) => !behavior.disabled);
     const conflicted = getConflictedCameraBehaviors(resolvable);
     const active = this.#assignOrbitTargetFields(resolvable.filter(entry => !conflicted.has(entry.behavior)));
-    for (const { behavior } of snapshot) sceneCameraController.setConflict(behavior, conflicted.has(behavior));
+    for (const { behavior } of snapshot) sceneCameraController.reportConflict(behavior, conflicted.has(behavior));
     return active;
   }
 

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { createReadyCycle } from './ready-cycle.js';
+import { createSceneSubmission } from './submission.js';
 
-describe(createReadyCycle.name, () => {
+describe(createSceneSubmission.name, () => {
   it('should settle only once when resolved', async () => {
-    const cycle = createReadyCycle();
+    const cycle = createSceneSubmission();
     cycle.resolve();
     cycle.resolve();
     cycle.reject(new Error('ignored'));
@@ -16,7 +16,7 @@ describe(createReadyCycle.name, () => {
   });
 
   it('should settle only once when rejected', async () => {
-    const cycle = createReadyCycle();
+    const cycle = createSceneSubmission();
     const error = new Error('failed');
     cycle.reject(error);
     cycle.reject(new Error('ignored'));

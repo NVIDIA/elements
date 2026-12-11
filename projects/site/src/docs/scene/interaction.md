@@ -67,16 +67,23 @@ function selectSource(hit: ScenePickHit) {
 
 {% api 'nve-scene' 'method' 'getClientPoint' %}
 
-Projection returns `null` until the first valid submission and while a resize awaits a matching submission. Map viewport coordinates in the application when the DOM rotates the canvas or applies perspective. Frame point conversions use current CPU transforms, which may be newer than the submission used for a pick.
+Use `getClientPoint()` with a frame to anchor an overlay to rendered geometry. Local and world projection both use the last color submission. Projection returns `null` until that submission matches the current canvas size. Map viewport coordinates in the application when the DOM rotates the canvas or applies perspective.
+
+{% api 'nve-scene' 'event' 'nve-scene-frame-submitted' %}
 
 ```js
-const point = scene.getClientPoint([2, 1, 0.5]);
-if (point?.visibility === 'visible') {
-  tooltip.style.transform = `translate(${point.clientX}px, ${point.clientY}px)`;
-}
+scene.addEventListener('nve-scene-frame-submitted', () => {
+  const point = scene.getClientPoint([2, 1, 0.5], { frame });
+  tooltip.hidden = point?.visibility !== 'visible';
+  if (point?.visibility === 'visible') {
+    tooltip.style.transform = `translate(${point.clientX}px, ${point.clientY}px)`;
+  }
+});
 ```
 
 {% api 'nve-scene-frame' 'method' 'getLocalPoint' %}
+
+Frame point conversions use current CPU transforms. Use them when you need to read an edit immediately.
 
 ```js
 const localPoint = terrainFrame.getLocalPoint(hit.worldPosition);

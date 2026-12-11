@@ -65,14 +65,6 @@ type CameraBehaviorContribution =
   | TopCameraContribution
   | PoseCameraContribution;
 
-interface CameraBehaviorState {
-  configured: boolean;
-  conflicted: boolean;
-  frameResolved: boolean;
-}
-
-const cameraBehaviorStates = new WeakMap<CameraElement, CameraBehaviorState>();
-
 /** Authoritative behavior compatibility for public camera configuration. */
 export const SCENE_CAMERA_PROPERTY_BEHAVIORS = freezeBehaviorTable({
   altitude: ['top'],
@@ -114,7 +106,7 @@ export function setCameraRuntimeProperty<Property extends CameraPropertyName>(
   });
 }
 
-/** Scene's internal lifecycle contract for camera elements. */
+/** Normalizes camera inputs and reports camera diagnostics. */
 export const sceneCameraController = {
   getContribution(camera: CameraElement): CameraBehaviorContribution | null {
     updateCompatibilityDiagnostics(camera);
@@ -139,19 +131,7 @@ export const sceneCameraController = {
     }
   },
 
-  isActive(camera: CameraElement): boolean {
-    const state = getCameraBehaviorState(camera);
-    return !camera.disabled && state.configured && state.frameResolved && !state.conflicted;
-  },
-
-  isResolvable(camera: CameraElement): boolean {
-    const state = getCameraBehaviorState(camera);
-    return !camera.disabled && state.configured && state.frameResolved;
-  },
-
-  setConflict(camera: CameraElement, active: boolean): void {
-    const state = getCameraBehaviorState(camera);
-    state.conflicted = active;
+  reportConflict(camera: CameraElement, active: boolean): void {
     diagnosticReporterService.update({
       active,
       code: CAMERA_SLOT_CONFLICT,
@@ -161,9 +141,7 @@ export const sceneCameraController = {
     });
   },
 
-  setFrameResolved(camera: CameraElement, resolved: boolean): void {
-    const state = getCameraBehaviorState(camera);
-    state.frameResolved = resolved;
+  reportFrameResolution(camera: CameraElement, resolved: boolean): void {
     diagnosticReporterService.update({
       active: !resolved,
       code: FRAME_UNRESOLVED,
@@ -174,21 +152,8 @@ export const sceneCameraController = {
   }
 };
 
-function getCameraBehaviorState(camera: CameraElement): CameraBehaviorState {
-  let state = cameraBehaviorStates.get(camera);
-  if (!state) {
-    state = {
-      configured: true,
-      conflicted: false,
-      frameResolved: true
-    };
-    cameraBehaviorStates.set(camera, state);
-  }
-  return state;
-}
-
 function getOrbitContribution(camera: CameraElement): OrbitCameraContribution | null {
-  sceneCameraController.setFrameResolved(camera, true);
+  sceneCameraController.reportFrameResolution(camera, true);
   const target = getCameraTarget(camera);
   const projection = getCameraProjection(camera);
   const valid =
@@ -198,7 +163,6 @@ function getOrbitContribution(camera: CameraElement): OrbitCameraContribution | 
     isValidOrbitRange(camera) &&
     camera.distance >= camera.minDistance &&
     camera.distance <= camera.maxDistance;
-  getCameraBehaviorState(camera).configured = valid;
   updateCameraBehaviorDiagnostic(camera, {
     active: !valid,
     code: CAMERA_RANGE,
@@ -245,7 +209,6 @@ function getFollowContribution(camera: CameraElement): FollowCameraContribution 
   updateCameraBehaviorDiagnostic(camera, { active: false, code: CAMERA_RANGE, message: '' });
   const frame = camera.frame?.trim() ?? '';
   const valid = frame.length > 0;
-  getCameraBehaviorState(camera).configured = valid;
   updateCameraBehaviorDiagnostic(camera, {
     active: !valid,
     code: FRAME_UNRESOLVED,
@@ -262,12 +225,11 @@ function getFollowContribution(camera: CameraElement): FollowCameraContribution 
 }
 
 function getTopContribution(camera: CameraElement): TopCameraContribution | null {
-  sceneCameraController.setFrameResolved(camera, true);
+  sceneCameraController.reportFrameResolution(camera, true);
   const target = getCameraTarget(camera);
   const projection = getTopCameraProjection(camera);
   const altitude = getTopAltitude(camera);
   const valid = target !== null && projection !== null && Number.isFinite(altitude) && altitude > 0;
-  getCameraBehaviorState(camera).configured = valid;
   updateCameraBehaviorDiagnostic(camera, {
     active: !valid,
     code: CAMERA_RANGE,
@@ -296,7 +258,6 @@ function getPoseContribution(camera: CameraElement): PoseCameraContribution | nu
   const pose = getCameraPose(camera);
   const projection = getCameraProjection(camera);
   const valid = pose !== null && projection !== null;
-  getCameraBehaviorState(camera).configured = valid;
   updateCameraBehaviorDiagnostic(camera, {
     active: !valid,
     code: CAMERA_RANGE,
@@ -383,9 +344,8 @@ function isValidClipping(near: number, far: number): boolean {
 }
 
 function clearBehaviorConfiguration(camera: CameraElement): void {
-  getCameraBehaviorState(camera).configured = true;
   updateCameraBehaviorDiagnostic(camera, { active: false, code: CAMERA_RANGE, message: '' });
-  sceneCameraController.setFrameResolved(camera, true);
+  sceneCameraController.reportFrameResolution(camera, true);
 }
 
 function updateCameraBehaviorDiagnostic(

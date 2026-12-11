@@ -106,7 +106,9 @@ export class FrameEvaluation {
     const state = frameStates.get(element);
     if (state) {
       if (!state.valid || !state.constraintValid) return null;
-      return state.pose ? multiplyPreciseMat4(parent, state.localMatrix) : parent;
+      if (!state.pose) return parent;
+      const world = multiplyPreciseMat4(parent, state.localMatrix);
+      return world.every(Number.isFinite) ? world : null;
     }
     const name = element.localName;
     if (isFrameTag(name)) return null;

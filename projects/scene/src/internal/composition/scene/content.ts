@@ -15,6 +15,7 @@ import type { SceneRenderItem } from '../../rendering/render-items.js';
 import { isInteractiveLayer } from '../../interaction/target.js';
 import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
 import { getGridlinesStyleSampler } from '../../layers/gridlines.js';
+import type { PreciseMat4 } from '../../math/types.js';
 import {
   createSceneLayerRenderItem,
   isTechnicallyPickableLayer,
@@ -127,8 +128,20 @@ export class SceneContent {
     }
   }
 
-  compileRenderItems(): SceneRenderItem[] {
+  prepareRenderFrame(): { items: SceneRenderItem[]; frameTransforms?: WeakMap<HTMLElement, PreciseMat4> } {
     const frames = new FrameEvaluation(this.#host);
+    const items = this.compileRenderItems(frames);
+    if (this.#frames.length === 0) return { items };
+    const frameTransforms = new WeakMap<HTMLElement, PreciseMat4>();
+    for (const frame of this.#frames) {
+      if (!frames.isVisible(frame)) continue;
+      const matrix = frames.getWorldMatrix(frame);
+      if (matrix) frameTransforms.set(frame, matrix);
+    }
+    return { items, frameTransforms };
+  }
+
+  compileRenderItems(frames = new FrameEvaluation(this.#host)): SceneRenderItem[] {
     return this.#layerRecords.flatMap<SceneRenderItem>(record => {
       if (record.status === 'pending' || !frames.isVisible(record.layer)) return [];
       const frameMatrix = frames.getWorldMatrix(record.layer);
