@@ -1,3 +1,15 @@
+## [2.31.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.31.2...@nvidia-elements/core-v2.31.3) (2026-12-11)
+
+### Features
+
+* **viewport:** add the detailset semantic zoom family ([14ea59d](https://github.com/NVIDIA/elements/commit/14ea59dbffde1850b672756d4f004bee5f359758))
+
+### Bug Fixes
+
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **lint:** enforce viewport detail parent ownership ([d6a7581](https://github.com/NVIDIA/elements/commit/d6a75814d8eef6cdad0c20892e341f623e23638b))
+
 ## [2.31.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.31.1...@nvidia-elements/core-v2.31.2) (2026-12-10)
 
 ### Features
