@@ -430,7 +430,7 @@ describe('workspace invoker commands', () => {
     it('batches capability changes into one payload-free notification', async () => {
       const { workspace, changed } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.closable = true;
       workspace.rearrangeable = true;
       workspace.closable = false;
@@ -451,7 +451,7 @@ describe('workspace invoker commands', () => {
       await elementIsStable(workspace);
       const initial = workspace.value;
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.groupable = false;
       await elementIsStable(workspace);
       expect(available).toHaveBeenCalledOnce();
@@ -462,7 +462,7 @@ describe('workspace invoker commands', () => {
     it('announces restoration without emitting an arrangement change', async () => {
       const { workspace, changed } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--open', { value: 'a' }));
       });
       const restored = value(workspace);
@@ -477,7 +477,7 @@ describe('workspace invoker commands', () => {
     it('keeps unchanged assignments, queries, and unrelated updates quiet', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.value = workspace.value;
       workspace.isCommandAvailable('--open', { value: 'a' });
       workspace.requestUpdate();
@@ -488,7 +488,7 @@ describe('workspace invoker commands', () => {
     it('allows a notification listener to schedule a subsequent capability change', async () => {
       const { workspace } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--close', { value: 'a' }));
         if (workspace.closable) workspace.closable = false;
       });
@@ -502,7 +502,7 @@ describe('workspace invoker commands', () => {
       workspace.closable = true;
       await elementIsStable(workspace);
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       await invoke(workspace, button, { command: '--close' });
       expect(available).toHaveBeenCalled();
       expect(workspace.isCommandAvailable('--open', { value: 'a' })).toBe(true);
@@ -511,7 +511,7 @@ describe('workspace invoker commands', () => {
     it('announces supplied panel additions and removals after reconciliation', async () => {
       const { workspace } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--open', { value: 'added' }));
       });
       const panel = document.createElement('nve-workspace-panel');
@@ -528,7 +528,7 @@ describe('workspace invoker commands', () => {
     it('announces panel constraint changes', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.querySelector('#b')!.setAttribute('min-height', '480');
       await elementIsStable(workspace);
       expect(available).toHaveBeenCalled();
@@ -537,7 +537,7 @@ describe('workspace invoker commands', () => {
     it('announces changed viewport measurements', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.style.width = '600px';
       await vi.waitFor(() => expect(available).toHaveBeenCalled());
       await elementIsStable(workspace);

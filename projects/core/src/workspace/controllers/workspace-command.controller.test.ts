@@ -92,7 +92,7 @@ describe('WorkspaceCommandController', () => {
 
   it('coalesces availability invalidation and removes command listeners on disconnect', () => {
     const availability = vi.fn();
-    host.addEventListener('commandavailabilitychange', availability);
+    host.addEventListener('command-availability-change', availability);
     controller.invalidateAvailability();
     controller.invalidateAvailability();
     controller.flushAvailability();

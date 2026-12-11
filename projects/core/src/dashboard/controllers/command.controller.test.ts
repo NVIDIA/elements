@@ -185,7 +185,7 @@ describe('dashboard command controller', () => {
   it('queries normalized proposals without committing or changing availability state', () => {
     const changed = vi.fn();
 
-    host.addEventListener('commandavailabilitychange', changed);
+    host.addEventListener('command-availability-change', changed);
     host.commands.flush();
     changed.mockClear();
 
@@ -216,10 +216,10 @@ describe('dashboard command controller', () => {
 
     const changed = vi.fn();
 
-    host.addEventListener('commandavailabilitychange', changed);
+    host.addEventListener('command-availability-change', changed);
     host.commands.invalidate();
     host.commands.invalidate();
-    host.addEventListener('commandavailabilitychange', () => host.commands.invalidate(), { once: true });
+    host.addEventListener('command-availability-change', () => host.commands.invalidate(), { once: true });
     host.commands.flush();
     host.commands.flush();
     host.commands.flush();
@@ -232,7 +232,7 @@ describe('dashboard command controller', () => {
 
     const changed = vi.fn();
 
-    host.addEventListener('commandavailabilitychange', changed);
+    host.addEventListener('command-availability-change', changed);
     host.remove();
     host.commands.invalidate();
     host.commands.flush();

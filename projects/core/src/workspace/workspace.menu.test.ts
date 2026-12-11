@@ -62,7 +62,7 @@ describe('workspace application menus', () => {
       for (const item of items) item.value = event.source.value ?? '';
       refresh();
     });
-    workspace.addEventListener('commandavailabilitychange', refresh);
+    workspace.addEventListener('command-availability-change', refresh);
     workspace.addEventListener('change', event => {
       if (event.target === workspace) group.close();
     });

@@ -613,7 +613,7 @@ export const CustomPanelActions = {
           if (event.target.id === 'dashboard-actions-menu') panelId = event.source?.value ?? panelId;
           refresh();
         }, true);
-        dashboard.addEventListener('commandavailabilitychange', refresh);
+        dashboard.addEventListener('command-availability-change', refresh);
         dashboard.addEventListener('change', event => {
           if (event.target === dashboard) dropdownGroup.close();
         });

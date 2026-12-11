@@ -91,7 +91,7 @@ export class WorkspaceCommandController {
   flushAvailability() {
     if (!this.#availabilityInvalid || !this.#host.isConnected) return;
     this.#availabilityInvalid = false;
-    this.#host.dispatchEvent(new Event('commandavailabilitychange', { bubbles: true, composed: true }));
+    this.#host.dispatchEvent(new Event('command-availability-change', { bubbles: true, composed: true }));
   }
 
   #command = (event: WorkspaceCommandEvent) => {
