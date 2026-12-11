@@ -83,8 +83,7 @@ export class Drawer extends LitElement {
   @property({ type: String }) trigger: string | HTMLElement;
 
   /**
-   * Create a inline layout effect while retaining the a11y characteristics and top layer behavior (light dismiss, focus trap, non interactive background)
-   * https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+   * @deprecated Use nve-page, nve-dashboard, or nve-workspace for panel management.
    */
   @property({ type: Boolean, reflect: true }) inline: boolean;
 
