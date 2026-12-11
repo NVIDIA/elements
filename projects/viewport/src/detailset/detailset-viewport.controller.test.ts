@@ -138,8 +138,8 @@ describe('detailset viewport association', () => {
     await expect.poll(() => controller.isEligible()).toBe(true);
     changed.mockClear();
 
-    viewport.dispatchEvent(new Event('viewportready'));
-    viewport.dispatchEvent(new Event('viewportready'));
+    viewport.dispatchEvent(new Event('viewport-ready'));
+    viewport.dispatchEvent(new Event('viewport-ready'));
     viewport.x = 1;
     viewport.scale = 0.9;
     await elementIsStable(viewport);
@@ -198,13 +198,13 @@ describe('detailset viewport association', () => {
     await expect.poll(() => controller.isEligible()).toBe(true);
 
     changed.mockClear();
-    viewport.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 0.4 } }));
+    viewport.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 0.4 } }));
 
     expect(controller.scale).toBe(0.4);
     expect(changed).toHaveBeenCalledOnce();
 
     changed.mockClear();
-    host.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 4 }, bubbles: true }));
+    host.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 4 }, bubbles: true }));
 
     expect(controller.scale).toBe(0.4);
     expect(changed).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe('detailset viewport association', () => {
 
     expect(disconnect).toHaveBeenCalledOnce();
 
-    viewport.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 0.4 } }));
+    viewport.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 0.4 } }));
     document.dispatchEvent(new Event('visibilitychange'));
     await waitForAnimationFrames(3);
 
