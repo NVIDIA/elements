@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LAYER_CHILD, LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/errors.js';
+import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS } from './limits.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
@@ -39,7 +39,6 @@ export interface LabelLayerRenderData {
 
 interface LabelLayerState {
   readonly buffer: VertexStreamBuffer;
-  childError: boolean;
   publicationError: boolean;
   source: LabelSource | null;
   sourceCount: number;
@@ -54,7 +53,6 @@ const states = new WeakMap<HTMLElement, LabelLayerState>();
 export function registerLabelLayer(layer: HTMLElement): void {
   states.set(layer, {
     buffer: new VertexStreamBuffer(LABEL, { validateRecord: labelRecordIsValid }),
-    childError: false,
     publicationError: false,
     source: null,
     sourceCount: 0,
@@ -63,11 +61,6 @@ export function registerLabelLayer(layer: HTMLElement): void {
     textVersion: 0,
     version: 0
   });
-}
-
-export function reconcileLabelLayerChildren(layer: HTMLElement): void {
-  const state = getState(layer);
-  reconcileChildren(layer, state);
 }
 
 export function getLabelLayerSource(layer: HTMLElement): LabelSource | null {
@@ -170,9 +163,9 @@ function createLabelLayerRenderData(
 ): LabelLayerRenderData {
   const state = getState(layer);
   const data = state.buffer.toRenderData({
-    consumeUploadRanges: options.consumeUploadRanges && !state.childError && !state.publicationError
+    consumeUploadRanges: options.consumeUploadRanges && !state.publicationError
   });
-  const ready = !state.childError && !state.publicationError && data.ready;
+  const ready = !state.publicationError && data.ready;
   const count = ready ? data.count : 0;
   const hasVisibleText = activeTextsHaveVisibleContent(state.texts, count);
   return {
@@ -236,20 +229,6 @@ function copySourceTexts(source: LabelSource): string[] {
   const texts = getLabelSourceTexts(source);
   if (!texts || texts.length !== source.capacity) throw new TypeError('Label source text is unavailable.');
   return [...texts];
-}
-
-function reconcileChildren(layer: HTMLElement, state: LabelLayerState): void {
-  const childError = layer.children.length > 0;
-  if (childError !== state.childError) state.version += 1;
-  state.childError = childError;
-  diagnosticReporterService.update({
-    active: childError,
-    code: LAYER_CHILD,
-    element: layer,
-    message: 'Label layers do not accept element children.',
-    severity: 'error'
-  });
-  notifyOwningScene(layer);
 }
 
 function updateDiagnostics(layer: HTMLElement, state: LabelLayerState): void {

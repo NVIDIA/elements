@@ -16,7 +16,6 @@ import type {
 import {
   getStreamingLayerRenderData,
   publishStreamingLayer,
-  reconcileStreamingLayerChildren,
   registerStreamingLayer,
   setStreamingLayerCount,
   setStreamingLayerSource,
@@ -34,41 +33,20 @@ describe('streaming layer state', () => {
     layers.length = 0;
   });
 
-  it('retains upload ranges while a child error is active and drains them after recovery', () => {
+  it('reads a published capture without draining pending uploads', () => {
     const layer = document.createElement('div');
     layers.push(layer);
     registerStreamingLayer(layer, { kind: 'point', layout: POINT });
 
     const source = new Uint8Array(POINT.stride);
     setStreamingLayerSource(layer, asPointSource(source));
-    expect(getStreamingLayerRenderData(layer).version).toBeGreaterThan(0);
+    expect(getStreamingLayerRenderData(layer)).toMatchObject({ ready: true, uploadRanges: [] });
     expect(takeStreamingLayerRenderData(layer).uploadRanges).toEqual([{ offset: 0, size: POINT.stride }]);
-
-    const invalidChild = document.createElement('span');
-    layer.append(invalidChild);
-    reconcileStreamingLayerChildren(layer);
-    const changed = new Uint8Array(source);
-    changed[0] = 7;
-    setStreamingLayerSource(layer, asPointSource(changed));
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ ready: false, uploadRanges: [] });
-
-    invalidChild.remove();
-    reconcileStreamingLayerChildren(layer);
-    const recovered = takeStreamingLayerRenderData(layer);
-    expect(recovered.ready).toBe(true);
-    expect(recovered.uploadRanges).toEqual([{ offset: 0, size: POINT.stride }]);
-    expect(recovered.bytes?.[0]).toBe(7);
   });
 
-  it('uses the default child policy and rejects access to unregistered layers', () => {
+  it('rejects reading render data for an unregistered layer', () => {
     const layer = document.createElement('div');
-    layers.push(layer);
-    registerStreamingLayer(layer, { kind: 'line', layout: POINT });
-    reconcileStreamingLayerChildren(layer);
-    expect(() => takeStreamingLayerRenderData(layer)).not.toThrow();
-    const other = document.createElement('div');
-    expect(() => takeStreamingLayerRenderData(other)).toThrow(TypeError);
-    expect(() => reconcileStreamingLayerChildren(other)).toThrow(TypeError);
+    expect(() => takeStreamingLayerRenderData(layer)).toThrow(TypeError);
   });
 
   it('should default to unbiased pickable strips and retain internal reference options', () => {

@@ -67,7 +67,7 @@ export class SceneFrame extends LitElement {
   @property({ type: String }) name: string | null = null;
 
   /**
-   * Parent-local translation in XYZ meters; null defaults to [0, 0, 0]. Assignment applies
+   * Parent-local translation in XYZ meters. Null places this frame at its parent's origin. Assignment applies
    * synchronously, so the next query sees it. Invalid input reports frame-transform and
    * suppresses this chain without substituting identity; a valid assignment recovers it.
    */

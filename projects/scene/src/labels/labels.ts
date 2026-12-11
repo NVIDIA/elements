@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html, LitElement, type TemplateResult } from 'lit';
+import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
@@ -9,7 +9,6 @@ import {
   getLabelLayerCount,
   getLabelLayerSource,
   publishLabelLayer,
-  reconcileLabelLayerChildren,
   registerLabelLayer,
   setLabelLayerCount,
   setLabelLayerSource
@@ -122,15 +121,7 @@ export class SceneLabels extends LitElement implements SceneInteractionTarget {
     publishLabelLayer(this, options);
   }
 
-  render(): TemplateResult<1> {
-    return html`<slot @slotchange=${this.#handleSlotChange}></slot>`;
-  }
-
   protected override updated(): void {
     notifyOwningScene(this);
-  }
-
-  #handleSlotChange(): void {
-    reconcileLabelLayerChildren(this);
   }
 }

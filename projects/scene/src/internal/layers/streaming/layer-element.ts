@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html, LitElement, type TemplateResult } from 'lit';
+import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { getFrameReference, setFrameReference } from '../../composition/frame/state.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
@@ -10,7 +10,6 @@ import {
   getStreamingLayerCount,
   getStreamingLayerSource,
   publishStreamingLayer,
-  reconcileStreamingLayerChildren,
   registerStreamingLayer,
   setStreamingLayerCount,
   setStreamingLayerSource,
@@ -69,8 +68,8 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
 
   /**
    * Enables automatic pointer hit testing and routed nve-scene-click, nve-scene-pointerenter,
-   * and nve-scene-pointerleave events on this layer. Defaults to false, avoiding picking
-   * work for decorative geometry. Read event.detail.target for source indices and
+   * and nve-scene-pointerleave events on this layer. Enable it for geometry users can
+   * interact with. Read event.detail.target for source indices and
    * event.detail.featureId for application identity. Explicit scene.pick() ignores this setting.
    */
   @property({ type: Boolean })
@@ -119,16 +118,7 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
     publishStreamingLayer(this, options);
   }
 
-  /** Internal renderer seam; it drains pending upload ranges. */
-  render(): TemplateResult<1> {
-    return html`<slot @slotchange=${this.#handleSlotChange}></slot>`;
-  }
-
   protected override updated(): void {
     notifyOwningScene(this);
-  }
-
-  #handleSlotChange(): void {
-    reconcileStreamingLayerChildren(this);
   }
 }

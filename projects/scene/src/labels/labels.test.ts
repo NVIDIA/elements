@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { LABEL } from '@nvidia-elements/scene';
 import { LabelBuffer } from '@nvidia-elements/scene/labels';
-import { LAYER_CHILD } from '../internal/diagnostics/errors.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
+import { getLabelLayerRenderData } from '../internal/layers/labels/layer-state.js';
 import { SceneLabels } from './labels.js';
 import './define.js';
 
@@ -48,19 +47,17 @@ describe(SceneLabels.metadata.tag, () => {
     expect(layer.scaleUnit).toBe('pixel');
   });
 
-  it('rejects element children', async () => {
+  it('renders the label source independently of light DOM children', async () => {
     fixture = await createFixture(html`<nve-scene-labels></nve-scene-labels>`);
     const layer = required(fixture.querySelector<SceneLabels>(SceneLabels.metadata.tag), 'Expected labels fixture.');
-    const errors: SceneErrorDetail[] = [];
-    layer.addEventListener('nve-scene-error', event => errors.push(event.detail));
-    layer.append(document.createElement('span'));
+    const labels = new LabelBuffer({ capacity: 1 });
+    labels.add({ text: 'label' });
+    layer.source = labels;
+    const child = document.createElement('span');
+    layer.append(child);
     await elementIsStable(layer);
-    expect(errors.at(-1)).toMatchObject({ code: LAYER_CHILD, element: layer, severity: 'error' });
-    layer.replaceChildren();
-    await elementIsStable(layer);
-    layer.append(document.createElement('span'));
-    await elementIsStable(layer);
-    expect(errors.filter(error => error.code === LAYER_CHILD)).toHaveLength(2);
+    expect(child.assignedSlot).toBeNull();
+    expect(getLabelLayerRenderData(layer)).toMatchObject({ count: 1, ready: true });
   });
 });
 

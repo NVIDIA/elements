@@ -30,7 +30,7 @@ interface PointFields {
 interface LineVertexFields extends PointFields {
   /** Frame-local ribbon normal. Ignored by pixel-width lines. */
   normal?: Vec3;
-  /** Full segment width. Defaults to 0.1; zero suppresses the outgoing segment. */
+  /** Full width of the outgoing segment. Set to zero to hide the segment. */
   width?: number;
   /** Visible length in each dash period. */
   dash?: number;

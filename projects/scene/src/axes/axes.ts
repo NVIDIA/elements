@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
+import { LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import {
-  reconcileStreamingLayerChildren,
   registerStreamingLayer,
   setStreamingLayerCount,
   setStreamingLayerSource
@@ -76,10 +75,6 @@ export class SceneAxes extends LitElement {
     this.#replaceVertices();
   }
 
-  render(): TemplateResult<1> {
-    return html`<slot hidden @slotchange=${this.#handleSlotChange}></slot>`;
-  }
-
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('direction') || changed.has('length') || changed.has('width')) {
       this.#replaceVertices();
@@ -91,9 +86,5 @@ export class SceneAxes extends LitElement {
     const source = createLineVertexSource({ bytes, count: AXES_VERTEX_COUNT });
     setStreamingLayerSource(this, source);
     setStreamingLayerCount(this, AXES_VERTEX_COUNT);
-  }
-
-  #handleSlotChange(): void {
-    reconcileStreamingLayerChildren(this);
   }
 }
