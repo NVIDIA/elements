@@ -10,6 +10,7 @@ export interface SceneEventMap {
   'nve-scene-camera-change': CustomEvent<SceneCameraChangeDetail>;
   'nve-scene-click': CustomEvent<SceneClick>;
   'nve-scene-error': CustomEvent<SceneErrorDetail>;
+  'nve-scene-frame-submitted': CustomEvent<void>;
   'nve-scene-pointerenter': CustomEvent<ScenePointerEnter>;
   'nve-scene-pointerleave': CustomEvent<ScenePointerLeave>;
   'nve-scene-ready': CustomEvent<void>;
@@ -20,6 +21,7 @@ declare global {
     'nve-scene-camera-change': CustomEvent<SceneCameraChangeDetail>;
     'nve-scene-click': CustomEvent<SceneClick>;
     'nve-scene-error': CustomEvent<SceneErrorDetail>;
+    'nve-scene-frame-submitted': CustomEvent<void>;
     'nve-scene-pointerenter': CustomEvent<ScenePointerEnter>;
     'nve-scene-pointerleave': CustomEvent<ScenePointerLeave>;
     'nve-scene-ready': CustomEvent<void>;

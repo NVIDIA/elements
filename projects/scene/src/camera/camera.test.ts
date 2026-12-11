@@ -164,7 +164,7 @@ describe(SceneCamera.metadata.tag, () => {
     expect(sceneCameraController.getContribution(camera)).toBeNull();
   });
 
-  it('validates follow configuration and frame resolution', async () => {
+  it('validates follow configuration and normalizes follow mode', async () => {
     const camera = await createCamera('follow');
     const errors: CustomEvent[] = [];
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -183,11 +183,6 @@ describe(SceneCamera.metadata.tag, () => {
     camera.removeAttribute('follow-mode');
     await elementIsStable(camera);
     expect(camera.followMode).toBe('position');
-
-    sceneCameraController.setFrameResolved(camera, false);
-    expect(sceneCameraController.isActive(camera)).toBe(false);
-    sceneCameraController.setFrameResolved(camera, true);
-    expect(sceneCameraController.isActive(camera)).toBe(true);
   });
 
   it('validates top altitude and recovers by property', async () => {
@@ -296,37 +291,27 @@ describe(SceneCamera.metadata.tag, () => {
 
   it('clears inactive diagnostics when behavior changes', async () => {
     const camera = await createCamera('top');
+    const errors: string[] = [];
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    camera.addEventListener('nve-scene-error', ({ detail }) => {
+      if (detail.severity === 'error') errors.push(detail.code);
+    });
     camera.altitude = 0;
     expect(sceneCameraController.getContribution(camera)).toBeNull();
-    expect(sceneCameraController.isActive(camera)).toBe(false);
 
     camera.behavior = 'orbit';
     expect(sceneCameraController.getContribution(camera)?.kind).toBe('orbit');
-    expect(sceneCameraController.isActive(camera)).toBe(true);
-
-    camera.behavior = 'follow';
-    camera.frame = 'robot';
-    expect(sceneCameraController.getContribution(camera)?.kind).toBe('follow');
-    sceneCameraController.setFrameResolved(camera, false);
-    expect(sceneCameraController.isActive(camera)).toBe(false);
 
     camera.behavior = 'top';
-    camera.altitude = 20;
-    expect(sceneCameraController.getContribution(camera)?.kind).toBe('top');
-    expect(sceneCameraController.isActive(camera)).toBe(true);
-  });
+    expect(sceneCameraController.getContribution(camera)).toBeNull();
+    camera.behavior = 'follow';
+    expect(sceneCameraController.getContribution(camera)).toBeNull();
+    camera.behavior = 'orbit';
+    expect(sceneCameraController.getContribution(camera)?.kind).toBe('orbit');
+    camera.behavior = 'follow';
+    expect(sceneCameraController.getContribution(camera)).toBeNull();
 
-  it('reports and clears a scene-owned field conflict', async () => {
-    const camera = await createCamera();
-    const errors: CustomEvent[] = [];
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    camera.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
-    sceneCameraController.setConflict(camera, true);
-    expect(sceneCameraController.isActive(camera)).toBe(false);
-    expect(errors[0]?.detail).toMatchObject({ code: 'camera-slot-conflict', element: camera, severity: 'error' });
-    sceneCameraController.setConflict(camera, false);
-    expect(sceneCameraController.isActive(camera)).toBe(true);
+    expect(errors).toEqual(['camera-range', 'camera-range', 'frame-unresolved', 'frame-unresolved']);
   });
 
   async function createCamera(behavior?: SceneCameraBehavior): Promise<SceneCamera> {

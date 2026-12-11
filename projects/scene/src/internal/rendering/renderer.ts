@@ -41,6 +41,7 @@ interface SubmittedProjectionSnapshot {
   readonly cssWidth: number;
   readonly deviceHeight: number;
   readonly deviceWidth: number;
+  readonly frameTransforms?: WeakMap<HTMLElement, PreciseMat4>;
   readonly projection: PreciseMat4;
 }
 
@@ -60,17 +61,19 @@ export class SceneRenderer {
   #picking?: PickRenderer;
   #pickingLoad?: Promise<PickRenderer | undefined>;
   #renderFormat?: string;
-  #renderRequested = false;
   #renderingLoad?: Promise<void>;
   #renderingFailure?: unknown;
   #submittedProjection?: SubmittedProjectionSnapshot;
   #subsystemToken = 0;
   #targets?: RenderTargets;
   readonly #onRenderingFailure: (error: unknown) => void;
-  readonly #wakeScene: () => void;
+  readonly #requestRender: () => void;
 
-  constructor(wakeScene: () => void = () => undefined, onRenderingFailure: (error: unknown) => void = () => undefined) {
-    this.#wakeScene = wakeScene;
+  constructor(
+    requestRender: () => void = () => undefined,
+    onRenderingFailure: (error: unknown) => void = () => undefined
+  ) {
+    this.#requestRender = requestRender;
     this.#onRenderingFailure = onRenderingFailure;
   }
 
@@ -78,7 +81,7 @@ export class SceneRenderer {
     return this.#context !== undefined && this.#device !== undefined;
   }
 
-  getSubmittedProjection(): SubmittedProjectionSnapshot | null {
+  getSubmittedProjection(): (SubmittedProjectionSnapshot & { readonly rect: DOMRect }) | null {
     const snapshot = this.#submittedProjection;
     const canvas = this.#canvas;
     if (!snapshot || !canvas || snapshot.canvas !== canvas) return null;
@@ -90,7 +93,7 @@ export class SceneRenderer {
       rect.height !== snapshot.cssHeight
     )
       return null;
-    return { ...snapshot, projection: new Float64Array(snapshot.projection) };
+    return { ...snapshot, rect, projection: new Float64Array(snapshot.projection) };
   }
 
   async pick(request: ScenePickRequest, scope: PickScope = 'all'): Promise<ScenePickResult | null> {
@@ -100,12 +103,6 @@ export class SceneRenderer {
     if (!picking) return null;
     picking.updateFrame({ frameGeneration: this.#frameGeneration, items, projection: this.#frameProjection, scope });
     return picking.pick(request);
-  }
-
-  consumeRenderRequest(): boolean {
-    const requested = this.#renderRequested;
-    this.#renderRequested = false;
-    return requested;
   }
 
   initialize(canvas: HTMLCanvasElement, lease: SharedDeviceLease): void {
@@ -133,7 +130,6 @@ export class SceneRenderer {
     this.#context = undefined;
     this.#device = undefined;
     this.#renderFormat = undefined;
-    this.#renderRequested = false;
   }
 
   resize(width: number, height: number): boolean {
@@ -156,7 +152,11 @@ export class SceneRenderer {
     return true;
   }
 
-  render(items: readonly SceneRenderItem[] = [], viewProjection?: Matrix4): boolean {
+  render(
+    items: readonly SceneRenderItem[] = [],
+    viewProjection?: Matrix4,
+    frameTransforms?: WeakMap<HTMLElement, PreciseMat4>
+  ): boolean {
     const frame = this.#prepareFrame(items, viewProjection);
     if (!frame) return false;
     this.#encodeOpaquePass(frame);
@@ -164,7 +164,7 @@ export class SceneRenderer {
     this.#submitFrame(frame);
     this.#hasSubmittedFrame = true;
     this.#initialFrameItems = undefined;
-    this.#captureSubmittedProjection();
+    this.#captureSubmittedProjection(frameTransforms);
     return true;
   }
 
@@ -232,7 +232,7 @@ export class SceneRenderer {
     frame.device.queue.submit([frame.encoder.finish()]);
   }
 
-  #captureSubmittedProjection(): void {
+  #captureSubmittedProjection(frameTransforms?: WeakMap<HTMLElement, PreciseMat4>): void {
     const canvas = this.#canvas;
     const projection = this.#frameProjection;
     if (!canvas || !projection || canvas.width <= 0 || canvas.height <= 0) {
@@ -250,6 +250,7 @@ export class SceneRenderer {
       cssWidth: rect.width,
       deviceHeight: canvas.height,
       deviceWidth: canvas.width,
+      frameTransforms,
       projection: new Float64Array(projection)
     };
   }
@@ -331,10 +332,7 @@ export class SceneRenderer {
     this.#renderingLoad = Promise.all([import('./geometry-renderer.js'), import('./render-targets.js')])
       .then(([{ GeometryRenderer }, { RenderTargets }]) => {
         if (!this.#isResourceContextCurrent(resources)) return;
-        const geometry = new GeometryRenderer(
-          () => this.#requestRender(),
-          error => this.#reportRenderingFailure(error)
-        );
+        const geometry = new GeometryRenderer(this.#requestRender, error => this.#reportRenderingFailure(error));
         const targets = new RenderTargets();
         geometry.initialize(resources.canvas, resources.device, resources.format);
         targets.initialize(resources.canvas, resources.device, resources.format);
@@ -410,12 +408,6 @@ export class SceneRenderer {
   #disconnectTargets(): void {
     this.#targets?.disconnect();
     this.#targets = undefined;
-  }
-
-  #requestRender(): void {
-    if (this.#renderRequested) return;
-    this.#renderRequested = true;
-    this.#wakeScene();
   }
 
   #reportRenderingFailure(error: unknown): void {

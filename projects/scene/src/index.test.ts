@@ -27,7 +27,13 @@ import {
   type PolygonRing
 } from '@nvidia-elements/scene/polygon';
 import { PyramidBuffer, ScenePyramids } from '@nvidia-elements/scene/pyramids';
-import { Scene, type SceneClientPoint, type SceneEventMap, type SceneRay } from '@nvidia-elements/scene/scene';
+import {
+  Scene,
+  type SceneClientPoint,
+  type SceneClientPointOptions,
+  type SceneEventMap,
+  type SceneRay
+} from '@nvidia-elements/scene/scene';
 import { SceneSpheres, SphereBuffer } from '@nvidia-elements/scene/spheres';
 import { SceneTriangles, TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
 import * as scenePackage from './index.js';
@@ -431,6 +437,7 @@ describe('@nvidia-elements/scene', () => {
     expectTypeOf<SceneMeshGeometry['positions']>().toEqualTypeOf<Float32Array>();
     expectTypeOf<SceneTextureCaptureResult['status']>().toEqualTypeOf<'applied' | 'failed' | 'superseded'>();
     expectTypeOf<SceneClientPoint['visibility']>().toEqualTypeOf<'clipped' | 'visible'>();
+    expectTypeOf<SceneClientPointOptions['frame']>().toEqualTypeOf<SceneFrame | SceneBody | SceneJoint | SceneModel>();
     expectTypeOf<SceneRay['origin']>().toEqualTypeOf<Readonly<Vec3>>();
     expectTypeOf<ScenePickHit['target']>().toEqualTypeOf<ScenePickTarget>();
     expectTypeOf<ScenePickHit['clientX']>().toEqualTypeOf<number>();
@@ -452,6 +459,7 @@ describe('@nvidia-elements/scene', () => {
     expectTypeOf<HTMLElementEventMap['nve-scene-pointerleave']['detail']>().toEqualTypeOf<ScenePointerLeave>();
     expectTypeOf<SceneEventMap['nve-scene-camera-change']['detail']>().toEqualTypeOf<SceneCameraChangeDetail>();
     expectTypeOf<SceneEventMap['nve-scene-error']['detail']>().toEqualTypeOf<SceneErrorDetail>();
+    expectTypeOf<SceneEventMap['nve-scene-frame-submitted']>().toEqualTypeOf<CustomEvent<void>>();
     expectTypeOf<SceneEventMap['nve-scene-pointerenter']['detail']>().toEqualTypeOf<ScenePointerEnter>();
     expectTypeOf<SceneEventMap['nve-scene-pointerleave']['detail']>().toEqualTypeOf<ScenePointerLeave>();
     expectTypeOf<SceneEventMap['nve-scene-ready']>().toEqualTypeOf<CustomEvent<void>>();

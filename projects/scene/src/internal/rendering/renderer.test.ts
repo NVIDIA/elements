@@ -105,13 +105,13 @@ describe(SceneRenderer.name, () => {
       }),
       getComputedStyle: element => (element === labelLayer ? emptyStyle : inheritedStyle)
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
 
     expect(renderer.render([item])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     // Geometry and the font atlas can request separate wakes while loading independently.
     await vi.waitFor(() => expect(renderer.render([item])).toBe(true));
     expect(gpu.createSampler).toHaveBeenCalledOnce();
@@ -173,13 +173,13 @@ describe(SceneRenderer.name, () => {
       }),
       yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve))
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest, requestRender } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     const source = createLabelRenderItem(1);
     const first = { ...source, data: { ...source.data, texts: ['a'.repeat(9_000)] } };
 
     expect(renderer.render([first])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(renderer.render([first])).toBe(false);
     const latest = {
       ...first,
@@ -191,10 +191,10 @@ describe(SceneRenderer.name, () => {
     releases.shift()?.();
     await Promise.resolve();
     await Promise.resolve();
-    expect(renderer.consumeRenderRequest()).toBe(false);
+    expect(requestRender).not.toHaveBeenCalled();
 
     releases.shift()?.();
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(renderer.render([latest])).toBe(true);
     expect(gpu.draws.some(draw => draw.vertexCount === 54_000)).toBe(false);
     expect(gpu.draws.some(draw => draw.vertexCount === 54_006)).toBe(true);
@@ -287,11 +287,11 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     const marker = createRenderItem({ count: 1, kind: 'sphere', transparent: false });
     renderer.render([marker]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
 
     const originalCreateBuffer = gpu.device.createBuffer;
     const beforeDescriptors = gpu.bufferDescriptors.length;
@@ -319,11 +319,11 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     const marker = createRenderItem({ count: 1, kind: 'sphere', transparent: false });
     renderer.render([marker]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
 
     const originalWriteBuffer = gpu.device.queue.writeBuffer;
     const beforeDescriptors = gpu.bufferDescriptors.length;
@@ -342,7 +342,7 @@ describe(SceneRenderer.name, () => {
     resetSceneTesting();
   });
 
-  it('should wake a parked scene once when a deferred pipeline becomes available', async () => {
+  it('requests a render when deferred geometry becomes available', async () => {
     const gpu = createAdvancedDevice();
     const wakeScene = vi.fn();
     configureSceneTesting({
@@ -355,11 +355,10 @@ describe(SceneRenderer.name, () => {
     const renderer = new SceneRenderer(wakeScene);
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
 
-    renderer.render([createPointRenderItem({ count: 1 })]);
-    await vi.waitFor(() => expect(wakeScene).toHaveBeenCalledOnce());
-    expect(renderer.consumeRenderRequest()).toBe(true);
-    expect(renderer.consumeRenderRequest()).toBe(false);
-    expect(wakeScene).toHaveBeenCalledOnce();
+    const item = createPointRenderItem({ count: 1 });
+    expect(renderer.render([item])).toBe(false);
+    await vi.waitFor(() => expect(wakeScene).toHaveBeenCalled());
+    expect(renderer.render([item])).toBe(true);
 
     renderer.disconnect();
     resetSceneTesting();
@@ -441,13 +440,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     const projection = new Float32Array(Array.from({ length: 16 }, (_, index) => index + 1));
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     renderer.render([createPointRenderItem({ count: 1 })], projection);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([createPointRenderItem({ count: 1 })], projection);
     const uniform = gpu.writes.find(write => write instanceof Float32Array && write.length === 40);
     expect(uniform).toBeInstanceOf(Float32Array);
@@ -465,12 +464,12 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
 
     const point = createPointRenderItem({ count: 1, sizeUnit: 'world' });
     renderer.render([point]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([point]);
     expect(gpu.writes.find(write => write instanceof Float32Array && write.length === 40)).toMatchObject(
       expect.objectContaining({ 38: 1 })
@@ -489,7 +488,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
@@ -497,7 +496,7 @@ describe(SceneRenderer.name, () => {
 
     renderer.render([point]);
     expect(gpu.createBindGroup).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...point, data: { ...point.data, uploadRanges: [] } };
     renderer.render([loaded]);
     expect(gpu.createBindGroup).toHaveBeenCalledTimes(2);
@@ -557,8 +556,8 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const first = new SceneRenderer();
-    const second = new SceneRenderer();
+    const { renderer: first, waitForRenderRequest: waitForFirstRenderRequest } = createObservedRenderer();
+    const { renderer: second, waitForRenderRequest: waitForSecondRenderRequest } = createObservedRenderer();
     first.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     second.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     first.resize(20, 10);
@@ -568,8 +567,8 @@ describe(SceneRenderer.name, () => {
 
     first.render([firstItem]);
     second.render([secondItem]);
-    await vi.waitFor(() => expect(first.consumeRenderRequest()).toBe(true));
-    await vi.waitFor(() => expect(second.consumeRenderRequest()).toBe(true));
+    await waitForFirstRenderRequest();
+    await waitForSecondRenderRequest();
     first.render([{ ...firstItem, data: { ...firstItem.data, uploadRanges: [] } }]);
     second.render([{ ...secondItem, data: { ...secondItem.data, uploadRanges: [] } }]);
 
@@ -611,14 +610,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const marker = createRenderItem({ count: 3, interactive: true, kind: 'cube', transparent: false });
 
     expect(renderer.render([marker])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     gpu.draws.length = 0;
     renderer.render([{ ...marker, data: { ...marker.data, uploadRanges: [] } }]);
 
@@ -644,7 +643,7 @@ describe(SceneRenderer.name, () => {
     Reflect.set(gpu.device, 'limits', { maxBufferSize: 160, maxStorageBufferBindingSize: 160 });
     const segments = createLineRenderItem({ count: 6, topology: 'segments' });
     renderer.render([segments]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     gpu.draws.length = 0;
     renderer.render([{ ...segments, data: { ...segments.data, uploadRanges: [] } }]);
     expect(gpu.draws.map(draw => draw.vertexCount)).toEqual([12, 6]);
@@ -704,7 +703,7 @@ describe(SceneRenderer.name, () => {
       }
     });
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     gpu.draws.length = 0;
     renderer.render([mesh]);
     expect(gpu.draws.map(draw => draw.instanceCount)).toEqual([2, 1]);
@@ -722,19 +721,19 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     const point = createPointRenderItem({ count: 1 });
     renderer.initialize(canvas, { device: first.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     renderer.render([point]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([point]);
     expect(first.createBindGroup).toHaveBeenCalledTimes(2);
 
     renderer.initialize(canvas, { device: recovered.device, format: 'bgra8unorm' });
     renderer.render([point]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([point]);
     renderer.render([point]);
 
@@ -753,7 +752,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     const getBoundingClientRect = vi
       .spyOn(canvas, 'getBoundingClientRect')
@@ -762,7 +761,7 @@ describe(SceneRenderer.name, () => {
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     renderer.render(points);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = points.map(item => ({ ...item, data: { ...item.data, uploadRanges: [] } }));
     renderer.render(loaded);
     getBoundingClientRect.mockClear();
@@ -817,13 +816,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const item = createPointRenderItem({ count: 1 });
     renderer.render([item]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...item, data: { ...item.data, uploadRanges: [] } };
     renderer.render([loaded]);
     renderer.render([loaded]);
@@ -858,13 +857,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const item = createPointRenderItem({ count: 1, featureIds: featureIdSnapshot(1842) });
     renderer.render([item]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...item, data: { ...item.data, uploadRanges: [] } };
     renderer.render([loaded]);
     const validationScopesBeforePick = vi.mocked(gpu.device.pushErrorScope).mock.calls.length;
@@ -901,13 +900,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const first = createPointRenderItem({ count: 1 });
     renderer.render([first]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...first, data: { ...first.data, uploadRanges: [] } };
     renderer.render([loaded]);
     const pick = renderer.pick({ canvas, clientX: 2, clientY: 3, pixelX: 2, pixelY: 3 });
@@ -939,7 +938,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     const largeProjection = new Float64Array(identityMat4());
     largeProjection[12] = -1_000_000.01;
@@ -947,7 +946,7 @@ describe(SceneRenderer.name, () => {
     renderer.resize(20, 10);
     const item = createPointRenderItem({ count: 1 });
     renderer.render([item], largeProjection);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...item, data: { ...item.data, uploadRanges: [] } };
     renderer.render([loaded], largeProjection);
     gpu.mappedBytes[0] = 1;
@@ -983,7 +982,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
@@ -996,7 +995,7 @@ describe(SceneRenderer.name, () => {
     const rendered = item;
     const leading = createPointRenderItem({ count: 2 });
     renderer.render([leading, rendered]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([
       { ...leading, data: { ...leading.data, uploadRanges: [] } },
       { ...rendered, data: { ...rendered.data, uploadRanges: [] } }
@@ -1037,13 +1036,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const item = createPointRenderItem({ count: 1 });
     renderer.render([item]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...item, data: { ...item.data, uploadRanges: [] } }]);
     gpu.mappedBytes[0] = 1;
     new DataView(gpu.mappedBytes.buffer).setFloat32(256, 0.5, true);
@@ -1066,13 +1065,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const mesh = createMeshRenderItem();
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     gpu.mappedBytes[0] = 1;
     new DataView(gpu.mappedBytes.buffer).setFloat32(256, 0.5, true);
@@ -1094,7 +1093,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
@@ -1105,7 +1104,7 @@ describe(SceneRenderer.name, () => {
 
     renderer.render([mesh]);
     expect(gpu.createBindGroup).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     expect(gpu.createBindGroup).toHaveBeenCalledTimes(7);
     renderer.render([mesh]);
@@ -1168,7 +1167,7 @@ describe(SceneRenderer.name, () => {
       getCurrentTexture: () => ({ createView: () => ({ color: true }) })
     };
     configureSceneTesting({ getCanvasContext: () => context });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 32);
@@ -1176,7 +1175,7 @@ describe(SceneRenderer.name, () => {
     const opaque = createRenderItem({ kind: 'cube', transparent: false });
     const transparent = createRenderItem({ kind: 'sphere', transparent: true });
     expect(renderer.render([transparent, opaque])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     gpu.draws.length = 0;
     const loadedOpaque = { ...opaque, data: { ...opaque.data, uploadRanges: [] } };
     const loadedTransparent = { ...transparent, data: { ...transparent.data, uploadRanges: [] } };
@@ -1235,12 +1234,12 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const initial = createRenderItem({ count: 10_000, kind: 'cube', transparent: false });
     renderer.render([initial]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...initial, data: { ...initial.data, uploadRanges: [] } };
     renderer.render([loaded]);
     const buffersAfterLoad = gpu.bufferDescriptors.length;
@@ -1291,14 +1290,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const opaque = createRenderItem({ count: 25_000, kind: 'sphere', transparent: false });
     const transparent = createRenderItem({ count: 25_000, kind: 'sphere', transparent: true });
 
     renderer.render([opaque, transparent]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([
       { ...opaque, data: { ...opaque.data, uploadRanges: [] } },
       { ...transparent, data: { ...transparent.data, uploadRanges: [] } }
@@ -1350,13 +1349,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const marker = createRenderItem({ count: 25_000, kind: 'sphere', transparent: false });
 
     renderer.render([marker]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...marker, data: { ...marker.data, uploadRanges: [] } };
     renderer.render([loaded]);
     expect(gpu.draws.at(-1)).toMatchObject({ indexCount: 960, instanceCount: 25_000 });
@@ -1384,13 +1383,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const marker = createRenderItem({ count: 25_000, kind: 'sphere', transparent: false });
 
     renderer.render([marker]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...marker, data: { ...marker.data, uploadRanges: [] } };
     renderer.render([loaded]);
     expect(gpu.draws.at(-1)).toMatchObject({ indexCount: 960, instanceCount: 25_000 });
@@ -1411,13 +1410,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const marker = createRenderItem({ count: 25_000, kind: 'sphere', transparent: false });
 
     renderer.render([marker]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...marker, data: { ...marker.data, uploadRanges: [] } }]);
 
     expect(gpu.computeDispatches).toContain(391);
@@ -1439,13 +1438,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const mesh = createMeshRenderItem();
 
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
 
     expect(gpu.draws.at(-1)).toMatchObject({ vertexCount: 3, instanceCount: 1 });
@@ -1462,7 +1461,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const bounds: MarkerBounds = {
@@ -1479,7 +1478,7 @@ describe(SceneRenderer.name, () => {
     const intersecting = { ...marker, frameMatrix: intersectingFrame };
 
     renderer.render([intersecting], identityMat4());
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...intersecting, data: { ...intersecting.data, uploadRanges: [] } }], identityMat4());
     expect(gpu.computeDispatches).toContain(391);
     expect(gpu.draws.at(-1)).toMatchObject({ indirectOffset: 0 });
@@ -1517,12 +1516,12 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const opaque = createRenderItem({ kind: 'cube', transparent: false });
     renderer.render([opaque]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...opaque, data: { ...opaque.data, uploadRanges: [] } }]);
     expect(gpu.textureDescriptors).toHaveLength(1);
 
@@ -1549,7 +1548,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
@@ -1561,7 +1560,7 @@ describe(SceneRenderer.name, () => {
     });
 
     renderer.render([outlined]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...outlined, data: { ...outlined.data, uploadRanges: [] } }]);
     expect(gpu.draws.at(-1)?.indexCount).toBe(24);
 
@@ -1585,7 +1584,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(80, 40);
@@ -1595,7 +1594,7 @@ describe(SceneRenderer.name, () => {
     const opaqueTriangles = createTriangleRenderItem({ count: 3 });
     const opaqueMarker = createRenderItem({ kind: 'cube', transparent: false });
     renderer.render([transparentPoints, opaqueTriangles, opaqueMarker, opaqueLine]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loadedPoints = { ...transparentPoints, data: { ...transparentPoints.data, uploadRanges: [] } };
     const loadedTriangles = { ...opaqueTriangles, data: { ...opaqueTriangles.data, uploadRanges: [] } };
     const loadedMarker = { ...opaqueMarker, data: { ...opaqueMarker.data, uploadRanges: [] } };
@@ -1630,13 +1629,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(80, 40);
     const axes = createLineRenderItem({ count: 6, topology: 'segments', widthUnit: 'pixel' });
 
     renderer.render([axes]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...axes, data: { ...axes.data, uploadRanges: [] } }]);
 
     expect(gpu.draws.at(-1)).toEqual(expect.objectContaining({ vertexCount: 18 }));
@@ -1656,14 +1655,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(80, 40);
     const loop = createLineRenderItem({ count: 3, topology: 'loop', widthUnit: 'world' });
 
     renderer.render([loop]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const loaded = { ...loop, data: { ...loop.data, uploadRanges: [] } };
     renderer.render([loaded]);
 
@@ -1692,7 +1691,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(80, 40);
     const normal = createLineRenderItem({ count: 3 });
@@ -1703,7 +1702,7 @@ describe(SceneRenderer.name, () => {
     };
 
     renderer.render([normal, biased]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([
       { ...normal, data: { ...normal.data, uploadRanges: [] } },
       { ...biased, data: { ...biased.data, uploadRanges: [] } }
@@ -1725,7 +1724,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(80, 40);
     const base = createLineRenderItem({ count: 2, topology: 'segments' });
@@ -1735,7 +1734,7 @@ describe(SceneRenderer.name, () => {
       data: { ...base.data, depthBias: true, pickable: false }
     };
     renderer.render([checkerboard]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...checkerboard, data: { ...checkerboard.data, uploadRanges: [] } }]);
     const checkerboardPipeline = gpu.draws.at(-1)?.pipeline;
     expect(gpu.draws.at(-1)).toMatchObject({ vertexCount: 6 });
@@ -1757,14 +1756,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const reference = createPointRenderItem({ count: 1, pickable: false });
     const target = createPointRenderItem({ count: 1 });
     renderer.render([reference, target]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([
       { ...reference, data: { ...reference.data, uploadRanges: [] } },
       { ...target, data: { ...target.data, uploadRanges: [] } }
@@ -1790,14 +1789,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const first = createPointRenderItem({ count: 10_000 });
     const second = createPointRenderItem({ count: 3 });
     renderer.render([first, second]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const frame = [
       { ...first, data: { ...first.data, uploadRanges: [] } },
       { ...second, data: { ...second.data, uploadRanges: [] } }
@@ -1843,12 +1842,12 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     renderer.render([createPointRenderItem({ count: 2 })]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([createPointRenderItem({ count: 2 })]);
     const before = {
       buffers: gpu.bufferDescriptors.length,
@@ -1879,14 +1878,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const staticPoints = createPointRenderItem({ count: 2 });
     const interactivePoints = createPointRenderItem({ count: 3, interactive: true });
     renderer.render([staticPoints, interactivePoints]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const frame = [
       { ...staticPoints, data: { ...staticPoints.data, uploadRanges: [] } },
       { ...interactivePoints, data: { ...interactivePoints.data, uploadRanges: [] } }
@@ -1927,13 +1926,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     const points = createPointRenderItem({ count: 2 });
     renderer.render([points]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([{ ...points, data: { ...points.data, uploadRanges: [] } }]);
     gpu.mappedBytes[0] = 1;
     new DataView(gpu.mappedBytes.buffer).setFloat32(256, 0.5, true);
@@ -1960,13 +1959,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     const mesh = createMeshRenderItem({ normals });
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     const buffersAfterLoad = gpu.bufferDescriptors.length;
     const deformed = createMeshRenderItem({
@@ -2014,13 +2013,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const mesh = createMeshRenderItem({ normals: null });
 
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     const writes = gpu.writes.length;
 
@@ -2062,7 +2061,7 @@ describe(SceneRenderer.name, () => {
       }),
       yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve))
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const vertexCount = 16_386;
@@ -2075,13 +2074,13 @@ describe(SceneRenderer.name, () => {
     });
 
     expect(renderer.render([mesh])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(renderer.render([mesh])).toBe(false);
     expect(releases).toHaveLength(1);
     expect(gpu.writes).not.toContain(positions);
 
     releases.shift()?.();
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(gpu.writes).toContain(positions);
     expect(renderer.render([mesh])).toBe(true);
     expect(
@@ -2117,7 +2116,7 @@ describe(SceneRenderer.name, () => {
     expect(releases).toHaveLength(1);
 
     releases.shift()?.();
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     const changedWrites = gpu.writes.slice(writeStart);
     expect(changedWrites).toContainEqual(expect.objectContaining({ byteLength: 12 }));
     expect(changedWrites).not.toContain(updatedPositions);
@@ -2153,7 +2152,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const base = createMeshRenderItem();
@@ -2176,7 +2175,7 @@ describe(SceneRenderer.name, () => {
     };
 
     renderer.render([heightfield]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     operationOrder.length = 0;
     renderer.render([heightfield]);
 
@@ -2215,16 +2214,16 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const heightfield = createHeightfieldRenderItem(130);
     const attributeByteLength = 130 * 130 * 3 * Float32Array.BYTES_PER_ELEMENT;
 
     expect(renderer.render([heightfield])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(renderer.render([heightfield])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(
       gpu.bufferDescriptors.filter(descriptor => descriptor.size === attributeByteLength && descriptor.usage === 160)
     ).toHaveLength(2);
@@ -2250,20 +2249,20 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest, requestRender } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const heightfield = createHeightfieldRenderItem(130);
     const positionByteLength = 130 * 130 * 3 * Float32Array.BYTES_PER_ELEMENT;
 
     expect(renderer.render([heightfield])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(renderer.render([heightfield])).toBe(false);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     expect(gpu.writes.some(write => write.byteLength === positionByteLength)).toBe(true);
 
     expect(renderer.render([heightfield])).toBe(true);
-    expect(renderer.consumeRenderRequest()).toBe(false);
+    expect(requestRender).not.toHaveBeenCalled();
     expect(gpu.draws.at(-1)?.indexCount).toBe((130 - 1) * (130 - 1) * 6);
     renderer.disconnect();
     resetSceneTesting();
@@ -2278,13 +2277,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     const mesh = createMeshRenderItem({ indices: new Uint32Array([0, 1, 2]), normals });
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     const destroyedBuffers = gpu.destroyedBuffers.length;
     const reordered = createMeshRenderItem({
@@ -2310,13 +2309,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     const mesh = createMeshRenderItem({ indices: new Uint32Array([0, 1, 2]), normals });
     renderer.render([mesh]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([mesh]);
     const generated = createMeshRenderItem({
       indices: new Uint32Array([0, 1, 2]),
@@ -2341,13 +2340,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const valid = createMeshRenderItem();
     renderer.render([valid]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([valid]);
     const drawCount = gpu.draws.length;
 
@@ -2385,7 +2384,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const identity = {
@@ -2405,7 +2404,7 @@ describe(SceneRenderer.name, () => {
       }
     };
     renderer.render([identity]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([identity]);
     expect(gpu.draws.at(-1)?.instanceCount).toBe(1);
     const identityWrites = () =>
@@ -2457,12 +2456,12 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     const first = createMeshRenderItem();
     const second = createMeshRenderItem();
     renderer.render([first, second]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([first, second]);
 
     const instanceBuffer = gpu.bufferDescriptors.findIndex(
@@ -2490,13 +2489,13 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
 
     const defaults = createMeshRenderItem();
     renderer.render([defaults]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([defaults]);
     expect(
       gpu.bufferDescriptors.filter(descriptor => descriptor.usage === 40).map(descriptor => descriptor.size)
@@ -2564,14 +2563,14 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const opaque = createMeshRenderItem({ indices: new Uint32Array([0, 1, 2]) });
     const transparent = createMeshRenderItem({ color: [1, 1, 1, 0.5] });
 
     renderer.render([transparent, opaque]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([transparent, opaque]);
 
     expect(gpu.draws.slice(-4)).toEqual([
@@ -2592,7 +2591,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const opaque = createMeshRenderItem({ indices: new Uint32Array([0, 1, 2]) });
@@ -2601,7 +2600,7 @@ describe(SceneRenderer.name, () => {
     });
 
     renderer.render([transparent, opaque]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([transparent, opaque]);
 
     expect(gpu.draws.slice(-4)).toEqual([
@@ -2622,7 +2621,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
@@ -2647,7 +2646,7 @@ describe(SceneRenderer.name, () => {
     });
 
     renderer.render([transparent, opaque]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([transparent, opaque]);
     expect(gpu.draws.slice(-4)).toEqual([
       { instanceCount: 1, pipeline: gpu.pipelines[1], vertexCount: 3 },
@@ -2676,7 +2675,7 @@ describe(SceneRenderer.name, () => {
         getCurrentTexture: () => ({ createView: () => ({}) })
       })
     });
-    const renderer = new SceneRenderer();
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
     renderer.resize(64, 64);
     const sourceA = { height: 2, width: 2 } as ImageBitmap;
@@ -2687,7 +2686,7 @@ describe(SceneRenderer.name, () => {
     });
 
     renderer.render([textured]);
-    await vi.waitFor(() => expect(renderer.consumeRenderRequest()).toBe(true));
+    await waitForRenderRequest();
     renderer.render([textured]);
     const beforeTextureReplace = gpu.destroyedTextures;
     const textureReplacement = { ...textured, data: { ...textured.data, texture: sourceB } };
@@ -3106,6 +3105,18 @@ function createAdvancedDevice(options: { drawIndexedIndirect?: boolean; scissor?
     textureDescriptors,
     copyTextureToBuffer,
     uniformWriteSources
+  };
+}
+
+function createObservedRenderer() {
+  const requestRender = vi.fn();
+  return {
+    renderer: new SceneRenderer(requestRender),
+    requestRender,
+    async waitForRenderRequest() {
+      await vi.waitFor(() => expect(requestRender).toHaveBeenCalled());
+      requestRender.mockClear();
+    }
   };
 }
 

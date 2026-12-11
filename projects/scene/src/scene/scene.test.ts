@@ -13,7 +13,6 @@ import {
   type ScenePlatform
 } from '../internal/gpu/platform.js';
 import type { SceneCamera } from '../camera/camera.js';
-import { sceneCameraController } from '../internal/composition/camera/behavior.js';
 import type { SceneFrame } from '../frame/frame.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../internal/records/layouts/codecs.js';
@@ -297,6 +296,117 @@ describe(Scene.metadata.tag, () => {
     expect(element.getRay(110, 70)).toBeNull();
   });
 
+  it('projects a local point using the frame chain and camera from the same submission', async () => {
+    const animation = new ManualAnimationFrames();
+    const gpu = configureFakeWebGPU({
+      createResizeObserver: createManualResizeObserver,
+      requestAnimationFrame: callback => animation.request(callback),
+      cancelAnimationFrame: handle => animation.cancel(handle)
+    });
+    const { element } = await createScene(html`
+      <nve-scene aria-label="Submitted projection" style="width: 200px; height: 100px">
+        <nve-scene-frame name="mount"></nve-scene-frame>
+        <nve-scene-frame id="anchor" frame="mount">
+          <nve-scene-frame position="[1, 0, 0]"></nve-scene-frame>
+        </nve-scene-frame>
+        <nve-scene-camera projection="orthographic" frustum-height="4"></nve-scene-camera>
+      </nve-scene>
+    `);
+    const camera = required(element.querySelector<SceneCamera>('nve-scene-camera'), 'Expected camera.');
+    const mount = required(element.querySelector<SceneFrame>('[name="mount"]'), 'Expected frame parent.');
+    const anchor = required(element.querySelector<SceneFrame>('#anchor'), 'Expected anchor.');
+    const localPoint: Vec3 = [0, 0, 5];
+    const { left } = element.getBoundingClientRect();
+    const project = () => element.getClientPoint(localPoint, { frame: anchor })?.clientX;
+    const submitted = vi.fn(project);
+    element.addEventListener('nve-scene-frame-submitted', submitted);
+    expect(project()).toBeUndefined();
+
+    gpu.resolveNextDevice();
+    await element.ready;
+    await drainSceneTicks(animation, element);
+    expect(submitted).toHaveReturnedWith(expect.closeTo(left + 100));
+    submitted.mockClear();
+
+    mount.position = [2, 0, 0];
+    camera.position = [1, 0, 0];
+    camera.frustumHeight = 2;
+    expect(anchor.getWorldPoint(localPoint)).toEqual([2, 0, 5]);
+    expect(project()).toBeCloseTo(left + 100);
+    expect(submitted).not.toHaveBeenCalled();
+    await drainSceneTicks(animation, element);
+
+    expect(submitted).toHaveBeenCalledTimes(1);
+    expect(submitted).toHaveReturnedWith(expect.closeTo(left + 150));
+    expect(project()).toBeCloseTo(left + 150);
+    expect(element.getClientPoint(localPoint)?.clientX).toBeCloseTo(left + 50);
+
+    mount.hidden = true;
+    expect(project()).toBeCloseTo(left + 150);
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeUndefined();
+
+    mount.hidden = false;
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeCloseTo(left + 150);
+    anchor.frame = 'missing';
+    expect(anchor.getWorldPoint(localPoint)).toBeNull();
+    expect(project()).toBeCloseTo(left + 150);
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeUndefined();
+
+    anchor.frame = 'mount';
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeCloseTo(left + 150);
+
+    mount.position = [Number.MAX_VALUE, 0, 0];
+    anchor.position = [Number.MAX_VALUE, 0, 0];
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeUndefined();
+    expect(element.getClientPoint(localPoint)?.clientX).toBeCloseTo(left + 50);
+
+    mount.position = [2, 0, 0];
+    anchor.position = null;
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeCloseTo(left + 150);
+    anchor.remove();
+    await drainSceneTicks(animation, element);
+    expect(project()).toBeUndefined();
+    expect(element.getClientPoint(localPoint, { frame: document.createElement('nve-scene-frame') })).toBeNull();
+  });
+
+  it('publishes a matching viewport and local projection after resize', async () => {
+    const gpu = configureFakeWebGPU({ devicePixelRatio: 2 });
+    const { fixture, element } = await createScene(html`
+      <nve-scene aria-label="Submitted resize" style="width: 100%; height: 100px">
+        <nve-scene-frame></nve-scene-frame>
+        <nve-scene-camera></nve-scene-camera>
+      </nve-scene>
+    `);
+    fixture.style.width = '200px';
+    gpu.resolveNextDevice();
+    await element.ready;
+    const frame = required(element.querySelector<SceneFrame>('nve-scene-frame'), 'Expected frame.');
+    const canvas = required(element.shadowRoot?.querySelector('canvas'), 'Expected scene canvas.');
+    const project = () => element.getClientPoint([0, 0, 5], { frame });
+    expect(canvas.width).toBe(400);
+    expect(project()).not.toBeNull();
+
+    fixture.style.width = '300px';
+    expect(project()).toBeNull();
+    const resized = vi.fn(() => project());
+    element.addEventListener('nve-scene-frame-submitted', resized, { once: true });
+    await vi.waitFor(() =>
+      expect(resized).toHaveReturnedWith(
+        expect.objectContaining({ clientX: expect.closeTo(element.getBoundingClientRect().left + 150) })
+      )
+    );
+
+    expect(canvas.width).toBe(600);
+    element.remove();
+    expect(project()).toBeNull();
+  });
+
   it.each(['perspective', 'orthographic'] as const)(
     'maps fractional client coordinates and rays through a translated %s camera',
     async projection => {
@@ -358,6 +468,41 @@ describe(Scene.metadata.tag, () => {
 
     await Promise.resolve();
     expect(animation.pendingCount).toBe(0);
+  });
+
+  it('submits a later pose change requested during the current render', async () => {
+    const animation = new ManualAnimationFrames();
+    const gpu = configureFakeWebGPU({
+      cancelAnimationFrame: handle => animation.cancel(handle),
+      createResizeObserver: createManualResizeObserver,
+      requestAnimationFrame: callback => animation.request(callback)
+    });
+    const { element } = await createScene(html`
+      <nve-scene aria-label="Changes during rendering" style="width: 200px; height: 100px">
+        <nve-scene-camera projection="orthographic" frustum-height="4"></nve-scene-camera>
+        <nve-scene-frame></nve-scene-frame>
+      </nve-scene>
+    `);
+    const frame = required(element.querySelector('nve-scene-frame'), 'Expected scene frame.');
+    gpu.resolveNextDevice();
+    await element.ready;
+    await drainSceneTicks(animation, element);
+
+    const { queue, submissions } = required(gpu.devices[0], 'Expected scene device.');
+    const previousCount = submissions.length;
+    const submit = queue.submit.bind(queue);
+    vi.spyOn(queue, 'submit').mockImplementationOnce(commands => {
+      submit(commands);
+      frame.position = [2, 0, 0];
+    });
+
+    frame.position = [1, 0, 0];
+    await drainSceneTicks(animation, element);
+
+    expect(submissions).toHaveLength(previousCount + 2);
+    expect(element.getClientPoint([0, 0, 5], { frame })?.clientX).toBeCloseTo(
+      element.getBoundingClientRect().left + 150
+    );
   });
 
   it('should park a stale animation callback after disconnecting', async () => {
@@ -1388,11 +1533,17 @@ describe(Scene.metadata.tag, () => {
       </nve-scene>
     `);
     const cameras = [...element.querySelectorAll<SceneCamera>('nve-scene-camera')];
+    const conflicted: Element[] = [];
+    const before = element.cameraState;
+    element.addEventListener('nve-scene-error', ({ detail }) => {
+      if (detail.code === 'camera-slot-conflict') conflicted.push(detail.element);
+    });
     gpu.resolveNextDevice();
     await element.ready;
     await waitForAnimationFrames(2);
     expect(cameras).toHaveLength(5);
-    expect(cameras.every(camera => !sceneCameraController.isActive(camera))).toBe(true);
+    expect(conflicted).toEqual(cameras);
+    expect(element.cameraState).toEqual(before);
   });
 
   it('should make conflicting, invalid, and disabled camera behaviors inert until they recover', async () => {
@@ -1415,8 +1566,6 @@ describe(Scene.metadata.tag, () => {
     await waitForAnimationFrames(3);
     expect(errors).toEqual(expect.arrayContaining(['camera-slot-conflict', 'camera-range']));
     expect(errors.filter(code => code === 'camera-slot-conflict')).toHaveLength(2);
-    expect(sceneCameraController.isActive(first)).toBe(false);
-    expect(sceneCameraController.isActive(second)).toBe(false);
     const before = element.cameraState;
     element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
     await waitForAnimationFrames(3);
@@ -1424,7 +1573,6 @@ describe(Scene.metadata.tag, () => {
     expect(errors.filter(code => code === 'camera-slot-conflict')).toHaveLength(2);
     second.setAttribute('disabled', '');
     await waitForAnimationFrames(2);
-    expect(sceneCameraController.isActive(first)).toBe(true);
     const recovered = first.azimuth;
     element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
     await waitForAnimationFrames(2);

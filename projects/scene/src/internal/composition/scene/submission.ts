@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-export interface ReadyCycle {
+export interface SceneSubmission {
   readonly promise: Promise<void>;
   readonly settled: boolean;
   resolve(): void;
   reject(reason: unknown): void;
 }
 
-export function createReadyCycle(): ReadyCycle {
+export function createSceneSubmission(): SceneSubmission {
   let resolvePromise: () => void = () => undefined;
   let rejectPromise: (reason: unknown) => void = () => undefined;
   let settled = false;
