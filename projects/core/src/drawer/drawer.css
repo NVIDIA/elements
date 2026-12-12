@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 :host {
+  --_closed-translate: -100% 0;
   --nve-sys-interaction-background: var(--nve-sys-interaction-background-300);
   --nve-sys-interaction-field-background: var(--nve-sys-interaction-background-300);
   --nve-sys-layer-popover-arrow-padding: 0px;
@@ -32,16 +33,22 @@
   --max-width: 540px;
 }
 
-:host([position='left']) {
-  transform: translateX(calc(-1 * var(--width))) !important;
+:host(:not([inline])) {
+  translate: var(--_closed-translate);
 }
 
-:host([position='right']) {
-  transform: translateX(var(--width)) !important;
+:host(:popover-open:not([inline])) {
+  translate: 0;
+
+  @starting-style {
+    translate: var(--_closed-translate);
+  }
 }
 
-:host(:popover-open) {
-  transform: translateX(0) !important;
+@media (prefers-reduced-motion: reduce) {
+  :host(:state(transition-start)) {
+    transition-duration: 0s;
+  }
 }
 
 :host([inline]) {
@@ -111,13 +118,16 @@ nve-icon-button {
 }
 
 :host([position='right']) {
+  --_closed-translate: 100% 0;
   inset: auto 0 auto auto !important;
 }
 
 :host([position='top']) {
+  --_closed-translate: 0 -100%;
   inset: 0 auto auto !important;
 }
 
 :host([position='bottom']) {
+  --_closed-translate: 0 100%;
   inset: auto auto 0 !important;
 }
