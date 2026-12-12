@@ -7,7 +7,7 @@
   --color: var(--nve-sys-text-muted-color);
   --width: var(--nve-ref-size-800);
   --height: var(--nve-ref-size-800);
-  --border-radius: var(--nve-ref-border-radius-xs);
+  --border-radius: var(--nve-ref-border-radius-sm);
   display: inline-flex;
   user-select: none;
 }

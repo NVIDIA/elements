@@ -7,7 +7,7 @@
   --color: var(--nve-sys-text-muted-color);
   --padding: 0;
   --border: 0;
-  --border-radius: var(--nve-ref-border-radius-xs);
+  --border-radius: var(--nve-ref-border-radius-sm);
   --font-weight: var(--nve-ref-font-weight-semibold);
   --font-size: var(--nve-ref-font-size-100);
   --text-decoration: none;
@@ -84,7 +84,7 @@
 :host([container*='inline']) {
   --background: transparent;
   --text-transform: initial;
-  --border-radius: var(--nve-ref-border-radius-xs);
+  --border-radius: var(--nve-ref-border-radius-sm);
   --_icon-color: var(--color);
 }
 

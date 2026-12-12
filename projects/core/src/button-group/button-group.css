@@ -27,7 +27,7 @@
 ::slotted(nve-button),
 ::slotted(nve-icon-button) {
   --height: var(--nve-sys-interaction-field-height);
-  --border-radius: var(--nve-ref-border-radius-sm);
+  --border-radius: var(--nve-ref-border-radius-xs);
 }
 
 ::slotted(nve-icon-button) {
