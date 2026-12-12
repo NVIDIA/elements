@@ -7,25 +7,26 @@ import type { ReactiveController, ReactiveElement } from './types.js';
 type Active = ReactiveElement & { disabled: boolean; _internals?: ElementInternals };
 
 export class StateActiveController<T extends Active> implements ReactiveController {
+  #listeners?: AbortController;
+
   constructor(private host: T) {
     this.host.addController(this);
   }
 
   hostConnected() {
     attachInternals(this.host);
-    this.host.addEventListener('keydown', this.#onActive as EventListener);
-    this.host.addEventListener('mousedown', this.#onActive as EventListener);
-    this.host.addEventListener('keyup', this.#onInactive);
-    this.host.addEventListener('blur', this.#onInactive);
-    this.host.addEventListener('mouseup', this.#onInactive);
+    this.#listeners?.abort();
+    const { signal } = (this.#listeners = new AbortController());
+    this.host.addEventListener('keydown', this.#onActive as EventListener, { signal });
+    this.host.addEventListener('mousedown', this.#onActive as EventListener, { signal });
+    this.host.addEventListener('keyup', this.#onInactive, { signal });
+    this.host.addEventListener('blur', this.#onInactive, { signal });
+    this.host.addEventListener('mouseup', this.#onInactive, { signal });
   }
 
   hostDisconnected() {
-    this.host.removeEventListener('keydown', this.#onActive as EventListener);
-    this.host.removeEventListener('mousedown', this.#onActive as EventListener);
-    this.host.removeEventListener('keyup', this.#onInactive);
-    this.host.removeEventListener('blur', this.#onInactive);
-    this.host.removeEventListener('mouseup', this.#onInactive);
+    this.#listeners?.abort();
+    this.#listeners = undefined;
   }
 
   #onActive = (event: KeyboardEvent | PointerEvent) => {
