@@ -84,17 +84,11 @@ describe('vertex stream buffer', () => {
     expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: false, transparent: true });
   });
 
-  it('validates borrowed prefixes and falls back when prepared sources are incompatible', () => {
+  it('falls back to the source bytes when prepared layouts differ', () => {
     const source = new Uint8Array(LINE_VERTEX.stride * 2);
     writeLineVertex(source, 0, { position: [1, 2, 3] });
     writeLineVertex(source, 1, { position: [4, 5, 6] });
-    const stream = new VertexStreamBuffer(LINE_VERTEX, { requireCountMultipleOf: 2 });
-    expect(stream.sourceRecordsAreValid(source, 2)).toBe(true);
-    expect(stream.sourceRecordsAreValid(source, 1)).toBe(false);
-    expect(stream.sourceRecordsAreValid(source, 3)).toBe(false);
-    expect(stream.sourceRecordsAreValid(new Uint8Array(1), 0)).toBe(false);
-    expect(stream.sourceRecordsAreValid(source, -1)).toBe(false);
-
+    const stream = new VertexStreamBuffer(LINE_VERTEX);
     stream.replace(source);
     const prepared = stream.createPreparedSnapshot();
     if (!prepared) throw new Error('Expected a prepared snapshot.');
@@ -115,10 +109,6 @@ describe('vertex stream buffer', () => {
 
     stream.replace(source);
     expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: true });
-
-    const invalidSource = source.slice();
-    new DataView(invalidSource.buffer).setFloat32(0, Number.NaN, true);
-    expect(stream.sourceRecordsAreValid(invalidSource, 2)).toBe(false);
 
     new DataView(source.buffer).setFloat32(0, Number.NaN, true);
     stream.replace(source);

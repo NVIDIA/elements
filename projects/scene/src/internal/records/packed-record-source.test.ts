@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import { MarkerBuffer } from '../layers/markers/buffer.js';
 import {
-  getPackedRecordBytes,
   getPackedRecordKind,
   getPackedRecordState,
   isExternalPackedRecordSource,
@@ -21,7 +20,7 @@ describe('packed record sources', () => {
     expect(isPackedRecordSource(source)).toBe(true);
     expect(isExternalPackedRecordSource(source)).toBe(true);
     expect(getPackedRecordKind(source)).toBe('marker');
-    expect(getPackedRecordBytes(source)).toBe(bytes);
+    expect(getPackedRecordState(source)?.bytes).toBe(bytes);
     expect(isPackedRecordSource({ ...source })).toBe(false);
     expect(
       getPackedRecordState({ [PACKED_RECORD_STATE]: () => ({ bytes: [], cacheable: true, version: 0 }) })

@@ -7,6 +7,7 @@ import { createFixture, elementIsStable, removeFixture } from '@internals/testin
 import { BODY_DUAL_SOURCE, SHAPE_TYPE } from '../internal/diagnostics/errors.js';
 import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
 import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
 import type { RGBA } from '../internal/color/types.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
@@ -45,6 +46,23 @@ describe(SceneBody.metadata.tag, () => {
     expect(body.geometry).toBe(geometry);
     expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(geometry).positions);
     expect(takeBodyLayerRenderData(body).geometryError).toBe(false);
+  });
+
+  it('resolves published geometry when its render notification starts another assignment', async () => {
+    fixture = await createFixture(html`<nve-scene><nve-scene-body></nve-scene-body></nve-scene>`);
+    const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+    const geometry: BodyShape[] = Array.from({ length: 128 }, () => ({ type: 'cube' }));
+    const replacement: BodyShape[] = [{ type: 'sphere' }];
+    const unregister = registerSceneRenderNotifications(body.parentElement!, () => {
+      if (body.geometry === geometry) body.geometry = replacement;
+    });
+    try {
+      body.geometry = geometry;
+      await body.loadComplete;
+      expect(body.geometry).toBe(replacement);
+    } finally {
+      unregister();
+    }
   });
 
   it.each(['assignment', 'preparation', 'disconnect'] as const)(

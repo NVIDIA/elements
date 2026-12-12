@@ -3,17 +3,11 @@
 
 import { composeModelTint } from '../../composition/model/tint.js';
 import { MESH_GEOMETRY, MESH_PART, SHAPE_TYPE } from '../../diagnostics/errors.js';
-import {
-  compileNormalizedShapes,
-  compileShapes,
-  normalizeBodyShape,
-  type BodyShape,
-  type NormalizedBodyShape
-} from './compile.js';
+import { compileNormalizedShapes, compileShapes, normalizeBodyShape, type NormalizedBodyShape } from './compile.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
 import { getLayerInstances } from '../markers/layer-state.js';
-import type { Quaternion, Vec3 } from '../../math/types.js';
+import { normalizeBodyTransform } from './transform.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
 import { getMeshPartGeometry, isMeshLayerRegistered } from '../mesh/layer-state.js';
@@ -28,12 +22,12 @@ import {
 import { parseCSSColor, resolveSceneColor } from '../../color/color.js';
 import { EMPTY_ALPHA_SUMMARY, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
 import type { SceneColor, RGBA } from '../../color/types.js';
-import { createPreparationContext, runPreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { SnapshotCapture } from '../../rendering/capture.js';
+import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
 
 interface BodyLayerState {
-  generation: number;
+  readonly capture: SnapshotCapture;
   pendingInput?: 'children' | 'geometry';
-  preparationComplete: Promise<void>;
   alphaSummary: AlphaSummary;
   compiled: CompiledBodyGeometry;
   geometry: SceneBodyGeometry | null;
@@ -48,12 +42,12 @@ interface BodyLayerState {
   version: number;
 }
 
+const BODY_PREPARATION_CANCELLED = 'Body preparation cancelled.';
 const states = new WeakMap<HTMLElement, BodyLayerState>();
 
 export function registerBodyLayer(layer: HTMLElement): void {
   states.set(layer, {
-    generation: 0,
-    preparationComplete: Promise.resolve(),
+    capture: new SnapshotCapture(() => updatePreparationError(layer, true), BODY_PREPARATION_CANCELLED),
     alphaSummary: EMPTY_ALPHA_SUMMARY,
     compiled: compileShapes([]),
     geometryError: false,
@@ -107,13 +101,12 @@ export function setBodyLayerGeometry(layer: HTMLElement, geometry: SceneBodyGeom
 }
 
 export function getBodyLayerLoadComplete(layer: HTMLElement): Promise<void> {
-  return getState(layer).preparationComplete;
+  return getState(layer).capture.complete;
 }
 
 function cancelBodyPreparation(state: BodyLayerState): void {
-  state.generation += 1;
+  state.capture.cancel();
   state.pendingInput = undefined;
-  state.preparationComplete = Promise.resolve();
 }
 
 function scheduleBodyPreparation(
@@ -174,23 +167,17 @@ function startBodyPreparation(
   prepare: (context: PreparationContext) => Promise<PreparedBody | undefined>
 ): Promise<void> {
   const state = getState(layer);
-  const generation = ++state.generation;
   state.pendingInput = input;
-  const context = createPreparationContext(() => generation === state.generation);
-  const pending = prepare(context)
-    .then(prepared => {
-      if (!prepared || !context.isCurrent()) throw new DOMException('Body preparation cancelled.', 'AbortError');
+  const pending = state.capture.run(prepare, {
+    publish(prepared) {
+      if (!prepared) throw new DOMException(BODY_PREPARATION_CANCELLED, 'AbortError');
       publishCompiledGeometry(layer, prepared, input);
-    })
-    .catch((error: unknown) => {
-      if (context.isCurrent()) updatePreparationError(layer, true);
-      throw error;
-    })
-    .finally(() => {
-      if (context.isCurrent()) state.pendingInput = undefined;
-    });
-  state.preparationComplete = pending;
-  void pending.catch(() => {});
+    }
+  });
+  const clearPendingInput = () => {
+    if (state.capture.complete === pending) state.pendingInput = undefined;
+  };
+  void pending.then(clearPendingInput, clearPendingInput);
   return pending;
 }
 
@@ -333,14 +320,14 @@ function readPart(part: HTMLElement): readonly SceneBodyNode[] | null {
 
 function readShape(shape: HTMLElement): readonly NormalizedBodyShape[] | null {
   try {
-    const candidate: BodyShape = {
-      color: readString(shape, 'color', '#ffffff'),
-      position: readVector3(shape, 'position', [0, 0, 0]),
-      orientation: readOrientation(shape),
-      scale: readVector3(shape, 'scale', [1, 1, 1]),
-      type: readString(shape, 'type', 'cube') as BodyShape['type']
-    };
-    const normalized = normalizeBodyShape(candidate, 'shape');
+    const normalized = normalizeBodyShape(
+      {
+        ...readPartTransform(shape),
+        color: readString(shape, 'color', '#ffffff'),
+        type: readString(shape, 'type', 'cube')
+      },
+      'shape'
+    );
     updatePartInvalidError(shape, false);
     return [normalized];
   } catch {
@@ -352,45 +339,25 @@ function readShape(shape: HTMLElement): readonly NormalizedBodyShape[] | null {
 /** Reads one mesh part; an unloaded, empty, or not yet upgraded mesh contributes no nodes. */
 function readMesh(mesh: HTMLElement): readonly SceneBodyNode[] | null {
   try {
-    const transform = normalizeBodyShape(
-      {
-        type: 'cube',
-        position: readVector3(mesh, 'position', [0, 0, 0]),
-        orientation: readOrientation(mesh),
-        scale: readVector3(mesh, 'scale', [1, 1, 1])
-      },
-      'mesh'
-    );
+    const transform = normalizeBodyTransform(readPartTransform(mesh), 'mesh');
     updatePartInvalidError(mesh, false);
     const geometry = isMeshLayerRegistered(mesh) ? getMeshPartGeometry(mesh) : null;
     if (!geometry) return [];
     // Matches standalone meshes, where unsupported CSS colors fall back to white.
     const color = parseCSSColor(readString(mesh, 'color', '#ffffff')) ?? DEFAULT_PART_COLOR;
-    const { position, orientation, scale } = transform;
-    return [{ geometry, color, position, orientation, scale }];
+    return [{ geometry, color, ...transform }];
   } catch {
     updatePartInvalidError(mesh, true);
     return null;
   }
 }
 
-function readVector3(part: HTMLElement, name: string, fallback: Readonly<Vec3>): Vec3 {
-  const values = readVector(part, name, fallback);
-  const [x, y, z] = values;
-  if (x === undefined || y === undefined || z === undefined) throw new RangeError(`${name} is invalid.`);
-  return [x, y, z];
-}
-
-/** A null orientation means identity. */
-function readOrientation(part: HTMLElement): Quaternion {
-  const [x, y, z, w] = readVector(part, 'orientation', [0, 0, 0, 1]);
-  if (x === undefined || y === undefined || z === undefined || w === undefined)
-    throw new RangeError('orientation is invalid.');
-  return [x, y, z, w];
-}
-
-function readVector(part: HTMLElement, name: string, fallback: readonly number[]): readonly number[] {
-  return checkVector(readInput(part, name) ?? fallback, fallback.length, name);
+function readPartTransform(part: HTMLElement) {
+  return {
+    position: readInput(part, 'position'),
+    orientation: readInput(part, 'orientation'),
+    scale: readInput(part, 'scale')
+  };
 }
 
 /** Reads the upgraded property, or the attribute before upgrade; null means unset. */
@@ -399,16 +366,6 @@ function readInput(part: HTMLElement, name: string): unknown {
   if (property !== undefined) return property;
   const attribute = part.getAttribute(name);
   return attribute === null ? null : JSON.parse(attribute);
-}
-
-function checkVector(values: unknown, length: number, name: string): readonly number[] {
-  if (
-    !Array.isArray(values) ||
-    values.length !== length ||
-    values.some(value => typeof value !== 'number' || !Number.isFinite(value))
-  )
-    throw new RangeError(`${name} is invalid.`);
-  return [...(values as number[])];
 }
 
 function updatePartInvalidError(part: HTMLElement, active: boolean): void {

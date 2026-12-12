@@ -45,22 +45,22 @@ Nested and named frames both compose by multiplying the parent transform by the 
 
 ## Current poses
 
-Assigning `position` or `orientation` applies immediately, so queries in the same task read the new pose.
-
 {% api 'nve-scene-frame' 'property' 'pose' %}
 
 {% api 'nve-scene-frame' 'method' 'getWorldMatrix' %}
 
 Frame and camera composition uses double precision on the CPU. Keep packed Float32 positions near their frame origin and put large translations on frames to preserve small offsets. Public matrices use column-major Float32 values.
 
-Applications manage transport, timestamps, clocks, history, interpolation, extrapolation, and replay. Publish a coherent current snapshot by assigning its position and orientation.
+When telemetry and an editor can both move a frame, the application chooses which updates to apply. Assign both fields from an accepted telemetry sample before querying the resulting transform.
 
 ```js
-robotFrame.position = [2, 3, 0];
-robotFrame.orientation = [0, 0, 0, 1];
+const sample = { position: [2, 3, 0], orientation: [0, 0, 1, 0] };
+robotFrame.position = sample.position;
+robotFrame.orientation = sample.orientation;
 
-const currentPose = robotFrame.pose; // { position: [2, 3, 0], orientation: [0, 0, 0, 1] }
-const worldMatrix = robotFrame.getWorldMatrix();
+// An editor then moves the robot, preserving the orientation from telemetry.
+robotFrame.position = [5, 3, 0];
+const currentPose = robotFrame.pose; // { position: [5, 3, 0], orientation: [0, 0, 1, 0] }
 ```
 
 ## Convert points

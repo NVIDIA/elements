@@ -156,7 +156,7 @@ export class Scene extends LitElement {
       requestRender: () => this.#requestRender()
     });
     registerSceneRenderNotifications(this, (source, kind) => {
-      this.#content.refreshLayer(source);
+      this.#content.resolvePendingLayer(source);
       if (kind === 'composition') this.#content.resolveReferences();
       else if (kind === 'frame-validity') this.#content.invalidateComposition();
       if (kind === 'identity') {
@@ -408,7 +408,6 @@ export class Scene extends LitElement {
     this.#content.refresh();
     this.#content.resolveReferences();
     this.#picking.reconcileInteractionAvailability();
-    this.#observeResize();
     this.#requestRender();
   }
 

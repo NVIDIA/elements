@@ -126,12 +126,6 @@ function isValidRecordRange(capacity: unknown, count: unknown): boolean {
   );
 }
 
-export function getPackedRecordBytes(source: AnyPackedRecordSource): Uint8Array {
-  const state = getPackedRecordState(source);
-  if (!state) throw new TypeError('Packed record source state is unavailable.');
-  return state.bytes;
-}
-
 export function resolvePublishOptions(options: {
   readonly capacity: number;
   readonly currentActiveCount: number;

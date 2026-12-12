@@ -3,7 +3,6 @@
 
 import { resumePreparation, type PreparationContext } from '../../rendering/preparation.js';
 
-import { normalizeQuaternion } from '../../math/quaternion.js';
 import { composePreciseMat4 } from '../../math/mat4.js';
 import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import { classifyAlpha, type AlphaSummary } from '../../color/alpha.js';
@@ -14,16 +13,14 @@ import {
   type PrimitiveGeometry,
   type ScenePrimitiveType
 } from '../../math/primitive-geometry.js';
-import type { Quaternion, Vec3 } from '../../math/types.js';
+import { normalizeBodyTransform } from './transform.js';
+import type { SceneBodyTransform } from './types.js';
 
 import { MAX_GEOMETRY_BYTES as MAX_COMPILED_BYTES } from './limits.js';
 
 /** One unit primitive and its body-local transform and vertex tint. */
-export interface BodyShape {
+export interface BodyShape extends SceneBodyTransform {
   readonly color?: SceneColor;
-  readonly orientation?: Readonly<Quaternion>;
-  readonly position?: Readonly<Vec3>;
-  readonly scale?: Readonly<Vec3>;
   readonly type: ScenePrimitiveType;
 }
 
@@ -32,11 +29,8 @@ type BodyPrimitive = ScenePrimitiveType;
 type BodyPrimitiveGeometry = PrimitiveGeometry;
 
 /** Checked body input shared by direct, bulk, and declarative compilation. */
-export interface NormalizedBodyShape {
+export interface NormalizedBodyShape extends Required<SceneBodyTransform> {
   readonly color: Readonly<RGBA>;
-  readonly position: Readonly<Vec3>;
-  readonly orientation: Readonly<Quaternion>;
-  readonly scale: Readonly<Vec3>;
   readonly type: BodyShape['type'];
 }
 
@@ -44,9 +38,6 @@ const MAX_UINT32 = 0xffff_ffff;
 const MIN_SHAPE_BYTES = 24 * (3 + 3 + 4) * Float32Array.BYTES_PER_ELEMENT + 36 * Uint32Array.BYTES_PER_ELEMENT;
 const MAX_SHAPE_COUNT = Math.floor(MAX_COMPILED_BYTES / MIN_SHAPE_BYTES);
 const DEFAULT_COLOR = [1, 1, 1, 1] as const;
-const DEFAULT_POSITION = [0, 0, 0] as const;
-const DEFAULT_ORIENTATION = [0, 0, 0, 1] as const;
-const DEFAULT_SCALE = [1, 1, 1] as const;
 // Only the compiler reads these lazy templates; compiled arrays have separate ownership.
 const primitiveGeometries = new Map<BodyPrimitive, BodyPrimitiveGeometry>();
 
@@ -143,13 +134,9 @@ export function normalizeBodyShape(shape: unknown, path: string): NormalizedBody
     throw new TypeError(`${path} must be an object.`);
   }
   if (!isBodyPrimitive(shape.type)) throw new TypeError(`${path}.type must name a supported primitive.`);
-  const position = checkVec3(shape.position ?? DEFAULT_POSITION, `${path}.position`);
-  const orientation = normalizeQuaternion(
-    checkQuaternion(shape.orientation ?? DEFAULT_ORIENTATION, `${path}.orientation`)
-  );
-  const scale = checkScale(shape.scale ?? DEFAULT_SCALE, `${path}.scale`);
+  const transform = normalizeBodyTransform(shape, path);
   const color = checkColor(shape.color ?? DEFAULT_COLOR, `${path}.color`);
-  return { color, position, orientation, scale, type: shape.type };
+  return { ...transform, color, type: shape.type };
 }
 
 function isBodyShapeObject(value: unknown): value is Record<string, unknown> {
@@ -158,30 +145,6 @@ function isBodyShapeObject(value: unknown): value is Record<string, unknown> {
 
 function isBodyPrimitive(value: unknown): value is BodyShape['type'] {
   return value === 'cube' || value === 'sphere' || value === 'cylinder' || value === 'cone' || value === 'pyramid';
-}
-
-function checkVec3(value: unknown, name: string): Readonly<Vec3> {
-  checkVector(value, 3, name);
-  return value as Vec3;
-}
-
-function checkQuaternion(value: unknown, name: string): Readonly<Quaternion> {
-  checkVector(value, 4, name);
-  return value as Quaternion;
-}
-
-function checkVector(value: unknown, length: number, name: string): asserts value is readonly number[] {
-  if (!Array.isArray(value) || value.length !== length || value.some(component => typeof component !== 'number')) {
-    throw new TypeError(`${name} must contain exactly ${length} numbers.`);
-  }
-  if (value.some(component => !Number.isFinite(component)))
-    throw new RangeError(`${name} must contain finite numbers.`);
-}
-
-function checkScale(value: unknown, name: string): Readonly<Vec3> {
-  const scale = checkVec3(value, name);
-  if (scale.some(component => component === 0)) throw new RangeError(`${name} must not contain zero.`);
-  return scale;
 }
 
 function checkColor(value: unknown, name: string): Readonly<RGBA> {

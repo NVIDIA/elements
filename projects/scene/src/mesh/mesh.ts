@@ -202,14 +202,17 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 
   #prepareGeometry(value: SceneMeshGeometry, signal?: AbortSignal): Promise<void> {
-    return this.#capture.run(async context => {
-      const captured = await prepareMeshGeometryCapture(value, context);
-      if (!captured || !context.isCurrent()) return;
-      const previous = this.#geometry;
-      applyCapturedMeshGeometry(this, captured);
-      this.#storeProducerGeometry(value);
-      this.requestUpdate('geometry', previous);
-    }, signal);
+    return this.#capture.run(
+      async context => {
+        const captured = await prepareMeshGeometryCapture(value, context);
+        if (!captured || !context.isCurrent()) return;
+        const previous = this.#geometry;
+        applyCapturedMeshGeometry(this, captured);
+        this.#storeProducerGeometry(value);
+        this.requestUpdate('geometry', previous);
+      },
+      { signal }
+    );
   }
 
   /**

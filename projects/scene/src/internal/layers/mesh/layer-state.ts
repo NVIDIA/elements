@@ -87,7 +87,6 @@ interface MeshState {
 }
 
 interface PendingGeometryCopy extends MeshGeometryCopy {
-  readonly baseVersion: number;
   version: number;
   alphaSummary: AlphaSummary;
   readonly uploads: VersionedRangeJournal;
@@ -237,7 +236,7 @@ export function publishMeshGeometry(mesh: HTMLElement, publication: MeshGeometry
   state.version += 1;
   state.attributeVersions[prepared.attribute] += 1;
   if (prepared.attribute === 'indices') {
-    updateTopologyState(state, state, true);
+    updateTopologyState(state, state);
     clearPendingGeometryUploads(state);
   } else {
     queuePublishedGeometryUpload(state, prepared);
@@ -281,7 +280,7 @@ function applyGeometryReplacement(update: GeometryReplacementUpdate): void {
 function updateReplacementTopology(update: GeometryReplacementUpdate, topologyChanged: boolean): void {
   const { captured, changedAttributes, state } = update;
   if (topologyChanged) {
-    updateTopologyState(state, captured, true);
+    updateTopologyState(state, captured);
     clearPendingGeometryUploads(state);
   } else {
     for (const attribute of changedAttributes) queueFullGeometryUpload(state, attribute, captured[attribute]);
@@ -387,7 +386,6 @@ function queueGeometryCopy(mesh: HTMLElement, state: MeshState, prepared: Prepar
     pending = {
       ...createMeshGeometryCopy(snapshot),
       alphaSummary: state.alphaSummary,
-      baseVersion: state.attributeVersions[attribute],
       version: state.attributeVersions[attribute],
       uploads: new VersionedRangeJournal()
     };
@@ -447,12 +445,12 @@ function commitGeometryCopy(mesh: HTMLElement, state: MeshState, attribute: Mesh
   state.pendingCopies.delete(attribute);
   Reflect.set(state, attribute, pending.target);
   state.sharedAttributes.delete(attribute);
-  state.version += pending.version - pending.baseVersion;
+  const publicationCount = pending.version - state.attributeVersions[attribute];
+  state.version += publicationCount;
   state.attributeVersions[attribute] = pending.version;
   if (attribute === 'colors') state.alphaSummary = pending.alphaSummary;
   if (attribute === 'indices') {
-    state.topologyVersion += pending.version - pending.baseVersion - 1;
-    updateTopologyState(state, state, true);
+    updateTopologyState(state, state, publicationCount);
     clearPendingGeometryUploads(state);
   } else {
     const uploads = pending.uploads.snapshot();
@@ -711,10 +709,10 @@ function getCurrentGeometry(state: MeshState): MeshGeometryReplacement {
 function updateTopologyState(
   state: MeshState,
   input: Pick<MeshState, 'positions' | 'normals' | 'uvs' | 'indices'>,
-  increment: boolean
+  publicationCount = 1
 ): void {
   const topology = getTopologySnapshot(input);
-  if (increment) state.topologyVersion += 1;
+  state.topologyVersion += publicationCount;
   state.topologyKey = topology.key;
   state.indexedFlatNormals = topology.indexedFlatNormals;
   state.topologyIndices = topology.indices;

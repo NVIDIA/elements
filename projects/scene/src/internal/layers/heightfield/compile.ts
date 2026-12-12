@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import type { HeightfieldGrid } from './types.js';
 import { decodeUnorm8 } from '../../color/rgba8.js';
 import { writeGridNormal, type UniformScalarGrid } from '../../math/grid-gradient.js';
@@ -151,10 +152,7 @@ function* buildPositions(
 ): Generator<void, Float32Array, void> {
   const count = grid.rows * grid.columns;
   const positions = new Float32Array(count * 3);
-  for (let start = 0; start < count; start += chunkSize) {
-    writePositions(grid, positions, start, Math.min(count, start + chunkSize));
-    if (start + chunkSize <= count) yield;
-  }
+  yield* visitChunks(count, chunkSize, (start, end) => writePositions(grid, positions, start, end));
   return positions;
 }
 
@@ -193,10 +191,7 @@ function* buildNormals(grid: HeightfieldGrid, chunkSize = PREPARATION_CHUNK_SIZE
     rows: grid.rows,
     spacing: grid.spacing
   };
-  for (let start = 0; start < count; start += chunkSize) {
-    writeNormals(samples, normals, start, Math.min(count, start + chunkSize));
-    if (start + chunkSize <= count) yield;
-  }
+  yield* visitChunks(count, chunkSize, (start, end) => writeNormals(samples, normals, start, end));
   return normals;
 }
 
@@ -224,10 +219,8 @@ function prepareColors(
 
 function* buildColors(colors: Uint8Array, chunkSize = PREPARATION_CHUNK_SIZE): Generator<void, Float32Array, void> {
   const normalized = new Float32Array(colors.length);
-  for (let start = 0; start < colors.length; start += chunkSize) {
-    const end = Math.min(colors.length, start + chunkSize);
+  yield* visitChunks(colors.length, chunkSize, (start, end) => {
     for (let index = start; index < end; index += 1) normalized[index] = decodeUnorm8(colors[index]!);
-    if (start + chunkSize <= colors.length) yield;
-  }
+  });
   return normalized;
 }

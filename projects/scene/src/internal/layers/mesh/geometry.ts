@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../../rendering/preparation.js';
 
 import { MESH_GEOMETRY } from '../../diagnostics/errors.js';
@@ -44,10 +45,9 @@ export function* validateMeshGeometrySteps(
   for (const field of ['positions', 'normals', 'uvs', 'colors', 'indices'] as const) {
     const values = input[field];
     if (!values) continue;
-    for (let start = 0; start < values.length; start += chunkSize) {
-      validateMeshGeometryRange(field, values.subarray(start, start + chunkSize), vertexCount);
-      if (start + chunkSize <= values.length) yield;
-    }
+    yield* visitChunks(values.length, chunkSize, (start, end) => {
+      validateMeshGeometryRange(field, values.subarray(start, end), vertexCount);
+    });
   }
 }
 

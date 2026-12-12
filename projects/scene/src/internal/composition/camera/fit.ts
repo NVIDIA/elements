@@ -3,6 +3,7 @@
 
 import { boundsCorners, type SceneBounds } from '../../math/bounds.js';
 import { composePreciseMat4 } from '../../math/mat4.js';
+import { isFiniteVec3 } from '../../math/tuples.js';
 import type { Vec3 } from '../../math/types.js';
 import { assertCameraState, type SceneCameraState } from './math.js';
 
@@ -140,16 +141,12 @@ function fitViewportFraction(padding: number, aspect: number): number {
 function assertBounds(bounds: SceneBounds): void {
   if (
     !bounds ||
-    !finiteVector(bounds.minimum) ||
-    !finiteVector(bounds.maximum) ||
+    !isFiniteVec3(bounds.minimum) ||
+    !isFiniteVec3(bounds.maximum) ||
     bounds.minimum.some((value, axis) => value > bounds.maximum[axis]!)
   ) {
     throw new RangeError('Bounds must contain ordered, finite three-component minimum and maximum vectors.');
   }
-}
-
-function finiteVector(value: Readonly<Vec3>): boolean {
-  return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 }
 
 function subtract(left: Readonly<Vec3>, right: Readonly<Vec3>): Vec3 {

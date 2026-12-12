@@ -11,8 +11,9 @@ import type { Matrix4 } from '../../math/types.js';
 import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import type { RGBA } from '../../color/types.js';
 import { PreparedRGBAModulation } from '../../color/modulation.js';
-import { compileShapes, getBodyPrimitiveGeometry, normalizeBodyShape, prepareBodyShapes } from './compile.js';
+import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
+import { normalizeBodyTransform } from './transform.js';
 import { MAX_GEOMETRY_BYTES } from './limits.js';
 
 import {
@@ -203,15 +204,7 @@ function isNode(value: unknown): value is SceneBodyNode {
 }
 
 function localMatrix(node: SceneBodyNode): Matrix4 {
-  const transform = normalizeBodyShape(
-    {
-      type: 'cube',
-      position: node.position,
-      orientation: node.orientation,
-      scale: node.scale
-    },
-    'node'
-  );
+  const transform = normalizeBodyTransform(node, 'node');
   return composePreciseMat4(transform.position, transform.orientation, transform.scale);
 }
 

@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-/* eslint-disable max-lines -- This renderer coordinates the shared lazy geometry subsystems. */
 import {
   type SceneGPUBindGroup,
   type SceneGPUBuffer,
   type SceneGPUCommandEncoder,
   type SceneGPUDevice,
+  type SceneGPUIndexedDrawPass,
   type SceneGPURenderPass,
   type SceneGPURenderPipeline,
   type SceneGeometryDevice,
   supportsSceneGeometryRendering,
+  supportsSceneGPUIndexedDrawPass,
   supportsSceneGPUCompute
 } from '../gpu/platform.js';
 import {
@@ -40,7 +41,7 @@ import type { PrimitiveKind } from '../math/primitive-geometry.js';
 import type { Matrix4 } from '../math/types.js';
 import type { LabelRenderer } from '../layers/labels/renderer.js';
 import {
-  getPickItemCount,
+  forEachPickRange,
   getStreamSize,
   isCheckerboardRenderItem,
   isCubeMarkerRenderItem,
@@ -48,7 +49,6 @@ import {
   isMarkerRenderItem,
   isMeshRenderItem,
   isOpaqueItem,
-  isPickableItem,
   isTransparentItem,
   itemRequiresGeometry,
   markerOutlinePassIsVisible,
@@ -121,15 +121,6 @@ interface LayerPartitionResources {
 interface RenderPipelines {
   readonly opaque: SceneGPURenderPipeline;
   readonly transparent: SceneGPURenderPipeline;
-}
-
-interface GeometryPass extends SceneGPURenderPass {
-  draw(vertexCount: number, instanceCount?: number): void;
-  drawIndexed(indexCount: number, instanceCount?: number): void;
-  setBindGroup(index: number, bindGroup: SceneGPUBindGroup): void;
-  setIndexBuffer(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
-  setPipeline(pipeline: SceneGPURenderPipeline): void;
-  setVertexBuffer(slot: number, buffer: SceneGPUBuffer): void;
 }
 
 export class GeometryRenderer {
@@ -254,24 +245,19 @@ export class GeometryRenderer {
   }
 
   drawItems(pass: SceneGPURenderPass, items: readonly SceneRenderItem[], transparent: boolean): void {
-    if (!this.#device || !supportsGeometryPass(pass)) return;
+    if (!this.#device || !supportsSceneGPUIndexedDrawPass(pass)) return;
     for (const item of items) {
       if (transparent ? isTransparentItem(item) : isOpaqueItem(item)) this.#drawItem(pass, item, transparent);
     }
-    for (const item of items) {
-      if (isCubeMarkerRenderItem(item)) this.#drawMarkerOutline(pass, item, transparent);
-    }
+    this.#drawVisibleOutlines(pass, items, transparent);
   }
 
   drawPickItems(pass: SceneGPURenderPass, items: readonly SceneRenderItem[], pipelines: PickPipelines): void {
-    if (!supportsGeometryPass(pass) || !this.#device) return;
-    let pickId = 1;
-    for (const item of items) {
-      if (!isPickableItem(item)) continue;
+    if (!supportsSceneGPUIndexedDrawPass(pass) || !this.#device) return;
+    forEachPickRange(items, (item, pickId) => {
       const transparent = isTransparentItem(item);
       this.#drawPickItem({ item, pass, pickId, pipelines, transparent });
-      pickId += getPickItemCount(item);
-    }
+    });
   }
 
   #pruneLayerResources(items: readonly SceneRenderItem[]): void {
@@ -461,8 +447,7 @@ export class GeometryRenderer {
     return replacement;
   }
 
-  // eslint-disable-next-line complexity -- The draw path dispatches across the closed render-item union.
-  #drawItem(pass: GeometryPass, item: SceneRenderItem, transparent: boolean): void {
+  #drawItem(pass: SceneGPUIndexedDrawPass, item: SceneRenderItem, transparent: boolean): void {
     if (isLabelRenderItem(item)) {
       if (transparent) this.#labelRenderer?.draw(pass, item);
       return;
@@ -472,8 +457,8 @@ export class GeometryRenderer {
       return;
     }
     const resources = this.#layers.get(item.layer);
-    if (!resources || (isMarkerRenderItem(item) && resources.frustumRelation === 'outside')) return;
-    for (let partitionIndex = 0; partitionIndex < resources.instance.partitions.length; partitionIndex += 1) {
+    if (!resources || isOutsideMarker(item, resources)) return;
+    for (let partitionIndex = 0; partitionIndex < resources.partitions.length; partitionIndex += 1) {
       const draw = this.#getDrawResources(
         item,
         transparent,
@@ -482,10 +467,7 @@ export class GeometryRenderer {
       );
       if (!draw) continue;
       this.#bindLayer(pass, draw);
-      const count = resources.instance.partitions[partitionIndex]!.recordCount;
-      if (isMarkerRenderItem(item)) {
-        this.#drawMarker(pass, { count, geometry: draw.geometry, indirect: draw.indirect });
-      } else this.#drawStream(pass, item, count, resources.linePartitions?.[partitionIndex]);
+      this.#drawPartition(pass, item, resources, partitionIndex, draw.indirect);
     }
   }
 
@@ -497,7 +479,6 @@ export class GeometryRenderer {
     partitionIndex: number
   ):
     | {
-        geometry?: GeometryResources;
         groups: LayerBindGroups;
         indirect?: { readonly buffer: SceneGPUBuffer; readonly offset: number };
         pipeline: SceneGPURenderPipeline;
@@ -518,7 +499,6 @@ export class GeometryRenderer {
     const pipeline = this.#pipelineForDraw(item, transparent, instance.indexBuffer !== undefined);
     if (!pipeline) return undefined;
     return {
-      geometry: isMarkerRenderItem(item) ? this.#geometries.get(item.data.kind) : undefined,
       groups: getLayerBindGroups({
         cache: instance.cache,
         device,
@@ -532,29 +512,11 @@ export class GeometryRenderer {
     };
   }
 
-  #bindLayer(pass: GeometryPass, draw: { groups: LayerBindGroups; pipeline: SceneGPURenderPipeline }): void {
+  #bindLayer(pass: SceneGPUIndexedDrawPass, draw: { groups: LayerBindGroups; pipeline: SceneGPURenderPipeline }): void {
     pass.setPipeline(draw.pipeline);
     pass.setBindGroup(0, draw.groups[0]);
     pass.setBindGroup(1, draw.groups[1]);
     if (draw.groups[2]) pass.setBindGroup(2, draw.groups[2]);
-  }
-
-  #drawMarker(
-    pass: GeometryPass,
-    options: {
-      readonly count: number;
-      readonly geometry?: GeometryResources;
-      readonly indirect?: { readonly buffer: SceneGPUBuffer; readonly offset: number };
-    }
-  ): void {
-    if (!options.geometry) return;
-    pass.setVertexBuffer(0, options.geometry.vertex);
-    pass.setIndexBuffer(options.geometry.index, 'uint32');
-    if (options.indirect && pass.drawIndexedIndirect) {
-      pass.drawIndexedIndirect(options.indirect.buffer, options.indirect.offset);
-      return;
-    }
-    pass.drawIndexed(options.geometry.indexCount, options.count);
   }
 
   #prepareMarkerCompaction(resources: LayerResources, item: MarkerRenderItem): void {
@@ -596,43 +558,63 @@ export class GeometryRenderer {
     resources.compactTransparentBindGroups = new WeakMap();
   }
 
-  #drawMarkerOutline(pass: GeometryPass, item: MarkerRenderItem, transparent: boolean): void {
-    const draw = this.#getMarkerOutlineDraw(item, transparent);
-    if (!draw) return;
-    const { device, outline, pipeline, resources } = draw;
+  #drawVisibleOutlines(pass: SceneGPUIndexedDrawPass, items: readonly SceneRenderItem[], transparent: boolean): void {
+    const pipeline = this.#markerPipelines?.[transparent ? 'outlineTransparent' : 'outlineOpaque'];
+    if (!pipeline) return;
+    for (const item of items) {
+      if (isCubeMarkerRenderItem(item) && markerOutlinePassIsVisible(item, transparent)) {
+        this.#drawMarkerOutline(pass, item, pipeline);
+      }
+    }
+  }
+
+  // eslint-disable-next-line max-params -- @hotpath Both passes bind the same outline partitions; picking also writes their ID bases.
+  #drawMarkerOutline(
+    pass: SceneGPUIndexedDrawPass,
+    item: MarkerRenderItem,
+    pipeline: SceneGPURenderPipeline,
+    pickId?: number
+  ): void {
+    const device = this.#device;
+    const resources = this.#layers.get(item.layer);
+    const outline = this.#geometries.get(item.data.kind)?.outline;
+    if (!device || !resources || !outline || resources.frustumRelation === 'outside') return;
     pass.setVertexBuffer(0, outline.vertex);
     pass.setIndexBuffer(outline.index, 'uint32');
-    resources.instance.partitions.forEach((partition, index) => {
+    resources.partitions.forEach((partition, index) => {
+      if (pickId !== undefined) {
+        this.#writePickId(partition.uniform, PICK_UNIFORM_OFFSETS.marker, pickId + partition.firstRecord);
+      }
       this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
       pass.drawIndexed(outline.indexCount, partition.recordCount);
     });
   }
 
-  #getMarkerOutlineDraw(item: MarkerRenderItem, transparent: boolean) {
-    const resources = this.#layers.get(item.layer);
-    if (!resources || resources.frustumRelation === 'outside') return undefined;
-    const outline = this.#geometries.get(item.data.kind)?.outline;
-    if (!outline || !markerOutlinePassIsVisible(item, transparent)) return undefined;
-    const pipeline = this.#markerOutlinePipeline(transparent);
-    const device = this.#device;
-    return pipeline && device ? { device, outline, pipeline, resources } : undefined;
-  }
-
-  #markerOutlinePipeline(transparent: boolean): SceneGPURenderPipeline | undefined {
-    return transparent ? this.#markerPipelines?.outlineTransparent : this.#markerPipelines?.outlineOpaque;
-  }
-
-  // eslint-disable-next-line max-params -- @hotpath This per-partition render path avoids allocating an options object for every draw.
-  #drawStream(
-    pass: GeometryPass,
-    item: PointRenderItem | LineRenderItem | TriangleRenderItem,
-    count = item.data.count,
-    line?: ConnectedLineDrawPartition
+  // eslint-disable-next-line max-params -- @hotpath Issue the color or pick draw without allocating per-partition state.
+  #drawPartition(
+    pass: SceneGPUIndexedDrawPass,
+    item: MarkerRenderItem | PointRenderItem | LineRenderItem | TriangleRenderItem,
+    resources: LayerResources,
+    index: number,
+    indirect?: { readonly buffer: SceneGPUBuffer; readonly offset: number }
   ): void {
+    const count = resources.partitions[index]!.recordCount;
+    if (isMarkerRenderItem(item)) {
+      const geometry = this.#geometries.get(item.data.kind);
+      if (!geometry) return;
+      pass.setVertexBuffer(0, geometry.vertex);
+      pass.setIndexBuffer(geometry.index, 'uint32');
+      if (indirect && pass.drawIndexedIndirect) pass.drawIndexedIndirect(indirect.buffer, indirect.offset);
+      else pass.drawIndexed(geometry.indexCount, count);
+      return;
+    }
     if (isCheckerboardRenderItem(item)) pass.draw(6);
     else if (item.type === 'point') pass.draw(count * 6);
     else if (item.type === 'triangle') pass.draw(count);
-    else if (line) pass.draw(line.segmentCount * 6 + line.joinCount * POLYLINE_JOIN_VERTEX_COUNT);
+    else {
+      const line = resources.linePartitions?.[index];
+      if (line) pass.draw(line.segmentCount * 6 + line.joinCount * POLYLINE_JOIN_VERTEX_COUNT);
+    }
   }
 
   #pipelineSetFor(item: SceneRenderItem): RenderPipelines | undefined {
@@ -788,7 +770,7 @@ export class GeometryRenderer {
   // eslint-disable-next-line complexity -- Picking mirrors each render-item draw path.
   #drawPickItem(options: {
     readonly item: SceneRenderItem;
-    readonly pass: GeometryPass;
+    readonly pass: SceneGPUIndexedDrawPass;
     readonly pickId: number;
     readonly pipelines: PickPipelines;
     readonly transparent: boolean;
@@ -805,21 +787,19 @@ export class GeometryRenderer {
     const resources = this.#layers.get(item.layer);
     const device = this.#device;
     if (!resources || !device || isOutsideMarker(item, resources)) return;
-    const pair = isMarkerRenderItem(item) ? pipelines.marker : pipelines[item.type];
-    const pipeline = transparent ? pair.transparent : pair.opaque;
+    const pipeline = pipelines[item.type][transparent ? 'transparent' : 'opaque'];
     const offset = getPickUniformOffset(item);
-    resources.instance.partitions.forEach((partition, index) => {
-      const layerPartition = resources.partitions[index]!;
-      this.#writePickId(layerPartition.uniform, offset, getPartitionPickId(item, partition.firstRecord, pickId));
+    resources.partitions.forEach((partition, index) => {
+      this.#writePickId(partition.uniform, offset, getPartitionPickId(item, partition.firstRecord, pickId));
       this.#bindLayer(pass, {
         groups: getDirectLayerBindGroups(device, pipeline, resources, index),
         pipeline
       });
-      if (isMarkerRenderItem(item)) {
-        this.#drawMarker(pass, { count: partition.recordCount, geometry: this.#geometries.get(item.data.kind) });
-      } else this.#drawStream(pass, item, partition.recordCount, resources.linePartitions?.[index]);
+      this.#drawPartition(pass, item, resources, index);
     });
-    if (isMarkerRenderItem(item)) this.#drawPickMarkerOutline(pass, item, pipelines, pickId);
+    if (isMarkerRenderItem(item) && item.data.outlineVisible) {
+      this.#drawMarkerOutline(pass, item, pipelines.outline.opaque, pickId);
+    }
   }
 
   #writePickId(buffer: SceneGPUBuffer, offset: number, pickId: number): void {
@@ -827,23 +807,6 @@ export class GeometryRenderer {
     if (!device) return;
     this.#pickIdScratch[0] = pickId;
     device.queue.writeBuffer(buffer, offset, this.#pickIdScratch);
-  }
-
-  // eslint-disable-next-line max-params -- @hotpath This per-partition pick path avoids allocating an options object for every draw.
-  #drawPickMarkerOutline(pass: GeometryPass, item: MarkerRenderItem, pipelines: PickPipelines, pickId: number): void {
-    const pipeline = pipelines.outline.opaque;
-    const resources = this.#layers.get(item.layer);
-    const outline = this.#geometries.get(item.data.kind)?.outline;
-    const device = this.#device;
-    if (!resources || !outline || !device || !item.data.outlineVisible) return;
-    pass.setVertexBuffer(0, outline.vertex);
-    pass.setIndexBuffer(outline.index, 'uint32');
-    resources.instance.partitions.forEach((partition, index) => {
-      const layerPartition = resources.partitions[index]!;
-      this.#writePickId(layerPartition.uniform, PICK_UNIFORM_OFFSETS.marker, pickId + partition.firstRecord);
-      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
-      pass.drawIndexed(outline.indexCount, partition.recordCount);
-    });
   }
 
   #resetDeferredPipelines(): void {
@@ -969,17 +932,6 @@ function getLayerBindGroups(options: {
     : directGroups;
   options.cache.set(options.pipeline, groups);
   return groups;
-}
-
-function supportsGeometryPass(pass: SceneGPURenderPass): pass is GeometryPass {
-  return (
-    typeof pass.draw === 'function' &&
-    typeof pass.drawIndexed === 'function' &&
-    typeof pass.setBindGroup === 'function' &&
-    typeof pass.setIndexBuffer === 'function' &&
-    typeof pass.setPipeline === 'function' &&
-    typeof pass.setVertexBuffer === 'function'
-  );
 }
 
 function supportsMeshRendererDevice(device: GeometryDevice): device is MeshRendererDevice {

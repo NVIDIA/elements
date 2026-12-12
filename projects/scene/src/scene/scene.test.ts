@@ -26,12 +26,10 @@ import type { Vec3 } from '../internal/math/types.js';
 import { SceneRenderer, type SceneRenderItem } from '../internal/rendering/renderer.js';
 import { SceneBody } from '../body/body.js';
 import { SceneShape } from '../body/shape.js';
-import { createLineVertexSource } from '../internal/layers/sources/external-record-sources.js';
 import { Scene, type SceneErrorDetail } from './scene.js';
 import '../cubes/define.js';
 import '../camera/define.js';
 import '../frame/define.js';
-import '../gridlines/define.js';
 import '../heightfield/define.js';
 import '../lines/define.js';
 import '../mesh/define.js';
@@ -97,18 +95,21 @@ describe(Scene.metadata.tag, () => {
     expect(gpu.devices[0]?.submissions).toHaveLength(idleSubmissions ?? 0);
   });
 
-  it('samples inherited grid styles without submitting unchanged GPU frames', async () => {
+  it('draws a grid that upgrades after readiness and samples subsequent inherited style changes', async () => {
     const gpu = configureFakeWebGPU();
-    const { element, fixture } = await createScene(html`
-      <nve-scene aria-label="Themed grid">
-        <nve-scene-gridlines pattern="checkerboard" style="--color: var(--grid-color)"></nve-scene-gridlines>
-      </nve-scene>
-    `);
+    const { element, fixture } = await createScene(html`<nve-scene aria-label="Themed grid"></nve-scene>`);
+    const grid = document.createElement('nve-scene-gridlines');
+    grid.setAttribute('pattern', 'checkerboard');
+    grid.style.setProperty('--color', 'var(--grid-color)');
+    element.append(grid);
     fixture.style.setProperty('--grid-color', 'red');
     gpu.resolveNextDevice();
     await element.ready;
-    await waitForAnimationFrames(3);
     const device = required(gpu.devices[0], 'Expected grid device.');
+    expect(device.draws).toHaveLength(0);
+    await import('../gridlines/define.js');
+    await vi.waitFor(() => expect(device.draws.length).toBeGreaterThan(0));
+    await waitForAnimationFrames(3);
     const idleSubmissions = device.submissions.length;
     await waitForAnimationFrames(3);
     expect(device.submissions).toHaveLength(idleSubmissions);
@@ -799,6 +800,31 @@ describe(Scene.metadata.tag, () => {
     expect(gpu.devices[0]?.renderPasses.at(-1)).toMatchObject({
       colorAttachments: [expect.objectContaining({ clearValue: { r: 0, g: 1, b: 0, a: 1 } })]
     });
+  });
+
+  it('keeps observing host size through child edits and resumes after reconnection', async () => {
+    const gpu = configureFakeWebGPU();
+    const { element, fixture } = await createScene(html`
+      <style>
+        nve-scene { width: 80px; height: 20px; }
+        nve-scene:has(> span) { width: 120px; }
+      </style>
+      <nve-scene></nve-scene>
+    `);
+    gpu.resolveNextDevice();
+    await element.ready;
+    const canvas = required(element.renderRoot.querySelector('canvas'), 'Expected scene canvas.');
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+    const child = document.createElement('span');
+    element.append(child);
+    await vi.waitFor(() => expect(canvas.width).toBe(120));
+    expect(observe).not.toHaveBeenCalled();
+
+    element.remove();
+    fixture.append(element);
+    await element.ready;
+    child.remove();
+    await vi.waitFor(() => expect(canvas.width).toBe(80));
   });
 
   it('should fall back to content pixels when device pixel sizing is unavailable', async () => {
@@ -2626,7 +2652,7 @@ function setStreamBytes(layer: HTMLElement, count: number): void {
     layer.localName === 'nve-scene-triangles'
       ? createExternalRecordFixture('triangle-vertex', { bytes, count })
       : layer.localName === 'nve-scene-lines'
-        ? createLineVertexSource({ bytes, count })
+        ? createExternalRecordFixture('line-vertex', { bytes, count })
         : createExternalRecordFixture('point', { bytes, count });
   Reflect.set(layer, 'source', source);
 }

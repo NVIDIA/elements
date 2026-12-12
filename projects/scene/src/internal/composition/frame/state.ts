@@ -13,10 +13,13 @@ import { diagnosticReporterService } from '../../diagnostics/reporter.service.js
 import { findParentCycles } from '../../algorithms/parent-graph.js';
 import { ParentEvaluation } from '../../structures/parent-evaluation.js';
 
+interface FrameTransform extends ScenePose {
+  readonly localMatrix: PreciseMat4;
+}
+
 interface FrameState {
   constraintValid: boolean;
-  localMatrix: PreciseMat4;
-  pose: ScenePose | null;
+  transform: FrameTransform | null;
   valid: boolean;
 }
 
@@ -106,8 +109,8 @@ export class FrameEvaluation {
     const state = frameStates.get(element);
     if (state) {
       if (!state.valid || !state.constraintValid) return null;
-      if (!state.pose) return parent;
-      const world = multiplyPreciseMat4(parent, state.localMatrix);
+      if (!state.transform) return parent;
+      const world = multiplyPreciseMat4(parent, state.transform.localMatrix);
       return world.every(Number.isFinite) ? world : null;
     }
     const name = element.localName;
@@ -130,7 +133,7 @@ function isFrameTag(name: string): boolean {
 }
 
 export function registerFrameState(frame: HTMLElement): void {
-  const state: FrameState = { constraintValid: true, localMatrix: identityPreciseMat4(), pose: null, valid: true };
+  const state: FrameState = { constraintValid: true, transform: null, valid: true };
   frameStates.set(frame, state);
   bindFrameConstraints(frame, state);
 }
@@ -148,18 +151,16 @@ export function setFrameTransform(frame: HTMLElement, transform: ScenePose): voi
   const state = getFrameState(frame);
   const normalized = normalizeFrameTransform(transform);
   const validityChanged = !state.valid;
-  state.pose = normalized;
-  state.localMatrix = composePreciseMat4(normalized.position, normalized.orientation);
+  state.transform = normalized;
   state.valid = true;
   notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
 }
 
 export function clearFrameTransform(frame: HTMLElement): void {
   const state = getFrameState(frame);
-  if (state.pose !== null || !state.valid) {
+  if (state.transform !== null || !state.valid) {
     const validityChanged = !state.valid;
-    state.pose = null;
-    state.localMatrix = identityPreciseMat4();
+    state.transform = null;
     state.valid = true;
     notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
   }
@@ -175,7 +176,7 @@ export function invalidateFrameTransform(frame: HTMLElement): void {
 export function getFramePose(frame: HTMLElement): ScenePose {
   const state = getFrameState(frame);
   if (!state.valid) throw new DOMException('The frame has an invalid pose.', 'InvalidStateError');
-  return cloneFrameTransform(state.pose ?? { orientation: [0, 0, 0, 1], position: [0, 0, 0] });
+  return state.transform ? cloneFrameTransform(state.transform) : { orientation: [0, 0, 0, 1], position: [0, 0, 0] };
 }
 
 /** Returns false when a frame in the owning-scene chain lacks state or has an invalid transform. */
@@ -226,7 +227,7 @@ function getNamedFrameElement(scene: HTMLElement, name: string, context: HTMLEle
     : undefined;
 }
 
-function normalizeFrameTransform(value: ScenePose): ScenePose {
+function normalizeFrameTransform(value: ScenePose): FrameTransform {
   if (typeof value !== 'object' || value === null) {
     throw new TypeError('Frame transform must be an object.');
   }
@@ -237,10 +238,9 @@ function normalizeFrameTransform(value: ScenePose): ScenePose {
   const orientation = Reflect.get(value, 'orientation');
   assertNumberTuple(position, 3, 'Position');
   assertNumberTuple(orientation, 4, 'Orientation');
-  return {
-    position: [...position] as Vec3,
-    orientation: normalizeQuaternion(orientation)
-  };
+  const translation = [...position] as Vec3;
+  const rotation = normalizeQuaternion(orientation);
+  return { position: translation, orientation: rotation, localMatrix: composePreciseMat4(translation, rotation) };
 }
 
 function assertNumberTuple(value: unknown, length: number, label: string): asserts value is number[] {

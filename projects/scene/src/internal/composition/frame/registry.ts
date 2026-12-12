@@ -19,6 +19,12 @@ export function getElementName(element: HTMLElement): string {
   return (typeof name === 'string' ? name : (element.getAttribute('name') ?? '')).trim();
 }
 
+/** Records a valid local name. A null entry marks a duplicate. */
+export function addScopedName<T extends HTMLElement>(names: Map<string, T | null>, element: T): void {
+  const name = getElementName(element);
+  if (name && !name.includes('/')) names.set(name, names.has(name) ? null : element);
+}
+
 /** The model itself belongs to its parent scope; its members belong to the model. */
 export function getNameScope(element: HTMLElement, scene: HTMLElement): HTMLElement {
   const model = element.parentElement?.closest<HTMLElement>('nve-scene-model');
@@ -90,15 +96,13 @@ function collectScopes(
     if (element.localName === 'nve-scene-model') scopes.set(element, new Map());
   }
   for (const element of elements) {
-    const name = getElementName(element);
-    if (!name || name.includes('/')) continue;
     const scope = getNameScope(element, scene);
     let names = scopes.get(scope);
     if (!names) {
       names = new Map();
       scopes.set(scope, names);
     }
-    names.set(name, names.has(name) ? null : element);
+    addScopedName(names, element);
   }
   return scopes;
 }

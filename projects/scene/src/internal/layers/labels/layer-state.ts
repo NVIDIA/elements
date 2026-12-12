@@ -5,7 +5,7 @@ import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS } from './limits.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
-import { getPackedRecordBytes, getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
+import { getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
 import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
@@ -15,10 +15,9 @@ import type { LabelSource } from './buffer.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
 import type { RangeInterval } from '../../structures/range-set.js';
 import {
-  packedPublicationNeedsRender,
+  publishPackedRecords,
   publishPackedSourceGeneration,
-  resolvePackedSourcePublication,
-  type PackedSourcePublication
+  type PackedPublicationState
 } from '../../records/packed-source-publication.js';
 
 export interface LabelLayerRenderData {
@@ -37,12 +36,9 @@ export interface LabelLayerRenderData {
   readonly version: number;
 }
 
-interface LabelLayerState {
+interface LabelLayerState extends PackedPublicationState {
   readonly buffer: VertexStreamBuffer;
-  publicationError: boolean;
   source: LabelSource | null;
-  sourceCount: number;
-  sourceVersion: number;
   texts: string[];
   textVersion: number;
   version: number;
@@ -95,43 +91,18 @@ export function publishLabelLayer(layer: HTMLElement, options?: ScenePublishOpti
   const state = getState(layer);
   const source = state.source;
   if (source === null) return;
-  const previousPublicationError = state.publicationError;
-  const publication = resolvePackedSourcePublication({
-    currentActiveCount: state.sourceCount,
-    currentSourceVersion: state.sourceVersion,
-    requested: options,
-    source,
-    unavailableStateMessage: 'Packed label source state is unavailable.'
-  });
-  const sourceBytes = getPackedRecordBytes(source);
-  const candidateReady = state.buffer.publicationIsValid(sourceBytes, publication);
-  state.publicationError = !candidateReady;
-  const textChanged = !state.publicationError && applySuccessfulLabelPublication({ publication, source, state });
-  const visualChanged = packedPublicationNeedsRender(publication, state, previousPublicationError) || textChanged;
-  updateDiagnostics(layer, state);
-  notifyOwningScene(layer, visualChanged ? 'render' : 'identity');
-}
-
-function applySuccessfulLabelPublication(options: {
-  publication: PackedSourcePublication;
-  source: LabelSource;
-  state: LabelLayerState;
-}): boolean {
-  const { publication, source, state } = options;
-  const { geometryChanged, resolved } = publication;
   let textChanged = false;
-  if (geometryChanged) {
-    for (const range of resolved.ranges) {
-      state.buffer.commit(range.start, range.count);
+  const visualChanged = publishPackedRecords(state, source, {
+    requested: options,
+    unavailableStateMessage: 'Packed label source state is unavailable.',
+    commitRange: range => {
       textChanged = copyPublishedTexts({ ...range, source, state }) || textChanged;
     }
-  }
-  state.sourceCount = resolved.activeCount;
-  state.buffer.setSourceCount(resolved.activeCount);
+  });
+  if (!state.publicationError) state.version += 1;
   if (textChanged) state.textVersion += 1;
-  state.version += 1;
-  state.sourceVersion = publishPackedSourceGeneration(source, publication.sourceVersion);
-  return textChanged;
+  updateDiagnostics(layer, state);
+  notifyOwningScene(layer, visualChanged || textChanged ? 'render' : 'identity');
 }
 
 function replaceLabelSource(state: LabelLayerState, source: LabelSource | null): void {

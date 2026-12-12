@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import { createGridVertices, gridVertexCount, MAX_GRID_COUNT } from './utils.js';
+import { createCheckerboardVertices, createGridVertices, gridVertexCount, MAX_GRID_COUNT } from './utils.js';
 import { readLineVertex } from '../../test/records.js';
 
 describe('createGridVertices', () => {
@@ -11,7 +11,7 @@ describe('createGridVertices', () => {
     // These fractions map exactly to unorm8 channels, avoiding a raw-float
     // expectation that would differ after vertex packing.
     const color = [64 / 255, 128 / 255, 191 / 255, 1] as const;
-    const bytes = createGridVertices({ color: [...color], count: 2, spacing: 0.5, width: 1 });
+    const bytes = createGridVertices({ color: [...color], count: 2, spacing: 0.5, width: 1 }).mutableBytes;
 
     expect(bytes).toHaveLength(LINE_VERTEX.stride * 20);
     const records = Array.from({ length: 20 }, (_, index) => readLineVertex(bytes, index));
@@ -43,15 +43,22 @@ describe('createGridVertices', () => {
   });
 
   it.each([1, 10])('uses the documented vertex-count formula for count %i', count => {
-    expect(createGridVertices({ color: [1, 1, 1, 1], count, spacing: 1, width: 1 })).toHaveLength(
+    expect(createGridVertices({ color: [1, 1, 1, 1], count, spacing: 1, width: 1 }).mutableBytes).toHaveLength(
       LINE_VERTEX.stride * gridVertexCount(count)
     );
   });
 
+  it('rejects grid and checkerboard extents that overflow packed positions', () => {
+    const color: [number, number, number, number] = [1, 1, 1, 1];
+    const options = { color, count: 2, spacing: 1e39 };
+    expect(() => createGridVertices({ ...options, width: 1 })).toThrow(RangeError);
+    expect(() => createCheckerboardVertices({ ...options, alternateColor: options.color })).toThrow(RangeError);
+  });
+
   it('accepts the allocation boundary and rejects inputs beyond it', () => {
-    expect(createGridVertices({ color: [1, 1, 1, 1], count: MAX_GRID_COUNT, spacing: 1, width: 1 })).toHaveLength(
-      LINE_VERTEX.stride * gridVertexCount(MAX_GRID_COUNT)
-    );
+    expect(
+      createGridVertices({ color: [1, 1, 1, 1], count: MAX_GRID_COUNT, spacing: 1, width: 1 }).mutableBytes
+    ).toHaveLength(LINE_VERTEX.stride * gridVertexCount(MAX_GRID_COUNT));
     expect(() => createGridVertices({ color: [1, 1, 1, 1], count: MAX_GRID_COUNT + 1, spacing: 1, width: 1 })).toThrow(
       RangeError
     );

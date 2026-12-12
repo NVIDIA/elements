@@ -2,18 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { multiplyQuaternions, normalizeQuaternion, rotateVectorByQuaternion } from '../../math/quaternion.js';
+import { isFiniteVec3 } from '../../math/tuples.js';
 import type { ScenePose, Vec3 } from '../../math/types.js';
 
 export type SceneJointType = 'revolute' | 'continuous' | 'prismatic' | 'fixed';
 
 export function captureJointAxis(value: unknown): Vec3 | null {
-  if (
-    !Array.isArray(value) ||
-    value.length !== 3 ||
-    ![value[0], value[1], value[2]].every(component => Number.isFinite(component))
-  )
-    return null;
-  if (value.every(component => component === 0)) return null;
+  if (!isFiniteVec3(value) || value.every(component => component === 0)) return null;
   const normalized = normalizeQuaternion([value[0], value[1], value[2], 0]);
   return [normalized[0], normalized[1], normalized[2]];
 }

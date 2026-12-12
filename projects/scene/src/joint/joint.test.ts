@@ -243,6 +243,22 @@ describe(SceneJoint.metadata.tag, () => {
     }
   );
 
+  it('recovers after a sparse joint origin position or orientation', () => {
+    const { joint, body, errors, resolve } = composition();
+    resolve();
+    joint.type = 'fixed';
+    for (const field of ['position', 'orientation'] as const) {
+      errors.length = 0;
+      const tuple = field === 'position' ? [0, 0, 0] : [0, 0, 0, 1];
+      Reflect.deleteProperty(tuple, 0);
+      Reflect.set(joint, field, tuple);
+      expect(isFrameChainValid(body)).toBe(false);
+      expect(errors).toContainEqual(expect.objectContaining({ code: 'frame-transform', element: joint }));
+      joint[field] = null;
+      expect(isFrameChainValid(body)).toBe(true);
+    }
+  });
+
   it('keeps a synchronous correction made by a diagnostic listener and updates mimic dependents', () => {
     const { scene, joint, resolve } = composition();
     const follower = document.createElement('nve-scene-joint');

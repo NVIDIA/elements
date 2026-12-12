@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
 import { writeLineVertex } from '../internal/records/layouts/codecs.js';
 import type { Vec3 } from '../internal/math/types.js';
 import type { RGBA } from '../internal/color/types.js';
@@ -23,18 +24,20 @@ export function createCheckerboardVertices(options: {
   readonly count: number;
   readonly color: RGBA;
   readonly alternateColor: RGBA;
-}): Uint8Array {
+}): LineVertexBuffer {
   const extent = options.count * options.spacing;
-  const vertices = new Uint8Array(2 * LINE_VERTEX.stride);
+  if (!Number.isFinite(Math.fround(extent))) throw new RangeError('Line vertex active records contain invalid values.');
+  const buffer = new LineVertexBuffer({ capacity: 2 });
+  const vertices = buffer.mutableBytes;
   writeLineVertex(vertices, 0, { color: options.color, position: [-extent, -extent, 0], width: 1 });
   writeLineVertex(vertices, 1, { color: options.alternateColor, position: [extent, extent, 0], width: 1 });
-  return vertices;
+  return buffer.setCount(2);
 }
 
 /**
  * Builds X-parallel segments followed by Y-parallel segments on frame-local Z = 0.
  *
- * The caller owns the returned bytes. Inputs must already meet the element's
+ * The caller owns the returned buffer. Inputs must already meet the element's
  * finite, positive, allocation-safe constraints.
  */
 export function createGridVertices(options: {
@@ -42,7 +45,7 @@ export function createGridVertices(options: {
   readonly count: number;
   readonly color: RGBA;
   readonly width: number;
-}): Uint8Array {
+}): LineVertexBuffer {
   const { spacing, count, color, width } = options;
   const vertexCount = gridVertexCount(count);
   const byteLength = vertexCount * LINE_VERTEX.stride;
@@ -54,15 +57,16 @@ export function createGridVertices(options: {
     count < 1 ||
     byteLength > MAX_GRID_VERTEX_BYTES ||
     !Number.isSafeInteger(byteLength) ||
-    !Number.isFinite(extent)
+    !Number.isFinite(Math.fround(extent))
   ) {
     throw new RangeError('Grid geometry must be finite and fit the private allocation ceiling.');
   }
 
-  const vertices = new Uint8Array(byteLength);
+  const buffer = new LineVertexBuffer({ capacity: vertexCount });
+  const vertices = buffer.mutableBytes;
   writeGridAxis({ axis: 'x', color, count, extent, spacing, vertices, width });
   writeGridAxis({ axis: 'y', color, count, extent, spacing, vertices, width });
-  return vertices;
+  return buffer.setCount(vertexCount);
 }
 
 function writeGridAxis(options: {

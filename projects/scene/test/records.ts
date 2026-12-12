@@ -4,7 +4,7 @@
 import { readRGBA8 } from '../src/internal/color/rgba8.js';
 import { registerSceneFeatureIdSource } from '../src/internal/interaction/feature-ids.js';
 import type { Vec3 } from '../src/internal/math/types.js';
-import { LINE_VERTEX, MARKER, POINT } from '../src/internal/records/layouts/built-ins.js';
+import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../src/internal/records/layouts/built-ins.js';
 import {
   registerExternalPackedRecordSource,
   type ExternalPackedRecordSource
@@ -53,15 +53,16 @@ export function readLineVertex(bytes: ArrayBufferView, index: number) {
 
 export const readTriangleVertex = readPoint;
 
-export function createExternalRecordFixture<Kind extends 'marker' | 'point' | 'triangle-vertex'>(
+export function createExternalRecordFixture<Kind extends 'marker' | 'point' | 'line-vertex' | 'triangle-vertex'>(
   kind: Kind,
   options: { readonly bytes: Uint8Array; readonly count: number }
 ): ExternalPackedRecordSource<Kind> {
   const { bytes, count } = options;
+  const layouts = { marker: MARKER, point: POINT, 'line-vertex': LINE_VERTEX, 'triangle-vertex': TRIANGLE_VERTEX };
   const source = {
     bytes,
     count,
-    capacity: bytes.byteLength / (kind === 'marker' ? MARKER.stride : POINT.stride),
+    capacity: bytes.byteLength / layouts[kind].stride,
     kind,
     featureIds: null
   };

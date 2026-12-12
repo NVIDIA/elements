@@ -7,7 +7,7 @@ import { SceneFrame } from '../frame/frame.js';
 import type { SceneJoint } from '../joint/joint.js';
 import type { SceneBody } from '../body/body.js';
 import { setFrameConstraint } from '../internal/composition/frame/constraints.js';
-import { getElementName } from '../internal/composition/frame/registry.js';
+import { addScopedName } from '../internal/composition/frame/registry.js';
 import { setModelTint } from '../internal/composition/model/tint.js';
 import { refreshBodyLayerTint, isBodyLayerRegistered } from '../internal/layers/body/layer-state.js';
 import { MODEL_JOINT } from '../internal/diagnostics/errors.js';
@@ -156,8 +156,7 @@ export class SceneModel extends SceneFrame {
     for (const element of this.querySelectorAll<T>(selector)) {
       if (element.parentElement?.closest('nve-scene-model') !== this || element.closest('nve-scene') !== scene)
         continue;
-      const name = getElementName(element);
-      if (name && !name.includes('/')) names.set(name, names.has(name) ? null : element);
+      addScopedName(names, element);
     }
     return new Map([...names].flatMap(([name, element]) => (element ? [[name, element] as const] : [])));
   }

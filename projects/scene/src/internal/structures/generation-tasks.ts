@@ -27,7 +27,7 @@ export class GenerationTasks<Key, Input> {
   }
 
   /** Supersedes pending work even when its replacement reuses the same input. */
-  start(key: Key, value: Input): GenerationTask<Input> {
+  start<Value extends Input>(key: Key, value: Value): GenerationTask<Value> {
     this.#tasks.get(key)?.cancel('superseded');
     const task = createGenerationTask(value, () => this.#tasks.delete(key));
     this.#tasks.set(key, task);

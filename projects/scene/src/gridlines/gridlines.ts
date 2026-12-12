@@ -10,15 +10,10 @@ import { parseCSSColor } from '../internal/color/color.js';
 import { sameRGBA } from '../internal/color/rgba.js';
 import type { RGBA } from '../internal/color/types.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
-import { createCheckerboardVertices, createGridVertices, gridVertexCount, MAX_GRID_COUNT } from './utils.js';
+import { createCheckerboardVertices, createGridVertices, MAX_GRID_COUNT } from './utils.js';
 import { registerGridlinesStyleSampler, setGridlinesCheckerboard } from '../internal/layers/gridlines.js';
-import {
-  registerStreamingLayer,
-  setStreamingLayerCount,
-  setStreamingLayerSource
-} from '../internal/layers/streaming/layer-state.js';
+import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import { createLineVertexSource } from '../internal/layers/sources/external-record-sources.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
 import hostStyles from '../internal/dom/host.css?inline';
 import styles from './gridlines.css?inline';
@@ -194,12 +189,9 @@ export class SceneGridlines extends LitElement {
       spacing: this.spacing,
       width: this.width
     };
-    const count = checkerboard ? 2 : gridVertexCount(this.count);
-    const bytes = checkerboard ? createCheckerboardVertices(options) : createGridVertices(options);
+    const source = checkerboard ? createCheckerboardVertices(options) : createGridVertices(options);
     setGridlinesCheckerboard(this, checkerboard ? options : undefined);
-    const source = createLineVertexSource({ bytes, count });
     setStreamingLayerSource(this, source);
-    setStreamingLayerCount(this, count);
   }
 }
 

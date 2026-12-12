@@ -7,7 +7,6 @@ import { writeLineVertex, writePoint } from '../../records/layouts/codecs.js';
 import { LineVertexBuffer } from '../lines/buffer.js';
 import { PointBuffer } from '../points/buffer.js';
 import { TriangleVertexBuffer } from '../triangles/buffer.js';
-import { createLineVertexSource } from '../sources/external-record-sources.js';
 import type {
   ExternalLineVertexSource,
   ExternalPointSource,
@@ -276,6 +275,10 @@ describe('streaming layer state', () => {
     setStreamingLayerSource(layer, asTriangleSource(bytes));
     takeStreamingLayerRenderData(layer);
 
+    expect(() => publishStreamingLayer(layer, { activeCount: -1 })).toThrow(RangeError);
+    expect(() => publishStreamingLayer(layer, { activeCount: 7 })).toThrow(RangeError);
+    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 6, ready: true, uploadRanges: [] });
+
     publishStreamingLayer(layer, { activeCount: 4, count: 0, start: 4 });
     expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 0, ready: false, uploadRanges: [] });
 
@@ -298,7 +301,7 @@ function asPointSource(bytes: Uint8Array): ExternalPointSource {
 }
 
 function asLineSource(bytes: Uint8Array): ExternalLineVertexSource {
-  const source = createLineVertexSource({ bytes, count: bytes.byteLength / LINE_VERTEX.stride });
+  const source = createExternalRecordFixture('line-vertex', { bytes, count: bytes.byteLength / LINE_VERTEX.stride });
   return source;
 }
 

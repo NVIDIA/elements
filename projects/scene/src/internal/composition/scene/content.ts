@@ -29,9 +29,9 @@ export class SceneContent {
   #joints: HTMLElement[] = [];
   #scoped = false;
   readonly #host: HTMLElement;
-  #layerIndexes = new Map<HTMLElement, number>();
+  readonly #pendingLayerIndexes = new Map<HTMLElement, number>();
   #layerRecords: SceneLayerRecord[] = [];
-  readonly #styleSamplers = new Map<HTMLElement, () => void>();
+  readonly #styleSamplers: (() => void)[] = [];
 
   constructor(host: HTMLElement) {
     this.#host = host;
@@ -59,42 +59,42 @@ export class SceneContent {
     );
     this.#joints = this.#frames.filter(frame => frame.localName === 'nve-scene-joint');
     this.#scoped = this.#frames.some(frame => frame.localName === 'nve-scene-model');
-    const layers = [...this.#host.querySelectorAll<HTMLElement>(SCENE_LAYER_SELECTOR)].filter(
-      layer => layer.closest('nve-scene') === this.#host
-    );
-    this.#layerRecords = layers.flatMap(layer => {
+    this.#pendingLayerIndexes.clear();
+    this.#layerRecords = [];
+    this.#styleSamplers.length = 0;
+    for (const layer of this.#host.querySelectorAll<HTMLElement>(SCENE_LAYER_SELECTOR)) {
+      if (layer.closest('nve-scene') !== this.#host) continue;
       const record = resolveSceneLayer(layer);
-      return record ? [record] : [];
-    });
-    this.#layerIndexes = new Map(this.#layerRecords.map((record, index) => [record.layer, index]));
-    this.#styleSamplers.clear();
-    for (const record of this.#layerRecords) this.#refreshStyleSampler(record.layer);
+      if (!record) continue;
+      if (record.status === 'pending') this.#pendingLayerIndexes.set(layer, this.#layerRecords.length);
+      else this.#addStyleSampler(layer);
+      this.#layerRecords.push(record);
+    }
     this.#compositionDirty = true;
   }
 
-  refreshLayer(element: HTMLElement): void {
-    const layer = element.matches(SCENE_LAYER_SELECTOR) ? element : element.closest<HTMLElement>(SCENE_LAYER_SELECTOR);
-    if (!layer || layer.closest('nve-scene') !== this.#host) return;
-    const index = this.#layerIndexes.get(layer);
+  resolvePendingLayer(layer: HTMLElement): void {
+    const index = this.#pendingLayerIndexes.get(layer);
     if (index === undefined) return;
     const record = resolveSceneLayer(layer);
-    if (record) this.#layerRecords[index] = record;
-    this.#refreshStyleSampler(layer);
+    if (record?.status !== 'registered') return;
+    this.#layerRecords[index] = record;
+    this.#pendingLayerIndexes.delete(layer);
+    this.#addStyleSampler(layer);
   }
 
   /** Samples only style-driven layers so inherited theme and stylesheet edits can request a render. */
   sampleStyles(): void {
-    for (const sample of this.#styleSamplers.values()) sample();
+    for (const sample of this.#styleSamplers) sample();
   }
 
   get hasStyleSamplers(): boolean {
-    return this.#styleSamplers.size > 0;
+    return this.#styleSamplers.length > 0;
   }
 
-  #refreshStyleSampler(layer: HTMLElement): void {
+  #addStyleSampler(layer: HTMLElement): void {
     const sample = getGridlinesStyleSampler(layer);
-    if (sample) this.#styleSamplers.set(layer, sample);
-    else this.#styleSamplers.delete(layer);
+    if (sample) this.#styleSamplers.push(sample);
   }
 
   /** Defers name, joint, and reference resolution to the next render. */

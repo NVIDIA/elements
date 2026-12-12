@@ -143,6 +143,20 @@ export function getPickItemCount(item: SceneRenderItem): number {
   return item.type === 'triangle' ? item.data.count / 3 : item.data.count;
 }
 
+/** Assigns the IDs shared by GPU draws and CPU decoding in snapshot order. Zero is the background. */
+export function forEachPickRange(
+  items: readonly SceneRenderItem[],
+  visit: (item: SceneRenderItem, firstId: number, count: number) => void
+): void {
+  let firstId = 1;
+  for (const item of items) {
+    if (!isPickableItem(item)) continue;
+    const count = getPickItemCount(item);
+    visit(item, firstId, count);
+    firstId += count;
+  }
+}
+
 export function itemRequiresGeometry(item: SceneRenderItem): boolean {
   if (!item.data.ready) return false;
   if (item.type === 'mesh') return item.data.identityInstance || (item.instances?.count ?? 0) > 0;
