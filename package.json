@@ -18,11 +18,10 @@
   "scripts": {
     "ci": "wireit",
     "ci:all": "PAGES_BASE_URL=/elements/ pnpm run ci && PAGES_BASE_URL=/elements/ node ./projects/internals/ci/cache-validate.js ci",
-    "ci:reset": "pnpm run clean && pnpm i --frozen-lockfile --prefer-offline",
     "ci:validate": "wireit",
     "ci:profile": "node ./projects/internals/ci/ci-profile.js",
     "lighthouse": "wireit",
-    "clean": "git clean -dfX",
+    "clean": "mise run clean",
     "format": "wireit",
     "format:fix": "wireit",
     "playwright": "wireit",
@@ -31,7 +30,7 @@
     "commitlint": "commitlint --edit",
     "lint:knip": "wireit",
     "lint:vale": "wireit",
-    "lint:vale:sync": "vale sync",
+    "lint:vale:sync": "mise run vale:sync",
     "lint:knip:production": "wireit"
   },
   "devDependencies": {
@@ -430,7 +429,7 @@
       "command": "pnpm exec playwright install --with-deps --only-shell chromium"
     },
     "prepare": {
-      "command": "test -n \"$CI\" || (pnpm run playwright & node .husky/install.mjs ; vale sync)"
+      "command": "test -n \"$CI\" || (pnpm run playwright & node .husky/install.mjs)"
     },
     "lint:knip:production": {
       "command": "knip --production --tsConfig tsconfig.lib.json --include files,exports,types --cache --cache-location node_modules/.cache/knip/production --config knip.config.js",

@@ -33,7 +33,7 @@ Create a private-by-default project from a current in-repository reference, then
 6. Refresh generated workspace state:
 
    ```shell
-   mise exec -- pnpm install
+   mise exec -- pnpm install --no-frozen-lockfile
    mise exec -- pnpm run format:fix
    mise exec -- node ./projects/internals/ci/notice/index.js
    ```

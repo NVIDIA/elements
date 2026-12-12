@@ -31,7 +31,7 @@ Read the [troubleshooting guide](/projects/site/src/docs/internal/guidelines/tro
 
    - Test failures: `pnpm run test -- src/<component>/<component>.test.ts` (isolate the failing test)
    - Edits to shared helpers or fixtures in Node-based Vitest suites: use [Local Reruns](/.agents/skills/authoring-tests/SKILL.md#local-reruns) to find affected tests. Use an explicit file filter when reproducing a known failure or a flaky test.
-   - Build failures: `pnpm run ci:reset` then `pnpm run build` (clear caches first)
+   - Build failures: `mise run reset` then `pnpm run build` (clear caches first)
    - Environment: `node --version && pnpm --version && git lfs env` (verify toolchain)
 
 3. **Check the matching section** in the troubleshooting guide for the specific symptom/solution pair.

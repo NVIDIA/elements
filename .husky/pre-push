@@ -1,6 +1,5 @@
 #!/bin/sh
-[ -n "$CI" ] && exit 0
 
 HOOK_DIR=$(cd "$(dirname "$0")" && pwd)
 . "$HOOK_DIR/mise.sh"
-run_mise git lfs pre-push "$@"
+run_mise node projects/internals/ci/git-hooks.js --pre-push "$@"

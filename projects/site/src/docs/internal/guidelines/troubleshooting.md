@@ -195,7 +195,7 @@ See [accessibility testing guide](testing-accessibility.md) for details.
 - **Solution** - Reset CI environment
 
 ```shell
-pnpm run ci:reset
+mise run reset
 ```
 
 This clears all caches and reinstalls dependencies.
@@ -371,7 +371,7 @@ When troubleshooting:
 2. **Reproduce locally** - Run exact CI command locally
 3. **Compare with working example** - Check similar components/projects
 4. **Review recent changes** - Use `git diff main` to see what changed
-5. **Clear all caches** - `pnpm run ci:reset` eliminates cache issues
+5. **Clear all caches** - `mise run reset` clears ignored files and reinstalls dependencies
 
 ## Related Documentation
 
