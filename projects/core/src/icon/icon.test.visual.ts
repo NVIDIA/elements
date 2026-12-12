@@ -71,10 +71,7 @@ describe('icon visual', () => {
     const report = await visualRunner.render(
       'icon.explicit-optical-spacing',
       /* html */ `
-      <script type="module">
-        import '@nvidia-elements/core/icon/define.js';
-        document.documentElement.setAttribute('nve-theme', 'light');
-      </script>
+      ${renderIconSetup('light')}
   
       <style>
         nve-icon {
@@ -98,10 +95,7 @@ describe('icon visual', () => {
     const report = await visualRunner.render(
       'icon.solid',
       /* html */ `
-      <script type="module">
-        import '@nvidia-elements/core/icon/define.js';
-        document.documentElement.setAttribute('nve-theme', 'light');
-      </script>
+      ${renderIconSetup('light')}
   
       <style>
         nve-icon {
@@ -128,13 +122,19 @@ async function waitForIcons(waitForFunction: (...args: unknown[]) => Promise<unk
   );
 }
 
-function template(theme: '' | 'dark' = '') {
+function renderIconSetup(theme: '' | 'dark' | 'light') {
   return /* html */ `
   <script type="module">
     import '@nvidia-elements/core/icon/define.js';
     ${catalogImports}
     document.documentElement.setAttribute('nve-theme', '${theme}');
   </script>
+  `;
+}
+
+function template(theme: '' | 'dark' = '') {
+  return /* html */ `
+  ${renderIconSetup(theme)}
 
   <style>
     nve-icon {

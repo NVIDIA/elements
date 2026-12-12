@@ -12,7 +12,7 @@ describe('page-loader lighthouse report', () => {
           --animation-duration: 0s;
         }
       </style>
-      <nve-page-loader aria-label="page-loader">Loading</nve-page-loader>
+      <nve-page-loader popover="auto" aria-label="page-loader">Loading</nve-page-loader>
       <script type="module">
         import '@nvidia-elements/core/page-loader/define.js';
       </script>
