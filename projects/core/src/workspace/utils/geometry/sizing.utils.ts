@@ -3,7 +3,7 @@
 
 import type { Dimensions } from '@nvidia-elements/core/internal';
 
-import type { WorkspaceNode } from '../model/layout.utils.js';
+import type { WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspaceRequirements {
   gap: number;

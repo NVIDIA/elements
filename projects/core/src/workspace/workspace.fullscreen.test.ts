@@ -87,10 +87,40 @@ describe('workspace group fullscreen', () => {
   }
 
   describe('capability and availability', () => {
+    it('rejects fullscreen commands from a supplied panel before it joins the saved arrangement', async () => {
+      const { workspace, exit } = await createFullscreenWorkspace();
+      await invoke(workspace, '--enter-fullscreen');
+      const panel = document.createElement('nve-workspace-panel');
+      panel.id = 'new-panel';
+
+      workspace.append(panel);
+      const context = { value: panel.id };
+      expect(workspace.isCommandAvailable('--enter-fullscreen', context)).toBe(false);
+      expect(workspace.isCommandAvailable('--exit-fullscreen', context)).toBe(false);
+      expect(workspace.isCommandAvailable('--toggle-fullscreen', context)).toBe(false);
+
+      await elementIsStable(workspace);
+      expect(exit).not.toHaveBeenCalled();
+      expect(workspace.isCommandAvailable('--exit-fullscreen', context)).toBe(true);
+      await invoke(workspace, '--exit-fullscreen', panel.id);
+    });
+
+    it('allows a closed supplied panel to invoke fullscreen exit', async () => {
+      const { workspace, exit } = await createFullscreenWorkspace();
+      await invoke(workspace, '--close', 'companion');
+      expect(workspace.value?.closed).toContain('companion');
+      await invoke(workspace, '--enter-fullscreen');
+
+      expect(workspace.isCommandAvailable('--exit-fullscreen', { value: 'companion' })).toBe(true);
+      await invoke(workspace, '--exit-fullscreen', 'companion');
+
+      expect(exit).toHaveBeenCalledOnce();
+    });
+
     it('requires the reflected capability for new entry and leaves availability queries pure', async () => {
       const { workspace, request, exit, saved, changed } = await createFullscreenWorkspace(false);
       const availability = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', availability);
+      workspace.addEventListener('command-availability-change', availability);
       expect(workspace.fullscreenable).toBe(false);
       expect(workspace.hasAttribute('fullscreenable')).toBe(false);
       for (const command of ['--enter-fullscreen', '--toggle-fullscreen', '--exit-fullscreen']) {
@@ -494,7 +524,7 @@ describe('workspace group fullscreen', () => {
           })
       );
       const availability = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', availability);
+      workspace.addEventListener('command-availability-change', availability);
       await invoke(workspace, '--enter-fullscreen');
       expect(availability).toHaveBeenCalled();
       expect(workspace.isCommandAvailable('--exit-fullscreen', { value: 'a' })).toBe(true);
@@ -510,7 +540,7 @@ describe('workspace group fullscreen', () => {
       const { workspace, request, changed } = await createFullscreenWorkspace();
       await invoke(workspace, '--enter-fullscreen');
       const availability = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', availability);
+      workspace.addEventListener('command-availability-change', availability);
       await invoke(workspace, '--enter-fullscreen', 'b');
       expect(availability).toHaveBeenCalled();
       expect(request).toHaveBeenCalledOnce();

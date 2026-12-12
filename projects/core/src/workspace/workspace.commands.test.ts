@@ -6,11 +6,12 @@ import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
 
-import type { WorkspaceCommandSource, WorkspacePlacement } from './utils/interaction/command.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from './utils/model/layout.utils.js';
+import type { WorkspaceCommandSource, WorkspacePlacement } from './index.js';
 
 import type { Button } from '../button/button.js';
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from './workspace.types.js';
 
 import './define.js';
 import '../button/define.js';
@@ -127,6 +128,127 @@ describe('workspace invoker commands', () => {
       expect(changed).not.toHaveBeenCalled();
       expect(value(workspace).closed).toEqual([]);
     });
+
+    it('lets a panel-targeted close request be canceled', async () => {
+      const { workspace, button, changed } = await createWorkspace();
+      workspace.closable = true;
+      const panel = workspace.querySelector('#a')!;
+      const original = workspace.value;
+      const request = vi.fn((event: Event) => event.preventDefault());
+      const close = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+
+      await invoke(workspace, button, { command: '--request-close' });
+
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ target: workspace, cancelable: true, detail: { panel } })
+      );
+      expect(workspace.value).toBe(original);
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('close commands', () => {
+    it('closes directly after asynchronous approval without another close request', async () => {
+      const { workspace, button, changed } = await createWorkspace();
+      workspace.closable = true;
+      const panel = workspace.querySelector('#a')!;
+      const input = panel.querySelector('input')!;
+      input.value = 'retained draft';
+      const decision = Promise.withResolvers<boolean>();
+      const request = vi.fn(async (event: Event) => {
+        event.preventDefault();
+        if (await decision.promise) await invoke(workspace, button, { command: '--close' });
+      });
+      const close = vi.fn(() => value(workspace).closed);
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+
+      await invoke(workspace, button, { command: '--request-close' });
+
+      expect(value(workspace).closed).toEqual([]);
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+
+      expect(request).toHaveBeenCalledOnce();
+      decision.resolve(true);
+      await request.mock.results[0]!.value;
+
+      expect(request).toHaveBeenCalledOnce();
+      expect(close).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ detail: { panel } }));
+      expect(close.mock.results[0]?.value).toEqual(['a']);
+      expect(value(workspace).closed).toEqual(['a']);
+      expect(changed).toHaveBeenCalledOnce();
+      expect(close).toHaveBeenCalledBefore(changed);
+
+      await invoke(workspace, button, { command: '--open' });
+
+      expect(value(workspace).closed).toEqual([]);
+      expect(panel.querySelector('input')).toBe(input);
+      expect(input.value).toBe('retained draft');
+    });
+
+    it('ignores both close commands when closing is disabled', async () => {
+      const { workspace, button, changed } = await createWorkspace();
+      const original = workspace.value;
+      const request = vi.fn();
+      const close = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+
+      await invoke(workspace, button, { command: '--request-close' });
+      await invoke(workspace, button, { command: '--close' });
+
+      expect(workspace.value).toBe(original);
+      expect(request).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('ignores both close commands for an already closed panel', async () => {
+      const { workspace, button, changed } = await createWorkspace({ ...nested(), closed: ['a'] });
+      workspace.closable = true;
+      const original = workspace.value;
+      const request = vi.fn();
+      const close = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+
+      await invoke(workspace, button, { command: '--request-close' });
+      await invoke(workspace, button, { command: '--close' });
+
+      expect(workspace.value).toBe(original);
+      expect(request).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('ignores both close commands when the addressed panel has been removed', async () => {
+      const { workspace, button, changed } = await createWorkspace();
+      workspace.closable = true;
+      workspace.querySelector('#a')!.remove();
+      await elementIsStable(workspace);
+      const original = workspace.value;
+      const request = vi.fn();
+      const close = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+
+      button.commandForElement = workspace;
+      button.value = 'a';
+      button.command = '--request-close';
+      await emulateClick(button);
+      button.command = '--close';
+      await emulateClick(button);
+      await elementIsStable(workspace);
+
+      expect(workspace.value).toBe(original);
+      expect(request).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+    });
   });
 
   describe('capability gates', () => {
@@ -182,16 +304,62 @@ describe('workspace invoker commands', () => {
   });
 
   describe('command availability', () => {
-    it('reads current capability flags without mutating the arrangement or emitting arrangement changes', async () => {
+    it('uses the saved active panel and closed state to distinguish opening from selecting', async () => {
+      const { workspace } = await createWorkspace({ ...nested(), closed: ['companion'] });
+
+      expect(workspace.isCommandAvailable('--open', { value: 'a' })).toBe(true);
+      expect(workspace.isCommandAvailable('--select', { value: 'a' })).toBe(true);
+      expect(workspace.isCommandAvailable('--open', { value: 'b' })).toBe(false);
+      expect(workspace.isCommandAvailable('--select', { value: 'b' })).toBe(false);
+      expect(workspace.isCommandAvailable('--open', { value: 'companion' })).toBe(true);
+      expect(workspace.isCommandAvailable('--select', { value: 'companion' })).toBe(false);
+    });
+
+    it('rejects opening a saved panel after the application removes it', async () => {
+      const { workspace } = await createWorkspace();
+      const context = { value: 'a' };
+      expect(workspace.isCommandAvailable('--open', context)).toBe(true);
+
+      const original = workspace.value;
+      workspace.querySelector('#a')!.remove();
+      await elementIsStable(workspace);
+
+      expect(workspace.value).toEqual(original);
+      expect(workspace.isCommandAvailable('--open', context)).toBe(false);
+    });
+
+    it('reports a newly supplied panel as available to open once it joins the arrangement', async () => {
+      const { workspace } = await createWorkspace();
+      const panel = document.createElement('nve-workspace-panel');
+      panel.id = 'new-panel';
+      const context = { value: panel.id };
+
+      workspace.append(panel);
+      expect(workspace.isCommandAvailable('--open', context)).toBe(false);
+
+      await vi.waitFor(() => expect(workspace.isCommandAvailable('--open', context)).toBe(true));
+    });
+
+    it('reads close command availability without requesting or committing a close', async () => {
       const { workspace, changed } = await createWorkspace();
       const initial = workspace.value;
       const context = { value: 'a' };
+      const request = vi.fn();
+      const close = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
       expect(workspace.isCommandAvailable('--close', context)).toBe(false);
+      expect(workspace.isCommandAvailable('--request-close', context)).toBe(false);
       workspace.closable = true;
       expect(workspace.isCommandAvailable('--close', context)).toBe(true);
+      expect(workspace.isCommandAvailable('--request-close', context)).toBe(true);
       workspace.closable = false;
       expect(workspace.isCommandAvailable('--close', context)).toBe(false);
+      expect(workspace.isCommandAvailable('--request-close', context)).toBe(false);
+      await elementIsStable(workspace);
       expect(workspace.value).toEqual(initial);
+      expect(request).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
       expect(changed).not.toHaveBeenCalled();
     });
 
@@ -430,7 +598,7 @@ describe('workspace invoker commands', () => {
     it('batches capability changes into one payload-free notification', async () => {
       const { workspace, changed } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.closable = true;
       workspace.rearrangeable = true;
       workspace.closable = false;
@@ -451,7 +619,7 @@ describe('workspace invoker commands', () => {
       await elementIsStable(workspace);
       const initial = workspace.value;
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.groupable = false;
       await elementIsStable(workspace);
       expect(available).toHaveBeenCalledOnce();
@@ -462,7 +630,7 @@ describe('workspace invoker commands', () => {
     it('announces restoration without emitting an arrangement change', async () => {
       const { workspace, changed } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--open', { value: 'a' }));
       });
       const restored = value(workspace);
@@ -477,7 +645,7 @@ describe('workspace invoker commands', () => {
     it('keeps unchanged assignments, queries, and unrelated updates quiet', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.value = workspace.value;
       workspace.isCommandAvailable('--open', { value: 'a' });
       workspace.requestUpdate();
@@ -488,7 +656,7 @@ describe('workspace invoker commands', () => {
     it('allows a notification listener to schedule a subsequent capability change', async () => {
       const { workspace } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--close', { value: 'a' }));
         if (workspace.closable) workspace.closable = false;
       });
@@ -502,7 +670,7 @@ describe('workspace invoker commands', () => {
       workspace.closable = true;
       await elementIsStable(workspace);
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       await invoke(workspace, button, { command: '--close' });
       expect(available).toHaveBeenCalled();
       expect(workspace.isCommandAvailable('--open', { value: 'a' })).toBe(true);
@@ -511,7 +679,7 @@ describe('workspace invoker commands', () => {
     it('announces supplied panel additions and removals after reconciliation', async () => {
       const { workspace } = await createWorkspace();
       const answers: boolean[] = [];
-      workspace.addEventListener('commandavailabilitychange', () => {
+      workspace.addEventListener('command-availability-change', () => {
         answers.push(workspace.isCommandAvailable('--open', { value: 'added' }));
       });
       const panel = document.createElement('nve-workspace-panel');
@@ -528,7 +696,7 @@ describe('workspace invoker commands', () => {
     it('announces panel constraint changes', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.querySelector('#b')!.setAttribute('min-height', '480');
       await elementIsStable(workspace);
       expect(available).toHaveBeenCalled();
@@ -537,7 +705,7 @@ describe('workspace invoker commands', () => {
     it('announces changed viewport measurements', async () => {
       const { workspace } = await createWorkspace();
       const available = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', available);
+      workspace.addEventListener('command-availability-change', available);
       workspace.style.width = '600px';
       await vi.waitFor(() => expect(available).toHaveBeenCalled());
       await elementIsStable(workspace);

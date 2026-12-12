@@ -23,7 +23,8 @@ import type {
   WorkspaceDropIntent,
   WorkspaceOfferContext
 } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 import '../../define.js';
 

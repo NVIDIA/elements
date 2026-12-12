@@ -14,7 +14,7 @@ import {
   getAllocatedScopes
 } from './scope.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 vi.mock('../model/membership.utils.js', { spy: true });
 

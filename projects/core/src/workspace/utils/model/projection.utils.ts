@@ -5,7 +5,8 @@ import { getPanelIds } from './layout.utils.js';
 import { findGroup, projectLayout } from './operations.utils.js';
 import { sameArrayItems } from '../comparison.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from './layout.utils.js';
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+
 export type WorkspaceLayoutProjector = (layout: WorkspaceLayout, available: string[]) => WorkspaceLayout;
 
 const reusableLayoutProjectors = new WeakSet<WorkspaceLayoutProjector>();

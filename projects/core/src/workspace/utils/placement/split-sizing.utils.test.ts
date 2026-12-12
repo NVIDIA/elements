@@ -10,7 +10,8 @@ import { planWorkspacePlacement } from './planner.utils.js';
 import { sizePreferredSplit } from './split-sizing.utils.js';
 
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const makeGroup = (...panels: string[]): WorkspaceGroup => ({ type: 'group', panels, active: panels[0]! });
 const split = (

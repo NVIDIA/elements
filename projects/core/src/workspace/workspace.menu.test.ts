@@ -12,9 +12,9 @@ import type { Dropdown } from '@nvidia-elements/core/dropdown';
 import type { DropdownGroup } from '@nvidia-elements/core/dropdown-group';
 import type { MenuItem } from '@nvidia-elements/core/menu';
 
-import type { WorkspaceCommandSource } from './utils/interaction/command.utils.js';
-
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceCommandSource } from './workspace.types.js';
 
 import './define.js';
 import '../dropdown-group/define.js';
@@ -35,7 +35,7 @@ describe('workspace application menus', () => {
         <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta<nve-icon-button slot="suffix" icon-name="more-actions" container="flat" aria-label="Beta actions" value="b" popovertarget="shared-actions"></nve-icon-button></nve-workspace-panel-header></nve-workspace-panel>
         <nve-dropdown-group>
           <nve-dropdown id="shared-actions"><nve-menu>
-            <nve-menu-item command="--close" commandfor="menu-workspace">Close panel</nve-menu-item>
+            <nve-menu-item command="--request-close" commandfor="menu-workspace">Close panel</nve-menu-item>
             <nve-menu-item popovertarget="shared-placement">Move panel</nve-menu-item>
           </nve-menu></nve-dropdown>
           <nve-dropdown id="shared-placement" position="right"><nve-menu>
@@ -62,7 +62,7 @@ describe('workspace application menus', () => {
       for (const item of items) item.value = event.source.value ?? '';
       refresh();
     });
-    workspace.addEventListener('commandavailabilitychange', refresh);
+    workspace.addEventListener('command-availability-change', refresh);
     workspace.addEventListener('change', event => {
       if (event.target === workspace) group.close();
     });
@@ -141,6 +141,27 @@ describe('workspace application menus', () => {
     expect(items[0]!.disabled).toBe(false);
   });
 
+  it('lets an application cancel a close request from a menu item', async () => {
+    const { workspace, buttons, items } = await createWorkspaceMenu();
+    const panel = workspace.querySelector('#a')!;
+    const original = workspace.value;
+    const request = vi.fn((event: Event) => event.preventDefault());
+    const close = vi.fn();
+    const changed = vi.fn();
+    workspace.addEventListener('close-request', request);
+    workspace.addEventListener('close', close);
+    workspace.addEventListener('change', changed);
+
+    await emulateClick(buttons[0]!);
+    await emulateClick(items[0]!);
+    await elementIsStable(workspace);
+
+    expect(request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ detail: { panel } }));
+    expect(close).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+    expect(workspace.value).toBe(original);
+  });
+
   it('opens submenus through native invokers and returns focus to the invoking header', async () => {
     const { dropdown, group, buttons } = await createWorkspaceMenu();
     const opened = untilEvent(dropdown, 'open');
@@ -167,7 +188,7 @@ describe('workspace application menus', () => {
     workspace.querySelector('#a')!.remove();
     await elementIsStable(workspace);
     const initial = workspace.value;
-    expect(workspace.isCommandAvailable('--close', { value: items[0]!.value })).toBe(false);
+    expect(workspace.isCommandAvailable('--request-close', { value: items[0]!.value })).toBe(false);
     await emulateClick(items[0]!);
     await elementIsStable(workspace);
     expect(workspace.value).toEqual(initial);

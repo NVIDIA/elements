@@ -78,7 +78,7 @@ viewport.reveal({ x: 0, y: 0, width: 900, height: 600 }, { animated: true });
 viewport.fitContents({ animated: true });
 ```
 
-Listen for `viewportchange` to observe committed transform changes. The event detail contains the current `x`, `y`, and `scale` values.
+Listen for `viewport-change` to observe committed transform changes. The event detail contains the current `x`, `y`, and `scale` values.
 
 ## NVIDIA Elements Skill
 

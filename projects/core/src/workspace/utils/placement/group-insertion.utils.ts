@@ -6,11 +6,12 @@ import { createDetachedLayout, projectLayout } from '../model/operations.utils.j
 import { findDeepestProjectionCarrier, rebaseProjectedSplit, sameProjectionShape } from '../model/projection.utils.js';
 import { findWorkspaceRegion, placeRegion } from './region.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementPlan, WorkspacePlacementPlanner } from './planner.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 interface InsertionInput {
   layout: WorkspaceLayout;

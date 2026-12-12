@@ -10,9 +10,10 @@ import { WorkspaceCompositionController } from './controllers/workspace-composit
 
 import type { WorkspacePanelHeader } from './panel-header/panel-header.js';
 import type { WorkspacePanel } from './panel/panel.js';
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
 
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';
@@ -552,7 +553,7 @@ describe('workspace panel composition', () => {
       await elementIsStable(workspace);
       const height = row.getBoundingClientRect().height;
       const changed = vi.fn();
-      workspace.addEventListener('commandavailabilitychange', changed);
+      workspace.addEventListener('command-availability-change', changed);
       const suffix = vi.spyOn(header.shadowRoot!.querySelector('.suffix-content')!, 'getBoundingClientRect');
 
       control.style.height = '24px';

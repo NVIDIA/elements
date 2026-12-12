@@ -4,6 +4,7 @@
 import { html } from 'lit';
 
 import '@nvidia-elements/core/button/define.js';
+import '@nvidia-elements/core/dialog/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
 import '@nvidia-elements/core/dropdown-group/define.js';
 import '@nvidia-elements/core/icon/define.js';
@@ -174,7 +175,7 @@ export const Closable = {
         <nve-button id="reset-open-close">Reset layout</nve-button>
         <div nve-layout="row gap:sm">
           <nve-button command="--open" commandfor="retained-editor">Open editor</nve-button>
-          <nve-button command="--close" commandfor="retained-editor">Close editor</nve-button>
+          <nve-button command="--request-close" commandfor="retained-editor">Close editor</nve-button>
         </div>
       </div>
       <nve-workspace
@@ -335,7 +336,7 @@ export const CustomPanelActions = {
                 Split
                 <nve-icon name="caret" direction="right" size="sm" slot="suffix"></nve-icon>
               </nve-menu-item>
-              <nve-menu-item command="--close">Close</nve-menu-item>
+              <nve-menu-item command="--request-close">Close</nve-menu-item>
             </nve-menu>
           </nve-dropdown>
           <nve-dropdown id="a-move" position="right">
@@ -445,7 +446,7 @@ export const CustomPanelActions = {
           if (event.target.id === 'a-menu') panelId = event.source?.value;
           refresh();
         }, true);
-        workspace.addEventListener('commandavailabilitychange', refresh);
+        workspace.addEventListener('command-availability-change', refresh);
         workspace.addEventListener('command', () => dropdownGroup.close());
       </script>
     </div>
@@ -653,6 +654,61 @@ export const SaveRestore = {
         });
         reset.addEventListener('click', () => {
           workspace.animateTo(initialValue);
+        });
+      </script>
+    </div>
+  `
+};
+
+/**
+ * @summary The notes start with unsaved edits, so the application cancels `close-request` and asks for confirmation before invoking `--close`. Select Reset to reopen the panel and restore the draft.
+ */
+export const CloseConfirmation = {
+  render: () => html`
+    <div id="close-confirmation-example" nve-layout="column gap:md">
+      <nve-button id="reset-close-confirmation" command="--open" commandfor="confirmation-notes">Reset</nve-button>
+      <nve-workspace closable style="height:180px">
+        <nve-workspace-panel id="confirmation-notes">
+          <nve-workspace-panel-header>Notes</nve-workspace-panel-header>
+          <nve-workspace-panel-content>
+            <nve-textarea><textarea aria-label="Capacity review notes">Follow up on the capacity review.</textarea></nve-textarea>
+          </nve-workspace-panel-content>
+        </nve-workspace-panel>
+      </nve-workspace>
+      <nve-dialog id="close-notes-dialog" size="sm" modal style="--min-height: fit-content"
+        aria-labelledby="close-notes-title" aria-describedby="close-notes-description">
+        <nve-dialog-header>
+          <h3 id="close-notes-title" nve-text="heading semibold">Close Notes</h3>
+        </nve-dialog-header>
+        <p id="close-notes-description" nve-text="body">Close the capacity review notes without saving? Your edits will be discarded.</p>
+        <nve-dialog-footer>
+          <nve-button command="hide-popover" commandfor="close-notes-dialog">Cancel</nve-button>
+          <nve-button interaction="destructive" command="--close" commandfor="confirmation-notes">Close</nve-button>
+        </nve-dialog-footer>
+      </nve-dialog>
+      <script type="module">
+        const example = document.querySelector('#close-confirmation-example');
+        const workspace = example.querySelector('nve-workspace');
+        const dialog = example.querySelector('nve-dialog');
+        const notes = example.querySelector('textarea');
+        const reset = example.querySelector('#reset-close-confirmation');
+        const draft = notes.defaultValue + ' Bring the latest utilization numbers.';
+        notes.value = draft;
+        reset.addEventListener('click', () => {
+          notes.value = draft;
+        });
+
+        workspace.addEventListener('close-request', event => {
+          if (notes.value === notes.defaultValue) return;
+          event.preventDefault();
+          dialog.showPopover();
+          dialog.querySelector('[command="hide-popover"]').focus();
+        });
+
+        workspace.addEventListener('close', () => {
+          notes.value = notes.defaultValue;
+          dialog.hidePopover();
+          reset.focus();
         });
       </script>
     </div>

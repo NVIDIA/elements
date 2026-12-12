@@ -10,9 +10,9 @@ import { normalizeWorkspaceValue } from './utils/model/value.utils.js';
 
 import type { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
-
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 
@@ -149,6 +149,23 @@ describe('workspace animated restoration', () => {
       expect(capture).not.toHaveBeenCalled();
       await elementIsStable(workspace);
       expect(workspace.querySelector('#a')!.getAnimations()).toHaveLength(0);
+    });
+
+    it('restores a layout with a closed panel without emitting close events', async () => {
+      const request = vi.fn();
+      const close = vi.fn();
+      const changed = vi.fn();
+      workspace.addEventListener('close-request', request);
+      workspace.addEventListener('close', close);
+      workspace.addEventListener('change', changed);
+
+      workspace.animateTo({ ...arrangement([1, 1]), closed: ['a'] }, { duration: 0 });
+      await elementIsStable(workspace);
+
+      expect(workspace.value?.closed).toEqual(['a']);
+      expect(request).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
     });
 
     it('restores immediately for reduced motion', async () => {
@@ -305,6 +322,29 @@ describe('workspace animated restoration', () => {
         })
       );
       expect(keydown).toHaveBeenCalledOnce();
+    });
+
+    it('preserves restoration after a canceled close request and settles it after closing', async () => {
+      workspace.animateTo(arrangement([1, 3]), { duration: 1000 });
+      const animation = await motion();
+      const panel = workspace.querySelector('#a')!;
+      const restored = workspace.value;
+      const changed = vi.fn();
+      workspace.addEventListener('change', changed);
+      workspace.addEventListener('close-request', event => event.preventDefault(), { once: true });
+
+      panel.dispatchEvent(new CommandEvent('command', { command: '--request-close' }));
+
+      expect(panel.getAnimations()).toContain(animation);
+      expect(animation.playState).toBe('paused');
+      expect(workspace.value).toBe(restored);
+      expect(changed).not.toHaveBeenCalled();
+
+      panel.dispatchEvent(new CommandEvent('command', { command: '--request-close' }));
+
+      expect(animation.playState).toBe('idle');
+      expect(workspace.value?.closed).toEqual(['a']);
+      expect(changed).toHaveBeenCalledOnce();
     });
 
     it('releases the start guard after completion without disabling command availability', async () => {

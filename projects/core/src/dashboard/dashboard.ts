@@ -62,7 +62,7 @@ const i18nDefaults = {
  * @command --decrease-height - Decrease height by one cell, subject to panel constraints. Target a panel directly or identify it with value on an invoker targeting the dashboard.
  * @slot - Direct dashboard panels with unique durable IDs, required headers, and application dropdown groups. DOM order remains application authored. Native reading order follows committed placement where supported; previews preserve that order.
  * @event change - Announces one committed arrangement after interaction, commands, or panel membership and span-constraint reconciliation. Read value on the dashboard; authored content events still bubble normally.
- * @event {Event} commandavailabilitychange - Arrangement or fullscreen command availability may have changed.
+ * @event command-availability-change - Arrangement or fullscreen command availability may have changed.
  * @cssprop --column-size - Single-cell outer column length in fixed sizing or horizontal flow.
  * @cssprop --row-size - Single-cell outer row length in fixed sizing or vertical flow.
  * @cssprop --gap - Nonnegative CSS length between cells. Include a length unit even for zero. At zero, uniform used border widths overlap; unequal widths keep independent geometry. Shared seams assume square panels with solid opaque borders.

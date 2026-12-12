@@ -66,9 +66,9 @@ export class DetailSetViewportController implements ReactiveController {
 
   #setViewportListeners(candidate: HTMLElement | null): void {
     if (candidate !== this.#candidate) {
-      this.#candidate?.removeEventListener('viewportready', this.#syncAssociation);
+      this.#candidate?.removeEventListener('viewport-ready', this.#syncAssociation);
       this.#candidate = candidate;
-      candidate?.addEventListener('viewportready', this.#syncAssociation);
+      candidate?.addEventListener('viewport-ready', this.#syncAssociation);
     }
     const slotRoot = candidate?.shadowRoot ?? null;
     if (slotRoot !== this.#slotRoot) {
@@ -82,7 +82,7 @@ export class DetailSetViewportController implements ReactiveController {
     this.#viewport = viewport;
     this.#scale = viewport.getTransform().scale;
 
-    viewport.addEventListener('viewportchange', this.#cameraChanged as EventListener);
+    viewport.addEventListener('viewport-change', this.#cameraChanged as EventListener);
     this.#document = this.#host.ownerDocument;
     this.#document.addEventListener('visibilitychange', this.#delegate.viewportChanged);
 
@@ -105,7 +105,7 @@ export class DetailSetViewportController implements ReactiveController {
     this.#observer?.disconnect();
     this.#observer = undefined;
 
-    this.#viewport?.removeEventListener('viewportchange', this.#cameraChanged as EventListener);
+    this.#viewport?.removeEventListener('viewport-change', this.#cameraChanged as EventListener);
     this.#document?.removeEventListener('visibilitychange', this.#delegate.viewportChanged);
     this.#document = undefined;
 

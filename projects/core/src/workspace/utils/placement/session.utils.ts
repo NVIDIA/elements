@@ -13,12 +13,13 @@ import { sameArrayItems, sameRect } from '../comparison.utils.js';
 
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceDragOffer } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceLayout } from '../model/layout.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { GroupInsertion, GroupInsertionInputs } from './group-insertion.utils.js';
 import type { WorkspacePlacementPlanner } from './planner.utils.js';
 import type { WorkspacePlacementOfferInputs } from './preparation.utils.js';
 import type { WorkspaceMeasurements } from '../presentation/measurements.utils.js';
+
+import type { WorkspaceLayout } from '../../workspace.types.js';
 
 interface CachedInsertion {
   source: string[];

@@ -8,7 +8,7 @@ import { createWorkspaceLayoutProjector } from '../model/projection.utils.js';
 import { normalizeWorkspaceValue } from '../model/value.utils.js';
 import { createWorkspacePlacementPlanner, planWorkspacePlacement } from './planner.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const group = (...panels: string[]): WorkspaceNode => ({ type: 'group', panels, active: panels[0]! });
 const split = (axis: 'horizontal' | 'vertical', weights: number[], ...children: WorkspaceNode[]): WorkspaceNode => ({

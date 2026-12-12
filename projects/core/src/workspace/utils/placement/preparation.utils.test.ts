@@ -12,8 +12,9 @@ import { evaluatePlacementOffer, getAdmissiblePlacementLayout } from './preparat
 import { WorkspacePlacementSession } from './session.utils.js';
 import { WorkspaceEvaluation } from '../evaluation.utils.js';
 
-import type { WorkspacePlacementIntent } from '../interaction/command.utils.js';
-import type { WorkspaceGroup, WorkspaceLayout } from '../model/layout.utils.js';
+import type { WorkspacePlacementIntent } from './placement.types.js';
+
+import type { WorkspaceGroup, WorkspaceLayout } from '../../workspace.types.js';
 
 import '../../define.js';
 

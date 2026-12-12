@@ -13,8 +13,9 @@ import { planWorkspacePlacement } from '../placement/planner.utils.js';
 import { WorkspaceEvaluation } from '../evaluation.utils.js';
 
 import type { WorkspaceDragPreview, WorkspaceDropIntent } from './drag-preview.utils.js';
-import type { WorkspaceLayout } from '../model/layout.utils.js';
 import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
+
+import type { WorkspaceLayout } from '../../workspace.types.js';
 
 import '../../define.js';
 

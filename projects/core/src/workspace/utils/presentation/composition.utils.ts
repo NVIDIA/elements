@@ -81,6 +81,11 @@ async function restoreTabScroll(
   host.requestUpdate();
 }
 
+export function focusWorkspacePanelAfterClose(host: HTMLElement, companions: readonly string[]) {
+  const id = companions.find(panelId => findPanelTabOrTitle(host, panelId)) ?? selectedWorkspacePanel(host);
+  if (id) focusPanel(host, id);
+}
+
 export function shouldFocusAfterWorkspaceClose(host: HTMLElement, id: string): boolean {
   if (!host.ownerDocument.activeElement || host.ownerDocument.activeElement === host.ownerDocument.body) return true;
   if (workspacePanel(host, id)?.matches(':focus-within')) return true;
@@ -94,11 +99,18 @@ export async function focusWorkspacePanel(
 ) {
   await host.updateComplete;
   const id = options.id ?? selectedWorkspacePanel(host);
-  if (!id) return;
-  const target = workspacePanelFocusTarget(host, id, options.group);
+  if (id) focusPanel(host, id, options);
+}
+
+function focusPanel(
+  host: HTMLElement,
+  id: string,
+  { group, preserveScroll }: { group?: boolean; preserveScroll?: boolean } = {}
+) {
+  const target = workspacePanelFocusTarget(host, id, group);
   if (!target) return;
-  target.focus({ preventScroll: options.preserveScroll });
-  if (!options.preserveScroll) {
+  target.focus({ preventScroll: preserveScroll });
+  if (!preserveScroll) {
     scrollWorkspaceHeaderIntoView(host, id);
   }
 }
@@ -137,22 +149,22 @@ function selectedWorkspacePanel(host: HTMLElement): string | undefined {
   return host.shadowRoot?.querySelector<HTMLElement>('nve-tabs-item[selected], .panel-title')?.dataset.panel;
 }
 
+function findPanelTabOrTitle(host: HTMLElement, id: string) {
+  return host.shadowRoot?.querySelector<HTMLElement>(`[data-panel="${CSS.escape(id)}"]`);
+}
+
 function workspacePanelFocusTarget(host: HTMLElement, id: string, group?: boolean): HTMLElement | null | undefined {
   const root = host.shadowRoot;
   if (!root) return;
-  const escaped = CSS.escape(id);
   if (group) {
-    const grip = root.querySelector<HTMLElement>(`[data-drag-group="${escaped}"]`);
+    const grip = root.querySelector<HTMLElement>(`[data-drag-group="${CSS.escape(id)}"]`);
     if (grip) return grip;
   }
-  const control = root.querySelector<HTMLElement>(`[data-panel="${escaped}"]`);
-  if (control?.localName === 'nve-tabs-item') return control;
+  const tabOrTitle = findPanelTabOrTitle(host, id);
+  if (tabOrTitle?.localName === 'nve-tabs-item') return tabOrTitle;
   return workspacePanel(host, id)?.shadowRoot?.querySelector<HTMLElement>('.body');
 }
 
 function scrollWorkspaceHeaderIntoView(host: HTMLElement, id: string) {
-  host.shadowRoot
-    ?.querySelector(`[data-panel="${CSS.escape(id)}"]`)
-    ?.closest('.tab-entry')
-    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  findPanelTabOrTitle(host, id)?.closest('.tab-entry')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }

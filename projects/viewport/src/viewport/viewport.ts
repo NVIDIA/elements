@@ -55,9 +55,9 @@ const BEHAVIOR_PAN_CONVERTER = {
  * @slot - Content positioned in the viewport's infinite content space.
  * @slot background - Custom content rendered behind viewport content and excluded from content fitting
  * @slot overlay - Interactive content fixed above the transformed plane and excluded from content fitting
- * @event viewportready - Dispatched when a rendered viewport connects or completes its first render while connected. Use this event to initialize content or controls that depend on the viewport.
- * @event viewportchange - Dispatched once after a render that commits one or more viewport transform changes. Read event.detail for the committed x, y, and scale values.
- * @event capabilitieschange - Dispatched after pan or zoom availability or scale limits change. Read pannable, zoomable, minScale, and maxScale to update navigation controls.
+ * @event viewport-ready - Dispatched when a rendered viewport connects or completes its first render while connected. Use this event to initialize content or controls that depend on the viewport.
+ * @event viewport-change - Dispatched once after a render that commits one or more viewport transform changes. Read event.detail for the committed x, y, and scale values.
+ * @event capabilities-change - Dispatched after pan or zoom availability or scale limits change. Read pannable, zoomable, minScale, and maxScale to update navigation controls.
  * @cssprop --background - Background color of the fixed viewport area.
  * @cssprop --min-height
  * @cssprop --pan-cursor - Cursor shown over a background eligible for primary-pointer panning.
@@ -282,7 +282,7 @@ export class Viewport extends LitElement implements ViewportTarget {
 
   #notifyReady(): void {
     if (!this.isConnected) return;
-    this.dispatchEvent(new Event('viewportready', { bubbles: true, composed: true }));
+    this.dispatchEvent(new Event('viewport-ready', { bubbles: true, composed: true }));
   }
 
   protected update(changed: PropertyValues<this>): void {
@@ -290,7 +290,7 @@ export class Viewport extends LitElement implements ViewportTarget {
     // Lit sets hasUpdated after update(), before firstUpdated() and updated().
     if (this.isConnected && this.hasUpdated && (changed.has('x') || changed.has('y') || changed.has('scale'))) {
       this.dispatchEvent(
-        new CustomEvent<ViewportTransform>('viewportchange', {
+        new CustomEvent<ViewportTransform>('viewport-change', {
           bubbles: true,
           composed: true,
           detail: this.getTransform()
@@ -300,7 +300,7 @@ export class Viewport extends LitElement implements ViewportTarget {
   }
 
   #notifyCapabilitiesChange(): void {
-    this.dispatchEvent(new Event('capabilitieschange', { bubbles: true, composed: true }));
+    this.dispatchEvent(new Event('capabilities-change', { bubbles: true, composed: true }));
   }
 
   render() {

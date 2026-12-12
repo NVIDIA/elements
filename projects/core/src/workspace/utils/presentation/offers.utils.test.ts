@@ -10,8 +10,9 @@ import { clipCue } from '../interaction/drag-preview.utils.js';
 import { planWorkspacePlacement } from '../placement/planner.utils.js';
 import { getOfferAllocation, getOfferPresentation } from './offers.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
 import type { WorkspacePlacementPlan } from '../placement/planner.utils.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const makeGroup = (id: string): WorkspaceNode => ({ type: 'group', panels: [id], active: id });
 const plan: WorkspacePlacementPlan = { kind: 'split', layout: { version: 1, root: null, closed: [] } };

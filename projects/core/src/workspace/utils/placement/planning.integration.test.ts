@@ -9,7 +9,7 @@ import { createWorkspacePlacementPlanner, planWorkspacePlacement } from './plann
 import { sizePreferredSplit } from './split-sizing.utils.js';
 import { WorkspaceEvaluation } from '../evaluation.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode } from '../model/layout.utils.js';
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 import '../../define.js';
 

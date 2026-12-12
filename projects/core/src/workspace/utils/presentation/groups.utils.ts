@@ -9,10 +9,11 @@ import { findGroup } from '../model/operations.utils.js';
 
 import type { WorkspacePlacedGroup } from '../geometry/allocation.utils.js';
 import type { WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
-import type { WorkspaceNode } from '../model/layout.utils.js';
 import type { WorkspaceMeasurements } from './measurements.utils.js';
 
 import type { WorkspacePanel } from '../../panel/panel.js';
+
+import type { WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspacePresentedGroup {
   key: string;
@@ -78,14 +79,22 @@ export function projectTabMembership(spatial: WorkspacePresentedGroup[], propose
   }));
 }
 
-export function getAllocatedTabWidth(group: WorkspacePresentedGroup, measurements: WorkspaceMeasurements) {
-  const suffix = measurements.panels?.[group.active]?.suffixWidth ?? 0;
-  return Math.max(
+export function getTabStripGeometry(
+  group: WorkspacePresentedGroup,
+  measurements: WorkspaceMeasurements,
+  groupActionWidth = measurements.groupActionWidth ?? 0
+) {
+  const suffixWidth = measurements.panels?.[group.active]?.suffixWidth ?? 0;
+  const stripWidth = Math.max(0, group.rect.width - group.gripWidth - suffixWidth - groupActionWidth);
+  const tabWidth = Math.max(
     measurements.tabWidth,
     group.tabbed || group.panels.length > 1 ? measurements.tabMinWidth : 0,
-    (group.rect.width - group.gripWidth - suffix - (measurements.groupActionWidth ?? 0)) / group.panels.length
+    stripWidth / group.panels.length
   );
+  return { stripWidth, tabWidth, suffixWidth, groupActionWidth };
 }
+
+export type WorkspaceTabStripGeometry = ReturnType<typeof getTabStripGeometry>;
 
 /** Indexes strip ownership for one committed root. */
 export function createTabStripIdentityResolver(root: WorkspaceNode | null) {
@@ -111,19 +120,15 @@ export function findTabHeaderTarget(input: {
   bounds: Rect;
   client(rect: Rect): Rect;
   scroll(group: WorkspacePresentedGroup): number;
+  tabStrip?(group: WorkspacePresentedGroup): WorkspaceTabStripGeometry;
 }): WorkspaceTarget | undefined {
   for (const group of input.groups) {
     const rect = input.client(group.rect);
     const { headerHeight } = input.measurements;
-    const suffix =
-      (input.measurements.panels?.[group.active]?.suffixWidth ?? 0) + (input.measurements.groupActionWidth ?? 0);
+    const { stripWidth, tabWidth } = input.tabStrip?.(group) ?? getTabStripGeometry(group, input.measurements);
     const { gripWidth } = group;
-    const strip = clipCue(
-      { x: rect.x + gripWidth, y: rect.y, width: Math.max(0, rect.width - gripWidth - suffix), height: headerHeight },
-      input.bounds
-    );
+    const strip = clipCue({ x: rect.x + gripWidth, y: rect.y, width: stripWidth, height: headerHeight }, input.bounds);
     if (!contains(strip, input.point)) continue;
-    const width = getAllocatedTabWidth(group, input.measurements);
     const tabs = group.panels.flatMap((panel, index) =>
       input.source.includes(panel.id)
         ? []
@@ -131,9 +136,9 @@ export function findTabHeaderTarget(input: {
             {
               id: panel.id,
               rect: {
-                x: rect.x + gripWidth + index * width - input.scroll(group),
+                x: rect.x + gripWidth + index * tabWidth - input.scroll(group),
                 y: rect.y,
-                width,
+                width: tabWidth,
                 height: headerHeight
               }
             }
@@ -180,14 +185,14 @@ export function getTabReservationHit(input: Parameters<typeof findTabHeaderTarge
   return input.groups.some(group => {
     if (!group.panels.some(panel => input.source.includes(panel.id))) return false;
     const rect = input.client(group.rect);
+    const { stripWidth, tabWidth } = input.tabStrip?.(group) ?? getTabStripGeometry(group, input.measurements);
     const { cue, bounds } = reservedTabCue({
       rect,
       viewport: input.bounds,
       grip: group.gripWidth,
-      suffixWidth:
-        (input.measurements.panels?.[group.active]?.suffixWidth ?? 0) + (input.measurements.groupActionWidth ?? 0),
+      stripWidth,
       headerHeight: input.measurements.headerHeight,
-      tabWidth: getAllocatedTabWidth(group, input.measurements),
+      tabWidth,
       panels: group.panels.map(panel => panel.id),
       source: input.source,
       scroll: input.scroll(group)
@@ -208,16 +213,17 @@ export function getTabCue(input: {
   viewport: Rect;
   client(rect: Rect): Rect;
   scroll(group: WorkspacePresentedGroup): number;
+  tabStrip?(group: WorkspacePresentedGroup): WorkspaceTabStripGeometry;
 }) {
   const tabs = preserveRecipientSelection([tabRecipient(input)], input.root, input.source)[0]!;
+  const { stripWidth, tabWidth } = input.tabStrip?.(tabs) ?? getTabStripGeometry(tabs, input.measurements);
   return reservedTabCue({
     rect: input.client(tabs.rect),
     viewport: input.viewport,
     grip: tabs.gripWidth,
-    suffixWidth:
-      (input.measurements.panels?.[tabs.active]?.suffixWidth ?? 0) + (input.measurements.groupActionWidth ?? 0),
+    stripWidth,
     headerHeight: input.measurements.headerHeight,
-    tabWidth: getAllocatedTabWidth(tabs, input.measurements),
+    tabWidth,
     panels: tabs.panels.map(panel => panel.id),
     source: input.source,
     scroll: input.scroll(tabs)
@@ -274,14 +280,14 @@ function reservedTabCue(input: {
   rect: Rect;
   viewport: Rect;
   grip: number;
-  suffixWidth: number;
+  stripWidth: number;
   headerHeight: number;
   tabWidth: number;
   panels: string[];
   source: string[];
   scroll: number;
 }) {
-  const { rect, viewport, grip, suffixWidth, headerHeight, tabWidth, panels, source, scroll } = input;
+  const { rect, viewport, grip, stripWidth, headerHeight, tabWidth, panels, source, scroll } = input;
   return {
     cue: {
       x: rect.x + grip + panels.findIndex(id => source.includes(id)) * tabWidth - scroll,
@@ -289,10 +295,7 @@ function reservedTabCue(input: {
       width: panels.filter(id => source.includes(id)).length * tabWidth,
       height: headerHeight
     },
-    bounds: clipCue(
-      { x: rect.x + grip, y: rect.y, width: Math.max(0, rect.width - grip - suffixWidth), height: headerHeight },
-      viewport
-    )
+    bounds: clipCue({ x: rect.x + grip, y: rect.y, width: stripWidth, height: headerHeight }, viewport)
   };
 }
 

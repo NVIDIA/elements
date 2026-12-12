@@ -224,8 +224,8 @@ describe(ViewportDetailSet.metadata.tag, () => {
     const changed = vi.fn();
     content.addEventListener('detail-level-change', changed);
     const render = vi.spyOn(detailset, 'render');
-    viewport.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 0.4 } }));
-    viewport.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 1 } }));
+    viewport.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 0.4 } }));
+    viewport.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 1 } }));
     await elementIsStable(viewport);
     await elementIsStable(detailset);
 
@@ -555,7 +555,7 @@ describe(ViewportDetailSet.metadata.tag, () => {
     other.scale = 0.25;
     fixture.append(other);
     await elementIsStable(other);
-    viewport.dispatchEvent(new CustomEvent('viewportchange', { detail: { scale: 0.4 } }));
+    viewport.dispatchEvent(new CustomEvent('viewport-change', { detail: { scale: 0.4 } }));
     detailset.remove();
     await elementIsStable(detailset);
 
@@ -815,7 +815,7 @@ describe(ViewportDetailSet.metadata.tag, () => {
     await expect.poll(() => content.eligible).toBe(false);
 
     const camera = vi.fn();
-    viewport.addEventListener('viewportchange', camera);
+    viewport.addEventListener('viewport-change', camera);
     detailset.style.width = '300px';
     await elementIsStable(viewport);
     await elementIsStable(detailset);

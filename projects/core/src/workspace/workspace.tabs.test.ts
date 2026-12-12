@@ -8,10 +8,10 @@ import { userEvent } from 'vitest/browser';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { Point } from '@nvidia-elements/core/internal';
 
-import type { WorkspaceLayout } from './utils/model/layout.utils.js';
-
 import type { WorkspacePanelHeader } from './panel-header/panel-header.js';
 import type { Workspace } from './workspace.js';
+
+import type { WorkspaceLayout } from './workspace.types.js';
 
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';

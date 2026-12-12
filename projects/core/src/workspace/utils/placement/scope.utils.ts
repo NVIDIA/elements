@@ -7,7 +7,8 @@ import { getPanelIds } from '../model/layout.utils.js';
 import { getPanelMembershipKey } from '../model/membership.utils.js';
 
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
-import type { WorkspaceNode } from '../model/layout.utils.js';
+
+import type { WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspacePlacementScope {
   kind: 'rail' | 'recipient';

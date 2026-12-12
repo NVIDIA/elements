@@ -4,7 +4,7 @@
 import { normalizeLayout } from './layout.utils.js';
 import { sameArrayItems } from '../comparison.utils.js';
 
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from './layout.utils.js';
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export function normalizeWorkspaceValue(data: unknown): WorkspaceLayout | undefined {
   if (data === undefined) return undefined;

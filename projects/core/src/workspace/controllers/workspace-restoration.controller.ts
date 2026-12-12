@@ -14,11 +14,11 @@ import type {
   WorkspacePanelTransitionTargets,
   WorkspaceTransitionTargets
 } from './workspace-composition.controller.js';
-import type { WorkspaceLayout } from '../utils/model/layout.utils.js';
 import type { WorkspaceMeasurementChange } from '../utils/presentation/measurements.utils.js';
 
 import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
-import type { WorkspaceAnimationOptions } from '../workspace.types.js';
+
+import type { WorkspaceAnimationOptions, WorkspaceLayout } from '../workspace.types.js';
 
 interface Box {
   element: HTMLElement;

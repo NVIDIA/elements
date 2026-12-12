@@ -43,6 +43,17 @@ interface Observation {
 
 type ObserveNode = (node: Element | null, options: Pick<Observation, 'axis' | 'panel'>) => void;
 
+const emptyWorkspaceMeasurements: WorkspaceMeasurements = {
+  gap: 0,
+  headerHeight: 0,
+  gripWidth: 0,
+  actionWidth: 0,
+  groupActionWidth: 0,
+  tabWidth: 0,
+  tabMinWidth: 0,
+  width: 0,
+  height: 0
+};
 const emptyPanelMeasurements: WorkspacePanelMeasurements = { suffixWidth: 0, footerHeight: 0 };
 
 /** Measures intrinsic controls and viewport dimensions independently of allocated group geometry. */
@@ -65,6 +76,10 @@ export class WorkspaceMeasurementController {
     this.#host = host;
     this.#delegate = delegate;
     host.addController(this);
+  }
+
+  get measurements(): WorkspaceMeasurements {
+    return this.#publishedMeasurements ?? emptyWorkspaceMeasurements;
   }
 
   hostConnected() {

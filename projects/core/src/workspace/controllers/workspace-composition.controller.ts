@@ -10,16 +10,17 @@ import {
   getPanelLabel,
   isWorkspaceCompositionMutation
 } from '../utils/presentation/composition.utils.js';
-import { createTabStripIdentityResolver, getAllocatedTabWidth } from '../utils/presentation/groups.utils.js';
+import { createTabStripIdentityResolver } from '../utils/presentation/groups.utils.js';
 
 import { WorkspacePanel } from '../panel/panel.js';
 
 import type { WorkspaceDragPreview } from '../utils/interaction/drag-preview.utils.js';
-import type { WorkspaceLayout, WorkspaceNode } from '../utils/model/layout.utils.js';
-import type { WorkspacePresentedGroup } from '../utils/presentation/groups.utils.js';
+import type { WorkspacePresentedGroup, WorkspaceTabStripGeometry } from '../utils/presentation/groups.utils.js';
 import type { WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
 
 import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
+
+import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 
 export interface WorkspacePanelTransitionTargets {
   element: WorkspacePanel;
@@ -50,6 +51,7 @@ interface WorkspaceCompositionPresentation {
   animate: boolean;
   source: string[];
   scroll(group: WorkspacePresentedGroup): number;
+  tabStrip(group: WorkspacePresentedGroup): WorkspaceTabStripGeometry;
 }
 
 interface HeaderFocus {
@@ -118,9 +120,13 @@ export class WorkspaceCompositionController {
   }
 
   applyPresentation(input: WorkspaceCompositionPresentation) {
-    const presentations = input.groups.map(group => ({ group, scrollLeft: input.scroll(group) }));
-    for (const { group, scrollLeft } of presentations) {
-      configureGroup(input, group, scrollLeft);
+    const presentations = input.groups.map(group => ({
+      group,
+      scrollLeft: input.scroll(group),
+      tabStrip: input.tabStrip(group)
+    }));
+    for (const presentation of presentations) {
+      configureGroup(input, presentation);
     }
     const visible = new Set(input.groups.flatMap(group => group.panels));
     this.#delegate.getPanels().forEach(panel => {
@@ -198,11 +204,16 @@ export class WorkspaceCompositionController {
   }
 }
 
-function configureGroup(input: WorkspaceCompositionPresentation, group: WorkspacePresentedGroup, scrollLeft: number) {
+function configureGroup(
+  input: WorkspaceCompositionPresentation,
+  {
+    group,
+    scrollLeft,
+    tabStrip
+  }: { group: WorkspacePresentedGroup; scrollLeft: number; tabStrip: WorkspaceTabStripGeometry }
+) {
   const { headerHeight, actionWidth } = input.measurements;
-  const tabWidth = getAllocatedTabWidth(group, input.measurements);
-  const groupActionWidth = input.measurements.groupActionWidth ?? 0;
-  const suffixWidth = (input.measurements.panels?.[group.active]?.suffixWidth ?? 0) + groupActionWidth;
+  const { tabWidth, groupActionWidth, stripWidth } = tabStrip;
   group.panels.forEach((panel, index) => {
     if (input.source.includes(panel.id)) return;
     if (input.container && panel.getAttribute('container') !== input.container) {
@@ -236,7 +247,7 @@ function configureGroup(input: WorkspaceCompositionPresentation, group: Workspac
       headerHeight,
       suffixEnd: groupActionWidth,
       clipLeft: group.gripWidth,
-      clipWidth: Math.max(0, rect.width - group.gripWidth - suffixWidth)
+      clipWidth: stripWidth
     });
   });
 }
