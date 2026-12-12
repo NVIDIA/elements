@@ -356,8 +356,8 @@ catalogs:
       specifier: ^1.3.3
       version: 1.3.9
     '@lezer/go':
-      specifier: ^1.0.2
-      version: 1.0.2
+      specifier: ^1.0.3
+      version: 1.0.3
     '@lezer/highlight':
       specifier: ^1.2.3
       version: 1.2.5
@@ -620,7 +620,7 @@ importers:
         version: 1.3.9
       '@lezer/go':
         specifier: catalog:publish
-        version: 1.0.2
+        version: 1.0.3
       '@lezer/highlight':
         specifier: catalog:publish
         version: 1.2.5
@@ -4797,8 +4797,8 @@ packages:
   '@lezer/css@1.3.9':
     resolution: {integrity: sha512-ZmzgvTOBdJWGIsY/ItAfN7UW8DV802oZG+jeG6E508SwEzz5YhuAajptpWPICvIyqYAD2+VjMdOS40GgGkyEOQ==}
 
-  '@lezer/go@1.0.2':
-    resolution: {integrity: sha512-ge18os8SAjs61sjgnB3CFtcE3bzN0WQ04ab7h93ZievrAx2F9M7Uc5UYuAsCddYEIEnVP/59reL/L8GjyDaGyg==}
+  '@lezer/go@1.0.3':
+    resolution: {integrity: sha512-7AyEJnfruE+WE1oqnU7EmQai9i1IjcdjfZpC3dX3pjJ1N5oLG6kqp7wk2phsdt3TRFmLPl97mdYXq+DGYl2IVg==}
 
   '@lezer/highlight@1.2.5':
     resolution: {integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==}
@@ -16726,7 +16726,7 @@ snapshots:
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.12
 
-  '@lezer/go@1.0.2':
+  '@lezer/go@1.0.3':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5

@@ -11,7 +11,7 @@ This project includes the following bundled third-party software:
 - @lezer/css v1.3.9 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/go v1.0.2 [MIT]
+- @lezer/go v1.0.3 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/highlight v1.2.5 [MIT]
@@ -86,7 +86,7 @@ The following bundled components are provided under the MIT license:
 
 @lezer/common v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/css v1.3.9 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/go v1.0.2 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/go v1.0.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/highlight v1.2.5 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/html v1.3.13 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/javascript v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
