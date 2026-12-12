@@ -44,6 +44,7 @@ import {
 import './camera/define.js';
 import './cubes/define.js';
 import './body/define.js';
+import './lines/define.js';
 import './scene/define.js';
 
 // Keep scene-wide CPU workloads together; structure benchmarks live beside their implementations.
@@ -335,6 +336,17 @@ describe('vertex stream replacement reuse', () => {
       }).run(runOptions);
     });
   }
+
+  test('100K styled lines same-capacity replace', async ({ bench }) => {
+    const layer = document.createElement('nve-scene-lines');
+    const source = new LineVertexBuffer({ capacity: VERTEX_COUNT });
+    source.mutableBytes.set(createLines(VERTEX_COUNT));
+    source.setCount(VERTEX_COUNT);
+    layer.source = source;
+    await bench('100K styled lines same-capacity replace', () => {
+      layer.source = source;
+    }).run(runOptions);
+  });
 });
 
 describe('vertex stream replacement classification churn', () => {

@@ -93,7 +93,7 @@ export class SceneRenderer {
       rect.height !== snapshot.cssHeight
     )
       return null;
-    return { ...snapshot, rect, projection: new Float64Array(snapshot.projection) };
+    return { ...snapshot, rect };
   }
 
   async pick(request: ScenePickRequest, scope: PickScope = 'all'): Promise<ScenePickResult | null> {

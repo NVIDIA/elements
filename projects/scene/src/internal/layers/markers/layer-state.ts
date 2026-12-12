@@ -11,17 +11,15 @@ import { takeSceneFeatureIdSnapshot, type SceneFeatureIdSnapshot } from '../../i
 import { MarkerInstanceBuffer } from './instance-buffer.js';
 import { getSceneLayerSpec, isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
 import {
-  getPackedRecordBytes,
   getPackedRecordKind,
   isPackedRecordSource,
   type AnyPackedRecordSource,
   type ScenePublishOptions
 } from '../../records/packed-record-source.js';
 import {
-  packedPublicationNeedsRender,
+  publishPackedRecords,
   publishPackedSourceGeneration,
-  resolvePackedSourcePublication,
-  type PackedSourcePublication
+  type PackedPublicationState
 } from '../../records/packed-source-publication.js';
 import { replacePreparedMarkerSource } from '../sources/prepared-record-source.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
@@ -30,16 +28,13 @@ import { diagnosticReporterService } from '../../diagnostics/reporter.service.js
 import type { RangeInterval } from '../../structures/range-set.js';
 import type { MarkerBounds } from './bounds.js';
 
-interface MarkerLayerState {
+interface MarkerLayerState extends PackedPublicationState {
   readonly buffer: MarkerInstanceBuffer;
   childError: boolean;
   count: number | undefined;
   readonly kind: PrimitiveKind;
   mutationObserver?: MutationObserver;
-  publicationError: boolean;
   source: AnyPackedRecordSource<'marker'> | null;
-  sourceCount: number;
-  sourceVersion: number;
   version: number;
 }
 
@@ -128,17 +123,10 @@ export function publishLayerInstances(layer: HTMLElement, options?: ScenePublish
   const state = getLayerState(layer);
   const source = state.source;
   if (source === null) return;
-  const previousPublicationError = state.publicationError;
-  const publication = resolvePackedSourcePublication({
-    currentActiveCount: state.sourceCount,
-    currentSourceVersion: state.sourceVersion,
+  const visualChanged = publishPackedRecords(state, source, {
     requested: options,
-    source,
     unavailableStateMessage: 'Packed marker source state is unavailable.'
   });
-  state.publicationError = !markerPublicationIsValid(state, source, publication);
-  if (!state.publicationError) applyValidPublication(source, state, publication);
-  const visualChanged = packedPublicationNeedsRender(publication, state, previousPublicationError);
   updateBufferIssues(layer, state);
   state.version += 1;
   notifyOwningScene(layer, visualChanged ? 'render' : 'identity');
@@ -191,31 +179,6 @@ export function takeMarkerLayerFeatureIdSnapshot(
 ): SceneFeatureIdSnapshot | undefined {
   const source = getLayerState(layer).source;
   return source === null ? undefined : takeSceneFeatureIdSnapshot(source, targetCount, layer);
-}
-
-function applyValidPublication(
-  source: AnyPackedRecordSource<'marker'>,
-  state: MarkerLayerState,
-  publication: PackedSourcePublication
-): void {
-  if (publication.geometryChanged) {
-    for (const range of publication.resolved.ranges) state.buffer.commit(range.start, range.count);
-  }
-  state.sourceCount = publication.resolved.activeCount;
-  state.buffer.setSourceCount(publication.resolved.activeCount);
-  state.sourceVersion = publishPackedSourceGeneration(source, publication.sourceVersion);
-}
-
-function markerPublicationIsValid(
-  state: MarkerLayerState,
-  source: AnyPackedRecordSource<'marker'>,
-  publication: PackedSourcePublication
-): boolean {
-  try {
-    return state.buffer.publicationIsValid(getPackedRecordBytes(source), publication);
-  } catch {
-    return false;
-  }
 }
 
 function validateLayerChildren(layer: HTMLElement, state: MarkerLayerState): void {

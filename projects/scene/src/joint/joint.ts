@@ -28,6 +28,7 @@ import {
   type SceneErrorCode
 } from '../internal/diagnostics/errors.js';
 import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import { isFiniteQuaternion, isFiniteVec3 } from '../internal/math/tuples.js';
 import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
 
 interface JointInputs {
@@ -362,17 +363,13 @@ export class SceneJoint extends LitElement {
   }
 }
 
-function validTuple(value: unknown, length: number): boolean {
-  return (
-    Array.isArray(value) &&
-    value.length === length &&
-    value.every(item => typeof item === 'number' && Number.isFinite(item))
-  );
-}
-
 function captureOrigin(position: Vec3 | null, orientation: Quaternion | null): ScenePose {
   const origin: ScenePose = { position: position ?? [0, 0, 0], orientation: orientation ?? [0, 0, 0, 1] };
-  if (!validTuple(origin.position, 3) || !validTuple(origin.orientation, 4) || Math.hypot(...origin.orientation) === 0)
+  if (
+    !isFiniteVec3(origin.position) ||
+    !isFiniteQuaternion(origin.orientation) ||
+    Math.hypot(...origin.orientation) === 0
+  )
     throw new TypeError('Invalid joint origin.');
   return origin;
 }

@@ -121,6 +121,7 @@ describe('camera math', () => {
       null,
       { ...base, pose: null },
       { ...base, pose: { ...base.pose, position: [0, 0] } },
+      { ...base, pose: { ...base.pose, position: new Array(3) } },
       { ...base, pose: { ...base.pose, position: [0, Number.NaN, 0] } },
       { ...base, pose: { ...base.pose, orientation: [0, 0, 0, 0] } },
       { ...base, pose: { ...base.pose, orientation: [0, 0, Number.NaN, 1] } },

@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expectTypeOf, it } from 'vitest';
-import type { SceneGPUDevice, SceneGPURenderPass } from '../../gpu/platform.js';
+import type { SceneGPUDevice, SceneGPUIndexedDrawPass, SceneGPUDrawPass } from '../../gpu/platform.js';
 import type { MeshGPUState } from './gpu.js';
 import type { ProcessedMeshGeometry } from './processing.js';
 import type {
   CPUMeshLayerResources,
   HeightfieldLayerResources,
   MeshAttributeUploadOptions,
-  MeshGeometryPass,
   MeshInstanceSource,
   MeshLayerResources,
   MeshRendererDevice,
@@ -27,10 +26,10 @@ describe('mesh renderer types', () => {
 
   it('extends the scene GPU boundary with required mesh rendering operations', () => {
     expectTypeOf<MeshRendererDevice>().toExtend<SceneGPUDevice>();
-    expectTypeOf<MeshGeometryPass>().toExtend<SceneGPURenderPass>();
+    expectTypeOf<SceneGPUIndexedDrawPass>().toExtend<SceneGPUDrawPass>();
     expectTypeOf<MeshRendererDevice['createRenderPipeline']>().toBeFunction();
     expectTypeOf<MeshRendererDevice['queue']['writeTexture']>().toBeFunction();
-    expectTypeOf<Parameters<MeshGeometryPass['setIndexBuffer']>[1]>().toEqualTypeOf<'uint32'>();
+    expectTypeOf<Parameters<SceneGPUIndexedDrawPass['setIndexBuffer']>[1]>().toEqualTypeOf<'uint32'>();
   });
 
   it('keeps instance upload ranges in bytes and index data out of attribute uploads', () => {

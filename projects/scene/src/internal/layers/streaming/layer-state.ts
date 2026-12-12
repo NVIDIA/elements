@@ -20,7 +20,6 @@ import {
 import { VertexStreamBuffer, type VertexStreamIssue, type VertexStreamRenderData } from './vertex-stream.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import {
-  getPackedRecordBytes,
   getPackedRecordKind,
   isPackedRecordSource,
   type AnyPackedRecordSource,
@@ -29,10 +28,9 @@ import {
 } from '../../records/packed-record-source.js';
 import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
 import {
-  packedPublicationNeedsRender,
+  publishPackedRecords,
   publishPackedSourceGeneration,
-  resolvePackedSourcePublication,
-  type PackedSourcePublication
+  type PackedPublicationState
 } from '../../records/packed-source-publication.js';
 
 export type StreamingLayerKind = 'point' | 'line' | 'triangle';
@@ -57,7 +55,7 @@ export interface StreamingLayerRenderData extends VertexStreamRenderData {
   readonly widthUnit: LineWidthUnit;
 }
 
-interface StreamingLayerState {
+interface StreamingLayerState extends PackedPublicationState {
   buffer: VertexStreamBuffer;
   readonly kind: StreamingLayerKind;
   readonly depthBias: boolean;
@@ -65,9 +63,6 @@ interface StreamingLayerState {
   topology: LineTopology;
   widthUnit: LineWidthUnit;
   source: StreamingLayerSource | null;
-  publicationError: boolean;
-  streamedCount: number;
-  sourceVersion: number;
 }
 
 export type StreamingLayerSource = AnyPackedRecordSource;
@@ -87,7 +82,7 @@ export function registerStreamingLayer(layer: HTMLElement, options: StreamingLay
     pickable: options.pickable ?? true,
     source: null,
     publicationError: false,
-    streamedCount: 0,
+    sourceCount: 0,
     sourceVersion: -1,
     topology: options.topology ?? 'strip',
     widthUnit: options.widthUnit ?? 'world'
@@ -124,57 +119,13 @@ export function publishStreamingLayer(layer: HTMLElement, options?: ScenePublish
   const state = getState(layer);
   const source = state.source;
   if (source === null) return;
-  const previousPublicationError = state.publicationError;
-  const publication = resolvePackedSourcePublication({
-    currentActiveCount: state.streamedCount,
-    currentSourceVersion: state.sourceVersion,
+  const visualChanged = publishPackedRecords(state, source, {
     requested: options,
-    source,
-    unavailableStateMessage: 'Packed vertex source state is unavailable.'
+    unavailableStateMessage: 'Packed vertex source state is unavailable.',
+    acceptsCount: count => state.kind !== 'line' || lineCountIsValid(count, state.topology)
   });
-  const candidateReady = streamingPublicationIsValid(state, source, publication);
-  const lineCountValid = state.kind !== 'line' || lineCountIsValid(publication.resolved.activeCount, state.topology);
-  state.publicationError = !candidateReady || !lineCountValid;
-  if (!state.publicationError) {
-    applySuccessfulStreamingPublication({ publication, source, state });
-  }
-  const visualChanged = packedPublicationNeedsRender(publication, state, previousPublicationError);
   updateDataDiagnostics(layer, state);
   notifyOwningScene(layer, visualChanged ? 'render' : 'identity');
-}
-
-function applySuccessfulStreamingPublication(options: {
-  publication: PackedSourcePublication;
-  source: StreamingLayerSource;
-  state: StreamingLayerState;
-}): void {
-  const { publication, source, state } = options;
-  applyStreamingPublication(state, publication.resolved, publication.geometryChanged);
-  state.sourceVersion = publishPackedSourceGeneration(source, publication.sourceVersion);
-}
-
-function streamingPublicationIsValid(
-  state: StreamingLayerState,
-  source: StreamingLayerSource,
-  publication: PackedSourcePublication
-): boolean {
-  try {
-    return state.buffer.publicationIsValid(getPackedRecordBytes(source), publication);
-  } catch {
-    return false;
-  }
-}
-
-function applyStreamingPublication(
-  state: StreamingLayerState,
-  resolved: PackedSourcePublication['resolved'],
-  geometryChanged: boolean
-): void {
-  if (geometryChanged) {
-    for (const range of resolved.ranges) state.buffer.commit(range.start, range.count);
-  }
-  state.streamedCount = resolved.activeCount;
-  state.buffer.setSourceCount(resolved.activeCount);
 }
 
 export function getStreamingLineTopology(layer: HTMLElement): LineTopology {
@@ -303,11 +254,11 @@ function lineCountIsValidForState(state: StreamingLayerState): boolean {
 
 function replaceStreamedBuffer(state: StreamingLayerState, source: StreamingLayerSource | null): void {
   if (source === null) {
-    state.streamedCount = 0;
+    state.sourceCount = 0;
     state.buffer.replace(source);
     return;
   }
-  state.streamedCount = source.count;
+  state.sourceCount = source.count;
   replacePreparedVertexSource(state.buffer, source, source.count);
 }
 

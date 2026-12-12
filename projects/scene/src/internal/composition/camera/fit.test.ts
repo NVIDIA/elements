@@ -87,6 +87,11 @@ describe('camera box fitting', () => {
     const state = orbitCameraStateToCameraState(DEFAULT_ORBIT_CAMERA_STATE);
     const bounds: SceneBounds = { minimum: [-1, -1, -1], maximum: [1, 1, 1] };
     const inputs = { state, bounds, aspect: 1 };
+    const minimum: [number, number, number] = [-1, -1, -1];
+    Reflect.deleteProperty(minimum, 0);
+    expect(() => fitCameraToBounds({ ...inputs, bounds: { ...bounds, minimum } })).toThrow(
+      'Bounds must contain ordered, finite three-component minimum and maximum vectors.'
+    );
     for (const padding of [-1, 0.5, Infinity, NaN])
       expect(() => fitCameraToBounds({ ...inputs, padding })).toThrow(RangeError);
     for (const aspect of [0, -1, Infinity, NaN])

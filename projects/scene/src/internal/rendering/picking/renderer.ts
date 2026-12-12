@@ -9,13 +9,7 @@ import type { SceneGPURenderPass, SceneGPURenderPassDescriptor, SceneGPUTextureV
 import type { Matrix4 } from '../../math/types.js';
 import { invertPreciseMat4 } from '../../math/mat4.js';
 import type { GeometryDevice } from '../geometry-renderer.js';
-import {
-  getPickItemCount,
-  isMarkerRenderItem,
-  isMeshRenderItem,
-  isPickableItem,
-  type SceneRenderItem
-} from '../render-items.js';
+import { forEachPickRange, isMarkerRenderItem, isMeshRenderItem, type SceneRenderItem } from '../render-items.js';
 import { resolveSceneFeatureId, type SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
 import { lineSegmentEnd, lineSegmentStart } from '../../algorithms/line-topology.js';
@@ -373,11 +367,8 @@ export class PickRenderer {
 
 function createPickTargetRanges(items: readonly SceneRenderItem[]): RangeMap<PickTargetMetadata> {
   const ranges: RangeMapEntry<PickTargetMetadata>[] = [];
-  let firstId = 1;
-  for (const item of items) {
-    if (!isPickableItem(item)) continue;
-    const count = getPickItemCount(item);
-    if (count === 0) continue;
+  forEachPickRange(items, (item, firstId, count) => {
+    if (count === 0) return;
     ranges.push({
       end: firstId + count,
       start: firstId,
@@ -387,8 +378,7 @@ function createPickTargetRanges(items: readonly SceneRenderItem[]): RangeMap<Pic
         targetAt: createPickTargetDecoder(item)
       }
     });
-    firstId += count;
-  }
+  });
   return new RangeMap(ranges);
 }
 

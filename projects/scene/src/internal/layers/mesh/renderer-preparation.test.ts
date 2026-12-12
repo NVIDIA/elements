@@ -130,6 +130,13 @@ describe('mesh preparation ownership', () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
+  it('discards a staged mesh when seeking to a heightfield', () => verifyStagedSeek('mesh'));
+
+  it('discards staged heightfield compute resources when seeking to a mesh', () =>
+    verifyStagedSeek('heightfield topology'));
+
+  it('discards a staged CPU heightfield when seeking to a mesh', () => verifyStagedSeek('heightfield fallback'));
+
   it('coalesces heightfield topology work while adopting the latest height snapshot', async () => {
     const { gpu, requestRender, owner } = createRenderer('heightfield topology');
     const yields = controlledYields();
@@ -152,6 +159,29 @@ describe('mesh preparation ownership', () => {
     expect(owner.readyFor(latest)).toBe(true);
   });
 });
+
+async function verifyStagedSeek(mode: PreparationMode): Promise<void> {
+  const { gpu, requestRender, owner } = createRenderer(mode);
+  scenePlatform.yieldForPreparation = async () => undefined;
+  const first = createLargeItem(mode);
+  owner.prepare(first, identityMat4());
+  const beforeCompletion = gpu.buffers.length;
+  await vi.waitFor(() => expect(requestRender).toHaveBeenCalledOnce());
+  const staged = gpu.buffers.slice(beforeCompletion);
+  expect(staged.length).toBeGreaterThan(0);
+  const next = mode === 'mesh' ? createLargeItem('heightfield fallback') : createMeshItem();
+  const latest = { ...next, layer: first.layer };
+  owner.prepare(latest, identityMat4());
+  for (const buffer of staged) expect(buffer.destroy).toHaveBeenCalledOnce();
+  if (mode === 'mesh') {
+    await vi.waitFor(() => expect(requestRender).toHaveBeenCalledTimes(2));
+    owner.prepare(latest, identityMat4());
+  }
+  expect(owner.readyFor(latest)).toBe(true);
+  expect(owner.readyFor(first)).toBe(false);
+  owner.prune(new Set());
+  for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledOnce();
+}
 
 function createRenderer(mode: PreparationMode) {
   const gpu = createGpu();

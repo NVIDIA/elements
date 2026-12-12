@@ -46,9 +46,7 @@ export class SceneFrame extends LitElement {
   }
 
   set frame(value: string | null) {
-    const previous = this.frame;
     setFrameReference(this, value);
-    this.requestUpdate('frame', previous);
   }
 
   static styles = useStyles([styles]);
@@ -77,10 +75,8 @@ export class SceneFrame extends LitElement {
   }
 
   set position(value: Vec3 | null) {
-    const previous = this.#position;
     this.#position = value ?? null;
     this.#applyTransform();
-    this.requestUpdate('position', previous);
   }
 
   #position: Vec3 | null = null;
@@ -96,10 +92,8 @@ export class SceneFrame extends LitElement {
   }
 
   set orientation(value: Quaternion | null) {
-    const previous = this.#orientation;
     this.#orientation = value ?? null;
     this.#applyTransform();
-    this.requestUpdate('orientation', previous);
   }
 
   #orientation: Quaternion | null = null;
@@ -109,7 +103,11 @@ export class SceneFrame extends LitElement {
     registerFrameState(this);
   }
 
-  /** Gets a defensive copy of the effective local pose. Throws InvalidStateError while this frame is invalid. */
+  /**
+   * Gets a defensive copy of the effective local pose. Each assignment to position or orientation
+   * takes effect immediately. Reading pose between two assignments returns the new value of the
+   * first field and the current value of the other. Throws InvalidStateError while this frame is invalid.
+   */
   get pose(): ScenePose {
     return getFramePose(this);
   }

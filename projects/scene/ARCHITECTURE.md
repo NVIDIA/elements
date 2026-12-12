@@ -77,6 +77,21 @@ compound of shapes, corresponding to a link in URDF. A shape is one inert primit
 A coordinate frame defines a rigid origin and orientation; a joint connects explicit parent and child bodies. These concepts do not own transport, time, history, interpolation,
 or description decoding.
 
+### Frame pose writes
+
+A frame has one local transform. The latest assignment to each field takes effect immediately, whether it
+comes from markup, telemetry, or an editor. The application chooses which writer may update the frame.
+
+The former `setPose()` API gave its caller priority over later property writes. For example, changing
+`position` after a telemetry update only changed a fallback until the caller released control with
+`setPose(null)`. This let the public position and the rendered position disagree. The current properties
+let an editor move a frame directly after a telemetry update.
+
+Revisit a whole-pose write if a consumer needs both fields to become observable together or if measurements
+show a cost from applying the transform twice. Such a write must update the same two fields. Test the
+contract by writing a whole pose, assigning a new position, and immediately reading the new position
+alongside the orientation from the whole-pose write.
+
 ## Non-goals
 
 The following capabilities do not belong in Scene.

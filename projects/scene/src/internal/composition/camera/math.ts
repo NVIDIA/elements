@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isFiniteVec3 } from '../../math/tuples.js';
 import type { PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
 import { multiplyPreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
@@ -318,13 +319,7 @@ function assertFinite(value: number, name: string): void {
 }
 
 function assertVec3(value: unknown, name: string): asserts value is Vec3 {
-  if (
-    !Array.isArray(value) ||
-    value.length !== 3 ||
-    value.some(component => typeof component !== 'number' || !Number.isFinite(component))
-  ) {
-    throw new RangeError(`${name} must contain three finite values.`);
-  }
+  if (!isFiniteVec3(value)) throw new RangeError(`${name} must contain three finite values.`);
 }
 
 function freezeCameraState(state: SceneCameraState): SceneCameraState {

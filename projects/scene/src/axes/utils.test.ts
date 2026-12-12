@@ -7,6 +7,10 @@ import { AXES_VERTEX_COUNT, createAxesVertices } from './utils.js';
 import { readLineVertex } from '../../test/records.js';
 
 describe('createAxesVertices', () => {
+  it('rejects a length that overflows packed positions', () => {
+    expect(() => createAxesVertices({ direction: 'positive', length: 1e39, width: 1 })).toThrow(RangeError);
+  });
+
   it.each([
     [
       'positive',
@@ -45,7 +49,7 @@ describe('createAxesVertices', () => {
       ]
     ]
   ] as const)('writes the exact %s axis records for length %s', (direction, length, positions) => {
-    const bytes = createAxesVertices({ direction, length, width: 3 });
+    const bytes = createAxesVertices({ direction, length, width: 3 }).mutableBytes;
 
     expect(bytes).toHaveLength(LINE_VERTEX.stride * AXES_VERTEX_COUNT);
     const records = Array.from({ length: AXES_VERTEX_COUNT }, (_, index) => readLineVertex(bytes, index));

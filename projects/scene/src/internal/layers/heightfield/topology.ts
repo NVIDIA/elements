@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { assertChunkSize, visitChunks } from '../../algorithms/chunk-traversal.js';
 import {
   runPreparation,
   runPreparationSync,
@@ -46,16 +47,13 @@ export function* buildHeightfieldIndices(
   columns: number,
   chunkSize = PREPARATION_CHUNK_SIZE
 ): Generator<void, Uint32Array, void> {
-  if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) {
-    throw new RangeError('Heightfield topology chunk size must be a positive safe integer.');
-  }
+  assertChunkSize(chunkSize);
   const columnCount = columns - 1;
   const cellCount = (rows - 1) * columnCount;
   const indices = new Uint32Array(cellCount * 6);
-  for (let start = 0; start < cellCount; start += chunkSize) {
-    writeHeightfieldCells(indices, columns, start, Math.min(cellCount, start + chunkSize));
-    if (start + chunkSize <= cellCount) yield;
-  }
+  // Small grids finish in this step without creating another iterator.
+  if (cellCount < chunkSize) writeHeightfieldCells(indices, columns, 0, cellCount);
+  else yield* visitChunks(cellCount, chunkSize, (start, end) => writeHeightfieldCells(indices, columns, start, end));
   return indices;
 }
 

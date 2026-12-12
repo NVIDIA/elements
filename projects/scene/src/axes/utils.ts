@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
 import { writeLineVertex } from '../internal/records/layouts/codecs.js';
 import type { RGBA } from '../internal/color/types.js';
 
@@ -20,15 +20,17 @@ export const AXES_VERTEX_COUNT = 6;
 /**
  * Builds three disjoint axis line segments in frame-local coordinates.
  *
- * The caller owns the returned bytes.
+ * The caller owns the returned buffer.
  */
 export function createAxesVertices(options: {
   readonly direction: SceneAxesDirection;
   readonly length: number;
   readonly width: number;
-}): Uint8Array {
+}): LineVertexBuffer {
   const { direction, length, width } = options;
-  const vertices = new Uint8Array(LINE_VERTEX.stride * AXES_VERTEX_COUNT);
+  if (!Number.isFinite(Math.fround(length))) throw new RangeError('Line vertex active records contain invalid values.');
+  const buffer = new LineVertexBuffer({ capacity: AXES_VERTEX_COUNT });
+  const vertices = buffer.mutableBytes;
   const start = direction === 'bidirectional' ? -length : 0;
   const records: Parameters<typeof writeLineVertex>[2][] = [
     { color: AXIS_COLORS.x, position: [start, 0, 0], width },
@@ -40,5 +42,5 @@ export function createAxesVertices(options: {
   ];
 
   records.forEach((record, index) => writeLineVertex(vertices, index, record));
-  return vertices;
+  return buffer.setCount(AXES_VERTEX_COUNT);
 }

@@ -17,13 +17,51 @@ export interface PackedSourcePublication {
   readonly visualChanged: boolean;
 }
 
-/** Validity transitions redraw; rejected candidates and identity-only edits do not change accepted geometry. */
-export function packedPublicationNeedsRender(
-  publication: PackedSourcePublication,
-  state: { readonly publicationError: boolean },
-  previousPublicationError: boolean
+/** Per-consumer state for a captured packed source. */
+export interface PackedPublicationState {
+  sourceCount: number;
+  sourceVersion: number;
+  publicationError: boolean;
+  readonly buffer: {
+    publicationIsValid(bytes: Uint8Array, publication: PackedSourcePublication): boolean;
+    commit(start: number, count: number): void;
+    setSourceCount(count: number): void;
+  };
+}
+
+/** Validates the entire candidate before applying its ranges to this consumer. */
+export function publishPackedRecords(
+  state: PackedPublicationState,
+  source: AnyPackedRecordSource,
+  options: {
+    requested?: ScenePublishOptions;
+    unavailableStateMessage: string;
+    acceptsCount?: (count: number) => boolean;
+    commitRange?: (range: { start: number; count: number }) => void;
+  }
 ): boolean {
-  return previousPublicationError !== state.publicationError || (!state.publicationError && publication.visualChanged);
+  const previousError = state.publicationError;
+  const publication = resolvePackedSourcePublication({
+    currentActiveCount: state.sourceCount,
+    currentSourceVersion: state.sourceVersion,
+    requested: options.requested,
+    source,
+    unavailableStateMessage: options.unavailableStateMessage
+  });
+  const { activeCount, ranges } = publication.resolved;
+  state.publicationError =
+    !state.buffer.publicationIsValid(publication.bytes, publication) || options.acceptsCount?.(activeCount) === false;
+  if (state.publicationError) return !previousError;
+  if (publication.geometryChanged) {
+    for (const range of ranges) {
+      state.buffer.commit(range.start, range.count);
+      options.commitRange?.(range);
+    }
+  }
+  state.sourceCount = activeCount;
+  state.buffer.setSourceCount(activeCount);
+  state.sourceVersion = publishPackedSourceGeneration(source, publication.sourceVersion);
+  return previousError || publication.visualChanged;
 }
 
 /** Resolves one packed source generation without committing layer-specific state. */
@@ -33,7 +71,7 @@ export function resolvePackedSourcePublication(options: {
   readonly requested: ScenePublishOptions | undefined;
   readonly source: AnyPackedRecordSource;
   readonly unavailableStateMessage: string;
-}): PackedSourcePublication {
+}): PackedSourcePublication & { readonly bytes: Uint8Array } {
   const { currentActiveCount, currentSourceVersion, requested, source, unavailableStateMessage } = options;
   const resolved = resolvePublishOptions({
     capacity: source.capacity,
@@ -46,6 +84,7 @@ export function resolvePackedSourcePublication(options: {
   const geometryChanged =
     requested !== undefined || !sourceState.cacheable || sourceState.version !== currentSourceVersion;
   return {
+    bytes: sourceState.bytes,
     geometryChanged,
     resolved,
     sourceVersion: sourceState.version,

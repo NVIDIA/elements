@@ -325,6 +325,12 @@ describe('@nvidia-elements/scene', () => {
     expect('texture' in SceneMesh.prototype).toBe(false);
   });
 
+  it('rejects a missing angle in a roll, pitch, and yaw tuple', () => {
+    const angles: [number, number, number] = [0, 0, 0];
+    Reflect.deleteProperty(angles, 1);
+    expect(() => scenePackage.quaternionFromRpy(angles)).toThrow(TypeError);
+  });
+
   it('exports utility functions from the root entrypoint only', () => {
     for (const name of rootUtilityRuntimeExports) expect(scenePackage).toHaveProperty(name);
     const entrypoints = import.meta.glob<Record<string, unknown>>('./*/index.ts', { eager: true });

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import type { MeshGeometryInput } from './geometry.js';
 import { indexedFlatGeometry, type IndexedFlatInput, type IndexedFlatState } from './indexed-flat.js';
 import type { MeshGeometryUploadRange } from './render-data.js';
@@ -258,24 +259,18 @@ function* buildFilledValues(
   chunkSize = PREPARATION_CHUNK_SIZE
 ): Generator<void, Float32Array, void> {
   const values = new Float32Array(length);
-  for (let start = 0; start < length; start += chunkSize) {
-    values.fill(value, start, Math.min(length, start + chunkSize));
-    if (start + chunkSize <= length) yield;
-  }
+  yield* visitChunks(length, chunkSize, (start, end) => values.fill(value, start, end));
   return values;
 }
 
 function* buildFlatNormals(
   positions: Float32Array,
-  chunkSize = PREPARATION_CHUNK_SIZE
+  chunkLength = Math.ceil(PREPARATION_CHUNK_SIZE / 3) * 9
 ): Generator<void, Float32Array, void> {
   const normals = new Float32Array(positions.length);
   const geometry = { positions, normals };
-  const chunkLength = Math.ceil(chunkSize / 3) * 9;
-  for (let start = 0; start < positions.length; start += chunkLength) {
-    const end = Math.min(positions.length, start + chunkLength);
+  yield* visitChunks(positions.length, chunkLength, (start, end) => {
     for (let offset = start; offset < end; offset += 9) writeTriangleNormal(geometry, offset);
-    if (start + chunkLength <= positions.length) yield;
-  }
+  });
   return normals;
 }

@@ -341,6 +341,21 @@ export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is Scen
   );
 }
 
+export interface SceneGPUIndexedDrawPass extends SceneGPUDrawPass {
+  drawIndexed(indexCount: number, instanceCount?: number): void;
+  setIndexBuffer(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
+  setVertexBuffer(slot: number, buffer: SceneGPUBuffer): void;
+}
+
+export function supportsSceneGPUIndexedDrawPass(pass: SceneGPURenderPass): pass is SceneGPUIndexedDrawPass {
+  return (
+    supportsSceneGPUDrawPass(pass) &&
+    typeof pass.drawIndexed === 'function' &&
+    typeof pass.setIndexBuffer === 'function' &&
+    typeof pass.setVertexBuffer === 'function'
+  );
+}
+
 export interface SceneGPUTexture {
   /** A texture produces a typed view suitable for attachments and bindings. */
   createView(descriptor?: { format?: string }): SceneGPUTextureView;

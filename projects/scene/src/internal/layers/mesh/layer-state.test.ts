@@ -62,6 +62,7 @@ describe('mesh layer state', () => {
     expect(after.geometryVersions.colors).toBe(before.geometryVersions.colors + 3);
     expect(after.geometryVersions.indices).toBe(before.geometryVersions.indices + 2);
     expect(after.topologyVersion).toBe(before.topologyVersion + 2);
+    expect(after.version).toBe(before.version + 5);
   });
 
   it('retains ready geometry and reports a local error if deferred copying fails', async () => {

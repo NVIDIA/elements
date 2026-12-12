@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isFiniteVec3 } from './tuples.js';
 import type { Quaternion, Vec3 } from './types.js';
 
 /**
@@ -9,12 +10,7 @@ import type { Quaternion, Vec3 } from './types.js';
  * input holds exactly three finite numbers.
  */
 export function quaternionFromRpy(rpy: Readonly<Vec3>): Quaternion {
-  if (
-    !Array.isArray(rpy) ||
-    rpy.length !== 3 ||
-    !rpy.every(value => typeof value === 'number' && Number.isFinite(value))
-  )
-    throw new TypeError('rpy must contain three finite numbers.');
+  if (!isFiniteVec3(rpy)) throw new TypeError('rpy must contain three finite numbers.');
   const [roll, pitch, yaw] = rpy;
   const sr = Math.sin(roll / 2),
     cr = Math.cos(roll / 2),

@@ -17,7 +17,6 @@ import type {
   SceneGPUDevice,
   SceneGPUQueue,
   SceneGPURenderPipelineDescriptor,
-  SceneGPURenderPass,
   SceneGPURenderPipeline,
   SceneGPUSampler,
   SceneGPUSamplerDescriptor,
@@ -48,15 +47,6 @@ export interface MeshRendererDevice extends SceneGPUDevice {
   createSampler(descriptor?: SceneGPUSamplerDescriptor): SceneGPUSampler;
   createShaderModule(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
   createTexture(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
-}
-
-export interface MeshGeometryPass extends SceneGPURenderPass {
-  draw(vertexCount: number, instanceCount?: number): void;
-  drawIndexed(indexCount: number, instanceCount?: number): void;
-  setBindGroup(index: number, bindGroup: SceneGPUBindGroup): void;
-  setIndexBuffer(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
-  setPipeline(pipeline: SceneGPURenderPipeline): void;
-  setVertexBuffer(slot: number, buffer: SceneGPUBuffer): void;
 }
 
 interface MeshLayerBase {
@@ -108,6 +98,7 @@ export interface MeshAttributeUploadOptions {
 }
 
 export interface MeshPreparation {
+  readonly kind: 'mesh';
   readonly item: MeshRenderItem;
   readonly source: MeshGeometrySource;
 }
@@ -118,16 +109,14 @@ export interface PreparedMesh {
   readonly source: MeshGeometrySource;
 }
 
-export interface HeightfieldFallbackPreparation {
-  readonly source: HeightfieldMeshData;
-}
+export type PendingGeometry = MeshPreparation | { readonly kind: 'topology' | 'fallback'; source: HeightfieldMeshData };
 
-export interface PreparedHeightfieldFallback {
-  readonly geometry: MeshGeometryResources;
-  readonly processed: ProcessedMeshGeometry;
-  readonly source: HeightfieldMeshData;
-}
-
-export interface HeightfieldTopologyPreparation {
-  source: HeightfieldMeshData;
-}
+export type PreparedGeometry =
+  | (PreparedMesh & { readonly kind: 'mesh' })
+  | (HeightfieldLayerResources & { readonly kind: 'topology' })
+  | {
+      readonly kind: 'fallback';
+      readonly geometry: MeshGeometryResources;
+      readonly processed: ProcessedMeshGeometry;
+      readonly source: HeightfieldMeshData;
+    };

@@ -20,9 +20,11 @@ const CAPTURE_COMPLETE = Promise.resolve();
 export class SnapshotCapture {
   #generation = 0;
   readonly #onFailure?: (error: unknown) => void;
+  readonly #cancellationMessage: string;
   complete: Promise<void> = CAPTURE_COMPLETE;
 
-  constructor(onFailure?: (error: unknown) => void) {
+  constructor(onFailure?: (error: unknown) => void, cancellationMessage = 'Snapshot capture cancelled.') {
+    this.#cancellationMessage = cancellationMessage;
     this.#onFailure = onFailure;
   }
 
@@ -31,12 +33,17 @@ export class SnapshotCapture {
     this.complete = CAPTURE_COMPLETE;
   }
 
-  run(capture: (context: PreparationContext) => Promise<void>, signal?: AbortSignal): Promise<void> {
+  /** Checks ownership at settlement, immediately before any supplied publication callback. */
+  run<Result>(
+    capture: (context: PreparationContext) => Promise<Result>,
+    { signal, publish }: { signal?: AbortSignal; publish?: (result: Result) => void } = {}
+  ): Promise<void> {
     const generation = ++this.#generation;
     const context = createPreparationContext(() => generation === this.#generation && !signal?.aborted);
     const pending = capture(context)
-      .then(() => {
-        if (!context.isCurrent()) throw new DOMException('Snapshot capture cancelled.', 'AbortError');
+      .then(result => {
+        if (!context.isCurrent()) throw new DOMException(this.#cancellationMessage, 'AbortError');
+        publish?.(result);
       })
       .catch((error: unknown) => {
         if (context.isCurrent()) this.#onFailure?.(error);

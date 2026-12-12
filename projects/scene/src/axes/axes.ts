@@ -6,13 +6,8 @@ import { property } from 'lit/decorators/property.js';
 import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import {
-  registerStreamingLayer,
-  setStreamingLayerCount,
-  setStreamingLayerSource
-} from '../internal/layers/streaming/layer-state.js';
-import { AXES_VERTEX_COUNT, createAxesVertices, type SceneAxesDirection } from './utils.js';
-import { createLineVertexSource } from '../internal/layers/sources/external-record-sources.js';
+import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
+import { createAxesVertices, type SceneAxesDirection } from './utils.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
 import styles from '../internal/dom/host.css?inline';
 
@@ -82,9 +77,7 @@ export class SceneAxes extends LitElement {
   }
 
   #replaceVertices(): void {
-    const bytes = createAxesVertices({ direction: this.direction, length: this.length, width: this.width });
-    const source = createLineVertexSource({ bytes, count: AXES_VERTEX_COUNT });
+    const source = createAxesVertices({ direction: this.direction, length: this.length, width: this.width });
     setStreamingLayerSource(this, source);
-    setStreamingLayerCount(this, AXES_VERTEX_COUNT);
   }
 }

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { assertRangeInterval } from './range-interval.js';
+
 export interface ByteTransferSpan {
   readonly sourceOffset: number;
   readonly target: number;
@@ -47,7 +49,7 @@ export class ByteTransferIndex {
 
   /** Reports every overlap, including duplicate source bytes, without merging destination writes. */
   forEachIntersection(offset: number, size: number, visit: ByteTransferVisitor): void {
-    validateRange(offset, size);
+    assertRangeInterval(offset, size);
     if (size === 0) return;
     const end = offset + size;
     if (this.#entries.length === 0) return;
@@ -99,8 +101,8 @@ function copySpans(spans: readonly ByteTransferSpan[]): IndexedSpan[] {
   const entries: IndexedSpan[] = [];
   for (const [ordinal, span] of spans.entries()) {
     const { sourceOffset, target, targetOffset, size } = span;
-    validateRange(sourceOffset, size);
-    validateRange(targetOffset, size);
+    assertRangeInterval(sourceOffset, size);
+    assertRangeInterval(targetOffset, size);
     if (!Number.isSafeInteger(target) || target < 0) {
       throw new RangeError('Transfer targets must be nonnegative safe integers.');
     }
@@ -114,16 +116,4 @@ function visitIntersection(entry: IndexedSpan, offset: number, end: number, visi
   const start = Math.max(offset, entry.sourceOffset);
   const stop = Math.min(end, entry.end);
   if (start < stop) visit(entry.target, start, entry.targetOffset + (start - entry.sourceOffset), stop - start);
-}
-
-function validateRange(offset: number, size: number): void {
-  if (
-    !Number.isSafeInteger(offset) ||
-    offset < 0 ||
-    !Number.isSafeInteger(size) ||
-    size < 0 ||
-    !Number.isSafeInteger(offset + size)
-  ) {
-    throw new RangeError('Transfer offsets, sizes, and endpoints must be nonnegative safe integers.');
-  }
 }
