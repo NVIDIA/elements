@@ -1,3 +1,16 @@
+## [2.4.7](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.6...@nvidia-elements/code-v2.4.7) (2026-12-12)
+
+### Features
+
+* **viewport:** add the detailset semantic zoom family ([14ea59d](https://github.com/NVIDIA/elements/commit/14ea59dbffde1850b672756d4f004bee5f359758))
+
+### Bug Fixes
+
+* **code:** update @lezer/go to 1.0.3 ([27688ea](https://github.com/NVIDIA/elements/commit/27688ead7bba6a1b582903904785f55f6a731896))
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **lint:** enforce viewport detail parent ownership ([d6a7581](https://github.com/NVIDIA/elements/commit/d6a75814d8eef6cdad0c20892e341f623e23638b))
+
 ## [2.4.6](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.5...@nvidia-elements/code-v2.4.6) (2026-12-10)
 
 ### Features
