@@ -204,8 +204,8 @@ export class AnimatedBuild extends LitElement {
         // Reset all animations
         wrapper.setAttribute('data-reset', 'true');
 
-        // Force reflow
-        wrapper.getBoundingClientRect();
+        // Flush pending styles so the reset applies before the timeout clears the attribute. A style read does not force layout.
+        getComputedStyle(wrapper).getPropertyValue('animation-name');
 
         // Remove reset attribute after a brief moment
         setTimeout(() => {
