@@ -20,8 +20,9 @@ function isActivationKey(event: KeyboardEvent) {
 
 export class TypeSubmitController<T extends SubmitHost> implements ReactiveController {
   #defaultType: ButtonType | undefined;
+  #listeners?: AbortController;
   #submitter: HTMLButtonElement | undefined;
-  #submitterForm: HTMLFormElement | undefined;
+  #submitterListeners?: AbortController;
   #spacePressed = false;
 
   constructor(private host: T) {
@@ -36,11 +37,12 @@ export class TypeSubmitController<T extends SubmitHost> implements ReactiveContr
     this.#setButtonType();
     this.#removeSubmitBehavior();
     if (!this.host.readOnly && !this.host.disabled) {
-      this.host.addEventListener('click', this.#onSubmitClick);
-      this.host.addEventListener('keydown', this.#onSubmitKeydown);
-      this.host.addEventListener('keypress', this.#onSubmitKeypress);
-      this.host.addEventListener('keyup', this.#onSubmitKeyup);
-      this.host.addEventListener('blur', this.#clearSpacePress);
+      const { signal } = (this.#listeners = new AbortController());
+      this.host.addEventListener('click', this.#onSubmitClick, { signal });
+      this.host.addEventListener('keydown', this.#onSubmitKeydown, { signal });
+      this.host.addEventListener('keypress', this.#onSubmitKeypress, { signal });
+      this.host.addEventListener('keyup', this.#onSubmitKeyup, { signal });
+      this.host.addEventListener('blur', this.#clearSpacePress, { signal });
     } else {
       this.#clearSpacePress();
     }
@@ -59,11 +61,8 @@ export class TypeSubmitController<T extends SubmitHost> implements ReactiveContr
   }
 
   #removeSubmitBehavior() {
-    this.host.removeEventListener('click', this.#onSubmitClick);
-    this.host.removeEventListener('keydown', this.#onSubmitKeydown);
-    this.host.removeEventListener('keypress', this.#onSubmitKeypress);
-    this.host.removeEventListener('keyup', this.#onSubmitKeyup);
-    this.host.removeEventListener('blur', this.#clearSpacePress);
+    this.#listeners?.abort();
+    this.#listeners = undefined;
   }
 
   #clearSpacePress = () => {
@@ -113,8 +112,8 @@ export class TypeSubmitController<T extends SubmitHost> implements ReactiveContr
   #requestSubmit(form: HTMLFormElement) {
     this.#removeSubmitter();
     this.#createSubmitter();
-    this.#submitterForm = form;
-    form.addEventListener('submit', this.#onSubmit, { once: true });
+    const { signal } = (this.#submitterListeners = new AbortController());
+    form.addEventListener('submit', this.#onSubmit, { once: true, signal });
     this.#submitter?.remove();
     form.appendChild(this.#submitter!);
     form.requestSubmit(this.#submitter);
@@ -122,7 +121,7 @@ export class TypeSubmitController<T extends SubmitHost> implements ReactiveContr
 
   #onSubmit = () => {
     const submitter = this.#submitter;
-    this.#submitterForm = undefined;
+    this.#submitterListeners = undefined;
     setTimeout(() => {
       submitter?.remove();
       if (this.#submitter === submitter) {
@@ -143,8 +142,8 @@ export class TypeSubmitController<T extends SubmitHost> implements ReactiveContr
   }
 
   #removeSubmitter() {
-    this.#submitterForm?.removeEventListener('submit', this.#onSubmit);
-    this.#submitterForm = undefined;
+    this.#submitterListeners?.abort();
+    this.#submitterListeners = undefined;
     this.#submitter?.remove();
     this.#submitter = undefined;
   }
