@@ -7,6 +7,7 @@ import {
   getPackedRecordState,
   resolvePublishOptions,
   type AnyPackedRecordSource,
+  type RecordPublicationRange,
   type ScenePublishOptions
 } from './packed-record-source.js';
 
@@ -23,8 +24,7 @@ export interface PackedPublicationState {
   sourceVersion: number;
   publicationError: boolean;
   readonly buffer: {
-    publicationIsValid(bytes: Uint8Array, publication: PackedSourcePublication): boolean;
-    commit(start: number, count: number): void;
+    capturePublication(bytes: Uint8Array, publication: PackedSourcePublication): boolean;
     setSourceCount(count: number): void;
   };
 }
@@ -36,8 +36,8 @@ export function publishPackedRecords(
   options: {
     requested?: ScenePublishOptions;
     unavailableStateMessage: string;
-    acceptsCount?: (count: number) => boolean;
-    commitRange?: (range: { start: number; count: number }) => void;
+    capture?: (bytes: Uint8Array, publication: PackedSourcePublication) => boolean;
+    commitRange?: (range: RecordPublicationRange) => void;
   }
 ): boolean {
   const previousError = state.publicationError;
@@ -49,14 +49,12 @@ export function publishPackedRecords(
     unavailableStateMessage: options.unavailableStateMessage
   });
   const { activeCount, ranges } = publication.resolved;
-  state.publicationError =
-    !state.buffer.publicationIsValid(publication.bytes, publication) || options.acceptsCount?.(activeCount) === false;
+  state.publicationError = !(options.capture
+    ? options.capture(publication.bytes, publication)
+    : state.buffer.capturePublication(publication.bytes, publication));
   if (state.publicationError) return !previousError;
-  if (publication.geometryChanged) {
-    for (const range of ranges) {
-      state.buffer.commit(range.start, range.count);
-      options.commitRange?.(range);
-    }
+  if (publication.geometryChanged && options.commitRange) {
+    for (const range of ranges) options.commitRange(range);
   }
   state.sourceCount = activeCount;
   state.buffer.setSourceCount(activeCount);
@@ -92,27 +90,38 @@ export function resolvePackedSourcePublication(options: {
   };
 }
 
-/** Checks changed source records and retained validity before committing any bytes. */
-export function packedPublicationIsValid(options: {
+interface PackedCaptureOptions {
+  readonly commit: (range: RecordPublicationRange) => void;
   readonly capacity: number;
   readonly invalidFlag: number;
   readonly publication: PackedSourcePublication;
-  readonly recordIsValid: (records: DataView, offset: number) => boolean;
+  readonly rangeIsValid: (records: DataView, start: number, end: number) => boolean;
   readonly source: Uint8Array;
   readonly stride: number;
   readonly summary: FlagPrefixIndex;
-}): boolean {
-  const { capacity, invalidFlag, publication, recordIsValid, source, stride, summary } = options;
-  const { activeCount, ranges } = publication.resolved;
+}
+
+/** Checks every active range before committing any of the producer edits. */
+export function capturePackedPublication(options: PackedCaptureOptions): boolean {
+  const { publication } = options;
+  const ranges = publication.geometryChanged ? publication.resolved.ranges : [];
+  if (!validCaptureRanges(options, ranges)) return false;
+  for (const range of ranges) options.commit(range);
+  return true;
+}
+
+function validCaptureRanges(options: PackedCaptureOptions, ranges: readonly RecordPublicationRange[]): boolean {
+  const { capacity, invalidFlag, publication, rangeIsValid, source, stride, summary } = options;
+  const { activeCount } = publication.resolved;
   try {
     if (source.byteLength !== capacity * stride || activeCount > capacity) return false;
     const records = new DataView(source.buffer, source.byteOffset, source.byteLength);
     let retainedStart = 0;
-    for (const range of publication.geometryChanged ? ranges : []) {
+    for (const range of ranges) {
       const start = Math.min(range.start, activeCount);
       const end = Math.min(range.start + range.count, activeCount);
       if (summary.hasInRange(invalidFlag, retainedStart, start - retainedStart)) return false;
-      if (!sourceRangeIsValid({ records, start, end, stride, recordIsValid })) return false;
+      if (!rangeIsValid(records, start, end)) return false;
       retainedStart = end;
     }
     return !summary.hasInRange(invalidFlag, retainedStart, activeCount - retainedStart);
@@ -122,18 +131,14 @@ export function packedPublicationIsValid(options: {
   }
 }
 
-function sourceRangeIsValid(options: {
-  readonly records: DataView;
-  readonly start: number;
-  readonly end: number;
-  readonly stride: number;
-  readonly recordIsValid: (records: DataView, offset: number) => boolean;
-}): boolean {
-  const { records, start, end, stride, recordIsValid } = options;
-  for (let index = start; index < end; index += 1) {
-    if (!recordIsValid(records, index * stride)) return false;
-  }
-  return true;
+/** Adapts a layout-specific record check to a contiguous record interval. */
+export function createRecordRangeValidator(stride: number, recordIsValid: (view: DataView, offset: number) => boolean) {
+  return (records: DataView, start: number, end: number): boolean => {
+    for (let index = start; index < end; index += 1) {
+      if (!recordIsValid(records, index * stride)) return false;
+    }
+    return true;
+  };
 }
 
 /** Publishes source identities and returns the matching packed geometry version. */

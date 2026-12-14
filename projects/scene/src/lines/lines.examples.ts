@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import '@nvidia-elements/core/button/define.js';
+import '@nvidia-elements/core/range/define.js';
 import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/scene/camera/define.js';
 import '@nvidia-elements/scene/gridlines/define.js';
@@ -234,6 +235,71 @@ export const StreamingTrail = {
         }
         requestAnimationFrame(stream);
       });
+    </script>
+  `
+};
+
+/**
+ * @summary Compare a drone's simulated descent with a dashed approach path. Adjust lateral drift to see where the flight leaves a four-meter corridor.
+ */
+export const DroneApproach = {
+  render: () => html`
+    <div id="drone-approach" nve-layout="column gap:md pad:md">
+      <nve-scene aria-label="Drone descent through five approach gates to a landing pad" style="height: 420px; background: #0b1624">
+        <nve-scene-camera behavior="orbit" target="[1,0,2.6]" distance="26" polar-angle="1.02" azimuth="-1.07"></nve-scene-camera>
+        <nve-scene-gridlines spacing="2" count="14" style="--color: #263c53"></nve-scene-gridlines>
+        <nve-scene-lines id="pad" topology="loop" width-unit="pixel"></nve-scene-lines>
+        <nve-scene-lines id="guides" topology="segments" width-unit="pixel"></nve-scene-lines>
+        <nve-scene-lines id="flight" topology="strip" width-unit="pixel"></nve-scene-lines>
+      </nve-scene>
+      <nve-range>
+        <label for="approach-drift">Peak lateral drift <output for="approach-drift"></output></label>
+        <input id="approach-drift" type="range" min="-4" max="4" step="0.1" value="3" />
+      </nve-range>
+    </div>
+    <script type="module">
+      import '@nvidia-elements/core/range/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/gridlines/define.js';
+      import '@nvidia-elements/scene/lines/define.js';
+      import { LineVertexBuffer } from '@nvidia-elements/scene/lines';
+
+      const demo = document.querySelector('#drone-approach');
+      const drift = demo.querySelector('input');
+      const pad = [[8,-2,0.05], [12,-2,0.05], [12,2,0.05], [8,2,0.05]];
+      demo.querySelector('#pad').source = new LineVertexBuffer({ records: pad.map(position => ({ position, color: '#ffcd56', width: 3 })) });
+      const guides = [];
+      const segment = (position, end, color, dash = 0) => {
+        guides.push({ position, color, width: 2, dash, gap: dash / 2 }, { position: end });
+      };
+      for (const x of [9.4, 10.6]) segment([x,-1,0.05], [x,1,0.05], 'white');
+      segment([9.4,0,0.05], [10.6,0,0.05], 'white');
+      const altitude = x => (10 - x) * 0.4 + 0.1;
+      segment([-10,0,altitude(-10)], [10,0,altitude(10)], 'white', 9);
+      for (let x = -8; x <= 8; x += 4) {
+        const z = altitude(x);
+        for (const side of [-1, 1]) {
+          segment([x,2 * side,z - 0.7], [x,2 * side,z + 0.7], '#47c6ff');
+          segment([x,-2,z + side * 0.7], [x,2,z + side * 0.7], '#47c6ff');
+        }
+      }
+      demo.querySelector('#guides').source = new LineVertexBuffer({ records: guides });
+      const flight = demo.querySelector('#flight');
+      const path = new LineVertexBuffer({ capacity: 101 });
+      flight.source = path;
+      const inside = [0.58, 0.88, 0.29, 1], outside = [1, 0.44, 0.35, 1];
+      function updatePath() {
+        const peak = drift.valueAsNumber;
+        for (let i = 0; i <= 100; i++) {
+          const x = i / 5 - 10;
+          const y = peak * Math.sin(Math.PI * i / 100) ** 2;
+          path.set(i, { position: [x,y,altitude(x)], color: Math.abs(y) > 2 ? outside : inside, width: 5 });
+        }
+        flight.publish();
+        demo.querySelector('output').value = peak.toFixed(1) + ' m · ' + (Math.abs(peak) > 2 ? 'Outside corridor' : 'Within corridor');
+      }
+      drift.addEventListener('input', updatePath);
+      updatePath();
     </script>
   `
 };

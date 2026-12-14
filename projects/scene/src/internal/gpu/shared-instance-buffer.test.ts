@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+import { PointBuffer } from '@nvidia-elements/scene/points';
+import '@nvidia-elements/scene/points/define.js';
+import { createSceneLayerRenderItem } from '../composition/scene/layer-record.js';
 import { createLineItem } from '../../../test/rendering.js';
 import { LINE_VERTEX } from '../records/layouts/built-ins.js';
 import { getInstanceAllocation } from '../rendering/instance-partitions.js';
@@ -15,6 +18,50 @@ import {
 } from './shared-instance-buffer.js';
 
 describe('shared instance buffers', () => {
+  it('uploads matching position and color prefixes in a single buffer', () => {
+    checkPointPrefix(128, [3]);
+  });
+
+  it('uploads matching position and color prefixes across partitions', () => {
+    checkPointPrefix(32, [2, 1]);
+  });
+
+  function checkPointPrefix(limit: number, counts: number[]): void {
+    const { buffers, device } = createMemoryDevice({ maxBufferSize: limit, maxStorageBufferBindingSize: limit });
+    const layer = document.createElement('nve-scene-points');
+    layer.source = new PointBuffer({ capacity: 5 }).setCount(5);
+    layer.countLimit = 3;
+    const positions = new Float32Array(15);
+    const colors = new Uint8Array(20).fill(255);
+    const capture = (start: number) => {
+      for (let i = 0; i < 5; i++) {
+        positions[i * 3] = start + i;
+        colors[i * 4] = start + i;
+      }
+      layer.publishPlanar(positions, colors);
+      const item = createSceneLayerRenderItem({ layer, status: 'registered', kind: 'point' });
+      if (item?.type !== 'point' || !item.data.bytes) throw new Error('Expected a captured point cloud.');
+      return { item, bytes: item.data.bytes, ranges: item.data.uploadRanges };
+    };
+    const first = capture(10);
+    const lease = acquireSharedInstanceBuffer(device, first.bytes, getInstanceAllocation(first.item, device));
+    expect(lease.partitions.map(part => part.recordCount)).toEqual(counts);
+    for (const start of [10, 20]) {
+      if (start === 20) {
+        const { bytes, ranges } = capture(start);
+        writeSharedInstanceBufferRanges({ bytes, device, lease, ranges });
+      }
+      for (const { buffer, firstRecord, recordCount } of lease.partitions) {
+        const data = new DataView(buffers.get(buffer)!.buffer);
+        for (let i = 0; i < recordCount; i++) {
+          expect(data.getFloat32(i * 12, true)).toBe(start + firstRecord + i);
+          expect(data.getUint8(recordCount * 12 + i * 4)).toBe(start + firstRecord + i);
+        }
+      }
+    }
+    lease.release();
+  }
+
   it('rejects invalid GPU allocation lengths without creating or uploading a buffer', () => {
     const { createBuffer, device, writeBuffer } = createDevice();
     for (const byteLength of [-1, 0, 96]) {

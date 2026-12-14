@@ -9,6 +9,8 @@ import { registerSceneRenderNotifications } from '../composition/scene/notificat
 import { MarkerBuffer } from '../layers/markers/buffer.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
 import { POINT } from './layouts/built-ins.js';
+import { getFieldOffset } from './layouts/define-layout.js';
+import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
 import type { ScenePublishOptions } from './packed-record-source.js';
 import {
   publishLayerInstances,
@@ -20,6 +22,7 @@ import {
   publishStreamingLayer,
   registerStreamingLayer,
   setStreamingLayerSource,
+  setStreamingLayerCount,
   takeStreamingLayerRenderData
 } from '../layers/streaming/layer-state.js';
 import {
@@ -167,6 +170,40 @@ describe('packed source publication', () => {
       }
     }
   );
+
+  it('publishes a uniformly opaque cloud without per-record index updates', () => {
+    const { source, publish, take } = publicationLayer('point', 520);
+    const updates = vi.spyOn(FlagPrefixIndex.prototype, 'updateFlagsBatched');
+    source.at(0).position.x = 19;
+    publish();
+    expect(take()).toMatchObject({ count: 520, ready: true, opaque: true, transparent: false });
+    expect(updates.mock.calls.length).toBe(0);
+  });
+
+  it('preserves point opacity flags across full replacements, prefix draws, and rejected updates', () => {
+    const { source, publish, take, layer } = publicationLayer('point', 520);
+    const alpha = getFieldOffset(POINT, 'color') + 3;
+    const bytes = source.mutableBytes;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let index = 0; index < source.capacity; index++) bytes[index * POINT.stride + alpha] = 128;
+    publish();
+    expect(take()).toMatchObject({ ready: true, opaque: false, transparent: true });
+    bytes[513 * POINT.stride + alpha] = 255;
+    publish();
+    setStreamingLayerCount(layer, 513);
+    expect(take()).toMatchObject({ opaque: false, transparent: true });
+    setStreamingLayerCount(layer, 514);
+    expect(take()).toMatchObject({ opaque: true, transparent: true });
+
+    // A rejected full update must leave both captured bytes and their flags intact.
+    bytes[513 * POINT.stride + alpha] = 128;
+    view.setFloat32(bytes.length - POINT.stride + 8, Infinity, true);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    publish();
+    expect(take()).toMatchObject({ ready: false, uploadRanges: [] });
+    publish({ count: 0 });
+    expect(take()).toMatchObject({ ready: true, opaque: true, transparent: true, uploadRanges: [] });
+  });
 
   it('separates identity-only generations from geometry changes', () => {
     const points = new PointBuffer({ capacity: 1 });

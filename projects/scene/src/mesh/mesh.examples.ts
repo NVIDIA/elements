@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+import '@nvidia-elements/core/range/define.js';
+import '@nvidia-elements/scene/body/define.js';
+import '@nvidia-elements/scene/camera/define.js';
 import '@nvidia-elements/scene/mesh/define.js';
 import '@nvidia-elements/scene/gridlines/define.js';
 
@@ -128,6 +131,71 @@ export const TextureCapture = {
       const result = await mesh.setTexture(input);
       input.close();
       if (result.status === 'failed') await mesh.setTexture(null);
+    </script>
+  `
+};
+
+/**
+ * @summary Adjust the twist of a turbofan blade to compare rotor profiles. Publishing one indexed mesh updates all 18 blades while preserving their orientations.
+ */
+export const Turbofan = {
+  render: () => html`
+    <div id="turbofan" nve-layout="column gap:md pad:md">
+      <nve-scene aria-label="Turbofan with 18 swept blades" style="height: 420px; background: #0b1624">
+        <nve-scene-camera behavior="orbit" distance="3.65" polar-angle="0.34" azimuth="-1.1"></nve-scene-camera>
+        <nve-scene-body name="hub">
+          <nve-scene-shape type="cylinder" scale="[0.64,0.64,0.22]" color="#65778b"></nve-scene-shape>
+          <nve-scene-shape type="cylinder" position="[0,0,0.12]" scale="[0.57,0.57,0.02]" color="#91d535"></nve-scene-shape>
+          <nve-scene-shape type="cone" position="[0,0,0.31]" scale="[0.54,0.54,0.36]" color="#a9bace"></nve-scene-shape>
+        </nve-scene-body>
+        <nve-scene-mesh></nve-scene-mesh>
+      </nve-scene>
+      <nve-range>
+        <label for="blade-twist">Blade twist <output for="blade-twist"></output></label>
+        <input id="blade-twist" type="range" min="0" max="50" value="32" />
+      </nve-range>
+    </div>
+    <script type="module">
+      import { MarkerBuffer, quaternionFromRpy } from '@nvidia-elements/scene';
+      import '@nvidia-elements/core/range/define.js';
+      import '@nvidia-elements/scene/body/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/mesh/define.js';
+
+      const fan = document.querySelector('#turbofan');
+      const mesh = fan.querySelector('nve-scene-mesh');
+      const twist = fan.querySelector('input');
+      const blades = Array.from({ length: 18 }, (_, i) => ({ orientation: quaternionFromRpy([0, 0, i * Math.PI / 9]) }));
+      mesh.source = new MarkerBuffer({ records: blades });
+      // Connect four corners per cross section and cap both ends for views from any angle.
+      const sections = 25;
+      const positions = new Float32Array(sections * 4 * 3);
+      const colors = new Float32Array(sections * 4 * 4);
+      const tip = (sections - 1) * 4;
+      const indices = [0, 1, 2, 0, 2, 3, tip, tip + 2, tip + 1, tip, tip + 3, tip + 2];
+      for (let i = 0; i < sections * 4; i++) {
+        const side = i % 4;
+        colors.set(side === 0 || side === 3 ? [0.22, 0.32, 0.45, 1] : [0.85, 0.93, 1, 1], i * 4);
+        const next = side === 3 ? i - 3 : i + 1;
+        if (i < tip) indices.push(i, i + 4, next, next, i + 4, next + 4);
+      }
+      function shapeBlade() {
+        for (let i = 0; i < sections * 4; i++) {
+          const span = Math.floor(i / 4) / (sections - 1);
+          const pitch = (55 - twist.valueAsNumber * span) * Math.PI / 180;
+          const edge = [-1, 1, 1, -1][i % 4] * (0.08 + 0.1 * span);
+          const offset = (i % 4 < 2 ? 1 : -1) * (0.014 - 0.007 * span);
+          const y = -0.28 * span ** 3 + edge * Math.cos(pitch) - offset * Math.sin(pitch);
+          const z = edge * Math.sin(pitch) + offset * Math.cos(pitch);
+          positions.set([0.3 + 0.86 * span, y, z], i * 3);
+        }
+        fan.querySelector('output').value = twist.value + '°';
+        if (mesh.geometry) mesh.publishGeometry({ attribute: 'positions' });
+      }
+      shapeBlade();
+      mesh.geometry = { positions, colors, indices: new Uint32Array(indices) };
+      await mesh.loadComplete;
+      twist.addEventListener('input', shapeBlade);
     </script>
   `
 };

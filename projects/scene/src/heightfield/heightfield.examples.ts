@@ -186,90 +186,59 @@ export const RobotSurvey = {
 };
 
 /**
- * @summary A colored terrain surface drapes a route over sampled elevations and reports a pin at each selected location. Use it to inspect terrain data while keeping elevation queries visible and understandable.
+ * @summary Inspect a simulated Martian crater field for a rover survey. Select a point on the terrain or adjust its coordinates to read elevation and slope on the visible surface.
  */
 export const TerrainExplorer = {
   render: () => html`
-    <nve-scene id="terrain-demo-scene" aria-label="Terrain" style="height: 360px">
-      <nve-scene-heightfield id="terrain-demo" color="#ffffff" interactive></nve-scene-heightfield>
-      <nve-scene-lines id="terrain-route" interactive width-unit="pixel"></nve-scene-lines>
-      <nve-scene-spheres id="terrain-pin" hidden source='[{"color":"#fc0","size":[0.8,0.8,0.8]}]'>
-      </nve-scene-spheres>
-      <nve-scene-camera behavior="orbit" target="[0,0,1]" distance="52" polar-angle="0.92" azimuth="-0.75" projection="perspective" vertical-field-of-view="0.785398163" min-distance="15" max-distance="100"></nve-scene-camera>
-    </nve-scene>
-    <output id="terrain-readout" aria-atomic="true" aria-label="Selected terrain elevation" aria-live="polite">Select terrain for elevation.</output>
+    <div id="crater-survey" nve-layout="column gap:md pad:md">
+      <nve-scene aria-label="Select a point on the Martian crater field to measure elevation and slope" style="width: 100%; aspect-ratio: 1.6; max-height: 420px; background: #101624">
+        <nve-scene-camera behavior="orbit" target="[0,0,-7]" distance="145" polar-angle="0.75" azimuth="-1.28"></nve-scene-camera>
+        <nve-scene-heightfield interactive color="white"></nve-scene-heightfield>
+        <nve-scene-spheres source='[{"size":[3,3,3],"color":"#31efff"}]'></nve-scene-spheres>
+      </nve-scene>
+      <div nve-layout="grid span-items:6 gap:md">
+        <label nve-layout="column gap:xs" nve-text="label">East (m) <input type="range" min="-60" max="60" step="0.1" value="8" style="width: 100%" /></label>
+        <label nve-layout="column gap:xs" nve-text="label">North (m) <input type="range" min="-40" max="40" step="0.1" value="4" style="width: 100%" /></label>
+      </div>
+      <output aria-label="Survey point" nve-text="body sm"></output>
+    </div>
     <script type="module">
-      import '@nvidia-elements/scene/scene/define.js'
       import '@nvidia-elements/scene/camera/define.js';
-      import '@nvidia-elements/scene/gridlines/define.js';
       import '@nvidia-elements/scene/heightfield/define.js';
-      import '@nvidia-elements/scene/lines/define.js';
-      import { LineVertexBuffer } from '@nvidia-elements/scene/lines';
+      import '@nvidia-elements/scene/spheres/define.js';
 
-      const terrainElement = suffix => document.getElementById('terrain-' + suffix);
-      const terrain = terrainElement('demo');
-      const route = terrainElement('route');
-      const pinLayer = terrainElement('pin');
-      const pin = pinLayer.source.at(0);
-      const readout = terrainElement('readout');
-      const size = 41;
-      const spacing = 1;
-      const origin = -20;
-      const heights = new Float32Array(size * size);
-      const colors = new Uint8Array(size * size * 4);
-
-      const elevation = (x, y) =>
-        Math.sin(x * 0.22) * 1.6 + Math.cos(y * 0.18) * 1.1 + 3.2 * Math.exp(-(x * x + y * y) / 60);
-
-      for (let row = 0; row < size; row += 1) {
-        for (let column = 0; column < size; column += 1) {
-          const x = origin + column * spacing;
-          const y = origin + row * spacing;
-          const height = elevation(x, y);
-          const slope = Math.atan(
-            Math.hypot(
-              (elevation(x + spacing, y) - elevation(x - spacing, y)) / 2,
-              (elevation(x, y + spacing) - elevation(x, y - spacing)) / 2
-            )
-          );
-          const normalized = (height + 2.7) / 8.7;
-          const index = row * size + column;
-          const offset = index * 4;
-          heights[index] = height;
-          colors.set([40 + normalized * 170 + slope * 20, 90 + normalized * 100 - slope * 25, 70 + normalized * 90, 255], offset);
-        }
+      const demo = document.querySelector('#crater-survey');
+      const terrain = demo.querySelector('nve-scene-heightfield');
+      const pin = demo.querySelector('nve-scene-spheres');
+      const [east, north] = demo.querySelectorAll('input');
+      function crater(x, y, radius) {
+        const r = Math.hypot(x, y) / radius;
+        return radius * (0.15 * Math.exp(-30 * (r - 1) ** 2) - 0.4 * Math.max(0, 1 - r * r));
       }
-
-      terrain.grid = { origin: [origin, origin], spacing, columns: size, rows: size, heights, colors };
-
-      const routePoints = new Float32Array(size * 3);
-      for (let index = 0; index < size; index += 1) {
-        routePoints[index * 3] = origin + index * spacing;
-        routePoints[index * 3 + 1] = Math.sin((index / (size - 1)) * Math.PI * 2) * 6;
+      const colors = new Uint8Array(241 * 161 * 4);
+      const heights = Float32Array.from({ length: 241 * 161 }, (_, i) => {
+        const x = (i % 241) / 2 - 60;
+        const y = Math.floor(i / 241) / 2 - 40;
+        const dunes = 1.6 * Math.sin(x / 9 + y / 6) + 0.3 * Math.cos(x + 2 * Math.sin(y / 5)) * Math.sin(y / 12);
+        const z = dunes + crater(x + 14, y - 5, 24) + crater(x - 28, y + 12, 13) + crater(x - 40, y - 18, 8) + crater(x + 41, y + 22, 6);
+        colors.set([180 + 11 * z, 96 + 8 * z, 56 + 4 * z, 255], i * 4);
+        return z;
+      });
+      terrain.grid = { origin: [-60, -40], spacing: 0.5, columns: 241, rows: 161, heights, colors };
+      await terrain.loadComplete;
+      function inspect(point) {
+        if (point) [east.value, north.value] = point;
+        const x = east.valueAsNumber;
+        const y = north.valueAsNumber;
+        const z = terrain.surfaceHeightAt(x, y);
+        const slope = terrain.surfaceSlopeAt(x, y) * 180 / Math.PI;
+        pin.source.at(0).position.set(x, y, z + 1.5);
+        pin.publish();
+        demo.querySelector('output').value = '(' + x + ', ' + y + ') · Elevation ' + Math.round(z * 10) / 10 + ' m · Slope ' + slope.toFixed(1) + '°';
       }
-      const drapedRoute = terrain.drapeToSurface(routePoints, 0.15);
-      const vertices = new LineVertexBuffer({ capacity: size });
-      for (let index = 0; index < size; index += 1) {
-        vertices.set(index, {
-          position: [drapedRoute[index * 3], drapedRoute[index * 3 + 1], drapedRoute[index * 3 + 2]],
-          color: [0.46, 0.72, 0, 1],
-          width: 3
-        });
-      }
-      route.source = vertices;
-
-      const showHeight = event => {
-        const [x, y] = event.detail.worldPosition;
-        const height = terrain.heightAt(x, y);
-        if (height === undefined) return;
-        pin.position.set(x, y, height + 0.4);
-        pinLayer.publish();
-        pinLayer.hidden = false;
-        readout.value =
-          height.toFixed(2) + ' m at (' + x.toFixed(1) + ', ' + y.toFixed(1) + ')';
-      };
-      terrain.addEventListener('nve-scene-click', showHeight);
-      route.addEventListener('nve-scene-click', showHeight);
+      terrain.addEventListener('nve-scene-click', event => inspect(event.detail.worldPosition));
+      demo.addEventListener('input', () => inspect());
+      inspect();
     </script>
   `
 };

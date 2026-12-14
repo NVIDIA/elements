@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { html } from 'lit';
-import '@nvidia-elements/scene/triangles/define.js';
+import '@nvidia-elements/core/range/define.js';
+import '@nvidia-elements/scene/camera/define.js';
+import '@nvidia-elements/scene/cubes/define.js';
+import '@nvidia-elements/scene/frame/define.js';
 import '@nvidia-elements/scene/gridlines/define.js';
+import '@nvidia-elements/scene/triangles/define.js';
 
 export default {
   title: 'Elements/Scene/Triangles',
@@ -75,6 +79,63 @@ export const Path = {
       corridor.source = buffer;
 
       // On a later planning cycle, mutate affected records and call corridor.publish({ start, count }).
+    </script>
+  `
+};
+
+/**
+ * @summary Replay a simulated multibeam sonar survey along a quay. Connect adjacent returns to map the seabed and vertical wall while preserving gaps in sensor coverage.
+ */
+export const SonarSurvey = {
+  render: () => html`
+    <div id="sonar-survey" nve-layout="column gap:md pad:md">
+      <nve-scene aria-label="Survey boat and sonar fan mapping a blue seabed and an amber quay wall" style="width: 100%; aspect-ratio: 1.6; max-height: 420px; background: #081627">
+        <nve-scene-camera behavior="orbit" target="[0,-1,-5.3]" distance="26" polar-angle="1" azimuth="-0.74"></nve-scene-camera>
+        <nve-scene-triangles id="seabed"></nve-scene-triangles>
+        <nve-scene-triangles id="sonar-fan"></nve-scene-triangles>
+        <nve-scene-frame name="boat">
+          <nve-scene-cubes source='[{"position":[0,-0.65,0],"size":[3,0.45,0.6],"color":"#ff8c24"},{"position":[0,0.65,0],"size":[3,0.45,0.6],"color":"#ff8c24"}]'></nve-scene-cubes>
+          <nve-scene-cubes source='[{"position":[0,0,0.36],"size":[2,1.6,0.22],"color":"#eef6ff"},{"position":[-0.3,0,0.72],"size":[1.1,0.9,0.52],"color":"#407095"}]'></nve-scene-cubes>
+        </nve-scene-frame>
+      </nve-scene>
+      <nve-range>
+        <label for="sonar-ping">Survey distance <output for="sonar-ping"></output></label>
+        <input id="sonar-ping" type="range" min="0" max="40" value="34" />
+      </nve-range>
+    </div>
+    <script type="module">
+      import { TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
+      import '@nvidia-elements/core/range/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/cubes/define.js';
+      import '@nvidia-elements/scene/frame/define.js';
+      import '@nvidia-elements/scene/triangles/define.js';
+
+      const demo = document.querySelector('#sonar-survey');
+      const slider = demo.querySelector('input');
+      const bed = demo.querySelector('#seabed');
+      const scans = Array.from({ length: Number(slider.max) + 1 }, (_, i) => Array.from({ length: i >= 10 && i <= 15 ? 21 : 25 }, (_, j) => {
+        const ray = Math.tan((12 - j) * Math.PI / 48);
+        const depth = 5.5 + Math.sin(i / 4 + j / 5) + 0.6 * Math.cos(j / 3);
+        const wall = depth * ray > 3;
+        const z = wall ? -3 / ray : -depth;
+        return { position: [i / 2 - 10, -z * ray, z], color: wall ? [1, 0.75 + z / 16, 0.16, 1] : [0.05, (8 + z) / 5, 0.76, 1] };
+      }));
+      const strips = scans.slice(1).map((row, i) => row.slice(1, scans[i].length).flatMap((hit, j) =>
+        [scans[i][j], row[j], hit, scans[i][j], hit, scans[i][j + 1]]));
+      bed.source = new TriangleVertexBuffer({ records: strips.flat() });
+      function seek() {
+        const ping = slider.valueAsNumber;
+        const position = [ping / 2 - 10, 0, 0];
+        demo.querySelector('nve-scene-frame').position = position;
+        const row = scans[ping].map(({ position }, j) => ({ position, color: [0.33, 0.91, 1, j % 2 ? 0.1 : 0.6] }));
+        bed.countLimit = strips.slice(0, ping).reduce((count, strip) => count + strip.length, 0);
+        const fan = row.slice(1).flatMap((point, j) => [{ position, color: [0.72, 1, 1, 0.93] }, row[j], point]);
+        demo.querySelector('#sonar-fan').source = new TriangleVertexBuffer({ records: fan });
+        demo.querySelector('output').value = ping / 2 + ' m · ' + (-row[12].position[2]).toFixed(1) + ' m deep';
+      }
+      slider.addEventListener('input', seek);
+      seek();
     </script>
   `
 };

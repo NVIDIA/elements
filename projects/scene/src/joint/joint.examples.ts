@@ -163,3 +163,64 @@ export const IndependentArms = {
     </div>
   `
 };
+
+/**
+ * @summary Adjust a parallel gripper to check clearance around a 40 mm part. One prismatic joint drives both jaws through a mirrored mimic joint.
+ */
+export const ParallelGripper = {
+  render: () => html`
+    <div id="parallel-gripper" nve-layout="column gap:md pad:md">
+      <nve-scene aria-label="Robot gripper above a 40 mm cylindrical part" style="height: 420px">
+        <nve-scene-camera behavior="orbit" target="[0,0,0.065]" distance="0.31" min-distance="0.12" polar-angle="1.24" azimuth="-1.13"></nve-scene-camera>
+        <nve-scene-body name="workpiece">
+          <nve-scene-shape position="[0,0,-0.005]" scale="[0.19,0.11,0.01]" color="#495565"></nve-scene-shape>
+          <nve-scene-shape type="cylinder" position="[0,0,0.022]" scale="[0.04,0.04,0.044]" color="#ffad36"></nve-scene-shape>
+          <nve-scene-shape type="cylinder" position="[0,0,0.05]" scale="[0.022,0.022,0.012]" color="#cbd5e1"></nve-scene-shape>
+        </nve-scene-body>
+        <nve-scene-model name="gripper">
+          <nve-scene-body name="housing">
+            <nve-scene-shape type="cylinder" position="[0,0,0.134]" scale="[0.055,0.055,0.02]" color="#8795a6"></nve-scene-shape>
+            <nve-scene-shape position="[0,0,0.107]" scale="[0.15,0.046,0.034]" color="#374151"></nve-scene-shape>
+            <nve-scene-shape type="cylinder" position="[-0.063,-0.024,0.107]" orientation="[0.7071,0,0,0.7071]" scale="[0.007,0.007,0.002]" color="#91a3b7"></nve-scene-shape>
+            <nve-scene-shape type="cylinder" position="[0.063,-0.024,0.107]" orientation="[0.7071,0,0,0.7071]" scale="[0.007,0.007,0.002]" color="#91a3b7"></nve-scene-shape>
+            <nve-scene-shape position="[0,-0.024,0.107]" scale="[0.022,0.002,0.004]" color="#9be43a"></nve-scene-shape>
+            <nve-scene-shape position="[0,0,0.086]" scale="[0.144,0.032,0.008]" color="#91a3b7"></nve-scene-shape>
+          </nve-scene-body>
+          <nve-scene-joint name="drive" type="prismatic" parent="housing" child="right" axis="[1,0,0]" scale="0.5" value="0.08" lower="0.02" upper="0.05"></nve-scene-joint>
+          <nve-scene-joint name="mirror" type="prismatic" parent="housing" child="left" axis="[1,0,0]" value="-0.04" mimic-multiplier="-1"></nve-scene-joint>
+          <nve-scene-body name="right">
+            <nve-scene-shape position="[0.01,0,0.077]" scale="[0.024,0.038,0.01]" color="#76b900"></nve-scene-shape>
+            <nve-scene-shape position="[0.01,0,0.04]" scale="[0.012,0.026,0.064]" color="#cbd5e1"></nve-scene-shape>
+            <nve-scene-shape position="[0.002,0,0.024]" scale="[0.004,0.026,0.032]" color="#242b34"></nve-scene-shape>
+          </nve-scene-body>
+          <nve-scene-body name="left">
+            <nve-scene-shape position="[-0.01,0,0.077]" scale="[0.024,0.038,0.01]" color="#76b900"></nve-scene-shape>
+            <nve-scene-shape position="[-0.01,0,0.04]" scale="[0.012,0.026,0.064]" color="#cbd5e1"></nve-scene-shape>
+            <nve-scene-shape position="[-0.002,0,0.024]" scale="[0.004,0.026,0.032]" color="#242b34"></nve-scene-shape>
+          </nve-scene-body>
+        </nve-scene-model>
+      </nve-scene>
+      <nve-range>
+        <label for="jaw-gap">Jaw opening <output for="jaw-gap">80 mm</output></label>
+        <input id="jaw-gap" type="range" min="40" max="100" value="80" disabled />
+      </nve-range>
+    </div>
+    <script type="module">
+      import '@nvidia-elements/core/range/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/joint/define.js';
+      import '@nvidia-elements/scene/model/define.js';
+
+      const demo = document.querySelector('#parallel-gripper');
+      const model = demo.querySelector('nve-scene-model');
+      const gap = demo.querySelector('#jaw-gap');
+      await demo.querySelector('nve-scene').ready;
+      model.joints.get('mirror').mimic = 'drive';
+      gap.disabled = false;
+      gap.addEventListener('input', () => {
+        model.joints.set('drive', gap.valueAsNumber / 1000);
+        demo.querySelector('output').value = gap.value + ' mm';
+      });
+    </script>
+  `
+};

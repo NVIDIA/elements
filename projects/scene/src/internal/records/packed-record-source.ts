@@ -12,7 +12,7 @@ export interface ScenePublishOptions {
   readonly start?: number;
 }
 
-interface RecordPublicationRange {
+export interface RecordPublicationRange {
   readonly count: number;
   readonly start: number;
 }

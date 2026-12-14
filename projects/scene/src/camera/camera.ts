@@ -175,7 +175,14 @@ export class SceneCamera extends LitElement implements CameraConfiguration {
     this.#assign('azimuth', this.#azimuth, () => (this.#azimuth = value));
   }
 
-  /** Chooses the projection for pose and orbit behaviors. */
+  /**
+   * Chooses the projection for `pose` and `orbit` cameras.
+   * Use `perspective` (default) to judge depth in a 3D scene. Objects appear smaller
+   * as they move away from the camera.
+   * Use `orthographic` to compare sizes and clearances on a map or floor plan.
+   * Objects stay the same size on screen as they move away from the camera.
+   * The `top` behavior always uses orthographic projection.
+   */
   @property({ converter: cameraProjectionConverter, noAccessor: true })
   get projection(): SceneCameraProjectionMode {
     return this.#projection;
