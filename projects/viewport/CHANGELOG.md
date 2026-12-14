@@ -1,3 +1,18 @@
+## [1.3.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.3.0...@nvidia-elements/viewport-v1.3.1) (2026-12-14)
+
+### Features
+
+* **core:** add cancelable workspace close requests and fix placement ([e8f7f3f](https://github.com/NVIDIA/elements/commit/e8f7f3f759d190b39df1093d7717467c31406655))
+
+### Bug Fixes
+
+* **code:** update @lezer/go to 1.0.3 ([27688ea](https://github.com/NVIDIA/elements/commit/27688ead7bba6a1b582903904785f55f6a731896))
+* **code:** update @lezer/html to 1.3.14 ([90e8389](https://github.com/NVIDIA/elements/commit/90e838970402fce1a1dbe2ace980b5f1732761bb))
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **core:** use kebab case for command availability events ([46f9dd4](https://github.com/NVIDIA/elements/commit/46f9dd4736eb2ca35466b723a2e0cb6efb4675cd))
+* **viewport:** use kebab case for viewport events ([a89bec7](https://github.com/NVIDIA/elements/commit/a89bec789b874ca9872cc7cdb783b5be57667c80))
+
 ## [1.3.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.2.4...@nvidia-elements/viewport-v1.3.0) (2026-12-10)
 
 ### Features
