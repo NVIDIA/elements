@@ -24,6 +24,7 @@ const FORM_CONTROLS_REQUIRING_LABEL = [
   'nve-time',
   'nve-textarea',
   'nve-select',
+  'nve-listbox',
   'nve-search',
   'nve-file',
   'nve-password',

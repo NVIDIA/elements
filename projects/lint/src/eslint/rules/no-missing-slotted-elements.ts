@@ -43,6 +43,9 @@ const REQUIRED_SLOTTED_ELEMENTS: Record<string, RequiredSlotConfig> = {
   'nve-select': {
     required: ['select']
   },
+  'nve-listbox': {
+    required: ['select']
+  },
   'nve-search': {
     required: ['input[type="search"]']
   },

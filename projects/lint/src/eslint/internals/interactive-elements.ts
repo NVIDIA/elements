@@ -18,6 +18,7 @@ export const INTERACTIVE_ELEMENTS: ReadonlySet<string> = new Set([
   'nve-drag-handle',
   'nve-file',
   'nve-input',
+  'nve-listbox',
   'nve-month',
   'nve-password',
   'nve-preferences-input',
