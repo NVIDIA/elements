@@ -53,6 +53,7 @@ describe('noMissingSlottedElements', () => {
           <input type="text" />
         </nve-input>`,
         '<nve-input><label>Name<input type="text" /></label></nve-input>',
+        '<nve-listbox><label>Run mode</label><select size="2"><option>Standard</option></select></nve-listbox>',
         `<nve-button>
           button
         </nve-button>`,
@@ -83,6 +84,10 @@ describe('noMissingSlottedElements', () => {
         {
           code: `<nve-input></nve-input>`,
           errors: [{ messageId: 'unexpected-missing-slotted-element', data: { selector: 'input' } }]
+        },
+        {
+          code: '<nve-listbox><label>Run mode</label></nve-listbox>',
+          errors: [{ messageId: 'unexpected-missing-slotted-element', data: { selector: 'select' } }]
         },
         {
           code: `<nve-textarea></nve-textarea>`,

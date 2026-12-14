@@ -58,6 +58,7 @@ describe('noMissingControlLabel', () => {
             <option>Option 1</option>
           </select>
         </nve-select>`,
+        '<nve-listbox><label>Run mode</label><select size="2"><option>Standard</option></select></nve-listbox>',
         `<nve-date>
           <label>Date</label>
           <input type="date" />
@@ -157,6 +158,10 @@ describe('noMissingControlLabel', () => {
         {
           code: `<nve-select><select><option>Opt</option></select></nve-select>`,
           errors: [{ messageId: 'missing-control-label', data: { element: 'nve-select' } }]
+        },
+        {
+          code: '<nve-listbox><select multiple><option>Email</option></select></nve-listbox>',
+          errors: [{ messageId: 'missing-control-label', data: { element: 'nve-listbox' } }]
         },
         {
           code: `<nve-date><input type="date" /></nve-date>`,
