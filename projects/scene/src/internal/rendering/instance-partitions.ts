@@ -44,6 +44,7 @@ export function getInstanceAllocation(item: SceneRenderItem, device: SceneGPUDev
   }
   if (item.type === 'mesh') throw new TypeError('Mesh geometry uses its own instance partition owner.');
   if (item.type === 'line') return getLineAllocation(item, device);
+  if (item.type === 'point' && item.data.planar) return getPlanarAllocation(item.data, device);
   const stride = item.type === 'point' ? POINT.stride : TRIANGLE_VERTEX.stride;
   const primitiveRecordCount = item.type === 'triangle' ? 3 : 1;
   return {
@@ -52,6 +53,33 @@ export function getInstanceAllocation(item: SceneRenderItem, device: SceneGPUDev
     primitiveRecordCount,
     stride
   };
+}
+
+function getPlanarAllocation(
+  { count, capacity }: { count: number; capacity: number },
+  device: SceneGPUDevice
+): InstanceAllocation {
+  const stride = POINT.stride;
+  const byteLength = capacity * stride;
+  const allocation = { byteLength, key: `planar/${capacity}/${count}`, primitiveRecordCount: 1, stride };
+  if (count === capacity && byteLength <= maximumStoragePartitionByteLength(device)) return allocation;
+
+  // Each GPU partition stores its own position plane followed by its color plane.
+  const partitions = planStoragePartitions({ device, byteLength: count * stride, stride }).map(partition => {
+    const { firstRecord, recordCount } = partition;
+    return {
+      ...partition,
+      sourceRanges: [
+        { sourceByteOffset: firstRecord * 12, targetByteOffset: 0, byteLength: recordCount * 12 },
+        {
+          sourceByteOffset: capacity * 12 + firstRecord * 4,
+          targetByteOffset: recordCount * 12,
+          byteLength: recordCount * 4
+        }
+      ]
+    };
+  });
+  return { ...allocation, partitions };
 }
 
 export function getPartitionPickId(item: SceneRenderItem, firstRecord: number, pickId: number): number {

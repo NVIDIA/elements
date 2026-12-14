@@ -362,7 +362,7 @@ export class GeometryRenderer {
     uniforms[34] = canvas?.height ?? 1;
     uniforms[35] = getStreamSize(item);
     uniforms[36] = item.data.count;
-    uniforms[37] = item.type === 'line' ? LINE_TOPOLOGY_CODE[item.topology] : 0;
+    uniforms[37] = item.type === 'line' ? LINE_TOPOLOGY_CODE[item.topology] : Number(item.data.planar === true);
     uniforms[38] =
       (item.type === 'point' && item.sizeUnit === 'world') || (item.type === 'line' && item.widthUnit === 'world')
         ? 1

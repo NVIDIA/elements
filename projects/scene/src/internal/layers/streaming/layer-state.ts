@@ -7,6 +7,8 @@ import {
   LINES_COUNT,
   TRIANGLES_COUNT
 } from '../../diagnostics/errors.js';
+import { DEFER_PACKED_RECORDS } from '../../records/packed-record-buffer.js';
+import type { PointBuffer } from '../points/buffer.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
@@ -17,7 +19,12 @@ import {
   lineSegmentStart,
   type LineTopology
 } from '../../algorithms/line-topology.js';
-import { VertexStreamBuffer, type VertexStreamIssue, type VertexStreamRenderData } from './vertex-stream.js';
+import {
+  VertexStreamBuffer,
+  type PlanarPoints,
+  type VertexStreamIssue,
+  type VertexStreamRenderData
+} from './vertex-stream.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import {
   getPackedRecordKind,
@@ -115,14 +122,39 @@ export function setStreamingLayerCount(layer: HTMLElement, count: number | undef
   notifyOwningScene(layer);
 }
 
-export function publishStreamingLayer(layer: HTMLElement, options?: ScenePublishOptions): void {
+export function publishPlanarPoints(layer: HTMLElement, source: PointBuffer, planar: PlanarPoints): void {
+  const state = getState(layer);
+  const count = source.count;
+  const storage = state.buffer.source?.buffer;
+  if (planar.xyz.buffer === storage || planar.rgba.buffer === storage) {
+    throw new TypeError('Planar inputs must use separate storage from the PointBuffer.');
+  }
+  if (source[DEFER_PACKED_RECORDS](() => state.buffer.capturePlanes(planar))) {
+    state.publicationError = false;
+    state.sourceCount = count;
+    state.buffer.setSourceCount(count);
+    state.sourceVersion = publishPackedSourceGeneration(source, source.version);
+    updateDataDiagnostics(layer, state);
+    notifyOwningScene(layer);
+    return;
+  }
+
+  publishStreamingLayer(layer, { count }, planar);
+}
+
+export function publishStreamingLayer(layer: HTMLElement, options?: ScenePublishOptions, planar?: PlanarPoints): void {
   const state = getState(layer);
   const source = state.source;
   if (source === null) return;
   const visualChanged = publishPackedRecords(state, source, {
     requested: options,
     unavailableStateMessage: 'Packed vertex source state is unavailable.',
-    acceptsCount: count => state.kind !== 'line' || lineCountIsValid(count, state.topology)
+    capture: (bytes, publication) => {
+      const { activeCount } = publication.resolved;
+      if (planar) return state.buffer.capturePlanar(bytes, planar, activeCount);
+      if (state.kind === 'line' && !lineCountIsValid(activeCount, state.topology)) return false;
+      return state.buffer.capturePublication(bytes, publication);
+    }
   });
   updateDataDiagnostics(layer, state);
   notifyOwningScene(layer, visualChanged ? 'render' : 'identity');
@@ -168,8 +200,10 @@ function createStreamingLayerRenderData(
 ): StreamingLayerRenderData {
   const state = getState(layer);
   const countValid = lineCountIsValidForState(state);
-  // Keep ranges queued until the line topology has a valid count.
-  const data = state.buffer.toRenderData({ consumeUploadRanges: options.consumeUploadRanges && countValid });
+  // Keep pending uploads until the layer can render the accepted snapshot.
+  const data = state.buffer.toRenderData({
+    consumeUploadRanges: options.consumeUploadRanges && countValid && !state.publicationError
+  });
   if (options.consumeUploadRanges) updateDataDiagnostics(layer, state);
   const issues = new Set<VertexStreamIssue>(data.issues);
   const ready = !state.publicationError && countValid && data.ready;

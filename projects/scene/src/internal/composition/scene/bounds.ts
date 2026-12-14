@@ -108,7 +108,7 @@ function includeStream(
   const stride =
     record.kind === 'point' ? POINT.stride : record.kind === 'line' ? LINE_VERTEX.stride : TRIANGLE_VERTEX.stride;
   const radius = streamRadius(record, data);
-  includePositions(bounds, { ...data, frame, stride, radius });
+  includePositions(bounds, { ...data, frame, stride: data.planar ? 12 : stride, radius });
 }
 
 function streamRadius(

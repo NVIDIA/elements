@@ -429,3 +429,155 @@ export const Lidar = {
     </script>
   `
 };
+
+/**
+ * @summary Explore a simulated warehouse scan with one million color points. Orbit and zoom to check forklift clearance and sight lines between pallet racks when planning robot routes.
+ */
+export const WarehouseScan = {
+  render: () => html`
+    <nve-scene aria-label="Warehouse scan with one million points, a forklift and three rows of pallet racks" style="height: 100%; min-height: 480px; background: #09121c">
+      <nve-scene-camera behavior="orbit" projection="perspective" target="[-0.55,-0.7,0.35]" distance="26" polar-angle="1.04" azimuth="-1.12" vertical-field-of-view="0.76"></nve-scene-camera>
+      <nve-scene-points id="warehouse-scan" size="1.8"></nve-scene-points>
+    </nve-scene>
+    <script type="module">
+      import { PointBuffer } from '@nvidia-elements/scene/points';
+      import '@nvidia-elements/scene/scene/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/points/define.js';
+
+      const count = 1_000_000;
+      const positions = new Float32Array(count * 3);
+      const colors = new Uint8Array(count * 4);
+      let seed = 2026;
+      const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+      // Allocate samples by surface area, with extra detail on narrow rails and tires.
+      const surfaces = [];
+      let weight = 0;
+      const surface = (area, sample) => {
+        weight += area;
+        surfaces.push({ end: weight, sample });
+      };
+      let point = 0;
+      const emit = (x, y, z, color, light) => {
+        const shade = light * (0.84 + random() * 0.16);
+        positions[point * 3] = x + (random() - 0.5) * 0.018;
+        positions[point * 3 + 1] = y + (random() - 0.5) * 0.018;
+        positions[point * 3 + 2] = z + (random() - 0.5) * 0.018;
+        colors[point * 4] = color[0] * shade;
+        colors[point * 4 + 1] = color[1] * shade;
+        colors[point * 4 + 2] = color[2] * shade;
+        colors[point * 4 + 3] = 255;
+        point++;
+      };
+
+      // Dimensions are in meters. Each box starts at its bottom center.
+      const box = ([x, y, z], [width, depth, height], color, density = 1) => {
+        const top = width * depth;
+        const front = width * height;
+        const side = depth * height;
+        const area = top + 2 * (front + side);
+        surface(area * density, () => {
+          const face = random() * area;
+          const u = random() - 0.5;
+          const v = random() - 0.5;
+          if (face < top) {
+            emit(x + u * width, y + v * depth, z + height, color, 1);
+          } else if (face < top + 2 * front) {
+            const sign = face < top + front ? -1 : 1;
+            emit(x + u * width, y + sign * depth / 2, z + (v + 0.5) * height, color, sign < 0 ? 0.9 : 0.62);
+          } else {
+            const sign = face < area - side ? -1 : 1;
+            emit(x + sign * width / 2, y + u * depth, z + (v + 0.5) * height, color, sign < 0 ? 0.78 : 0.66);
+          }
+        });
+      };
+
+      const yellow = [255, 193, 32];
+      const steel = [57, 151, 227];
+      const charcoal = [61, 76, 94];
+      const white = [233, 244, 247];
+      const wood = [188, 132, 79];
+      const loads = [[244, 181, 110], [211, 145, 87], [70, 198, 193], [201, 218, 232]];
+      const pallet = (x, y, z, height, color) => {
+        box([x, y, z], [1.05, 1.16, 0.13], wood);
+        box([x, y, z + 0.13], [1, 1.1, height], color);
+        for (const offset of [-0.32, 0.32]) {
+          box([x + offset, y, z + 0.13], [0.035, 1.12, height + 0.01], charcoal);
+        }
+        box([x, y - 0.56, z + height * 0.65], [0.24, 0.01, 0.16], white, 3);
+      };
+
+      // Cross aisle, pedestrian crossing and marked travel lanes.
+      const concrete = [105, 129, 149];
+      surface(20 * 16 * 1.5, () => {
+        const x = random() * 20 - 10;
+        const y = random() * 16 - 8;
+        const underRack = y > -2.1 && y < 7.75 && Math.abs(x - 6.6 * Math.round(x / 6.6)) < 1.25;
+        const underTruck = x > -2.2 && x < 1.5 && Math.abs(y + 4.6) < 0.72;
+        emit(x, y, 0, concrete, underRack || underTruck ? 0.42 : 1);
+      });
+      for (const y of [-6.6, -2.6]) box([0, y, 0.02], [20, 0.1, 0], yellow, 5);
+      for (let i = 0; i < 9; i++) box([-5, -6.35 + i * 0.44, 0.02], [1.55, 0.22, 0], white, 4);
+      for (const x of [-6.6, 0, 6.6]) {
+        for (const sign of [-1, 1]) {
+          box([x + sign * 1.5, 2.7, 0.02], [0.1, 10.6, 0], yellow, 5);
+          for (let post = 0; post <= 4; post++) {
+            const foot = [x + sign * 1.12, -2 + post * 2.4, 0];
+            box(foot, [0.1, 0.1, 5.2], steel, 2);
+            box(foot, [0.18, 0.18, 0.52], yellow, 2);
+          }
+        }
+        for (let tier = 0; tier < 3; tier++) {
+          const z = 0.18 + tier * 1.75;
+          box([x, 2.8, z], [2.34, 9.7, 0.13], [255, 105, 34]);
+          for (let slot = 0; slot < 8; slot++) {
+            for (const side of [-1, 1]) {
+              if (random() < 0.22) continue;
+              const color = loads[Math.floor(random() * loads.length)];
+              pallet(x + side * 0.54, -1.4 + slot * 1.2, z + 0.13, 0.65 + random() * 0.65, color);
+            }
+          }
+        }
+      }
+
+      // Forklift with an open cab, twin mast rails and a raised pallet.
+      const tire = [32, 42, 53];
+      const truck = (x, y, z, w, d, h, color) => box([x, y - 4.6, z], [w, d, h], color, 4);
+      truck(-1, 0, 0.23, 2.25, 1.18, 0.57, yellow);
+      truck(-1.76, 0, 0.8, 0.73, 1.2, 0.48, yellow);
+      truck(-1.03, 0, 0.8, 0.62, 0.62, 0.25, charcoal);
+      truck(-1.28, 0, 1.05, 0.14, 0.62, 0.58, charcoal);
+      truck(-0.86, 0, 2.16, 1.62, 1.25, 0.12, yellow);
+      for (const side of [-1, 1]) {
+        for (const x of [-1.59, -0.14]) truck(x, side * 0.54, 0.8, 0.09, 0.09, 1.36, charcoal);
+        truck(0.22, side * 0.4, 0.12, 0.14, 0.12, 2.85, charcoal);
+        truck(0.89, side * 0.32, 0.36, 1.2, 0.1, 0.07, steel);
+        for (const x of [-1.7, -0.28]) {
+          surface(6, () => {
+            const angle = random() * Math.PI * 2;
+            const tread = random() < 0.45;
+            const radius = tread ? 0.36 : 0.36 * Math.sqrt(random());
+            const y = -4.6 + side * (tread ? 0.48 + random() * 0.2 : 0.68);
+            emit(x + radius * Math.cos(angle), y, 0.36 + radius * Math.sin(angle), radius < 0.16 ? white : tire, 0.9);
+          });
+        }
+      }
+      truck(0.22, 0, 2.85, 0.14, 0.9, 0.12, charcoal);
+      pallet(0.91, -4.6, 0.43, 0.89, loads[0]);
+
+      for (const { end, sample } of surfaces) {
+        const limit = Math.round(count * end / weight);
+        while (point < limit) sample();
+      }
+      const layer = document.querySelector('#warehouse-scan');
+      const scene = layer.closest('nve-scene');
+      if (scene.clientWidth > 0) {
+        const camera = scene.querySelector('nve-scene-camera');
+        camera.distance = Math.max(camera.distance, 36 * scene.clientHeight / scene.clientWidth);
+      }
+      layer.source = new PointBuffer({ capacity: count }).setCount(count);
+      layer.publishPlanar(positions, colors);
+    </script>
+  `
+};

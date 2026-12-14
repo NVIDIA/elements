@@ -76,8 +76,8 @@ function createPair(options: PairOptions): PipelinePair {
 }
 
 const SCENE_FIELDS =
-  'viewProjection: mat4x4f, frame: mat4x4f, pixelRatio: f32, viewportWidth: f32, viewportHeight: f32, size: f32, count: f32, topology: f32, worldUnit: f32';
-const LINE_SCENE_FIELDS = `${SCENE_FIELDS}, sourceCount: f32, segmentStart: f32, segmentCount: f32, joinStart: f32, joinCount: f32, segmentBase: f32`;
+  'viewProjection: mat4x4f, frame: mat4x4f, pixelRatio: f32, viewportWidth: f32, viewportHeight: f32, size: f32, count: f32';
+const LINE_SCENE_FIELDS = `${SCENE_FIELDS}, topology: f32, worldUnit: f32, sourceCount: f32, segmentStart: f32, segmentCount: f32, joinStart: f32, joinCount: f32, segmentBase: f32`;
 
 const COLOR_WGSL = /* wgsl */ `
 ${SRGB_TO_LINEAR_WGSL}
@@ -90,9 +90,17 @@ export function createPointShader(options: { readonly pass: 'color' | 'pick' }):
   return /* wgsl */ `
 ${streamUniforms(pick)}
 ${STREAM_WGSL}
+fn loadPoint(i: u32) -> NveStreamVertex {
+  if (scene.planar == 0.0) { return nve_load_stream_vertex(i); }
+  let base = i * 3u;
+  return NveStreamVertex(
+    vec3f(bitcast<f32>(nve_stream_words[base]), bitcast<f32>(nve_stream_words[base + 1u]), bitcast<f32>(nve_stream_words[base + 2u])),
+    nve_unpack_unorm8x4(nve_stream_words[3u * (arrayLength(&nve_stream_words) / 4u) + i])
+  );
+}
 fn corner(index: u32) -> vec2f { const values = array<vec2f, 6>(vec2f(-1.0,-1.0),vec2f(1.0,-1.0),vec2f(1.0,1.0),vec2f(-1.0,-1.0),vec2f(1.0,1.0),vec2f(-1.0,1.0)); return values[index]; }
 fn pointOffset(shape: vec2f, clip: vec4f) -> vec2f { if (scene.worldUnit > 0.5) { let rowX = vec3f(scene.viewProjection[0].x, scene.viewProjection[1].x, scene.viewProjection[2].x); let rowY = vec3f(scene.viewProjection[0].y, scene.viewProjection[1].y, scene.viewProjection[2].y); return shape * scene.size * vec2f(length(rowX), length(rowY)) * 0.5; } let pixels = shape * scene.size * scene.pixelRatio * 0.5; return pixels * vec2f(2.0 / scene.viewportWidth, 2.0 / scene.viewportHeight) * clip.w; }
-@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> Output { let point = nve_load_stream_vertex(index / 6u); let clip = scene.viewProjection * scene.frame * vec4f(point.position, 1.0); var output: Output; output.position = clip + vec4f(pointOffset(corner(index % 6u), clip), 0.0, 0.0); output.color = color(point.color); ${pick ? 'output.id = scene.pickId + index / 6u;' : ''} return output; }
+@vertex fn vertexMain(@builtin(vertex_index) index: u32) -> Output { let point = loadPoint(index / 6u); let clip = scene.viewProjection * scene.frame * vec4f(point.position, 1.0); var output: Output; output.position = clip + vec4f(pointOffset(corner(index % 6u), clip), 0.0, 0.0); output.color = color(point.color); ${pick ? 'output.id = scene.pickId + index / 6u;' : ''} return output; }
 ${streamFragment(pick)}
 `;
 }
@@ -112,7 +120,7 @@ const TRIANGLE_SHADER = createTriangleShader({ pass: 'color' });
 
 function streamUniforms(pick: boolean): string {
   return /* wgsl */ `
-struct Scene { ${SCENE_FIELDS}${pick ? ', pickId: u32' : ''} }
+struct Scene { ${SCENE_FIELDS}, planar: f32, worldUnit: f32${pick ? ', pickId: u32' : ''} }
 @group(0) @binding(0) var<uniform> scene: Scene;
 ${pick ? PICK_OUTPUT_WGSL : ''}
 struct Output { @builtin(position) position: vec4f, @location(0) color: vec4f ${pick ? ', @interpolate(flat) @location(1) id: u32' : ''} }

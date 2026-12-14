@@ -55,6 +55,9 @@ export interface MutableQuaternion {
   toArray(): Quaternion;
 }
 
+export const DEFER_PACKED_RECORDS = Symbol('defer-packed-records');
+type WriteRecords = (bytes: Uint8Array) => void;
+
 interface RecordHandleOptions {
   readonly featureIdSource: object;
   readonly index: number;
@@ -92,6 +95,8 @@ export class PackedRecordBuffer<
 
   readonly #bytes: Uint8Array;
   #mutableStateEscaped = false;
+  #cacheable = true;
+  #pendingWrite?: WriteRecords;
   #count = 0;
   readonly #createHandle: (options: RecordHandleOptions) => RecordHandle;
   readonly #defaultInit: () => Init;
@@ -135,7 +140,9 @@ export class PackedRecordBuffer<
    * Byte edits require publication on each consuming layer and do not change count.
    */
   get mutableBytes(): Uint8Array {
+    this.#materialize();
     this.#mutableStateEscaped = true;
+    this.#cacheable = false;
     return this.#bytes;
   }
 
@@ -176,6 +183,7 @@ export class PackedRecordBuffer<
     if (existing) {
       return existing;
     }
+    this.#materialize();
     const handle = this.#createHandle({
       view: this.#view,
       index,
@@ -193,6 +201,7 @@ export class PackedRecordBuffer<
     }
     const featureId = this.#readFeatureId?.(init);
     if (featureId !== undefined) assertSceneFeatureId(featureId);
+    this.#materialize();
     this.#writeRecord(this.#bytes, index, init);
     if (this.#readFeatureId) setSceneFeatureId(this, index, featureId);
     if (index === this.#count) {
@@ -218,8 +227,27 @@ export class PackedRecordBuffer<
     return this;
   }
 
+  /** A complete replacement can stay in its captured layout until the first packed access. */
+  [DEFER_PACKED_RECORDS](capture: () => WriteRecords | undefined): boolean {
+    // Bulk producer writes bypass the per-record version counter, even on the packed path.
+    this.#cacheable = false;
+    // Existing handles and byte views must see edits without another call to the buffer.
+    if (this.#mutableStateEscaped || this.#handles.size > 0 || this.#count !== this.capacity) return false;
+    const write = capture();
+    if (!write) return false;
+    this.#pendingWrite = write;
+    return true;
+  }
+
+  #materialize(): void {
+    if (!this.#pendingWrite) return;
+    this.#pendingWrite(this.#bytes);
+    this.#pendingWrite = undefined;
+  }
+
   [PACKED_RECORD_STATE](): PackedRecordState {
-    return { bytes: this.#bytes, cacheable: !this.#mutableStateEscaped, version: this.#version };
+    this.#materialize();
+    return { bytes: this.#bytes, cacheable: this.#cacheable, version: this.#version };
   }
 
   readonly #notifyMutation = (): void => {
