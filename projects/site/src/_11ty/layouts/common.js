@@ -279,6 +279,7 @@ export const renderDocsNav = data => /* html */ `
     <nve-tree-node ${data.page.url.includes('/docs/elements/input/') ? 'selected' : ''}><a href="/docs/elements/input/">Input</a></nve-tree-node>
     <nve-tree-node ${data.page.url.includes('/docs/elements/input-group/') ? 'selected' : ''}><a href="/docs/elements/input-group/">Input Group</a></nve-tree-node>
     <nve-tree-node ${data.page.url.includes('/docs/elements/joystick/') ? 'selected' : ''}><a href="/docs/elements/joystick/">Joystick</a></nve-tree-node>
+    <nve-tree-node ${data.page.url.includes('/docs/elements/listbox/') ? 'selected' : ''}><a href="/docs/elements/listbox/">List Box</a></nve-tree-node>
     <nve-tree-node ${data.page.url.includes('/docs/elements/list/') ? 'selected' : ''}><a href="/docs/elements/list/">List</a></nve-tree-node>
     <nve-tree-node ${data.page.url.includes('/docs/elements/logo/') ? 'selected' : ''}><a href="/docs/elements/logo/">Logo</a></nve-tree-node>
     <nve-tree-node ${data.page.url.endsWith('/docs/markdown/') ? 'selected' : ''}><a href="/docs/markdown/">Markdown</a></nve-tree-node>

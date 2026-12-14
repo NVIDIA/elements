@@ -589,6 +589,18 @@
       "types": "./dist/joystick/define.d.ts",
       "default": "./dist/joystick/define.js"
     },
+    "./listbox": {
+      "types": "./dist/listbox/index.d.ts",
+      "default": "./dist/listbox/index.js"
+    },
+    "./listbox/index.js": {
+      "types": "./dist/listbox/index.d.ts",
+      "default": "./dist/listbox/index.js"
+    },
+    "./listbox/define.js": {
+      "types": "./dist/listbox/define.d.ts",
+      "default": "./dist/listbox/define.js"
+    },
     "./logo": {
       "types": "./dist/logo/index.d.ts",
       "default": "./dist/logo/index.js"
