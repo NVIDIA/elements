@@ -1,0 +1,19 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:host {
+  display: block;
+  min-inline-size: 0;
+  --control-height: auto;
+}
+
+[input] {
+  min-inline-size: 0;
+}
+
+::slotted(select) {
+  box-sizing: border-box;
+  inline-size: var(--control-width);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}

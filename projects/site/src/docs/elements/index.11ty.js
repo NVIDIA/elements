@@ -32,6 +32,7 @@ const componentGroups = [
       'nve-input',
       'nve-input-group',
       'nve-joystick',
+      'nve-listbox',
       'nve-password',
       'nve-preferences-input',
       'nve-progressive-filter-chip',

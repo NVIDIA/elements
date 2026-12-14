@@ -1,0 +1,176 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:where(nve-listbox > select:not([hidden]):is([multiple], [size]:not([size=''], [size='0'], [size='1']))) {
+  --_indicator-size: var(--nve-ref-size-400);
+  --_indicator-inset: var(--nve-ref-space-sm);
+  --_indicator-radius: var(--nve-ref-border-radius-full);
+  --_indicator-check-color: var(--nve-sys-text-white-color);
+  appearance: base-select;
+  display: flex;
+  flex-direction: column;
+  min-height: auto;
+  gap: var(--nve-ref-space-sm);
+  block-size: auto;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: transparent;
+  color: var(--color);
+  font: inherit;
+  line-height: 1.5;
+  text-align: start;
+
+  &:where([multiple]) {
+    --_indicator-radius: var(--nve-ref-border-radius-xs);
+  }
+
+  & optgroup:not([hidden]) {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--nve-ref-space-sm);
+  }
+
+  & option:not([hidden]) {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--nve-ref-space-xs);
+    position: relative;
+    min-inline-size: 0;
+    padding: var(--nve-ref-size-400);
+    padding-inline: var(--nve-ref-size-400)
+      calc(var(--_indicator-inset) + var(--_indicator-size) + var(--nve-ref-size-300));
+    border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+    border-radius: var(--nve-ref-border-radius-md);
+    background: var(--nve-sys-layer-container-background);
+    color: inherit;
+    cursor: var(--cursor);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: auto;
+
+    & [nve-text] {
+      --_line-height: 1em;
+    }
+  }
+
+  &:where(nve-listbox[layout='vertical-inline'] > select) {
+    &,
+    & optgroup:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      align-content: start;
+    }
+
+    & optgroup {
+      grid-column: 1 / -1;
+    }
+
+    /* Start a new row after the native group label. */
+    & optgroup > :nth-child(1 of option:not([hidden])) {
+      grid-column-start: 1;
+    }
+  }
+
+  &:enabled option:enabled:hover {
+    background: var(--nve-sys-layer-container-accent-background);
+  }
+
+  & option:checked {
+    --_indicator-color: var(--accent-color);
+    border-color: var(--accent-color);
+    box-shadow: inset 0 0 0 var(--nve-ref-border-width-sm) var(--accent-color);
+  }
+
+  & option:focus-visible {
+    outline: var(--nve-ref-outline);
+    outline-offset: calc(-1 * var(--nve-ref-space-xxs));
+  }
+
+  &:disabled option,
+  & option:disabled {
+    --_indicator-color: var(--nve-sys-interaction-disabled-color);
+    color: var(--nve-sys-interaction-disabled-color);
+    cursor: not-allowed;
+  }
+
+  /* The browser only generates ::checkmark for selected options. */
+  & option::before,
+  & option::checkmark {
+    content: '';
+    display: block;
+    position: absolute;
+    inset-block-start: var(--_indicator-inset);
+    inset-inline-end: var(--_indicator-inset);
+    box-sizing: border-box;
+    inline-size: var(--_indicator-size);
+    block-size: var(--_indicator-size);
+    margin: 0;
+    border-radius: var(--_indicator-radius);
+    pointer-events: none;
+  }
+
+  & option::before {
+    border: var(--nve-ref-border-width-md) solid var(--_indicator-color, var(--nve-ref-border-color));
+  }
+
+  & option::checkmark {
+    z-index: 1;
+    background: var(--_indicator-color);
+    clip-path: circle(25%);
+  }
+
+  &:where([multiple]) {
+    & option:checked::before {
+      background: var(--_indicator-color);
+    }
+
+    & option::checkmark {
+      background: var(--_indicator-check-color);
+      clip-path: none;
+      mask: url('../icon/icons/check.svg') center / 70% auto no-repeat;
+    }
+  }
+
+  &:where(nve-listbox[no-indicator] > select) {
+    & option:not([hidden]) {
+      padding-inline-end: var(--nve-ref-size-400);
+    }
+
+    & option::before,
+    & option::checkmark {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    & option {
+      --_indicator-color: CanvasText;
+    }
+
+    /* The browser paints selected cards with Highlight in forced colors. */
+    & option:checked {
+      --_indicator-color: HighlightText;
+      --_indicator-check-color: Highlight;
+      border-color: Highlight;
+    }
+
+    &:disabled option,
+    & option:disabled {
+      --_indicator-color: GrayText;
+      --_indicator-check-color: Canvas;
+    }
+
+    & option::before,
+    & option::checkmark {
+      forced-color-adjust: none;
+    }
+  }
+}
+
+:where(nve-listbox:is([status='error'], :state(invalid), :state(error))) > select option:not(:checked) {
+  border-color: var(--nve-sys-support-danger-emphasis-color);
+}
