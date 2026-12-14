@@ -1,3 +1,9 @@
+## [2.4.8](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.7...@nvidia-elements/code-v2.4.8) (2026-12-14)
+
+### Bug Fixes
+
+* **code:** update @lezer/html to 1.3.14 ([90e8389](https://github.com/NVIDIA/elements/commit/90e838970402fce1a1dbe2ace980b5f1732761bb))
+
 ## [2.4.7](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.6...@nvidia-elements/code-v2.4.7) (2026-12-12)
 
 ### Features
