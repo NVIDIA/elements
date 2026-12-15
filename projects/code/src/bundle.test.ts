@@ -50,15 +50,17 @@ describe('cdn bundle', () => {
     ['yaml', 'status: ready', { category: 'property', token: 'status' }]
   ];
 
-  it.each(languageSamples)('should color %s with its bundled parser', async (language, source, { category, token }) => {
-    element.language = language;
-    element.code = source;
-    await elementIsStable(element);
+  for (const [language, source, { category, token }] of languageSamples) {
+    it(`should color ${language} with its bundled parser`, async () => {
+      element.language = language;
+      element.code = source;
+      await elementIsStable(element);
 
-    const code = element.shadowRoot?.querySelector('code');
-    const ranges = [...(CSS.highlights.get(`nve-code-${category}`) ?? [])].filter(range =>
-      code?.contains(range.startContainer)
-    );
-    expect(ranges.map(range => source.slice(range.startOffset, range.endOffset))).toContain(token);
-  });
+      const code = element.shadowRoot?.querySelector('code');
+      const ranges = [...(CSS.highlights.get(`nve-code-${category}`) ?? [])].filter(range =>
+        code?.contains(range.startContainer)
+      );
+      expect(ranges.map(range => source.slice(range.startOffset, range.endOffset))).toContain(token);
+    });
+  }
 });
