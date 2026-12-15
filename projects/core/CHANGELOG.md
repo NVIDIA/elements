@@ -1,3 +1,13 @@
+## [2.32.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.1...@nvidia-elements/core-v2.32.2) (2026-12-15)
+
+### Features
+
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+
+### Bug Fixes
+
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+
 ## [2.32.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.0...@nvidia-elements/core-v2.32.1) (2026-12-15)
 
 ### Features
