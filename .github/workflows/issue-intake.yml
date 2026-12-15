@@ -1,0 +1,31 @@
+name: Issue intake
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions: {}
+
+cache-mode: none
+
+concurrency:
+  group: issue-intake-${{ github.event.issue.number }}
+
+jobs:
+  intake:
+    if: github.event.action == 'opened' || github.event.sender.id == github.event.issue.user.id
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: projects/internals/ci
+      - name: Queue public issue for review
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const { triageNewIssue } = require('./projects/internals/ci/issue-intake.js');
+            await triageNewIssue(github, context);
