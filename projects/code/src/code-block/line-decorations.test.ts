@@ -18,42 +18,108 @@ describe('Code Block line decoration integration', () => {
     if (fixture) removeFixture(fixture);
   });
 
-  it.each([
-    { mode: 'unwrapped', wrap: false, ambiguous: false, singleGutter: true },
-    { mode: 'wrapped', wrap: true, ambiguous: false, singleGutter: false },
-    { mode: 'unwrapped with ambiguous geometry', wrap: false, ambiguous: true, singleGutter: false }
-  ])('aligns $mode decorations and excludes them from copied source', async ({ wrap, ambiguous, singleGutter }) => {
+  it('aligns unwrapped decorations and excludes them from copied source', async () => {
     fixture = await createFixture(
       html`<nve-code-block .code=${source} .lineNumbers=${true} highlight="2-3"></nve-code-block>`
     );
     const element = fixture.querySelector('nve-code-block');
     if (!element) throw new Error('Missing code block fixture');
     element.style.cssText = 'font-size:14px; line-height:20px;';
-    if (wrap) element.style.cssText += 'width:180px; --white-space:pre-wrap;';
+
     await elementIsStable(element);
     const { pre, code, node } = codeParts(element);
 
-    const queries = measureGeometry(pre, node, ambiguous);
+    const queries = measureGeometry(pre, node, false);
 
-    if (singleGutter) expect(queries).toBe(1);
-    else expect(queries).toBeGreaterThan(1);
-    assertAlignedRows(pre, code, lineTops(node));
-    const gutter = pre.querySelector('[data-gutter]');
-    if (singleGutter) expect(gutter?.textContent).toBe('1\n2\n3\n4');
-    else {
-      expect(gutter).toBeNull();
-      expect(Array.from(pre.querySelectorAll('.line-number')).map(row => row.textContent)).toEqual([
-        '1',
-        '2',
-        '3',
-        '4'
-      ]);
+    expect(queries).toBe(1);
+
+    const rows = rowBounds(pre, code, lineTops(node));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { actual, expected } of rows) {
+      expect(Math.abs(actual.top - expected.top)).toBeLessThan(0.1);
+      expect(Math.abs(actual.bottom - expected.bottom)).toBeLessThan(0.1);
     }
+
+    const gutter = pre.querySelector('[data-gutter]');
+    expect(gutter?.textContent).toBe('1\n2\n3\n4');
 
     const range = document.createRange();
     range.selectNodeContents(pre);
     const selection = getSelection();
     selection?.addRange(range);
+
+    expect(selection?.toString()).toBe(source);
+    expect(Array.from(code.childNodes)).toContain(node);
+    expect(code.childElementCount).toBe(0);
+  });
+
+  it('aligns wrapped decorations and excludes them from copied source', async () => {
+    fixture = await createFixture(
+      html`<nve-code-block .code=${source} .lineNumbers=${true} highlight="2-3"></nve-code-block>`
+    );
+    const element = fixture.querySelector('nve-code-block');
+    if (!element) throw new Error('Missing code block fixture');
+    element.style.cssText = 'font-size:14px; line-height:20px;';
+    element.style.cssText += 'width:180px; --white-space:pre-wrap;';
+    await elementIsStable(element);
+    const { pre, code, node } = codeParts(element);
+
+    const queries = measureGeometry(pre, node, false);
+
+    expect(queries).toBeGreaterThan(1);
+
+    const rows = rowBounds(pre, code, lineTops(node));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { actual, expected } of rows) {
+      expect(Math.abs(actual.top - expected.top)).toBeLessThan(0.1);
+      expect(Math.abs(actual.bottom - expected.bottom)).toBeLessThan(0.1);
+    }
+
+    const gutter = pre.querySelector('[data-gutter]');
+    expect(gutter).toBeNull();
+    expect(Array.from(pre.querySelectorAll('.line-number')).map(row => row.textContent)).toEqual(['1', '2', '3', '4']);
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const selection = getSelection();
+    selection?.addRange(range);
+
+    expect(selection?.toString()).toBe(source);
+    expect(Array.from(code.childNodes)).toContain(node);
+    expect(code.childElementCount).toBe(0);
+  });
+
+  it('aligns decorations with ambiguous geometry and excludes them from copied source', async () => {
+    fixture = await createFixture(
+      html`<nve-code-block .code=${source} .lineNumbers=${true} highlight="2-3"></nve-code-block>`
+    );
+    const element = fixture.querySelector('nve-code-block');
+    if (!element) throw new Error('Missing code block fixture');
+    element.style.cssText = 'font-size:14px; line-height:20px;';
+
+    await elementIsStable(element);
+    const { pre, code, node } = codeParts(element);
+
+    const queries = measureGeometry(pre, node, true);
+
+    expect(queries).toBeGreaterThan(1);
+
+    const rows = rowBounds(pre, code, lineTops(node));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { actual, expected } of rows) {
+      expect(Math.abs(actual.top - expected.top)).toBeLessThan(0.1);
+      expect(Math.abs(actual.bottom - expected.bottom)).toBeLessThan(0.1);
+    }
+
+    const gutter = pre.querySelector('[data-gutter]');
+    expect(gutter).toBeNull();
+    expect(Array.from(pre.querySelectorAll('.line-number')).map(row => row.textContent)).toEqual(['1', '2', '3', '4']);
+
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const selection = getSelection();
+    selection?.addRange(range);
+
     expect(selection?.toString()).toBe(source);
     expect(Array.from(code.childNodes)).toContain(node);
     expect(code.childElementCount).toBe(0);
@@ -92,6 +158,7 @@ describe('decorateLines line layout', () => {
   it('does nothing when the pre has no decoration layer', () => {
     const pre = document.createElement('pre');
     pre.append(document.createElement('code'));
+
     expect(() => decorateLines(pre, 'const a = 1;', { numbers: true })).not.toThrow();
     expect(pre.querySelector('[data-line], [data-gutter]')).toBeNull();
   });
@@ -99,8 +166,11 @@ describe('decorateLines line layout', () => {
   it('clears existing decorations when the text is empty', () => {
     const { pre, layer, text } = mountPre({ texts: ['a\nb'] });
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.querySelector('[data-gutter]')?.textContent).toBe('1\n2');
+
     decorateLines(pre, '', { numbers: true });
+
     expect(layer.children.length).toBe(0);
   });
 
@@ -109,6 +179,7 @@ describe('decorateLines line layout', () => {
     decorateLines(pre, text, { numbers: true });
     code.remove();
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.children.length).toBe(0);
   });
 
@@ -117,6 +188,7 @@ describe('decorateLines line layout', () => {
     decorateLines(pre, text, { numbers: true });
     code.replaceChildren(document.createElement('b'));
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.children.length).toBe(0);
   });
 
@@ -124,12 +196,14 @@ describe('decorateLines line layout', () => {
     const { pre, layer, text } = mountPre({ texts: ['a\nb'] });
     decorateLines(pre, text, { numbers: true });
     decorateLines(pre, text, { numbers: false });
+
     expect(layer.children.length).toBe(0);
   });
 
   it('batches line tops across multiple text nodes', () => {
     const { pre, layer, text } = mountPre({ texts: ['const a = 1;\n', 'const b = 2;'] });
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.querySelector('[data-gutter]')?.textContent).toBe('1\n2');
     expect(layer.querySelectorAll('[data-line]').length).toBe(0);
   });
@@ -137,6 +211,7 @@ describe('decorateLines line layout', () => {
   it('derives a single gutter for a single-line block', () => {
     const { pre, layer, text } = mountPre({ texts: ['const a = 1;'] });
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.querySelector('[data-gutter]')?.textContent).toBe('1');
   });
 
@@ -144,6 +219,7 @@ describe('decorateLines line layout', () => {
     const { pre, layer, text } = mountPre({ texts: ['const a = 1;\nconst b = 2;'] });
     decorateLines(pre, text, { numbers: true });
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.querySelectorAll('[data-gutter]').length).toBe(1);
     expect(layer.querySelector('[data-gutter]')?.textContent).toBe('1\n2');
   });
@@ -161,12 +237,14 @@ describe('decorateLines line layout', () => {
       return Object.assign(shifted, { item: (index: number) => shifted[index] ?? null });
     });
     decorateLines(pre, text, { numbers: true });
+
     expect(layer.querySelector('[data-gutter]')).toBeNull();
     expect(lineLabels(layer)).toEqual(['1', '2', '3', '4']);
   });
 
   it('decorates lines without layout geometry', () => {
     const { pre, layer, text } = mountPre({ texts: ['a\nb'], hidden: true });
+
     expect(() => decorateLines(pre, text, { numbers: true })).not.toThrow();
     expect(layer.querySelector('[data-gutter]')).toBeNull();
     expect(lineLabels(layer)).toEqual(['1', '2']);
@@ -216,15 +294,17 @@ function lineTops(node: Text) {
   return tops;
 }
 
-function assertAlignedRows(pre: HTMLPreElement, code: HTMLElement, tops: number[]) {
+function rowBounds(pre: HTMLPreElement, code: HTMLElement, tops: number[]) {
   const bounds = code.getBoundingClientRect();
   const origin = bounds.top - (tops[0] ?? 0);
-  for (const row of pre.querySelectorAll<HTMLElement>('[data-line]')) {
+  return Array.from(pre.querySelectorAll<HTMLElement>('[data-line]'), row => {
     const index = Number(row.dataset.line) - 1;
-    const expectedTop = (tops[index] ?? 0) + origin;
-    const expectedBottom = index + 1 < tops.length ? (tops[index + 1] ?? 0) + origin : bounds.bottom;
-    const actual = row.getBoundingClientRect();
-    expect(Math.abs(actual.top - expectedTop)).toBeLessThan(0.1);
-    expect(Math.abs(actual.bottom - expectedBottom)).toBeLessThan(0.1);
-  }
+    return {
+      actual: row.getBoundingClientRect(),
+      expected: {
+        top: (tops[index] ?? 0) + origin,
+        bottom: index + 1 < tops.length ? (tops[index + 1] ?? 0) + origin : bounds.bottom
+      }
+    };
+  });
 }

@@ -38,10 +38,33 @@ describe(CodeBlockHeader.metadata.tag, () => {
     expect(element.getAttribute('slot')).toBe('header');
   });
 
-  it.each(['', 'prefix', 'suffix'])('should project content through the documented "%s" slot', name => {
-    const slot = element.shadowRoot!.querySelector<HTMLSlotElement>(name ? `slot[name="${name}"]` : 'slot:not([name])');
+  it('should project content through the default slot', () => {
+    const slot = element.shadowRoot!.querySelector<HTMLSlotElement>('slot:not([name])');
+
     expect(slot).not.toBeNull();
-    const content = element.querySelector(name ? `[slot="${name}"]` : 'span:not([slot])');
+
+    const content = element.querySelector('span:not([slot])');
+
+    expect(slot!.assignedElements()).toEqual([content]);
+  });
+
+  it('should project content through the prefix slot', () => {
+    const slot = element.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="prefix"]');
+
+    expect(slot).not.toBeNull();
+
+    const content = element.querySelector('[slot="prefix"]');
+
+    expect(slot!.assignedElements()).toEqual([content]);
+  });
+
+  it('should project content through the suffix slot', () => {
+    const slot = element.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="suffix"]');
+
+    expect(slot).not.toBeNull();
+
+    const content = element.querySelector('[slot="suffix"]');
+
     expect(slot!.assignedElements()).toEqual([content]);
   });
 });

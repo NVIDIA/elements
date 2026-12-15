@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html } from '../internal/highlight/mixed-parsers.js';
-import { registerLanguage } from '../internal/highlight/language-registry.js';
+import { registerLanguageResources } from '../internal/languages/registry.js';
 
-registerLanguage('html', html);
+registerLanguageResources({
+  id: 'html',
+  loadParser: () => import('../internal/syntax/html-parser.js').then(module => module.parser)
+});

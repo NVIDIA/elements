@@ -9,7 +9,7 @@
 
 ## Installation
 
-Import the languages you need before defining the component. The code block displays unregistered languages as plain text.
+Import the languages you need. The code block displays unregistered languages as plain text.
 
 ```typescript
 // only import languages that you need

@@ -1,19 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { NodeProp, TreeFragment, type Parser, type SyntaxNodeRef, type Tree } from '@lezer/common';
+import { NodeProp, type SyntaxNodeRef, type Tree } from '@lezer/common';
 import { highlightTree, tagHighlighter, tags } from '@lezer/highlight';
-import { getParser } from './language-registry.js';
+import { parseCodeTree, type ParsedCodeTree } from '../syntax/parse.js';
 
 export type SyntaxSpan = [start: number, end: number, category: string];
 export type BracketPairColoring = 'shared' | 'independent' | null;
-
-export interface ParsedCodeTree {
-  text: string;
-  parser?: Parser;
-  tree?: Tree;
-  fragments?: readonly TreeFragment[];
-}
 
 export interface ParsedCode extends ParsedCodeTree {
   ranges: SyntaxSpan[];
@@ -53,31 +46,6 @@ export function syntaxRanges(tree: Tree, from = 0, to = tree.length): SyntaxSpan
     to
   );
   return ranges;
-}
-
-function changedRange(before: string, after: string) {
-  let start = 0;
-  while (start < before.length && start < after.length && before[start] === after[start]) start++;
-  let oldEnd = before.length;
-  let newEnd = after.length;
-  while (oldEnd > start && newEnd > start && before[oldEnd - 1] === after[newEnd - 1]) {
-    oldEnd--;
-    newEnd--;
-  }
-  return { fromA: start, toA: oldEnd, fromB: start, toB: newEnd };
-}
-
-export function parseCodeTree(language: string, text: string, previous?: ParsedCodeTree): ParsedCodeTree {
-  const parser = getParser(language);
-  if (!parser) return { text };
-  const fragments =
-    previous?.tree && previous.parser === parser && previous.text !== text
-      ? TreeFragment.applyChanges(previous.fragments ?? TreeFragment.addTree(previous.tree), [
-          changedRange(previous.text, text)
-        ])
-      : [];
-  const tree = parser.parse(text, fragments);
-  return { text, parser, tree, fragments: TreeFragment.addTree(tree, fragments) };
 }
 
 export function parseCode(language: string, text: string, previous?: ParsedCodeTree): ParsedCode {

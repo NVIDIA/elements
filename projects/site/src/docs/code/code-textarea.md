@@ -15,7 +15,7 @@
 
 ## Installation
 
-Note: Import the languages you need before defining the component.
+Import the languages you need.
 
 ```typescript
 import '@nvidia-elements/code/languages/typescript.js';
