@@ -1,3 +1,15 @@
+## [2.4.9](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.8...@nvidia-elements/code-v2.4.9) (2026-12-15)
+
+### Features
+
+* **core:** add cancelable workspace close requests and fix placement ([e8f7f3f](https://github.com/NVIDIA/elements/commit/e8f7f3f759d190b39df1093d7717467c31406655))
+
+### Bug Fixes
+
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **core:** use kebab case for command availability events ([46f9dd4](https://github.com/NVIDIA/elements/commit/46f9dd4736eb2ca35466b723a2e0cb6efb4675cd))
+* **viewport:** use kebab case for viewport events ([a89bec7](https://github.com/NVIDIA/elements/commit/a89bec789b874ca9872cc7cdb783b5be57667c80))
+
 ## [2.4.8](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.7...@nvidia-elements/code-v2.4.8) (2026-12-14)
 
 ### Bug Fixes
