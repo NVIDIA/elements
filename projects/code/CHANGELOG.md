@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.9...@nvidia-elements/code-v2.5.0) (2026-12-15)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+
 ## [2.4.9](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.8...@nvidia-elements/code-v2.4.9) (2026-12-15)
 
 ### Features
