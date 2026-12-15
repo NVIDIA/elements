@@ -1,9 +1,4 @@
 {
-  "src/bundle.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 1
-    }
-  },
   "src/code-block/code-block.test.axe.ts": {
     "local-typescript/no-it-each": {
       "count": 1
