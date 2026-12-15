@@ -1,3 +1,25 @@
+## [1.5.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/foundations-v1.4.2...@nvidia-elements/foundations-v1.5.0) (2026-12-15)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+* **core:** add cancelable workspace close requests and fix placement ([e8f7f3f](https://github.com/NVIDIA/elements/commit/e8f7f3f759d190b39df1093d7717467c31406655))
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+* **viewport:** add the detailset semantic zoom family ([14ea59d](https://github.com/NVIDIA/elements/commit/14ea59dbffde1850b672756d4f004bee5f359758))
+
+### Bug Fixes
+
+* **code:** update @lezer/go to 1.0.3 ([27688ea](https://github.com/NVIDIA/elements/commit/27688ead7bba6a1b582903904785f55f6a731896))
+* **code:** update @lezer/html to 1.3.14 ([90e8389](https://github.com/NVIDIA/elements/commit/90e838970402fce1a1dbe2ace980b5f1732761bb))
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+* **core:** use kebab case for command availability events ([46f9dd4](https://github.com/NVIDIA/elements/commit/46f9dd4736eb2ca35466b723a2e0cb6efb4675cd))
+* **lint:** enforce viewport detail parent ownership ([d6a7581](https://github.com/NVIDIA/elements/commit/d6a75814d8eef6cdad0c20892e341f623e23638b))
+* **viewport:** use kebab case for viewport events ([a89bec7](https://github.com/NVIDIA/elements/commit/a89bec789b874ca9872cc7cdb783b5be57667c80))
+
 ## [1.4.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/foundations-v1.4.1...@nvidia-elements/foundations-v1.4.2) (2026-12-10)
 
 ### Features
