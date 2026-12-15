@@ -23,6 +23,8 @@ Only use this approach if the application development environment does not suppo
 
 Using the single bundle approach can make simple HTML prototypes easy but prevent performance optimizations such as tree-shaking. Lack of these optimizations means your users incur a performance penalty loading all components regardless if the UI uses them.
 
+When self-hosting prebuilt bundles, deploy the complete `dist/bundles/` directory and preserve its relative paths; reference only its entrypoints.
+
 ```html
 <!doctype html>
 <html lang="en" nve-theme="dark" nve-transition="auto">

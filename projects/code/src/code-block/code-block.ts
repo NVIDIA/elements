@@ -14,6 +14,7 @@ import {
   parseCode,
   type BracketPairColoring
 } from '../internal/highlight/syntax.js';
+import { SyntaxLoadingController } from '../internal/languages/syntax-loading.controller.js';
 import styles from './code-block.css?inline';
 import lines from './line-decorations.css?inline';
 import { decorateLines } from './line-decorations.js';
@@ -133,14 +134,20 @@ export class CodeBlock extends LitElement implements ContainerElement {
     });
   };
 
+  constructor() {
+    super();
+    new SyntaxLoadingController(this, {
+      onSyntaxChange: () => this.#invalidateHighlighting()
+    });
+  }
+
   connectedCallback() {
     super.connectedCallback();
     this.requestUpdate();
   }
 
   disconnectedCallback() {
-    this.#removeHighlights?.();
-    this.#removeHighlights = undefined;
+    this.#invalidateHighlighting();
     this.#stopLines();
     super.disconnectedCallback();
   }
@@ -183,14 +190,18 @@ export class CodeBlock extends LitElement implements ContainerElement {
   willUpdate(changes: PropertyValues<this>) {
     const text = getSourceText(this.code ?? this.#getFallbackText(changes));
     if (text === this.#text && this.language === this.#language && !changes.has('bracketPairColoring')) return;
-    this.#removeHighlights?.();
-    this.#removeHighlights = undefined;
+    this.#invalidateHighlighting();
     this.#text = text;
     this.#lineCount = text ? 1 : 0;
     for (let offset = text.indexOf('\n'); offset !== -1; offset = text.indexOf('\n', offset + 1)) {
       this.#lineCount++;
     }
     this.#language = this.language;
+  }
+
+  #invalidateHighlighting(): void {
+    this.#removeHighlights?.();
+    this.#removeHighlights = undefined;
   }
 
   updated() {

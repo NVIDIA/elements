@@ -3,6 +3,7 @@
 
 import { html, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { Control } from '@nvidia-elements/core/forms';
 import { appendRootNodeStyle, getPropertyChanges } from '@nvidia-elements/core/internal';
 import { Textarea } from '@nvidia-elements/core/textarea';
@@ -12,12 +13,12 @@ import palette from '../internal/highlight/highlights.css?inline';
 import {
   bracketRanges,
   getBracketPairColoring,
-  parseCodeTree,
   syntaxRanges,
   type BracketPairColoring,
-  type ParsedCodeTree,
   type SyntaxSpan
 } from '../internal/highlight/syntax.js';
+import { SyntaxLoadingController } from '../internal/languages/syntax-loading.controller.js';
+import { parseCodeTree, type ParsedCodeTree } from '../internal/syntax/parse.js';
 import styles from './code-textarea.css?inline';
 import {
   getValueViewport,
@@ -126,6 +127,13 @@ export class CodeTextarea extends Control {
   #horizontalWindow?: { left: number; width: number };
   #windowFrame = 0;
 
+  constructor() {
+    super();
+    new SyntaxLoadingController(this, {
+      onSyntaxChange: () => this.#invalidateHighlighting()
+    });
+  }
+
   connectedCallback() {
     super.connectedCallback();
     this.shadowRoot?.addEventListener('slotchange', this.#onSlotChange);
@@ -165,15 +173,19 @@ export class CodeTextarea extends Control {
 
   /** Refreshes highlighting after a programmatic edit such as setRangeText(). */
   refreshHighlighting(): void {
-    this.#rebuild = true;
+    this.#invalidateHighlighting();
     this.requestUpdate();
+  }
+
+  #invalidateHighlighting(): void {
+    this.#rebuild = true;
   }
 
   updated(changes: PropertyValues<this>) {
     if (!this.isConnected) return;
     this.#attachTextarea();
 
-    if (changes.has('language') || changes.has('bracketPairColoring')) this.#rebuild = true;
+    if (changes.has('language') || changes.has('bracketPairColoring')) this.#invalidateHighlighting();
     this.#highlightValue();
   }
 
