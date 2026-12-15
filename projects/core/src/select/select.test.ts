@@ -802,6 +802,12 @@ describe(`${Select.metadata.tag}: size`, () => {
     expect(lastVisibleItemBottom).toBeCloseTo(inputBottom, 5);
   });
 
+  it('should use the configured height for list rows', () => {
+    element.style.setProperty('--height', '44px');
+    const item = element.shadowRoot.querySelector(MenuItem.metadata.tag);
+    expect(item.getBoundingClientRect().height).toBe(44);
+  });
+
   it('should not render tags when using multiple with size', async () => {
     const select = fixture.querySelector('select');
     select.multiple = true;

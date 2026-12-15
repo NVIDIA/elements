@@ -8,6 +8,7 @@ import { IconButton } from '@nvidia-elements/core/icon-button';
 import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
 import {
   audit,
+  clickOutsideElementBounds,
   excessiveInstanceLimit,
   popoverStyles,
   TypeNativePopoverController
@@ -15,6 +16,8 @@ import {
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { popoverInterest } from '@nvidia-elements/forms/internal';
+import { hasOpenPopover } from '../internal/controllers/type-native-popover.utils.js';
 import styles from './dropdown.css?inline';
 
 const i18nDefaults = {
@@ -23,7 +26,7 @@ const i18nDefaults = {
 
 /**
  * @element nve-dropdown
- * @description Generic dropdown element for rendering a variety of different content such as interactive navigation or form controls.
+ * @description Dropdown for interactive navigation or form controls. Use `interestfor` to preview the dropdown and `popovertarget` or a popover command to open it.
  * @documentation https://nvidia.github.io/elements/docs/elements/dropdown/
  * @since 0.6.0
  * @entrypoint \@nvidia-elements/core/dropdown
@@ -42,7 +45,7 @@ const i18nDefaults = {
  * @cssprop --min-width
  * @cssprop --gap
  * @cssprop --arrow-transform - Transform applied to the popover arrow
- * @cssprop --animation-duration - Duration of dropdown open/close animations
+ * @cssprop --animation-duration - Duration of the dropdown close animation
  * @csspart icon-button - The close icon button element
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
  */
@@ -108,21 +111,98 @@ export class Dropdown extends LitElement {
   @property({ type: String, attribute: 'popover-type' }) popoverType: PopoverType = 'auto';
 
   /** @private */
+  declare _internals: ElementInternals;
+
+  /** @private */
   @query('.arrow') popoverArrow: HTMLElement;
 
   #i18nController: I18nController<this> = new I18nController<this>(this, i18nDefaults);
+  #outsideDismissal?: AbortController;
 
   protected typeNativePopoverController = new TypeNativePopoverController<Dropdown>(this);
 
   /** @private */
   get popoverDismissible() {
-    return this.modal;
+    // Standalone manual dropdowns handle dismissal at document level.
+    return this.modal && !this.#isStandaloneManualOpen();
   }
 
   /**
    * Enables internal string values to update for internationalization.
    */
   @property({ type: Object }) i18n = this.#i18nController.i18n;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener('toggle', this.#syncOutsideDismissal);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener('toggle', this.#syncOutsideDismissal);
+    this.#outsideDismissal?.abort();
+    this.#outsideDismissal = undefined;
+  }
+
+  #isStandaloneManualOpen() {
+    return (
+      this.popover === 'manual' && !(popoverInterest in this && this[popoverInterest]) && this.matches(':popover-open')
+    );
+  }
+
+  #syncOutsideDismissal = () => {
+    this.#outsideDismissal?.abort();
+    this.#outsideDismissal = undefined;
+    if (!this.#isStandaloneManualOpen()) return;
+
+    this.#outsideDismissal = new AbortController();
+    const options = { capture: true, signal: this.#outsideDismissal.signal };
+    let outsidePointer: number | undefined;
+    this.ownerDocument.addEventListener(
+      'pointerdown',
+      event => {
+        outsidePointer = this.modal && this.#isOutsidePointer(event) ? event.pointerId : undefined;
+      },
+      options
+    );
+    this.ownerDocument.addEventListener(
+      'pointerup',
+      event => {
+        if (outsidePointer !== event.pointerId) return;
+        outsidePointer = undefined;
+        if (this.modal && this.#isStandaloneManualOpen() && !hasOpenPopover(this) && this.#isOutsidePointer(event)) {
+          this.hidePopover();
+        }
+      },
+      options
+    );
+  };
+
+  #isOutsidePointer(event: PointerEvent) {
+    const path = event.composedPath();
+    if (path.includes(this)) return false;
+    if (!clickOutsideElementBounds(event, this) || path.some(target => this.#isInvoker(target))) return false;
+
+    const root = this.getRootNode();
+    if (root instanceof ShadowRoot && !path.includes(root)) {
+      // Document listeners cannot see invokers hidden by a closed shadow boundary.
+      for (
+        let hit = root.elementFromPoint(event.clientX, event.clientY);
+        hit?.getRootNode() === root;
+        hit = hit.parentElement
+      ) {
+        if (hit === this || this.#isInvoker(hit)) return false;
+      }
+    }
+    return true;
+  }
+
+  #isInvoker(target: EventTarget) {
+    return (
+      ('popoverTargetElement' in target && target.popoverTargetElement === this) ||
+      ('commandForElement' in target && target.commandForElement === this)
+    );
+  }
 
   render() {
     return html`

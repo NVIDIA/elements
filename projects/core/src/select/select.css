@@ -202,6 +202,10 @@ nve-menu-item {
   content-visibility: auto;
 }
 
+:host(:state(size)) nve-menu-item {
+  --min-height: var(--height);
+}
+
 nve-menu-item:not(:state(selected)) nve-icon[name='check'] {
   opacity: 0;
 }
