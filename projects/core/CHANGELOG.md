@@ -1,3 +1,10 @@
+## [2.32.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.2...@nvidia-elements/core-v2.32.3) (2026-12-15)
+
+### Bug Fixes
+
+* **core:** improve popover semantics ([b15cf31](https://github.com/NVIDIA/elements/commit/b15cf31cc50d5c09af7b0b629a14e8c3a4dcd466))
+* **forms:** improve command and invoker event behavior ([747bfd4](https://github.com/NVIDIA/elements/commit/747bfd4b01ddf81d3965741abaa19346eb83545f))
+
 ## [2.32.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.1...@nvidia-elements/core-v2.32.2) (2026-12-15)
 
 ### Features
