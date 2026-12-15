@@ -299,4 +299,22 @@ describe('native fullscreen session', () => {
     expect(element.fullscreen.canExit).toBe(false);
     expect(element.fullscreen.active).toBe(false);
   });
+
+  it('stops reacting to fullscreenchange events while disconnected', async () => {
+    element.fullscreen.enter();
+    await elementIsStable(element);
+
+    const exit = Promise.withResolvers<undefined>();
+    vi.mocked(document.exitFullscreen).mockReturnValueOnce(exit.promise);
+
+    element.remove();
+    element.changed.mockClear();
+
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(element.changed).not.toHaveBeenCalled();
+
+    setFullscreen();
+    exit.resolve(undefined);
+    await vi.waitFor(() => expect(element.fullscreen.canExit).toBe(false));
+  });
 });

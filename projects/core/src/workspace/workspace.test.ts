@@ -290,6 +290,32 @@ describe(Workspace.metadata.tag, () => {
     });
   });
 
+  function getListenerSignal(options: boolean | AddEventListenerOptions | undefined) {
+    return typeof options === 'object' ? options.signal : undefined;
+  }
+
+  function expectListenerDetached(
+    removed: ReturnType<typeof vi.spyOn>,
+    registration: Parameters<Document['addEventListener']>
+  ) {
+    const signal = getListenerSignal(registration[2]);
+    if (signal) expect(signal.aborted).toBe(true);
+    else expect(removed).toHaveBeenCalledWith(...registration);
+  }
+
+  function expectListenerReattached(
+    next: ReturnType<typeof vi.spyOn>,
+    registration: Parameters<Document['addEventListener']>
+  ) {
+    const signal = getListenerSignal(registration[2]);
+    if (!signal) {
+      expect(next).toHaveBeenCalledWith(...registration);
+      return;
+    }
+    const match = next.mock.calls.find(([type, listener]) => type === registration[0] && listener === registration[1]);
+    expect(getListenerSignal(match?.[2] as boolean | AddEventListenerOptions | undefined)?.aborted).toBe(false);
+  }
+
   it('pairs controller document listeners across adoption while the host is disconnected', () => {
     const registered = vi.spyOn(Workspace.prototype, 'addController');
     const workspace = document.createElement('nve-workspace');
@@ -318,10 +344,10 @@ describe(Workspace.metadata.tag, () => {
       const destination = document.implementation.createHTMLDocument();
       destination.adoptNode(workspace);
       for (const controller of controllers) controller.hostDisconnected();
-      for (const registration of registrations) expect(removed).toHaveBeenCalledWith(...registration);
+      for (const registration of registrations) expectListenerDetached(removed, registration);
       const next = vi.spyOn(destination, 'addEventListener');
       for (const controller of controllers) controller.hostConnected();
-      for (const registration of registrations) expect(next).toHaveBeenCalledWith(...registration);
+      for (const registration of registrations) expectListenerReattached(next, registration);
     } finally {
       for (const controller of controllers) controller.hostDisconnected();
     }

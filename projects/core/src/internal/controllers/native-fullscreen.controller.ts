@@ -7,7 +7,7 @@ import type { ReactiveControllerHost } from 'lit';
 export class NativeFullscreenController {
   readonly #host: HTMLElement & ReactiveControllerHost;
   readonly #onChange: () => void;
-  #listeningDocument?: Document;
+  #listeners?: AbortController;
   #managed = false;
   #pendingRequest?: Promise<void>;
   #exiting = false;
@@ -35,13 +35,14 @@ export class NativeFullscreenController {
   }
 
   hostConnected() {
-    this.#listeningDocument = this.#host.ownerDocument;
-    this.#listeningDocument.addEventListener('fullscreenchange', this.#sync);
+    this.#listeners?.abort();
+    const { signal } = (this.#listeners = new AbortController());
+    this.#host.ownerDocument.addEventListener('fullscreenchange', this.#sync, { signal });
   }
 
   hostDisconnected() {
-    this.#listeningDocument?.removeEventListener('fullscreenchange', this.#sync);
-    this.#listeningDocument = undefined;
+    this.#listeners?.abort();
+    this.#listeners = undefined;
     this.exit();
   }
 
