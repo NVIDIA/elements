@@ -1,3 +1,14 @@
+## [2.32.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.0...@nvidia-elements/core-v2.32.1) (2026-12-15)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+
+### Bug Fixes
+
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+
 ## [2.32.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.31.3...@nvidia-elements/core-v2.32.0) (2026-12-14)
 
 ### Features
