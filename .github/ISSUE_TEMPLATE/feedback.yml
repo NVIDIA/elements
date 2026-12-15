@@ -1,0 +1,39 @@
+name: Elements feedback
+description: Report a bug, flag a documentation gap, or suggest an improvement.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to share feedback. Check for an existing issue and verify the details before submitting.
+        New public issues close upon submission and enter the review queue. You can add details to the same issue after it closes. Maintainers may reopen it after review.
+  - type: dropdown
+    id: category
+    attributes:
+      label: What kind of feedback is this?
+      options:
+        - Bug
+        - Documentation
+        - Feature request
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What were you trying to do?
+      description: Describe what you expected and what happened or what you needed that was missing.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Why does it matter?
+      description: Explain how this affects your workflow or what a change would let you do.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details that help us investigate
+      description: |
+        For a bug, include the Elements version, relevant browser or framework, and steps or a small example.
+        For documentation feedback, link to the affected page. For a feature request, share a concrete use case.

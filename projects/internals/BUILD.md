@@ -98,9 +98,11 @@ The Elements repo uses standard GitHub tooling to run its CI/CD pipeline. The [`
 
   Keep GitHub Actions workflow dependencies up to date automatically, reducing exposure to vulnerabilities in third-party actions.
 
-- [Disable Public Issues](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-issues)
+- [Public Issue Intake](https://nvidia.github.io/elements/docs/about/contributions/)
 
-  Disable the public issue tracker when project maintainers route bug reports and feature requests through a different channel.
+  Land the issue form and workflow on the default branch and create the `pending-triage` label before enabling public Issues. Set pull request creation to **Collaborators only**.
+
+  Review the [triage queue](https://github.com/NVIDIA/elements/issues?q=is%3Aissue+label%3Apending-triage). Reopen issues the team chooses to track and remove the label when you finish reviewing each issue.
 
 - [Private Security Disclosures](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/privately-reporting-a-security-vulnerability)
 
