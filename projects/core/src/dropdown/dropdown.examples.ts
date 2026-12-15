@@ -46,6 +46,21 @@ export const Menu = {
 };
 
 /**
+ * @summary Preview a dropdown with an interest invoker. Use the show action to keep the dropdown open when the user activates the button.
+ */
+export const HoverMenu = {
+  render: () => html`
+    <nve-button interestfor="hover-menu" popovertarget="hover-menu" popovertargetaction="show" aria-haspopup="menu">Actions</nve-button>
+    <nve-dropdown id="hover-menu">
+      <nve-menu>
+        <nve-menu-item>Rename</nve-menu-item>
+        <nve-menu-item>Duplicate</nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
+  `
+};
+
+/**
  * @summary Closed dropdowns anchored to a resizable panel. Measure repeated layout before and after opening and dismissing every menu.
  * @tags test-case performance
  */

@@ -6,8 +6,6 @@
 }
 ---
 
-<nve-alert status="warning">Note: hover-based interactions are not currently supported due to added complexity and accessibility concerns. Future iterations with improved popover APIs may add support.</nve-alert>
-
 ## Installation
 
 {% install 'nve-dropdown-group' %}
