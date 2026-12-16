@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseMixed, type Parser, type ParseWrapper } from '@lezer/common';
-import { readTaggedTemplate } from './template-source.js';
+
 import { withTemplateInterpolations } from './template-interpolation.js';
+import { readTaggedTemplate } from './template-source.js';
 
 export function createTemplateNesting(resolve: (language: 'html' | 'css') => Parser): ParseWrapper {
   return (...args) => {

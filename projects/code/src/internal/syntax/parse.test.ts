@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeAll, describe, expect, it } from 'vitest';
+
 import { loadParser } from '../languages/registry.js';
 import { parseCodeTree, type ParsedCodeTree } from './parse.js';
 import '@nvidia-elements/code/languages/json';

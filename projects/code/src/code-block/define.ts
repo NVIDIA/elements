@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { define } from '@nvidia-elements/foundations/internal/define';
-import { CodeBlock, CodeBlockHeader, CodeBlockFooter } from './index.js';
+
 import { CodeBlockAlias } from './code-block.js';
+import { CodeBlock, CodeBlockHeader, CodeBlockFooter } from './index.js';
 
 define(CodeBlock);
 define(CodeBlockAlias);

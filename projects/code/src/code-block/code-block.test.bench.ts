@@ -3,8 +3,10 @@
 
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { elementIsStable } from '@internals/testing';
+
 import { CodeBlock } from '@nvidia-elements/code/code-block';
+
+import { elementIsStable } from '@internals/testing';
 import '@nvidia-elements/code/code-block/define.js';
 import '@nvidia-elements/code/languages/json.js';
 import '@nvidia-elements/code/languages/javascript.js';

@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Parser } from '@lezer/common';
-import { parser as source, GFM, parseCode } from '@lezer/markdown';
 import { parser as css } from '@lezer/css';
 import { parser as go } from '@lezer/go';
 import { parser as json } from '@lezer/json';
+import { parser as source, GFM, parseCode } from '@lezer/markdown';
 import { parser as python } from '@lezer/python';
 import { parser as xml } from '@lezer/xml';
 import { parser as yaml } from '@lezer/yaml';
+
 import { parser as html } from './html-parser.js';
 import { parser as javascript } from './javascript-parser.js';
 import { parser as tsx } from './tsx-parser.js';

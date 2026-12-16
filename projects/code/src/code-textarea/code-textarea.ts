@@ -9,7 +9,6 @@ import { appendRootNodeStyle, getPropertyChanges } from '@nvidia-elements/core/i
 import { Textarea } from '@nvidia-elements/core/textarea';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
-import palette from '../internal/highlight/highlights.css?inline';
 import {
   bracketRanges,
   getBracketPairColoring,
@@ -19,7 +18,6 @@ import {
 } from '../internal/highlight/syntax.js';
 import { SyntaxLoadingController } from '../internal/languages/syntax-loading.controller.js';
 import { parseCodeTree, type ParsedCodeTree } from '../internal/syntax/parse.js';
-import styles from './code-textarea.css?inline';
 import {
   getValueViewport,
   getWideLines,
@@ -27,6 +25,8 @@ import {
   supportsValueHighlights,
   ValueHighlights
 } from './value-highlights.js';
+import palette from '../internal/highlight/highlights.css?inline';
+import styles from './code-textarea.css?inline';
 
 const valuePalette = palette.replaceAll('code::highlight', ':where(textarea)::highlight');
 

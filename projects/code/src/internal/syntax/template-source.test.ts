@@ -3,6 +3,7 @@
 
 import { parser as script } from '@lezer/javascript';
 import { describe, expect, it } from 'vitest';
+
 import { readTaggedTemplate } from './template-source.js';
 
 function template(source: string) {

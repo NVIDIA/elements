@@ -3,6 +3,7 @@
 
 import { IterMode, NodeProp, type Parser, type Tree } from '@lezer/common';
 import { describe, expect, it } from 'vitest';
+
 import { loadParser } from '../languages/registry.js';
 import '@nvidia-elements/code/languages/markdown';
 import '@nvidia-elements/code/languages/python';

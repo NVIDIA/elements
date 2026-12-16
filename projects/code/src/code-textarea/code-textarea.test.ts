@@ -4,8 +4,10 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { CodeTextarea } from '@nvidia-elements/code/code-textarea';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { parseCode } from '../internal/highlight/syntax.js';
 import '@nvidia-elements/code/languages/html.js';
 import '@nvidia-elements/code/languages/json.js';
@@ -15,6 +17,7 @@ import '@nvidia-elements/code/languages/tsx.js';
 import '@nvidia-elements/code/languages/typescript.js';
 import '@nvidia-elements/code/code-block/define.js';
 import '@nvidia-elements/code/code-textarea/define.js';
+
 import '@nvidia-elements/themes/index.css';
 import '@nvidia-elements/themes/dark.css';
 
@@ -47,7 +50,8 @@ describe(CodeTextarea.metadata.tag, () => {
       <form>
         <nve-code-textarea language="typescript">
           <label>Source</label>
-          <textarea name="source" rows="6" required>  const answer: number = 42;
+          <textarea name="source" rows="6" required>
+  const answer: number = 42;
 </textarea>
         </nve-code-textarea>
       </form>

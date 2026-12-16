@@ -3,6 +3,7 @@
 
 import { NodeProp, type SyntaxNodeRef, type Tree } from '@lezer/common';
 import { highlightTree, tagHighlighter, tags } from '@lezer/highlight';
+
 import { parseCodeTree, type ParsedCodeTree } from '../syntax/parse.js';
 
 export type SyntaxSpan = [start: number, end: number, category: string];

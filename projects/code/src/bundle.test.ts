@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import type { CodeBlock } from '@nvidia-elements/code/code-block';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 // eslint-disable-next-line no-restricted-imports -- Verify the emitted bundle rather than the source entrypoint.
 import '../dist/bundles/index.js';
 

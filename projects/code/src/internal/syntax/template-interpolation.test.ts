@@ -4,6 +4,7 @@
 import { TreeFragment } from '@lezer/common';
 import { parser as script } from '@lezer/javascript';
 import { describe, expect, it } from 'vitest';
+
 import { bracketRanges, syntaxRanges } from '../highlight/syntax.js';
 import { parser as javascript } from './javascript-parser.js';
 import { parser as markdown } from './markdown-parser.js';

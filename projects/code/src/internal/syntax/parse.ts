@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { TreeFragment, type Parser, type Tree } from '@lezer/common';
+
 import { getParser } from '../languages/registry.js';
 
 export interface ParsedCodeTree {

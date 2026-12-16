@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { CodeBlock } from '@nvidia-elements/code/code-block';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/code/languages/css.js';
 import '@nvidia-elements/code/languages/go.js';
 import '@nvidia-elements/code/languages/html.js';
@@ -16,6 +18,7 @@ import '@nvidia-elements/code/languages/typescript.js';
 import '@nvidia-elements/code/languages/xml.js';
 import '@nvidia-elements/code/languages/yaml.js';
 import '@nvidia-elements/code/code-block/define.js';
+
 import '@nvidia-elements/themes/index.css';
 import '@nvidia-elements/themes/dark.css';
 
@@ -47,9 +50,7 @@ function getTime(): number {
 }`;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-code-block></nve-code-block>
-    `);
+    fixture = await createFixture(html` <nve-code-block></nve-code-block> `);
     element = fixture.querySelector(CodeBlock.metadata.tag) as CodeBlock;
     await elementIsStable(element);
   });

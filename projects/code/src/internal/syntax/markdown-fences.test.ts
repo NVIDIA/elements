@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { parser as markdown } from './markdown-parser.js';
+
 import { syntaxRanges } from '../highlight/syntax.js';
+import { parser as markdown } from './markdown-parser.js';
 
 describe('Markdown syntax implementation', () => {
   it('uses fence parsers with case-insensitive identifiers and info metadata', () => {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { CodeBlockHeader } from '@nvidia-elements/code/code-block';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/code/code-block/define.js';
 
 describe(CodeBlockHeader.metadata.tag, () => {

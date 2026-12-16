@@ -1,5 +1,6 @@
 import { resolve } from 'path';
 import { UserConfig, defineConfig, mergeConfig } from 'vite';
+
 import { libraryBundleConfig } from '@internals/vite';
 
 const syntaxChunkNames = {
