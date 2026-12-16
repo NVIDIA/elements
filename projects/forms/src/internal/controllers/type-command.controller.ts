@@ -17,6 +17,7 @@ type TypeCommandControllerOptions = {
 
 export class TypeCommandController<T extends CommandBehaviorHost> implements ReactiveController {
   readonly #events: readonly string[];
+  #listeners?: AbortController;
 
   constructor(
     private host: T,
@@ -28,8 +29,9 @@ export class TypeCommandController<T extends CommandBehaviorHost> implements Rea
 
   hostUpdated() {
     this.#removeCommandBehavior();
-    if (!this.host.readOnly && !this.host.disabled) {
-      this.#events.forEach(eventType => this.host.addEventListener(eventType, this.#onCommand));
+    if (!this.host.readOnly && !this.host.disabled && this.#events.length) {
+      const { signal } = (this.#listeners = new AbortController());
+      this.#events.forEach(eventType => this.host.addEventListener(eventType, this.#onCommand, { signal }));
     }
   }
 
@@ -38,7 +40,8 @@ export class TypeCommandController<T extends CommandBehaviorHost> implements Rea
   }
 
   #removeCommandBehavior() {
-    this.#events.forEach(eventType => this.host.removeEventListener(eventType, this.#onCommand));
+    this.#listeners?.abort();
+    this.#listeners = undefined;
   }
 
   #onCommand = (event: Event) => {
