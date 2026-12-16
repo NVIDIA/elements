@@ -6,6 +6,7 @@ import { html, LitElement } from 'lit';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
+// eslint-disable-next-line local/no-duplicate-base-styles -- temporary
 import styles from './scene.css?inline';
 
 /**
