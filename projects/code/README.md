@@ -17,7 +17,7 @@ npm install @nvidia-elements/code
 
 ## Usage
 
-Import only the languages you need before registering either component. Both examples use TypeScript.
+Import the languages you need.
 
 ```javascript
 import '@nvidia-elements/code/languages/css.js';

@@ -29,12 +29,20 @@ function notify(names: readonly string[]): void {
   for (const listener of listeners) listener(names);
 }
 
-/** Registers a parser loader without calling it. Identifier collisions throw. */
+/**
+ * Registers language resources without loading them. The first registration wins.
+ */
 export function registerLanguageResources(definition: LanguageDefinition): void {
-  const names = [...new Set([identifier(definition.id), ...(definition.aliases ?? []).map(identifier)])];
-  for (const name of names) {
-    if (entries.has(name)) throw new Error(`Language identifier already registered: ${name}`);
+  const id = identifier(definition.id);
+  if (entries.has(id)) return;
+
+  const names = [id];
+  for (const alias of definition.aliases ?? []) {
+    const name = identifier(alias);
+    if (entries.has(name) || names.includes(name)) continue;
+    names.push(name);
   }
+
   const entry: Entry = { names, load: definition.loadParser };
   for (const name of names) entries.set(name, entry);
   notify(names);
