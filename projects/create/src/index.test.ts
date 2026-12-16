@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict';
+import type { SpawnOptions } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import type { SpawnOptions } from 'node:child_process';
+
 import type * as Entry from './index.js';
 
 void test('create wrapper delegates to the package manager and forwards exit status', async t => {
