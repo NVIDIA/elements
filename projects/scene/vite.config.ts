@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig, mergeConfig, type UserConfig } from 'vite';
+
 import { libraryBuildConfig } from '@internals/vite';
 
 const config: UserConfig = {

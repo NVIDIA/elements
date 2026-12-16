@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { mergeConfig } from 'vitest/config';
+
 import { libraryWebGPUTestConfig } from '@internals/vite/webgpu';
 
 export default mergeConfig(libraryWebGPUTestConfig, {

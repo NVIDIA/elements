@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Scene } from '@nvidia-elements/scene/scene';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/scene/scene/define.js';
 
 describe(Scene.metadata.tag, () => {
