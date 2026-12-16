@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { IconNames as GUI_ICON_NAMES } from '@nvidia/gui-icons';
+import type { IconName as GuiIconName } from '@nvidia/gui-icons';
 import { css, html, LitElement, nothing } from 'lit';
-import { state } from 'lit/decorators/state.js';
 import { customElement } from 'lit/decorators/custom-element.js';
+import { state } from 'lit/decorators/state.js';
 
 import { Icon, ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
 import type { IconName } from '@nvidia-elements/core/icon';
-import { IconNames as GUI_ICON_NAMES } from '@nvidia/gui-icons';
-import type { IconName as GuiIconName } from '@nvidia/gui-icons';
 
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
@@ -229,23 +229,31 @@ export class IconCatalog extends LitElement {
 
     return html`
       <div class="demo">
-        <aside aria-label="Icon catalog filters">
-          ${this.#renderFilterForm()}
-          ${this.#renderPreview()}
-        </aside>
+        <aside aria-label="Icon catalog filters"> ${this.#renderFilterForm()} ${this.#renderPreview()} </aside>
         <section class="icons">
-          <h2 class="catalog-title">${!gui ? 'NVIDIA Elements Icons' : html`<a href="https://github.com/NVIDIA/icons">NVIDIA GUI Icons</a>`}</h2>
+          <h2 class="catalog-title"
+            >${!gui ? 'NVIDIA Elements Icons' : html`<a href="https://github.com/NVIDIA/icons">NVIDIA GUI Icons</a>`}</h2
+          >
           <div class="catalog">
             ${matches.map(iconName => {
               const name = gui ? this.#guiRegistrationName(iconName) : iconName;
               const pending = gui && !this.#registeredGuiIcons.has(name);
-              return html`
-                <nve-button @click=${() => this.#selectIcon(iconName)} .pressed=${this.selectedIcon === iconName} data-gui-icon=${pending ? iconName : nothing} container="flat">
-                  <div class="icon-tile">
-                    <nve-icon aria-hidden="true" ?outline=${this.values.outline} .appearance=${solid ? 'solid' : undefined} .size=${this.values.size} .name=${pending ? undefined : name} .direction=${this.#getRotation(iconName, this.values.direction)}></nve-icon>
-                    <h3 class="icon-name">${iconName}</h3>
-                  </div>
-                </nve-button>`;
+              return html` <nve-button
+                @click=${() => this.#selectIcon(iconName)}
+                .pressed=${this.selectedIcon === iconName}
+                data-gui-icon=${pending ? iconName : nothing}
+                container="flat">
+                <div class="icon-tile">
+                  <nve-icon
+                    aria-hidden="true"
+                    ?outline=${this.values.outline}
+                    .appearance=${solid ? 'solid' : undefined}
+                    .size=${this.values.size}
+                    .name=${pending ? undefined : name}
+                    .direction=${this.#getRotation(iconName, this.values.direction)}></nve-icon>
+                  <h3 class="icon-name">${iconName}</h3>
+                </div>
+              </nve-button>`;
             })}
           </div>
           ${matches.length === 0 ? html`<p class="empty-message">No icons match your search.</p>` : nothing}
@@ -259,7 +267,7 @@ export class IconCatalog extends LitElement {
       <form @input=${this.#readFilters} @submit=${this.#preventSubmit}>
         <nve-search>
           <label>Search Icons</label>
-          <input type="search" name="query">
+          <input type="search" name="query" />
         </nve-search>
         <nve-select>
           <label>Icon Set</label>
@@ -292,11 +300,11 @@ export class IconCatalog extends LitElement {
         <div class="filter-toggles">
           <nve-checkbox>
             <label>Solid icons</label>
-            <input type="checkbox" name="solid">
+            <input type="checkbox" name="solid" />
           </nve-checkbox>
           <nve-checkbox>
             <label>Bounding box</label>
-            <input type="checkbox" name="outline">
+            <input type="checkbox" name="outline" />
           </nve-checkbox>
         </div>
       </form>
@@ -376,11 +384,16 @@ export class IconCatalog extends LitElement {
     return html`
       <section id="icon-catalog-preview" class="preview" aria-label="Icon preview">
         <div class="preview-icon">
-          <nve-icon aria-hidden="true" .name=${previewName} .size=${size} .appearance=${solid ? 'solid' : undefined} .direction=${direction} ?outline=${this.values.outline}></nve-icon>
+          <nve-icon
+            aria-hidden="true"
+            .name=${previewName}
+            .size=${size}
+            .appearance=${solid ? 'solid' : undefined}
+            .direction=${direction}
+            ?outline=${this.values.outline}></nve-icon>
           <h3 class="preview-title">${name}</h3>
         </div>
-        ${this.#snippet('Import', 'javascript', imports)}
-        ${this.#snippet('HTML', 'html', markup)}
+        ${this.#snippet('Import', 'javascript', imports)} ${this.#snippet('HTML', 'html', markup)}
       </section>
     `;
   }
@@ -423,7 +436,12 @@ await Icon.add({ '${this.values.solid ? `${registeredName}-solid` : registeredNa
       <div class="snippet">
         <div class="snippet-heading">
           <h4 class="snippet-title">${title}</h4>
-          <nve-copy-button aria-label=${`Copy ${title.toLowerCase()} snippet`} size="sm" container="flat" behavior-copy .value=${source}></nve-copy-button>
+          <nve-copy-button
+            aria-label=${`Copy ${title.toLowerCase()} snippet`}
+            size="sm"
+            container="flat"
+            behavior-copy
+            .value=${source}></nve-copy-button>
         </div>
         <nve-codeblock language=${language} .code=${source}></nve-codeblock>
       </div>

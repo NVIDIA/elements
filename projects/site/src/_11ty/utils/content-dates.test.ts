@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { normalizeContentDate } from './content-dates.js';
 
 describe('normalizeContentDate', () => {

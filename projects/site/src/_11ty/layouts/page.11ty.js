@@ -1,5 +1,5 @@
-import { renderBaseHead } from './common.js';
 import { ELEMENTS_REPO_BASE_URL } from '../utils/env.js';
+import { renderBaseHead } from './common.js';
 
 /**
  * Basic page layout template that aligns with Starters page header.

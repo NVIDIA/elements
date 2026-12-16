@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PackagesService } from '@internals/tools/packages';
+
 import type { Iframe } from '@nvidia-elements/core/iframe';
+
+import { PackagesService } from '@internals/tools/packages';
 import { CanvasEditable } from './canvas-editable.js';
 
 vi.mock('@internals/tools/packages', () => ({ PackagesService: { versions: vi.fn() } }));

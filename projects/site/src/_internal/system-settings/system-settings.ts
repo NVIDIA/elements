@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { customElement } from 'lit/decorators/custom-element.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type { PreferencesInputValue } from '@nvidia-elements/core/preferences-input';
 import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/core/switch/define.js';
@@ -11,6 +12,7 @@ import '@nvidia-elements/core/tooltip/define.js';
 import '@nvidia-elements/core/toggletip/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 import '@nvidia-elements/core/preferences-input/define.js';
+
 import styles from './system-settings.css?inline';
 
 @customElement('nvd-system-settings')
@@ -55,9 +57,20 @@ export class SystemSettings extends LitElement {
         <div class="theme-switch">
           <nve-switch>
             <label>Classic</label>
-            <input type="checkbox" value="classic" .checked=${this.#globals.classic === 'classic'} ?disabled=${this.#globals.theme === 'high-contrast'} @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ classic: e.target.checked ? 'classic' : '' })} />
+            <input
+              type="checkbox"
+              value="classic"
+              .checked=${this.#globals.classic === 'classic'}
+              ?disabled=${this.#globals.theme === 'high-contrast'}
+              @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ classic: e.target.checked ? 'classic' : '' })} />
           </nve-switch>
-          <nve-icon-button type="button" popovertarget="classic-theme-toggletip" size="sm" container="inline" icon-name="information-circle" aria-label="About custom themes"></nve-icon-button>
+          <nve-icon-button
+            type="button"
+            popovertarget="classic-theme-toggletip"
+            size="sm"
+            container="inline"
+            icon-name="information-circle"
+            aria-label="About custom themes"></nve-icon-button>
         </div>
         <nve-preferences-input
           @change=${(e: Event) => this.#updatePreferences(e)}
@@ -69,8 +82,16 @@ export class SystemSettings extends LitElement {
         <nve-divider></nve-divider>
         <nve-select container="flat" style="--border-bottom: 0; --min-width: 170px">
           <label>Layer Background</label>
-          <nve-icon-button slot="label" popovertarget="demo-layer-tooltip" size="sm" container="flat" icon-name="information-circle" style="--height: 12px"></nve-icon-button>
-          <select size="3" @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ layer: e.target.value })}>
+          <nve-icon-button
+            slot="label"
+            popovertarget="demo-layer-tooltip"
+            size="sm"
+            container="flat"
+            icon-name="information-circle"
+            style="--height: 12px"></nve-icon-button>
+          <select
+            size="3"
+            @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ layer: e.target.value })}>
             <option ?selected=${this.#globals.layer === ''} value="">Canvas</option>
             <option ?selected=${this.#globals.layer === 'container'} value="container">Container</option>
           </select>
@@ -80,15 +101,25 @@ export class SystemSettings extends LitElement {
           <label>Variants</label>
           <nve-switch>
             <label>Debug</label>
-            <input type="checkbox" value="debug" .checked=${this.#globals.debug === 'debug'} @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ debug: e.target.checked ? 'debug' : '' })} />
+            <input
+              type="checkbox"
+              value="debug"
+              .checked=${this.#globals.debug === 'debug'}
+              @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ debug: e.target.checked ? 'debug' : '' })} />
           </nve-switch>
           <nve-switch>
             <label>Show Advanced API</label>
-            <input type="checkbox" value="show-advanced-api" .checked=${this.#globals.showAdvancedApi === 'show-advanced-api'} @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ showAdvancedApi: e.target.checked ? 'show-advanced-api' : '' })} />
+            <input
+              type="checkbox"
+              value="show-advanced-api"
+              .checked=${this.#globals.showAdvancedApi === 'show-advanced-api'}
+              @change=${(e: { target: HTMLInputElement }) => this.#writeGlobals({ showAdvancedApi: e.target.checked ? 'show-advanced-api' : '' })} />
           </nve-switch>
         </nve-switch-group>
       </form>
-      <nve-tooltip id="demo-layer-tooltip" position="left">The background layer color for examples and how they are displayed in the browser.</nve-tooltip>
+      <nve-tooltip id="demo-layer-tooltip" position="left"
+        >The background layer color for examples and how they are displayed in the browser.</nve-tooltip
+      >
       <nve-toggletip id="classic-theme-toggletip" position="left" @close=${(e: CustomEvent) => e.stopPropagation()}>
         Learn about the <a href="/docs/foundations/themes/custom/#classic-theme" nve-text="link">classic theme</a>.
       </nve-toggletip>

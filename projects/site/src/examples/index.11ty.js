@@ -3,9 +3,9 @@
 /* global process */
 
 import { renderGlobalsScript } from '../_11ty/layouts/common.js';
-import { siteData } from '../index.11tydata.js';
-import { getSiteUrl } from '../_11ty/utils/site-url.js';
 import { ELEMENTS_PAGES_BASE_URL } from '../_11ty/utils/env.js';
+import { getSiteUrl } from '../_11ty/utils/site-url.js';
+import { siteData } from '../index.11tydata.js';
 
 const { BASE_URL, examples } = siteData;
 

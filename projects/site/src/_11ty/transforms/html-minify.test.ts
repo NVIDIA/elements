@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, it, vi } from 'vitest';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
 import markdown from '../libraries/markdown.js';
 import { htmlMinifyTransform } from './html-minify.js';
 

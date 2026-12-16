@@ -309,44 +309,56 @@ export class DocsSearch extends LitElement {
 
   render() {
     return html`
-    <div class="search">
-      <nve-search>
-        <input id="search-input" type="search" aria-label="search" placeholder="search" @input=${this.#handleChange} @focus=${this.#handleFocus} />
+      <div class="search">
+        <nve-search>
+          <input
+            id="search-input"
+            type="search"
+            aria-label="search"
+            placeholder="search"
+            @input=${this.#handleChange}
+            @focus=${this.#handleFocus} />
+          ${
+            this.isSearching
+              ? html` <nve-button container="inline">
+                  <nve-progress-ring status="accent" size="xs"></nve-progress-ring>
+                </nve-button>`
+              : nothing
+          }
+          <nve-icon-button
+            id="search-reset"
+            aria-label="clear selection"
+            icon-name="cancel"
+            container="inline"
+            @click="${this.#handleReset}"></nve-icon-button>
+        </nve-search>
         ${
-          this.isSearching
-            ? html`
-        <nve-button container="inline">
-          <nve-progress-ring status="accent" size="xs"></nve-progress-ring>
-        </nve-button>`
+          this.results.length > 0
+            ? html` <div class="filters" role="group" aria-label="Filter by section">
+                ${FILTER_OPTIONS.map(({ value, label, countKey }) => {
+                  const active = value === this.activeFilter;
+                  return html` <nve-tag
+                    ?pressed=${active}
+                    color=${ifDefined(active ? undefined : 'gray-denim')}
+                    @click=${() => this.#setFilter(value)}>
+                    ${label} <nve-dot size="sm">${this.#getFilterCounts()[countKey]}</nve-dot>
+                  </nve-tag>`;
+                })}
+              </div>`
             : nothing
         }
-        <nve-icon-button id="search-reset" aria-label="clear selection" icon-name="cancel" container="inline" @click="${this.#handleReset}"></nve-icon-button>
-      </nve-search>
-      ${
-        this.results.length > 0
-          ? html`
-      <div class="filters" role="group" aria-label="Filter by section">
-        ${FILTER_OPTIONS.map(({ value, label, countKey }) => {
-          const active = value === this.activeFilter;
-          return html`
-          <nve-tag ?pressed=${active} color=${ifDefined(active ? undefined : 'gray-denim')} @click=${() => this.#setFilter(value)}>
-            ${label} <nve-dot size="sm">${this.#getFilterCounts()[countKey]}</nve-dot>
-          </nve-tag>`;
-        })}
-      </div>`
-          : nothing
-      }
-      ${this.#filteredResults.map(
-        result => html`<a class="result" href="${this.baseUrl}${result.url}">
-        <nve-icon name="${result.icon}" size="md" style="${result.style}"></nve-icon>
-        <div class="result-text">
-          <p class="result-title">${result.title}</p>
-          <p class="result-subtitle">${result.subtitle}</p>
-        </div>
-      </a>`
-      )}
-    </div>
-  `;
+        ${this.#filteredResults.map(
+          result =>
+            html`<a class="result" href="${this.baseUrl}${result.url}">
+              <nve-icon name="${result.icon}" size="md" style="${result.style}"></nve-icon>
+              <div class="result-text">
+                <p class="result-title">${result.title}</p>
+                <p class="result-subtitle">${result.subtitle}</p>
+              </div>
+            </a>`
+        )}
+      </div>
+    `;
   }
 
   /**

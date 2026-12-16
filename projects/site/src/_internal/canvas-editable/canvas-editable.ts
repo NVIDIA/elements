@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
-import { property } from 'lit/decorators/property.js';
 import { customElement } from 'lit/decorators/custom-element.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/iframe/define.js';
 import '@nvidia-elements/core/button/define.js';
@@ -14,10 +15,10 @@ import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 import '@nvidia-elements/monaco/input/define.js';
-import { PackagesService } from '@internals/tools/packages';
 
-import styles from './canvas-editable.css?inline';
+import { PackagesService } from '@internals/tools/packages';
 import { previewBundles, previewBundleVersions } from './preview-bundles.js';
+import styles from './canvas-editable.css?inline';
 
 declare const __ELEMENTS_CDN_BASE_URL__: string;
 
@@ -70,9 +71,7 @@ export class CanvasEditable extends LitElement {
   render() {
     return html`
       <div internal-host class=${this.horizontalLayout ? 'horizontal-layout' : ''}>
-        ${this.#renderResizer()}
-        ${this.#renderHorizontalResizeHandle()}
-        ${this.#renderCodeSection()}
+        ${this.#renderResizer()} ${this.#renderHorizontalResizeHandle()} ${this.#renderCodeSection()}
         ${this.#renderToolbar()}
       </div>
     `;
@@ -94,12 +93,12 @@ export class CanvasEditable extends LitElement {
 
   #renderVerticalResizeHandle() {
     if (!this.horizontalLayout) {
-      return html`<nve-resize-handle 
-        class="preview-resize-handle" 
-        orientation="vertical" 
-        min="300" 
-        max="1260" 
-        value="${this.previewWidth}" 
+      return html`<nve-resize-handle
+        class="preview-resize-handle"
+        orientation="vertical"
+        min="300"
+        max="1260"
+        value="${this.previewWidth}"
         step="1"
         @input=${this.#handleResize}></nve-resize-handle>`;
     }
@@ -108,12 +107,12 @@ export class CanvasEditable extends LitElement {
 
   #renderHorizontalResizeHandle() {
     if (this.horizontalLayout) {
-      return html`<nve-resize-handle 
+      return html`<nve-resize-handle
         class="horizontal-resize-handle"
-        orientation="vertical" 
-        min="150" 
-        max="800" 
-        value="${this.previewWidth}" 
+        orientation="vertical"
+        min="150"
+        max="800"
+        value="${this.previewWidth}"
         step="1"
         @input=${this.#handleResize}></nve-resize-handle>`;
     }
@@ -129,7 +128,11 @@ export class CanvasEditable extends LitElement {
           line-numbers="on"
           @input=${this.#handleInput}
           @change=${this.#handleChange}></nve-monaco-input>
-        <nve-copy-button container="flat" @click=${this.#handleCopyClick} behavior-copy .value=${this.editableSource}></nve-copy-button>
+        <nve-copy-button
+          container="flat"
+          @click=${this.#handleCopyClick}
+          behavior-copy
+          .value=${this.editableSource}></nve-copy-button>
       </div>
     `;
   }
@@ -137,7 +140,9 @@ export class CanvasEditable extends LitElement {
   #renderToolbar() {
     return html`
       <div class="toolbar" .hidden=${this.horizontalLayout}>
-        <nve-button container="flat" @click=${this.#handleSourceClick}>Source <nve-icon name="caret" size="sm" .direction=${this.showSource ? 'up' : 'down'}></nve-icon></nve-button>
+        <nve-button container="flat" @click=${this.#handleSourceClick}
+          >Source <nve-icon name="caret" size="sm" .direction=${this.showSource ? 'up' : 'down'}></nve-icon
+        ></nve-button>
 
         <div><slot name="suffix"></slot></div>
       </div>
@@ -157,7 +162,10 @@ export class CanvasEditable extends LitElement {
       ${this.theme.includes('classic') ? `<link id="classic-theme-stylesheet" rel="stylesheet" href="${new URL('static/themes/classic.css', globalThis.document.baseURI).href}" />` : ''}
     `;
     return html`
-      <nve-iframe sandbox=${`allow-scripts allow-modals allow-forms allow-popups${globalThis.location?.hostname === 'localhost' ? ' allow-same-origin' : ''}`} aria-label="Example preview" nve-theme=${this.theme}>
+      <nve-iframe
+        sandbox=${`allow-scripts allow-modals allow-forms allow-popups${globalThis.location?.hostname === 'localhost' ? ' allow-same-origin' : ''}`}
+        aria-label="Example preview"
+        nve-theme=${this.theme}>
         <template slot="head" .innerHTML=${head}></template>
         <template .innerHTML=${this.editableSource}></template>
       </nve-iframe>

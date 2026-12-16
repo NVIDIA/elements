@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { Canvas } from './canvas.js';
 import './canvas.js';
 

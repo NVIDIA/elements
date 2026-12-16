@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { LighthouseSummary } from '@internals/metadata';
 
 const { reports } = vi.hoisted(() => {

@@ -1,6 +1,7 @@
-import { siteData } from '../../index.11tydata.js';
 import { parseFragment, serialize } from 'parse5';
+
 import { getComponentCatalog } from '../../_11ty/utils/component-catalog.js';
+import { siteData } from '../../index.11tydata.js';
 
 export const data = {
   title: 'Components',

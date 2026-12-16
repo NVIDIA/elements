@@ -1,4 +1,5 @@
 import { elementsRecommended } from '@nvidia-elements/lint/eslint';
+
 import { browserTypescriptConfig, appConfig, htmlConfig, jsonConfig } from '@internals/eslint';
 
 htmlConfig[1].rules['html/element-newline'] = 'off'; // todo

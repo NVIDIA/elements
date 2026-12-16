@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { replaceTextRanges } from './string.js';
 
 describe('replaceTextRanges', () => {

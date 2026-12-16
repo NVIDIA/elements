@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import htmlMinify from 'html-minifier';
 import { parse, parseFragment } from 'parse5';
+
 import { replaceTextRanges } from '../utils/string.js';
 
 const IS_FULL_HTML_DOCUMENT = /<!doctype|<html[\s>]/i;

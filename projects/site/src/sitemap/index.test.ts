@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { parse, parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { describe, expect, it } from 'vitest';
+
 import { getSitemapCategories, isHumanSitemapPage, render } from './index.11ty.js';
 
 interface SitemapPage {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import { describe, expect, it } from 'vitest';
+
 import { ExamplesService, TestsService } from '@internals/metadata';
 import { getPatternCount, getTotalTests } from './_11ty/utils/metrics.js';
 

@@ -1,12 +1,13 @@
 // @ts-check
 
 import { join } from 'node:path';
+
 import { ApiService, ProjectsService, TestsService, WireitService } from '@internals/metadata';
 import { ExamplesService } from '@internals/tools/examples';
-import { camelToKebab } from './_11ty/utils/index.js';
-import { getPackageCount, getPatternCount, getTotalTests } from './_11ty/utils/metrics.js';
 import { getComponentCatalog } from './_11ty/utils/component-catalog.js';
 import { ELEMENTS_PAGES_BASE_URL, ELEMENTS_REPO_BASE_URL, ELEMENTS_REGISTRY_URL } from './_11ty/utils/env.js';
+import { camelToKebab } from './_11ty/utils/index.js';
+import { getPackageCount, getPatternCount, getTotalTests } from './_11ty/utils/metrics.js';
 
 const BASE_URL = join('/', process.env.PAGES_BASE_URL ?? '', '/'); // eslint-disable-line no-undef
 

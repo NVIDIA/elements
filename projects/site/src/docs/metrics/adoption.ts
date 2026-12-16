@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Chart, type ChartConfiguration } from 'chart.js/auto';
+
 import { getThemeTokens } from '@nvidia-elements/core';
+
 import { AdoptionService } from '@internals/metadata';
 import {
   getCdnVersionShareRows,

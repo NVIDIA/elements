@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getComponentCatalog } from './component-catalog.js';
 
 describe('getComponentCatalog', () => {

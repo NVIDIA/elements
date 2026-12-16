@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { PreferencesInput, PreferencesInputValue } from '@nvidia-elements/core/preferences-input';
+
 import type { SystemSettings } from './system-settings.js';
 import './system-settings.js';
 

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { transformWithOxc } from 'vite';
-import { chromium } from 'playwright';
 import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
+import { chromium } from 'playwright';
+import { transformWithOxc } from 'vite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import markdown from '../libraries/markdown.js';
 
 const patternExample = {
