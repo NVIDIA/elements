@@ -3,6 +3,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+
 import { theme } from '@nvidia-elements/themes';
 
 async function readThemeCss(theme: string) {

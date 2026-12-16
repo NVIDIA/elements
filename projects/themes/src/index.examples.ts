@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/input/define.js';
@@ -110,7 +111,7 @@ export const Layers = {
       </nve-dialog>
     </div>
   `
-}
+};
 
 /**
  * @summary Theme layer object reference showing semantic backgrounds for canvas, container, overlay, and popover.
@@ -220,67 +221,66 @@ export const Objects = {
       </div>
     </section>
   `
-}
+};
 
 /**
  * @summary Reduced-motion theme setting that disables animations for accessibility.
  */
 export const ReducedMotion = {
-  render: () => html`
-<style>
-  @keyframes slide-demo {
-    0% {
-      left: 0;
-    }
+  render: () =>
+    html` <style>
+        @keyframes slide-demo {
+          0% {
+            left: 0;
+          }
 
-    50% {
-      left: calc(100% - 25px);
-    }
+          50% {
+            left: calc(100% - 25px);
+          }
 
-    100% {
-      left: 0;
-    }
-  }
+          100% {
+            left: 0;
+          }
+        }
 
-  .animation,
-  .animation[nve-theme] {
-    width: 150px;
-    height: 50px;
-    border: 1px solid #ccc;
-    position: relative;
-    padding: 0;
-  }
+        .animation,
+        .animation[nve-theme] {
+          width: 150px;
+          height: 50px;
+          border: 1px solid #ccc;
+          position: relative;
+          padding: 0;
+        }
 
-  .animation div {
-    width: 20px;
-    height: 50px;
-    background-color: #ccc;
-    animation: slide-demo var(--nve-ref-animation-duration-400);
-    animation-timing-function: var(--nve-ref-animation-easing-100);
-    animation-iteration-count: infinite;
-    animation-delay: 500ms;
-    width: 25px;
-    height: 50px;
-    position: absolute;
-    left: 0;
-  }
-</style>
-<div nve-layout="row gap:md">
-  <section nve-layout="column gap:sm">
-    <code>nve-theme=""</code>
-    <div class="animation" nve-theme="">
-      <div></div>
-    </div>
-  </section>
-  <section nve-layout="column gap:sm">
-    <code>nve-theme="reduced-motion"</code>
-    <div class="animation" nve-theme="reduced-motion">
-      <div></div>
-    </div>
-  </section>
-</div>`
-}
-
+        .animation div {
+          width: 20px;
+          height: 50px;
+          background-color: #ccc;
+          animation: slide-demo var(--nve-ref-animation-duration-400);
+          animation-timing-function: var(--nve-ref-animation-easing-100);
+          animation-iteration-count: infinite;
+          animation-delay: 500ms;
+          width: 25px;
+          height: 50px;
+          position: absolute;
+          left: 0;
+        }
+      </style>
+      <div nve-layout="row gap:md">
+        <section nve-layout="column gap:sm">
+          <code>nve-theme=""</code>
+          <div class="animation" nve-theme="">
+            <div></div>
+          </div>
+        </section>
+        <section nve-layout="column gap:sm">
+          <code>nve-theme="reduced-motion"</code>
+          <div class="animation" nve-theme="reduced-motion">
+            <div></div>
+          </div>
+        </section>
+      </div>`
+};
 
 /**
  * @summary Theme interaction state system for buttons showing hover, active, selected, and disabled states.
@@ -288,205 +288,211 @@ export const ReducedMotion = {
 export const ButtonInteractions = {
   render() {
     return html`
-<style>
-  button {
-    background: color-mix(in oklab, var(--nve-sys-interaction-state-base) 100%, var(--nve-sys-interaction-state-mix) var(--nve-sys-interaction-state-ratio, 0%));
-    color: var(--nve-sys-interaction-color);
-    border: 0;
-    padding: 12px;
-    cursor: pointer;
-    margin-bottom: 6px;
-    width: 100px;
-  }
+      <style>
+        button {
+          background: color-mix(
+            in oklab,
+            var(--nve-sys-interaction-state-base) 100%,
+            var(--nve-sys-interaction-state-mix) var(--nve-sys-interaction-state-ratio, 0%)
+          );
+          color: var(--nve-sys-interaction-color);
+          border: 0;
+          padding: 12px;
+          cursor: pointer;
+          margin-bottom: 6px;
+          width: 100px;
+        }
 
-  button:hover,
-  button[hover] {
-    --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-hover);
-  }
+        button:hover,
+        button[hover] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-hover);
+        }
 
-  button:active,
-  button[active] {
-    --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-active);
-  }
+        button:active,
+        button[active] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-active);
+        }
 
-  button:disabled,
-  button[disabled] {
-    --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-disabled);
-  }
+        button:disabled,
+        button[disabled] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-disabled);
+        }
 
-  button[selected] {
-    --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-selected);
-  }
-</style>
-<section>
-  <button>button</button>
-  <button hover>hover</button>
-  <button active>active</button>
-  <button selected>selected</button>
-  <button disabled>disabled</button>
-</section>
-<section style="--nve-sys-interaction-state-base: var(--nve-sys-interaction-emphasis-background)">
-  <button>button</button>
-  <button hover>hover</button>
-  <button active>active</button>
-  <button selected>selected</button>
-  <button disabled>disabled</button>
-</section>
+        button[selected] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-selected);
+        }
+      </style>
+      <section>
+        <button>button</button>
+        <button hover>hover</button>
+        <button active>active</button>
+        <button selected>selected</button>
+        <button disabled>disabled</button>
+      </section>
+      <section style="--nve-sys-interaction-state-base: var(--nve-sys-interaction-emphasis-background)">
+        <button>button</button>
+        <button hover>hover</button>
+        <button active>active</button>
+        <button selected>selected</button>
+        <button disabled>disabled</button>
+      </section>
     `;
   }
-}
+};
 
 /**
  * @summary Theme interaction state system for menu items with all interactive states in both themes.
  */
 export const Interactions = {
-  render: () => html`
-    <style>
-      .menu {
-        display: flex;
-        flex-direction: column;
-        max-width: 200px;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-      }
+  render: () =>
+    html` <style>
+        .menu {
+          display: flex;
+          flex-direction: column;
+          max-width: 200px;
+          width: 100%;
+          margin: 0;
+          padding: 0;
+        }
 
-      .menu-item {
-        width: 100%;
-        display: block;
-        border: 0;
-        cursor: pointer;
-        text-align: left;
-        padding: var(--nve-ref-size-200) var(--nve-ref-size-300);
-        color: var(--nve-sys-interaction-color);
-        font-size: var(--nve-ref-font-size-300);
-        border-radius: var(--nve-ref-border-radius-xs);
-        background-image: linear-gradient(color-mix(in oklab, var(--nve-sys-interaction-state-base) 100%, var(--nve-sys-interaction-state-mix) var(--nve-sys-interaction-state-ratio)) 0 0) !important;
-      }
+        .menu-item {
+          width: 100%;
+          display: block;
+          border: 0;
+          cursor: pointer;
+          text-align: left;
+          padding: var(--nve-ref-size-200) var(--nve-ref-size-300);
+          color: var(--nve-sys-interaction-color);
+          font-size: var(--nve-ref-font-size-300);
+          border-radius: var(--nve-ref-border-radius-xs);
+          background-image: linear-gradient(
+            color-mix(in oklab, var(--nve-sys-interaction-state-base) 100%, var(--nve-sys-interaction-state-mix) var(--nve-sys-interaction-state-ratio)) 0 0
+          ) !important;
+        }
 
-      .menu-item:hover,
-      .menu-item[hover] {
-        --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-hover);
-      }
+        .menu-item:hover,
+        .menu-item[hover] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-hover);
+        }
 
-      .menu-item:active,
-      .menu-item[active] {
-        --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-active);
-      }
+        .menu-item:active,
+        .menu-item[active] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-active);
+        }
 
-      .menu-item[selected] {
-        --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-selected);
-      }
+        .menu-item[selected] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-selected);
+        }
 
-      .menu-item[disabled] {
-        --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-disabled);
-        cursor: not-allowed;
-      }
+        .menu-item[disabled] {
+          --nve-sys-interaction-state-ratio: var(--nve-sys-interaction-state-ratio-disabled);
+          cursor: not-allowed;
+        }
 
-      .menu-item[readonly] {
-        --nve-sys-interaction-state-ratio: 0;
-      }
+        .menu-item[readonly] {
+          --nve-sys-interaction-state-ratio: 0;
+        }
 
-      .menu-item:focus,
-      .menu-item[focused] {
-        outline-offset: -3px;
-        outline: Highlight solid 2px;
-      }
-    </style>
-    <div nve-layout="grid gap:md">
-      <section nve-theme="root light" nve-layout="span:12 row gap:sm pad:md align:stretch">
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item">default</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" hover>hover</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" active>active</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" selected>selected</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" disabled>disabled</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" focused>focused</div>
-          <div class="menu-item">item</div>
-        </div>
-      </section>
-      <section nve-theme="root dark" nve-layout="span:12 row gap:sm pad:md align:stretch">
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item">default</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" hover>hover</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" active>active</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" selected>selected</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" disabled>disabled</div>
-          <div class="menu-item">item</div>
-        </div>
-        <div class="menu">
-          <div class="menu-item">item</div>
-          <div class="menu-item" focused>focused</div>
-          <div class="menu-item">item</div>
-        </div>
-      </section>
-      <section nve-theme="root light" nve-layout="span:6 pad:md align:stretch">
-        <nve-card>
-          <nve-card-content nve-layout="grid gap:md">
-            <div nve-layout="span:5 column gap:xs">
-              <div class="menu-item">default</div>
-              <div class="menu-item" hover>hover</div>
-              <div class="menu-item" active>active</div>
-              <div class="menu-item" selected>selected</div>
-              <div class="menu-item" disabled>disabled</div>
-              <div class="menu-item" focused>focused</div>
-            </div>
-            <div nve-layout="span:7">container</div>
-          </nve-card-content>
-        </nve-card>
-      </section>
-      <section nve-theme="root dark" nve-layout="span:6 pad:md align:stretch">
-        <nve-card>
-          <nve-card-content nve-layout="grid gap:md">
-            <div nve-layout="span:5 column gap:xs">
-              <div class="menu-item">default</div>
-              <div class="menu-item" hover>hover</div>
-              <div class="menu-item" active>active</div>
-              <div class="menu-item" selected>selected</div>
-              <div class="menu-item" disabled>disabled</div>
-              <div class="menu-item" focused>focused</div>
-            </div>
-            <div nve-layout="span:7">container</div>
-          </nve-card-content>
-        </nve-card>
-      </section>
-    </div>`
+        .menu-item:focus,
+        .menu-item[focused] {
+          outline-offset: -3px;
+          outline: Highlight solid 2px;
+        }
+      </style>
+      <div nve-layout="grid gap:md">
+        <section nve-theme="root light" nve-layout="span:12 row gap:sm pad:md align:stretch">
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item">default</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" hover>hover</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" active>active</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" selected>selected</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" disabled>disabled</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" focused>focused</div>
+            <div class="menu-item">item</div>
+          </div>
+        </section>
+        <section nve-theme="root dark" nve-layout="span:12 row gap:sm pad:md align:stretch">
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item">default</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" hover>hover</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" active>active</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" selected>selected</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" disabled>disabled</div>
+            <div class="menu-item">item</div>
+          </div>
+          <div class="menu">
+            <div class="menu-item">item</div>
+            <div class="menu-item" focused>focused</div>
+            <div class="menu-item">item</div>
+          </div>
+        </section>
+        <section nve-theme="root light" nve-layout="span:6 pad:md align:stretch">
+          <nve-card>
+            <nve-card-content nve-layout="grid gap:md">
+              <div nve-layout="span:5 column gap:xs">
+                <div class="menu-item">default</div>
+                <div class="menu-item" hover>hover</div>
+                <div class="menu-item" active>active</div>
+                <div class="menu-item" selected>selected</div>
+                <div class="menu-item" disabled>disabled</div>
+                <div class="menu-item" focused>focused</div>
+              </div>
+              <div nve-layout="span:7">container</div>
+            </nve-card-content>
+          </nve-card>
+        </section>
+        <section nve-theme="root dark" nve-layout="span:6 pad:md align:stretch">
+          <nve-card>
+            <nve-card-content nve-layout="grid gap:md">
+              <div nve-layout="span:5 column gap:xs">
+                <div class="menu-item">default</div>
+                <div class="menu-item" hover>hover</div>
+                <div class="menu-item" active>active</div>
+                <div class="menu-item" selected>selected</div>
+                <div class="menu-item" disabled>disabled</div>
+                <div class="menu-item" focused>focused</div>
+              </div>
+              <div nve-layout="span:7">container</div>
+            </nve-card-content>
+          </nve-card>
+        </section>
+      </div>`
 };

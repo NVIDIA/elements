@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test, describe } from 'vitest';
-import { visualRunner } from '@internals/vite';
+
 import tokenJSON from '@nvidia-elements/themes/index.json';
+
+import { visualRunner } from '@internals/vite';
 
 const tokens = Object.keys(tokenJSON).map(k => `--${k}`);
 const size = tokens.filter(t => t.includes('ref-size'));
