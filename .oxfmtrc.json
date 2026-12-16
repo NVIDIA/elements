@@ -9,11 +9,62 @@
   "embeddedLanguageFormatting": "off",
   "singleAttributePerLine": false,
   "sortPackageJson": false,
+  "overrides": [
+    {
+      "files": ["**/*.{ts,js}"],
+      "options": {
+        "embeddedLanguageFormatting": "auto",
+        "htmlWhitespaceSensitivity": "strict",
+        "sortImports": {
+          "internalPattern": ["@internals/", "@internal/", "~/", "@/", "#"],
+          "customGroups": [
+            { "groupName": "stylesheets", "selector": "style" },
+            { "groupName": "elements-type", "selector": "type", "elementNamePattern": ["@nvidia-elements/**"] },
+            { "groupName": "elements-value", "elementNamePattern": ["@nvidia-elements/**"] }
+          ],
+          "groups": [
+            "builtin",
+            "external",
+            { "newlinesBetween": true },
+            "elements-value",
+            "elements-type",
+            { "newlinesBetween": true },
+            ["value-internal", "value-subpath"],
+            ["type-internal", "type-subpath"],
+            ["parent", "sibling", "index"],
+            "unknown",
+            "stylesheets"
+          ],
+          "newlinesBetween": false,
+          "partitionByComment": true
+        }
+      }
+    },
+    {
+      "files": ["**/*.examples.ts"],
+      "options": {
+        "printWidth": 160
+      }
+    },
+    {
+      "files": [
+        "projects/code/src/code-block/code-block.examples.ts",
+        "projects/markdown/src/markdown/markdown.examples.ts",
+        "projects/markdown/src/markdown/markdown.test.ts"
+      ],
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
+    }
+  ],
   "ignorePatterns": [
     "node_modules",
     "dist",
     "_site",
-    "public",
+    "**/public/**/*",
+    "!projects/site/public/static/",
+    "!projects/site/public/static/themes/",
+    "!projects/site/public/static/themes/classic.css",
     "coverage",
     ".wireit",
     ".lighthouse",
@@ -21,7 +72,6 @@
     ".next",
     ".output",
     ".render",
-    "*.examples.ts",
     "*.test.lighthouse.ts",
     "*.toml",
     "CHANGELOG.md",
@@ -31,7 +81,6 @@
     "vite.*.ts.timestamp*",
     "tsconfig.*.tsbuildinfo",
     "projects/code/index.html",
-    "projects/core/src/css/*.css",
     "projects/core/src/icon/server.ts",
     "projects/internals/metadata/static/*.json",
     "projects/site/video/releases/**/video.html",
@@ -47,6 +96,8 @@
     "projects/starters/go/src/index.html",
     "projects/starters/go-htmx/src/index.html",
     "projects/starters/hugo/**/*",
+    "!projects/starters/hugo/static/",
+    "!projects/starters/hugo/static/index.css",
     "projects/starters/importmaps/src/index.html",
     "projects/starters/mpa/src/**/*.html",
     "projects/starters/nextjs/src/pages/index.tsx",
@@ -54,6 +105,7 @@
     "projects/starters/solidjs/src/App.tsx",
     "projects/starters/typescript/src/index.html",
     "projects/starters/vue/src/**/*",
+    "!projects/starters/vue/src/main.css",
     "projects/starters/nextjs/next-env.d.ts",
     "projects/starters/nuxt/.nuxt/**/*",
     "projects/starters/nuxt/app/**/*",

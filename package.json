@@ -66,6 +66,7 @@
   },
   "lint-staged": {
     "!{projects/internals/metadata/static/**,projects/site/public/static/**}": "oxfmt --write --no-error-on-unmatched-pattern",
+    "projects/site/public/static/themes/classic.css": "oxfmt --write --no-error-on-unmatched-pattern",
     ".agents/**/!(*.test|*.test.*).{ts,md}": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'",
     "{projects/*/src,projects/*/*/src}/**/!(*.test|*.test.*).{ts,md}": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'",
     "{projects/*,projects/*/*}/README.md": "vale --config .vale.ini --glob='!{**/starters/**,**/404/**,**/vendor/**,**/changelog/**,**/icons/**,**/generated/**,**/dist/**,**/LICENSE*,**/CHANGELOG*,**/*.test.*}'"
