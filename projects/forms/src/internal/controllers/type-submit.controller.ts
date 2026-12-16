@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { stopEvent } from '../utils.js';
 import type { ButtonType } from '../types/button.js';
+import { stopEvent } from '../utils.js';
 import type { ReactiveController, ReactiveElement } from './types.js';
 
 type SubmitHost = ReactiveElement & {

@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { css, html, LitElement, nothing } from 'lit';
-import type { ValidatorResult } from '@nvidia-elements/forms';
+
 import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+import type { ValidatorResult } from '@nvidia-elements/forms';
 import '@nvidia-elements/core/textarea/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
 import '@nvidia-elements/core/checkbox/define.js';
 import '@nvidia-elements/core/grid/define.js';
+
 import './csv.examples.js';
 
 export default {
@@ -37,7 +39,7 @@ export const CSV = {
     <script type="module">
       const form = document.querySelector('form');
       form.elements.csv.value = form.elements.input.value;
-      form.addEventListener('input', (e) => {
+      form.addEventListener('input', e => {
         form.elements.csv.value = form.elements.input.value;
       });
     </script>
@@ -66,14 +68,16 @@ export class CSVExample extends FormControlMixin<typeof LitElement, CSVValue>(Li
     validators: [csvStringValidator],
     valueSchema: {
       type: 'string' as const
-    },
+    }
   };
 
   static styles = [
-    css`:host {
-    display: block;
-    width: 100%;
-  }`
+    css`
+      :host {
+        display: block;
+        width: 100%;
+      }
+    `
   ];
 
   get #getCSV() {
@@ -87,13 +91,11 @@ export class CSVExample extends FormControlMixin<typeof LitElement, CSVValue>(Li
   render() {
     return this.value
       ? html`
-      <nve-grid>
-        <nve-grid-header>
-          ${this.#getCSV.columns.map(column => html`<nve-grid-column>${column}</nve-grid-column>`)}
-        </nve-grid-header>
-        ${this.#getCSV.rows.map(row => html`<nve-grid-row>${row.map(cell => html`<nve-grid-cell>${cell}</nve-grid-cell>`)}</nve-grid-row>`)}
-      </nve-grid>
-    `
+          <nve-grid>
+            <nve-grid-header> ${this.#getCSV.columns.map(column => html`<nve-grid-column>${column}</nve-grid-column>`)} </nve-grid-header>
+            ${this.#getCSV.rows.map(row => html`<nve-grid-row>${row.map(cell => html`<nve-grid-cell>${cell}</nve-grid-cell>`)}</nve-grid-row>`)}
+          </nve-grid>
+        `
       : nothing;
   }
 }

@@ -3,8 +3,8 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 
+import { createFixture, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { TypeCommandController } from './type-command.controller.js';
 import type { ReactiveController } from './types.js';
 
@@ -135,9 +135,8 @@ describe('CommandBehaviorController', () => {
 
   it('should dispatch command events for every configured event', async () => {
     fixture = await createFixture(
-      html`<multi-event-command-behavior-controller-test-element></multi-event-command-behavior-controller-test-element><div
-          id="target"
-        ></div>`
+      html`<multi-event-command-behavior-controller-test-element></multi-event-command-behavior-controller-test-element
+        ><div id="target"></div>`
     );
     const element = fixture.querySelector<MultiEventCommandBehaviorControllerTestElement>(
       'multi-event-command-behavior-controller-test-element'

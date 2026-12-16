@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect } from 'vitest';
-import type { Schema } from './types.js';
+
 import { parseControlValue, validateSchema } from './schema.js';
+import type { Schema } from './types.js';
 
 describe('valueSchemaValidator', () => {
   it('should validate an invalid schema', () => {

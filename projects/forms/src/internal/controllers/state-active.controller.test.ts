@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { userEvent } from 'vitest/browser';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+import { userEvent } from 'vitest/browser';
 
+import { createFixture, removeFixture } from '@internals/testing';
 import { StateActiveController } from './state-active.controller.js';
 import type { ReactiveController } from './types.js';
 

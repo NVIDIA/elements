@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Schema } from './types.js';
 import { FormControlError } from './errors.js';
+import type { Schema } from './types.js';
 
 export function parseValueSchema<T>(formControlName: string, value: string, schema: Schema): T {
   const parsedValue = parseControlValue(value, schema);

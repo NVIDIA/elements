@@ -4,8 +4,8 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { ButtonFormControlMixin } from './button.js';
 
 @customElement('button-form-control-mixin-test-element')
@@ -398,7 +398,9 @@ describe('ButtonFormControlMixin', () => {
         <form id="other"></form>
         <form id="main">
           <button-form-control-mixin-test-element type="button"></button-form-control-mixin-test-element>
-          <button-form-control-mixin-test-element name="button-name" value="button-value"></button-form-control-mixin-test-element>
+          <button-form-control-mixin-test-element
+            name="button-name"
+            value="button-value"></button-form-control-mixin-test-element>
         </form>
       `);
       form = fixture.querySelector<HTMLFormElement>('#main')!;
@@ -688,7 +690,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should dispatch command events from commandfor', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-test-element command="--test" commandfor="target"></button-form-control-mixin-test-element>
+        <button-form-control-mixin-test-element
+          command="--test"
+          commandfor="target"></button-form-control-mixin-test-element>
         <div id="target"></div>
       `);
       button = fixture.querySelector<ButtonFormControlMixinTestElement>('button-form-control-mixin-test-element')!;
@@ -703,7 +707,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should prefer commandForElement over commandfor', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-test-element command="--test" commandfor="attribute-target"></button-form-control-mixin-test-element>
+        <button-form-control-mixin-test-element
+          command="--test"
+          commandfor="attribute-target"></button-form-control-mixin-test-element>
         <div id="attribute-target"></div>
         <div id="property-target"></div>
       `);
@@ -730,8 +736,7 @@ describe('ButtonFormControlMixin', () => {
           commandfor="attribute-command"
           interestfor="attribute-interest"
           popovertarget="attribute-popover"
-          popovertargetaction="show"
-        ></button-form-control-mixin-test-element>
+          popovertargetaction="show"></button-form-control-mixin-test-element>
         <div id="attribute-command"></div>
         <div id="attribute-interest"></div>
         <div id="attribute-popover" popover></div>
@@ -789,7 +794,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should no-op command dispatch when clicks are default-prevented, disabled, readonly, or commandless', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-test-element command="--test" commandfor="target"></button-form-control-mixin-test-element>
+        <button-form-control-mixin-test-element
+          command="--test"
+          commandfor="target"></button-form-control-mixin-test-element>
         <button-form-control-mixin-test-element commandfor="target"></button-form-control-mixin-test-element>
         <div id="target"></div>
       `);
@@ -817,7 +824,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should dispatch commands for subclasses that do not call super.updated', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-no-super-updated-test-element command="--test" commandfor="target"></button-form-control-mixin-no-super-updated-test-element>
+        <button-form-control-mixin-no-super-updated-test-element
+          command="--test"
+          commandfor="target"></button-form-control-mixin-no-super-updated-test-element>
         <div id="target"></div>
       `);
       const noSuperButton = fixture.querySelector<ButtonFormControlMixinNoSuperUpdatedTestElement>(
@@ -833,7 +842,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should warn and no-op for missing command targets', async () => {
       fixture = await createFixture(
-        html`<button-form-control-mixin-test-element command="--test" commandfor="missing"></button-form-control-mixin-test-element>`
+        html`<button-form-control-mixin-test-element
+          command="--test"
+          commandfor="missing"></button-form-control-mixin-test-element>`
       );
       button = fixture.querySelector<ButtonFormControlMixinTestElement>('button-form-control-mixin-test-element')!;
       await elementIsStable(button);
@@ -883,8 +894,7 @@ describe('ButtonFormControlMixin', () => {
       fixture = await createFixture(html`
         <button-form-control-mixin-test-element
           popovertarget="first"
-          popovertargetaction="show"
-        ></button-form-control-mixin-test-element>
+          popovertargetaction="show"></button-form-control-mixin-test-element>
         <div popover id="first">first</div>
         <div popover id="second">second</div>
       `);
@@ -927,7 +937,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should no-op popover behavior when disabled', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-test-element disabled popovertarget="popover"></button-form-control-mixin-test-element>
+        <button-form-control-mixin-test-element
+          disabled
+          popovertarget="popover"></button-form-control-mixin-test-element>
         <div popover id="popover">popover</div>
       `);
       button = fixture.querySelector<ButtonFormControlMixinTestElement>('button-form-control-mixin-test-element')!;
@@ -941,7 +953,9 @@ describe('ButtonFormControlMixin', () => {
 
     it('should pass anchored popover source when the target has an anchor reference', async () => {
       fixture = await createFixture(html`
-        <button-form-control-mixin-test-element popovertarget="popover" popovertargetaction="show"></button-form-control-mixin-test-element>
+        <button-form-control-mixin-test-element
+          popovertarget="popover"
+          popovertargetaction="show"></button-form-control-mixin-test-element>
         <div id="anchor"></div>
         <div popover id="popover">popover</div>
       `);

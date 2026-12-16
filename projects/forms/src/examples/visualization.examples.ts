@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { css, html, LitElement, nothing } from 'lit';
+
 import { FormControlMixin } from '@nvidia-elements/forms/mixins';
 import '@nvidia-elements/core/color/define.js';
 import '@nvidia-elements/core/radio/define.js';
 import '@nvidia-elements/core/range/define.js';
+
 import './visualization.examples.js';
 
 export default {
@@ -18,81 +20,81 @@ export default {
  */
 export const CanvasParticles = {
   render: () => html`
-<section nve-layout="row gap:lg pad:lg align:center">
-  <form nve-layout="column gap:lg pad:lg">
-    <nve-color>
-      <label>Color</label>
-      <input type="color" name="color" value="#26ab40" />
-    </nve-color>
-    <nve-radio-group>
-      <label>Shape</label>
-      <nve-radio>
-        <label>Circle</label>
-        <input type="radio" name="shape" value="circle" checked/>
-      </nve-radio>
-      <nve-radio>
-        <label>Square</label>
-        <input type="radio" name="shape" value="square" />
-      </nve-radio>
-    </nve-radio-group>
-    <nve-range>
-      <label>Scale</label>
-      <input type="range" name="scale" value="20" min="5" max="100" />
-    </nve-range>
-    <nve-range>
-      <label>Particle Count</label>
-      <input type="range" name="particleCount" value="100" min="1" max="10000" />
-    </nve-range>
-  </form>
-  <nve-divider orientation="vertical"></nve-divider>
-  <ui-entity-draw name="draw" value='{"color": "#26ab40", "shape": "circle", "scale": 20, "particleCount": 100}'></ui-entity-draw>
-</section>
-<script type="module">
-  const form = document.querySelector('form');
-  const draw = document.querySelector('ui-entity-draw');
-  form.addEventListener('input', (e) => {
-    draw.value = {
-      color: form.elements.color.value,
-      shape: form.elements.shape.value,
-      scale: form.elements.scale.valueAsNumber,
-      particleCount: form.elements.particleCount.valueAsNumber
-    }
-  });
-</script>
-`
+    <section nve-layout="row gap:lg pad:lg align:center">
+      <form nve-layout="column gap:lg pad:lg">
+        <nve-color>
+          <label>Color</label>
+          <input type="color" name="color" value="#26ab40" />
+        </nve-color>
+        <nve-radio-group>
+          <label>Shape</label>
+          <nve-radio>
+            <label>Circle</label>
+            <input type="radio" name="shape" value="circle" checked />
+          </nve-radio>
+          <nve-radio>
+            <label>Square</label>
+            <input type="radio" name="shape" value="square" />
+          </nve-radio>
+        </nve-radio-group>
+        <nve-range>
+          <label>Scale</label>
+          <input type="range" name="scale" value="20" min="5" max="100" />
+        </nve-range>
+        <nve-range>
+          <label>Particle Count</label>
+          <input type="range" name="particleCount" value="100" min="1" max="10000" />
+        </nve-range>
+      </form>
+      <nve-divider orientation="vertical"></nve-divider>
+      <ui-entity-draw name="draw" value='{"color": "#26ab40", "shape": "circle", "scale": 20, "particleCount": 100}'></ui-entity-draw>
+    </section>
+    <script type="module">
+      const form = document.querySelector('form');
+      const draw = document.querySelector('ui-entity-draw');
+      form.addEventListener('input', e => {
+        draw.value = {
+          color: form.elements.color.value,
+          shape: form.elements.shape.value,
+          scale: form.elements.scale.valueAsNumber,
+          particleCount: form.elements.particleCount.valueAsNumber
+        };
+      });
+    </script>
+  `
 };
 
 const styles = css`
-:host {
-  display: block;
-}
+  :host {
+    display: block;
+  }
 
-form {
-  background: var(--nve-sys-layer-container-background);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 1rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 0 0.5rem 0 rgba(0, 0, 0, 0.1);
-}
+  form {
+    background: var(--nve-sys-layer-container-background);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0.5rem 0 rgba(0, 0, 0, 0.1);
+  }
 
-label {
-  display: flex;
-  align-items: center;
-  line-height: 1;
-  gap: 0.5rem;
-}
+  label {
+    display: flex;
+    align-items: center;
+    line-height: 1;
+    gap: 0.5rem;
+  }
 
-input {
-  margin: 4px 0;
-}
+  input {
+    margin: 4px 0;
+  }
 
-pre {
-  background: color-mix(in oklab, var(--nve-sys-layer-container-background) 100%, var(--nve-sys-text-muted-color) 7%);
-  padding: 12px;
-  margin: 0;
-}
+  pre {
+    background: color-mix(in oklab, var(--nve-sys-layer-container-background) 100%, var(--nve-sys-text-muted-color) 7%);
+    padding: 12px;
+    margin: 0;
+  }
 `;
 
 export interface DrawValue {
@@ -134,7 +136,11 @@ export class Draw extends FormControlMixin<typeof LitElement, DrawValue>(LitElem
 
   static styles = [
     styles,
-    css`canvas {border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);}`
+    css`
+      canvas {
+        border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+      }
+    `
   ];
 
   #shapes: Array<{ x: number; y: number; rotation: number }> = [];
@@ -144,11 +150,11 @@ export class Draw extends FormControlMixin<typeof LitElement, DrawValue>(LitElem
   render() {
     return this.value
       ? html`
-      <form>
-        <canvas name="canvas" width="400" height="400"></canvas>
-        <pre>${JSON.stringify(this.value, null, 2)}</pre>
-      </form>
-    `
+          <form>
+            <canvas name="canvas" width="400" height="400"></canvas>
+            <pre>${JSON.stringify(this.value, null, 2)}</pre>
+          </form>
+        `
       : nothing;
   }
 

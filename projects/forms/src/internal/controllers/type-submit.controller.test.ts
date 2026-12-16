@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { userEvent } from 'vitest/browser';
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+import { userEvent } from 'vitest/browser';
 
-import { TypeSubmitController } from './type-submit.controller.js';
+import { createFixture, removeFixture } from '@internals/testing';
 import type { ButtonType } from '../types/button.js';
+import { TypeSubmitController } from './type-submit.controller.js';
 import type { ReactiveController } from './types.js';
 
 class TypeSubmitControllerTestElement extends HTMLElement {
@@ -133,7 +133,7 @@ describe('type-submit.controller', () => {
   it('should move focus on Enter without submitting the newly focused form', async () => {
     fixture = await createFixture(html`
       <forms-type-submit-controller-test-element tabindex="0"></forms-type-submit-controller-test-element>
-      <form><input><button type="submit">Submit</button></form>
+      <form><input /><button type="submit">Submit</button></form>
     `);
     const element = fixture.querySelector<TypeSubmitControllerTestElement>(
       'forms-type-submit-controller-test-element'

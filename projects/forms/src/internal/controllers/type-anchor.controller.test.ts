@@ -3,8 +3,8 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
 
+import { createFixture, removeFixture } from '@internals/testing';
 import { TypeAnchorController } from './type-anchor.controller.js';
 import type { ReactiveController } from './types.js';
 
