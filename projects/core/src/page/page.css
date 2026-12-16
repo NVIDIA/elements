@@ -7,7 +7,6 @@
   --gap: var(--nve-ref-space-md);
   --scrollbar-gutter: auto;
   --padding: 0;
-  display: block;
   height: 100dvh;
   width: stretch;
   overflow: hidden;

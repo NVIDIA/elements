@@ -6,7 +6,6 @@
   --min-height: var(--nve-sys-layer-container-min-height);
   --border-top: var(--nve-sys-layer-container-border);
   --gap: var(--nve-ref-space-xs);
-  display: block;
   contain: none;
 }
 

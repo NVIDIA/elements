@@ -17,7 +17,6 @@
   --gutter-hover-background: var(--nve-sys-accent-secondary-background);
   --height: stretch;
   --min-height: 400px;
-  display: block;
   width: 100%;
   width: stretch;
   min-width: 0;
@@ -155,7 +154,6 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  box-sizing: border-box;
   padding: 0 var(--nve-ref-size-200);
   overflow: hidden;
   white-space: nowrap;
@@ -204,7 +202,6 @@ nve-icon-button:is([part~='close-button'], [part~='fullscreen-button']) {
   flex: none;
   padding-inline: var(--header-control-inset) calc(var(--header-control-inset) + var(--nve-ref-border-width-sm));
   border-inline-start: var(--tab-border);
-  box-sizing: border-box;
 }
 
 .group-actions[data-authored-suffix] {
@@ -283,7 +280,6 @@ nve-resize-handle:hover:not(:state(active))::part(_line) {
 
 .scope-boundary {
   position: absolute;
-  box-sizing: border-box;
   pointer-events: none;
   opacity: 0;
   box-shadow: inset 0 0 0 var(--nve-ref-border-width-md) var(--nve-sys-accent-secondary-background);

@@ -11,7 +11,6 @@
   --font-weight: var(--nve-ref-font-weight-medium);
   --state-color-base: var(--nve-ref-color-gray-slate-1100);
   --border: 0;
-  display: block;
   overflow: hidden;
 }
 

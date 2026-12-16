@@ -6,7 +6,6 @@
   --gap: var(--nve-ref-space-sm);
   --min-height: var(--nve-sys-layer-container-min-height);
   --padding: var(--nve-sys-layer-container-padding);
-  display: block;
 }
 
 [internal-host] {

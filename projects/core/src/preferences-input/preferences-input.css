@@ -3,7 +3,6 @@
 
 :host {
   --color: var(--nve-sys-interaction-color);
-  display: block;
   width: fit-content;
 }
 

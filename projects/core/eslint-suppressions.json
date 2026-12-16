@@ -44,9 +44,19 @@
       "count": 1
     }
   },
+  "src/dashboard/panel-header/panel-header.ts": {
+    "local/no-duplicate-base-styles": {
+      "count": 1
+    }
+  },
   "src/dashboard/panel/panel.styling.test.ts": {
     "local-typescript/no-it-each": {
       "count": 2
+    }
+  },
+  "src/dashboard/panel/panel.ts": {
+    "local/no-duplicate-base-styles": {
+      "count": 1
     }
   },
   "src/dashboard/utils/action.utils.test.ts": {
@@ -313,6 +323,11 @@
       "count": 1
     }
   },
+  "src/workspace/panel-header/panel-header.ts": {
+    "local/no-duplicate-base-styles": {
+      "count": 2
+    }
+  },
   "src/workspace/utils/comparison.utils.test.ts": {
     "local-typescript/no-it-each": {
       "count": 2
@@ -436,6 +451,11 @@
   "src/workspace/workspace.tabs.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/workspace/workspace.ts": {
+    "local/no-duplicate-base-styles": {
+      "count": 3
     }
   }
 }

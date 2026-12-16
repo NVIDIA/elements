@@ -14,7 +14,6 @@
   --font-weight: var(--nve-ref-font-weight-medium);
   --color: var(--nve-sys-text-muted-color);
   --text-transform: initial;
-  display: block;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -52,7 +51,6 @@
   position: absolute;
   top: 0;
   overflow: hidden;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
 }
@@ -115,7 +113,6 @@ slot[name='prefix']:not([data-empty]) {
   align-items: center;
   width: max-content;
   pointer-events: auto;
-  box-sizing: border-box;
   z-index: 3;
 }
 

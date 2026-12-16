@@ -4,7 +4,6 @@
 :host {
   --border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color);
   --padding: var(--nve-ref-size-400);
-  display: block;
   width: 100%;
 }
 

@@ -9,14 +9,12 @@
   --stack-offset-y: 4px;
   --color: var(--nve-sys-text-emphasis-color);
   border-radius: var(--border-radius);
-  display: block;
   pointer-events: none;
 }
 
 [internal-host] {
   --_offset-x: max(0px, var(--stack-offset-x));
   --_offset-y: max(0px, var(--stack-offset-y));
-  box-sizing: border-box;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;
@@ -29,7 +27,6 @@
   grid-area: 1 / 1;
   min-width: 0;
   min-height: 0;
-  box-sizing: border-box;
   padding: var(--padding);
   overflow: hidden;
   text-overflow: ellipsis;
