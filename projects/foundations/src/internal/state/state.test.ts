@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { untilEvent } from '@internals/testing';
+
 import { define, supportsScopedRegistry } from '@nvidia-elements/foundations/internal/define';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
+
+import { untilEvent } from '@internals/testing';
 import { GlobalState } from './state.js';
 
 describe('GlobalStateService', () => {

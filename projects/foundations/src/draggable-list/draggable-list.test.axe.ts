@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { DraggableList } from '@nvidia-elements/foundations/draggable-list';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { DraggableList } from '@nvidia-elements/foundations/draggable-list';
 import '@nvidia-elements/foundations/draggable-list/define.js';
 
 describe(DraggableList.metadata.tag, () => {
@@ -14,7 +16,10 @@ describe(DraggableList.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-      <nve-draggable-list><button>Prepare data</button><button>Train model</button><button nve-draggable="dropzone">Move to end</button></nve-draggable-list>
+      <nve-draggable-list
+        ><button>Prepare data</button><button>Train model</button
+        ><button nve-draggable="dropzone">Move to end</button></nve-draggable-list
+      >
     `);
     list = fixture.querySelector('nve-draggable-list')!;
     await elementIsStable(list);

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ScrollBox } from '@nvidia-elements/foundations/scroll-box';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/foundations/scroll-box/define.js';
 
 describe(ScrollBox.metadata.tag, () => {
@@ -12,10 +14,10 @@ describe(ScrollBox.metadata.tag, () => {
     'should render auto-scroll="%s" without browser measurements',
     async mode => {
       const result = await ssrRunner.render(html`
-      <nve-scroll-box orientation="vertical" auto-scroll=${mode}>
-        <p nve-text="body">Conversation content</p>
-      </nve-scroll-box>
-    `);
+        <nve-scroll-box orientation="vertical" auto-scroll=${mode}>
+          <p nve-text="body">Conversation content</p>
+        </nve-scroll-box>
+      `);
       expect(result).toContain(`auto-scroll="${mode}"`);
       expect(result).toContain('Conversation content');
       expect(result).toContain('shadowroot="open"');

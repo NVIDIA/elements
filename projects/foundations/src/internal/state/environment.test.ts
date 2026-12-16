@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+
 import { getEnv, getHostDetails } from './environment.js';
 
 describe('getEnv', () => {

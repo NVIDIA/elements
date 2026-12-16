@@ -4,8 +4,10 @@
 import { html, render } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { VirtualList, type VirtualRange } from '@nvidia-elements/foundations/virtual-list';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 const frame = () => new Promise(requestAnimationFrame);

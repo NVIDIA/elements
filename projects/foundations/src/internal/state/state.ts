@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getDuplicatePackageGlobalVersionWarning } from './audit-logs.js';
 import { deepMerge } from '../utils/objects.js';
-import type {} from './types.js';
+import { getDuplicatePackageGlobalVersionWarning } from './audit-logs.js';
 import { getEnv, getHostDetails } from './environment.js';
+import type {} from './types.js';
 
 function createScopedRegistry(): CustomElementRegistry {
   const supported = globalThis.CustomElementRegistry && 'initialize' in CustomElementRegistry.prototype;

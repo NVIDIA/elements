@@ -5,7 +5,9 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { i18n, I18nController, I18nService, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 
 const i18nDefaults = {

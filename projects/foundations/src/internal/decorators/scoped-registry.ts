@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { RenderOptions } from 'lit';
+
+import { defineElement, supportsScopedRegistry } from '@nvidia-elements/foundations/internal/define';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
 import type { ElementDefinition } from '@nvidia-elements/foundations/internal/define';
-import { defineElement, supportsScopedRegistry } from '@nvidia-elements/foundations/internal/define';
 
 interface ScopedRegistryHost extends HTMLElement {
   createRenderRoot?: () => HTMLElement | DocumentFragment;

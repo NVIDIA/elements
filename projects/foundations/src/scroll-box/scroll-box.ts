@@ -3,8 +3,10 @@
 
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './scroll-box.css?inline';
 
 /**
@@ -65,15 +67,15 @@ export class ScrollBox extends LitElement {
       ${
         this.scrollShadow
           ? html`
-        <div class="shadow-layer" aria-hidden="true" hidden>
-          <div class="shadows">
-            <div class="edge top"></div>
-            <div class="edge right"></div>
-            <div class="edge bottom"></div>
-            <div class="edge left"></div>
-          </div>
-        </div>
-      `
+              <div class="shadow-layer" aria-hidden="true" hidden>
+                <div class="shadows">
+                  <div class="edge top"></div>
+                  <div class="edge right"></div>
+                  <div class="edge bottom"></div>
+                  <div class="edge left"></div>
+                </div>
+              </div>
+            `
           : nothing
       }
     `;

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { define, defineElement } from '@nvidia-elements/foundations/internal/define';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
+
 import { GlobalState } from '../state/state.js';
 
 let sequence = 0;

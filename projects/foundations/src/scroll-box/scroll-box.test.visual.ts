@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, test } from 'vitest';
 import type { Page } from 'playwright';
+import { afterEach, describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('scroll box visual', () => {

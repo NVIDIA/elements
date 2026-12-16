@@ -5,11 +5,13 @@
 import { LitElement } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { supportsScopedRegistry } from '@nvidia-elements/foundations/internal/define';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
 import type { ElementDefinition } from '@nvidia-elements/foundations/internal/define';
-import { supportsScopedRegistry } from '@nvidia-elements/foundations/internal/define';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+
+import { createFixture, removeFixture } from '@internals/testing';
 
 const uid = Math.random().toString(36).slice(2, 8);
 let counter = 0;

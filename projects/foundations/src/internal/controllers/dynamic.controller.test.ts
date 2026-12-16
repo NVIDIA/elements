@@ -5,8 +5,10 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { createControllerRegistry } from '@nvidia-elements/foundations/internal/controllers';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 @customElement('dynamic-controller-test-host')
 class TestHost extends LitElement {
