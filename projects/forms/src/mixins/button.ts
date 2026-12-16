@@ -1,11 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { TypeAnchorController } from '../internal/controllers/type-anchor.controller.js';
-import { TypeButtonController } from '../internal/controllers/type-button.controller.js';
-import { TypeCommandController } from '../internal/controllers/type-command.controller.js';
-import { TypePopoverInvokerController } from '../internal/controllers/type-popover-invoker.controller.js';
-import { TypeSubmitController } from '../internal/controllers/type-submit.controller.js';
 import { StateActiveController } from '../internal/controllers/state-active.controller.js';
 import { StateCurrentController } from '../internal/controllers/state-current.controller.js';
 import { StateDisabledController } from '../internal/controllers/state-disabled.controller.js';
@@ -13,7 +8,19 @@ import { StateExpandedController } from '../internal/controllers/state-expanded.
 import { StatePressedController } from '../internal/controllers/state-pressed.controller.js';
 import { StateReadOnlyController } from '../internal/controllers/state-readonly.controller.js';
 import { StateSelectedController } from '../internal/controllers/state-selected.controller.js';
+import { TypeAnchorController } from '../internal/controllers/type-anchor.controller.js';
+import { TypeButtonController } from '../internal/controllers/type-button.controller.js';
+import { TypeCommandController } from '../internal/controllers/type-command.controller.js';
+import { TypePopoverInvokerController } from '../internal/controllers/type-popover-invoker.controller.js';
+import { TypeSubmitController } from '../internal/controllers/type-submit.controller.js';
 import type { ReactiveController } from '../internal/controllers/types.js';
+import type {
+  ButtonFormControlConstructor,
+  ButtonType,
+  Constructor,
+  CurrentState,
+  PopoverTargetAction
+} from '../internal/types/button.js';
 import {
   attachInternals,
   getFlattenedDOMTree,
@@ -22,13 +29,6 @@ import {
   isFormElement,
   setAttributeValue
 } from '../internal/utils.js';
-import type {
-  ButtonFormControlConstructor,
-  ButtonType,
-  Constructor,
-  CurrentState,
-  PopoverTargetAction
-} from '../internal/types/button.js';
 /** @public */
 export type {
   ButtonFormControlMixinInstance,

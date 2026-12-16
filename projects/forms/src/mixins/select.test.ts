@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { SelectFormControlMixin } from './select.js';
 

@@ -3,8 +3,8 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
 
+import { createFixture, removeFixture } from '@internals/testing';
 import { StateSelectedController } from './state-selected.controller.js';
 import type { ReactiveController } from './types.js';
 

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect } from 'vitest';
-import { requiredValidator, valueSchemaValidator } from './index.js';
+
 import type { FormControlInstance } from '../internal/types.js';
+import { requiredValidator, valueSchemaValidator } from './index.js';
 
 describe('requiredValidator', () => {
   it('should return valid when value exists', () => {

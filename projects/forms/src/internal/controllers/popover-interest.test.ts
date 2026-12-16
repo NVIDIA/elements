@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { getPopoverInterest, popoverInterest } from './popover-interest.js';
 
 describe('popover interest', () => {

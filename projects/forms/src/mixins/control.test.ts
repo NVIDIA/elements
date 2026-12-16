@@ -3,9 +3,10 @@
 
 import { LitElement, html } from 'lit';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
 import { createFixture, removeFixture, untilEvent } from '@internals/testing';
-import { FormControlMixin } from './control.js';
 import { requiredValidator } from '../validators/index.js';
+import { FormControlMixin } from './control.js';
 
 export class TestElement extends FormControlMixin<typeof HTMLElement, string>(HTMLElement) {
   static readonly metadata = {
@@ -632,10 +633,11 @@ describe('mixin - file value', () => {
   let form: HTMLFormElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-    <form>
-      <ui-file-value name="test"></ui-file-value>
-    </form>`);
+    fixture = await createFixture(
+      html` <form>
+        <ui-file-value name="test"></ui-file-value>
+      </form>`
+    );
 
     element = fixture.querySelector<FileValueTestElement>('ui-file-value')!;
     form = fixture.querySelector('form')!;
@@ -760,10 +762,11 @@ describe('mixin - multiple files', () => {
   let form: HTMLFormElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-    <form>
-      <ui-multiple-file-value name="file-input"></ui-multiple-file-value>
-    </form>`);
+    fixture = await createFixture(
+      html` <form>
+        <ui-multiple-file-value name="file-input"></ui-multiple-file-value>
+      </form>`
+    );
 
     element = fixture.querySelector<MultipleFileValueTestElement>('ui-multiple-file-value')!;
     form = fixture.querySelector('form')!;

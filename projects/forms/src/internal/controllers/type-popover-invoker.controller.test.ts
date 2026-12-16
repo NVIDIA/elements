@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+import { userEvent } from 'vitest/browser';
 
+import { createFixture, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { ButtonFormControlMixin } from '../../mixins/button.js';
 import { popoverInterest, type PopoverInterestTarget } from './popover-interest.js';
 
@@ -168,7 +168,9 @@ describe('popover invoker', () => {
 
     it('should re-resolve inferred targets when popovertarget changes', async () => {
       fixture = await createFixture(html`
-        <popover-invoker-test-button popovertarget="first" style="interest-delay-start: 0s"></popover-invoker-test-button>
+        <popover-invoker-test-button
+          popovertarget="first"
+          style="interest-delay-start: 0s"></popover-invoker-test-button>
         <div id="first" popover="hint"></div>
         <div id="second" popover="hint"></div>
       `);
@@ -254,8 +256,14 @@ describe('popover invoker', () => {
 
     it('should preserve a preview reopened by another invoker during loseinterest', async () => {
       fixture = await createFixture(html`
-        <popover-invoker-test-button id="first" interestfor="target" style="interest-delay: 0s"></popover-invoker-test-button>
-        <popover-invoker-test-button id="second" interestfor="target" style="interest-delay: 0s"></popover-invoker-test-button>
+        <popover-invoker-test-button
+          id="first"
+          interestfor="target"
+          style="interest-delay: 0s"></popover-invoker-test-button>
+        <popover-invoker-test-button
+          id="second"
+          interestfor="target"
+          style="interest-delay: 0s"></popover-invoker-test-button>
         <div id="target" popover="manual"></div>
       `);
       const first = fixture.querySelector<HTMLElement>('#first')!;
@@ -303,7 +311,9 @@ describe('popover invoker', () => {
 
     it('should close the preview when autofocus moves into it and then leaves', async () => {
       fixture = await createFixture(html`
-        <popover-invoker-test-button tabindex="0" interestfor="target" style="interest-delay: 0s">Preview</popover-invoker-test-button>
+        <popover-invoker-test-button tabindex="0" interestfor="target" style="interest-delay: 0s"
+          >Preview</popover-invoker-test-button
+        >
         <div id="target" popover="manual"><button>Inside</button></div>
         <button id="outside">Outside</button>
       `);
@@ -328,7 +338,10 @@ describe('popover invoker', () => {
 
       beforeEach(async () => {
         fixture = await createFixture(html`
-          <popover-invoker-test-button interestfor="target" popovertarget="activation" style="interest-delay: 0.5s"></popover-invoker-test-button>
+          <popover-invoker-test-button
+            interestfor="target"
+            popovertarget="activation"
+            style="interest-delay: 0.5s"></popover-invoker-test-button>
           <div id="target" popover="manual"></div>
           <div id="activation" popover="manual"></div>
         `);
@@ -503,7 +516,8 @@ describe('popover invoker', () => {
           commandfor="preview"
           command="show-popover"
           style="interest-delay: 0s"
-        >Preview</popover-invoker-test-button>
+          >Preview</popover-invoker-test-button
+        >
         <button commandfor="preview">Activate</button>
         <div id="preview" popover>Contents</div>
       `);
@@ -1061,8 +1075,9 @@ describe('popover invoker', () => {
 
     it('should preview and activate a plain HTML popover', async () => {
       fixture = await createFixture(html`
-        <popover-invoker-test-button interestfor="popover" popovertarget="popover"
-          style="interest-delay: 0s">Open</popover-invoker-test-button>
+        <popover-invoker-test-button interestfor="popover" popovertarget="popover" style="interest-delay: 0s"
+          >Open</popover-invoker-test-button
+        >
         <div id="popover" popover>Contents</div>
       `);
       const trigger = fixture.querySelector<PopoverInvokerTestButton>('popover-invoker-test-button')!;

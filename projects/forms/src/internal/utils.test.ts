@@ -3,8 +3,8 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
 
+import { createFixture, removeFixture } from '@internals/testing';
 import {
   attachInternals,
   getFlattenedDOMTree,
