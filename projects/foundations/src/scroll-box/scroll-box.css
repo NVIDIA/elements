@@ -7,7 +7,6 @@
   --shadow-color: transparent;
   --shadow-size: var(--nve-ref-size-400);
   position: relative;
-  display: block;
   min-inline-size: 0;
   min-block-size: 0;
   writing-mode: inherit;
