@@ -1,11 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-
 import { generateDtsBundle } from 'dts-bundle-generator';
-
 import { build } from 'esbuild';
 import type { Plugin } from 'esbuild';
-
 import postcss from 'postcss';
 import type { AtRule } from 'postcss';
 

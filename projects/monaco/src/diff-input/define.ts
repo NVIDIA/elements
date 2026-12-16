@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { define } from '@nvidia-elements/foundations/internal/define';
-import { MonacoDiffInput } from '@nvidia-elements/monaco/diff-input';
 import { MonacoDiffEditor } from '@nvidia-elements/monaco/diff-editor';
+import { MonacoDiffInput } from '@nvidia-elements/monaco/diff-input';
 
 define(MonacoDiffInput);
 define(MonacoDiffEditor);

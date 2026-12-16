@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect, vi } from 'vitest';
-import { injectMonacoGlobalStyles, loadMonaco, loadEditorStyles } from './monaco.js';
+
 import { createMonacoEnvironment } from './environment.js';
+import { injectMonacoGlobalStyles, loadMonaco, loadEditorStyles } from './monaco.js';
 
 describe('Monaco Module', () => {
   describe('loadMonaco', () => {

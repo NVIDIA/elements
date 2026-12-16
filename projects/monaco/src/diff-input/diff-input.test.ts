@@ -4,11 +4,12 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
-import { MonacoDiffInput } from '@nvidia-elements/monaco/diff-input';
-import { MonacoDiffEditor } from '@nvidia-elements/monaco/diff-editor';
 
+import { MonacoDiffEditor } from '@nvidia-elements/monaco/diff-editor';
+import { MonacoDiffInput } from '@nvidia-elements/monaco/diff-input';
 import type * as monaco from '@nvidia-elements/monaco';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 
 import '@nvidia-elements/monaco/diff-input/define.js';
 
@@ -32,7 +33,10 @@ describe('nve-monaco-diff-input', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-      <nve-monaco-diff-input language="plaintext" original="original value" value="modified value"></nve-monaco-diff-input>
+      <nve-monaco-diff-input
+        language="plaintext"
+        original="original value"
+        value="modified value"></nve-monaco-diff-input>
     `);
     element = fixture.querySelector(MonacoDiffInput.metadata.tag) as MonacoDiffInput;
 

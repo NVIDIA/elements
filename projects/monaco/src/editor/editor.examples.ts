@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/monaco/editor/define.js';
 
 export default {
@@ -15,17 +16,14 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-monaco-editor></nve-monaco-editor>
-<script type="module">
-  const editor = document.querySelector('nve-monaco-editor');
-  editor.addEventListener('ready', (event) => {
-    const { editor, monaco } = event.target;
-    const model = monaco.editor.createModel(
-      'Hello World!',
-      'plaintext'
-    );
-    editor.setModel(model);
-  });
-</script>
-`
+    <nve-monaco-editor></nve-monaco-editor>
+    <script type="module">
+      const editor = document.querySelector('nve-monaco-editor');
+      editor.addEventListener('ready', event => {
+        const { editor, monaco } = event.target;
+        const model = monaco.editor.createModel('Hello World!', 'plaintext');
+        editor.setModel(model);
+      });
+    </script>
+  `
 };

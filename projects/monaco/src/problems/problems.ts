@@ -7,10 +7,9 @@ import { property } from 'lit/decorators.js';
 
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
+import { MonacoEditor } from '@nvidia-elements/monaco/editor';
 import type * as monaco from '@nvidia-elements/monaco';
 import type { Monaco } from '@nvidia-elements/monaco';
-import { MonacoEditor } from '@nvidia-elements/monaco/editor';
 
 import {
   toHoveredLineDecorations,
@@ -19,9 +18,8 @@ import {
 } from '../internal/formats/problems-format.js';
 import type { Problem, ProblemCode } from '../internal/types/index.js';
 import { equalsProblems } from '../internal/utils/problem-utils.js';
-
-import styles from './problems.css?inline';
 import loadingStyles from '../internal/base/loading.css?inline';
+import styles from './problems.css?inline';
 
 const EDITOR_OPTIONS: monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions = {
   contextmenu: false,

@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Monaco } from '@nvidia-elements/monaco';
-
 import { applyThemeForColorScheme, defineThemes } from '@nvidia-elements/monaco/themes';
+import type { Monaco } from '@nvidia-elements/monaco';
 
 let injectedGlobalStyles: CSSStyleSheet | undefined;
 

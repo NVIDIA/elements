@@ -5,16 +5,13 @@ import { LitElement } from 'lit';
 import type { TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import { FormControlMixin } from '@nvidia-elements/forms/mixins';
-
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type * as monaco from '@nvidia-elements/monaco';
 import type { Monaco } from '@nvidia-elements/monaco';
 import type { MonacoEditor } from '@nvidia-elements/monaco/editor';
 
 import type { BaseMonacoEditor } from './editor.js';
-
 import styles from './input.css?inline';
 import loadingStyles from './loading.css?inline';
 

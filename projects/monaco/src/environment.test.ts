@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
 import { createMonacoEnvironment } from './environment.js';
 
 vi.mock('./workers/json.worker.js?worker&inline', () => ({

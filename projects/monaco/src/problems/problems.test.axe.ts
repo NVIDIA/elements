@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { MonacoProblems } from '@nvidia-elements/monaco/problems';
+
 import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { MonacoProblems } from '@nvidia-elements/monaco/problems';
 import '@nvidia-elements/monaco/problems/define.js';
 
 describe(MonacoProblems.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(MonacoProblems.metadata.tag, () => {
   let element: MonacoProblems;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-monaco-problems></nve-monaco-problems>
-    `);
+    fixture = await createFixture(html` <nve-monaco-problems></nve-monaco-problems> `);
     element = fixture.querySelector(MonacoProblems.metadata.tag);
 
     await untilEvent(element, 'ready');
