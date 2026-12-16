@@ -2,18 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/plot/plot/define.js';
 
 export default {
   title: 'Elements/Plot',
-  component: 'nve-plot',
+  component: 'nve-plot'
 };
 
 /**
  * @summary Basic plot component.
  */
 export const Default = {
-  render: () => html`
-<nve-plot></nve-plot>
-  `
+  render: () => html` <nve-plot></nve-plot> `
 };

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Plot } from '@nvidia-elements/plot/plot';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/plot/plot/define.js';
 
 describe(Plot.metadata.tag, () => {
