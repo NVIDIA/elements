@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+
 import { registerElementsAutoValidation } from './auto-validation.js';
 import { registerElementsTools } from './tools.js';
 

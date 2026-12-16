@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   ExtensionAPI,
   ExtensionCommandContext,
   ExtensionContext,
   ToolResultEvent
 } from '@earendil-works/pi-coding-agent';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { ManagedToolMethod, ToolOutput } from '@internals/tools';
 import { registerElementsAutoValidation } from './auto-validation.js';
 

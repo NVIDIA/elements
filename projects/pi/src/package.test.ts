@@ -3,11 +3,12 @@
 
 import { access, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
-import piPackage from '../package.json' with { type: 'json' };
+import { describe, expect, it, vi } from 'vitest';
+
 import toolsPackage from '../../internals/tools/package.json' with { type: 'json' };
 import lintPackage from '../../lint/package.json' with { type: 'json' };
+import piPackage from '../package.json' with { type: 'json' };
 
 const { default: elementsExtension } = await import('../dist/index.js');
 

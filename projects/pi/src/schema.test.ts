@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import type { Schema } from '@internals/tools';
 import { applyPiToolInputDefaults, createPiToolOutputSchema, createPiToolParameters } from './schema.js';
 

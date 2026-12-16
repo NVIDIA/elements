@@ -4,6 +4,7 @@
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Text } from '@earendil-works/pi-tui';
 import type { TSchema } from 'typebox';
+
 import type { ElementsToolDetails } from './results.js';
 
 type ResultRenderer = NonNullable<ToolDefinition<TSchema, ElementsToolDetails>['renderResult']>;

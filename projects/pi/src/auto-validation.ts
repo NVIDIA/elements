@@ -9,6 +9,7 @@ import {
   type ExtensionContext,
   type ToolResultEvent
 } from '@earendil-works/pi-coding-agent';
+
 import type { ManagedToolMethod, ToolOutput } from '@internals/tools';
 import { piLogger } from './logging.js';
 import { getPiTools } from './tools.js';

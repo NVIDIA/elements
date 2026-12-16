@@ -11,6 +11,7 @@ import {
   truncateHead,
   type AgentToolResult
 } from '@earendil-works/pi-coding-agent';
+
 import type { ToolOutput } from '@internals/tools';
 
 export interface ElementsToolDetails {

@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Schema, ToolOutput } from '@internals/tools';
 import { Type, type TUnsafe } from 'typebox';
+
+import type { Schema, ToolOutput } from '@internals/tools';
 
 type PiToolInput = Record<string, unknown>;
 type SchemaEntry = [string, unknown];
