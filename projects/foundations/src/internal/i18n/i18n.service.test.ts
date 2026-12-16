@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { I18nService, I18nService_ } from './i18n.service.js';
 
 describe('I18nService', () => {

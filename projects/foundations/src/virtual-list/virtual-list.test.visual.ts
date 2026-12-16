@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner, ssrRunner } from '@internals/vite';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
@@ -35,7 +36,9 @@ describe('virtual list visual', () => {
   });
   test('hydrates the server slot and items without replacing them', async () => {
     const markup = await ssrRunner.render(
-      html`<nve-virtual-list item-count="1" item-height="40" style="--scroll-height:120px"><div style="height:40px">••• ••• •••</div></nve-virtual-list>`
+      html`<nve-virtual-list item-count="1" item-height="40" style="--scroll-height:120px"
+        ><div style="height:40px">••• ••• •••</div></nve-virtual-list
+      >`
     );
     await visualRunner.inspect(
       'virtual-list.hydration',

@@ -4,8 +4,10 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+
+import { createFixture, removeFixture } from '@internals/testing';
 
 @customElement('element-internals-test-element')
 class ElementInternalsTestElement extends LitElement {

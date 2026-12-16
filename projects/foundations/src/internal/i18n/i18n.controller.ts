@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
+
 import type { I18nDefaults, I18nStrings } from './i18n.service.js';
 import { I18nService } from './i18n.service.js';
 

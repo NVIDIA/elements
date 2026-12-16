@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import { ScrollBox } from '@nvidia-elements/foundations/scroll-box';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/foundations/scroll-box/define.js';
 
 describe(ScrollBox.metadata.tag, () => {

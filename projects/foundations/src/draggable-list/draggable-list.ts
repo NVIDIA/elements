@@ -4,6 +4,7 @@
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
+
 import { useStyles } from '../internal/styles/index.js';
 import { DraggableListController, type DraggableListControllerConfig } from './draggable-list.controller.js';
 import styles from './draggable-list.css?inline';
@@ -76,7 +77,8 @@ export class DraggableList extends LitElement {
   }
 
   render() {
-    return html`<div internal-host><slot @slotchange=${() => this.requestUpdate()}></slot></div><span class="announcement" role="status" aria-live="polite" aria-atomic="true">${this.announcement}</span>`;
+    return html`<div internal-host><slot @slotchange=${() => this.requestUpdate()}></slot></div
+      ><span class="announcement" role="status" aria-live="polite" aria-atomic="true">${this.announcement}</span>`;
   }
 
   /** Cancel pickup without requesting a reorder. */

@@ -3,8 +3,10 @@
 
 import { html, LitElement } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { draggableList } from '@nvidia-elements/foundations/draggable-list';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 function drag(element: HTMLElement, type: string) {
   const event = new DragEvent(type, {

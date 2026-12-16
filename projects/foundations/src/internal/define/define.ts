@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ElementDefinition } from './types.js';
 import { GlobalStateService } from '../state/state.js';
+import type { ElementDefinition } from './types.js';
 
 /** true if the browser supports scoped custom element registries */
 export const supportsScopedRegistry =

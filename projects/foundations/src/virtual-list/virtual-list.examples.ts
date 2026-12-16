@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 export default { title: 'Elements/Virtual List', component: 'nve-virtual-list' };
@@ -18,7 +19,8 @@ export const Default = {
       const list = document.querySelector('#demo-list');
       const data = Array.from({ length: 10000 }, (_, i) => 'Item ' + i);
       function draw(range) {
-        list.innerHTML = data.slice(range.start, range.end)
+        list.innerHTML = data
+          .slice(range.start, range.end)
           .map(item => '<div>' + item + '</div>')
           .join('');
       }
@@ -43,7 +45,8 @@ export const ScheduledRender = {
       function draw(range) {
         queueMicrotask(() => {
           if (list.range !== range) return;
-          list.innerHTML = data.slice(range.start, range.end)
+          list.innerHTML = data
+            .slice(range.start, range.end)
             .map(item => '<div>' + item + '</div>')
             .join('');
         });
@@ -73,7 +76,8 @@ export const Commands = {
       const list = document.querySelector('#command-viewport');
       const data = Array.from({ length: 10000 }, (_, i) => 'Item ' + i);
       function draw(range) {
-        list.innerHTML = data.slice(range.start, range.end)
+        list.innerHTML = data
+          .slice(range.start, range.end)
           .map(item => '<div>' + item + '</div>')
           .join('');
       }

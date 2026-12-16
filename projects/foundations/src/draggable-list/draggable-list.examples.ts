@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/foundations/draggable-list/define.js';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/drag-handle/define.js';
@@ -14,9 +15,15 @@ export default { title: 'Elements/Draggable List', component: 'nve-draggable-lis
 export const Default = {
   render: () => html`
     <nve-draggable-list id="task-order" style="max-width: 200px">
-      <div nve-layout="row gap:sm align:vertical-center"><nve-drag-handle aria-label="Move prepare data"></nve-drag-handle><span nve-text="body">Prepare data</span></div>
-      <div nve-layout="row gap:sm align:vertical-center"><nve-drag-handle aria-label="Move train model"></nve-drag-handle><span nve-text="body">Train model</span></div>
-      <div nve-layout="row gap:sm align:vertical-center"><nve-drag-handle aria-label="Move evaluate model"></nve-drag-handle><span nve-text="body">Evaluate model</span></div>
+      <div nve-layout="row gap:sm align:vertical-center"
+        ><nve-drag-handle aria-label="Move prepare data"></nve-drag-handle><span nve-text="body">Prepare data</span></div
+      >
+      <div nve-layout="row gap:sm align:vertical-center"
+        ><nve-drag-handle aria-label="Move train model"></nve-drag-handle><span nve-text="body">Train model</span></div
+      >
+      <div nve-layout="row gap:sm align:vertical-center"
+        ><nve-drag-handle aria-label="Move evaluate model"></nve-drag-handle><span nve-text="body">Evaluate model</span></div
+      >
     </nve-draggable-list>
     <script type="module">
       import '@nvidia-elements/core/drag-handle/define.js';
@@ -35,9 +42,15 @@ export const Default = {
 export const Horizontal = {
   render: () => html`
     <nve-draggable-list id="pipeline-order" orientation="horizontal">
-      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"><nve-drag-handle aria-label="Move prepare stage"></nve-drag-handle><span nve-text="body">Prepare</span></div>
-      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"><nve-drag-handle aria-label="Move train stage"></nve-drag-handle><span nve-text="body">Train</span></div>
-      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"><nve-drag-handle aria-label="Move evaluate stage"></nve-drag-handle><span nve-text="body">Evaluate</span></div>
+      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"
+        ><nve-drag-handle aria-label="Move prepare stage"></nve-drag-handle><span nve-text="body">Prepare</span></div
+      >
+      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"
+        ><nve-drag-handle aria-label="Move train stage"></nve-drag-handle><span nve-text="body">Train</span></div
+      >
+      <div nve-layout="row gap:sm align:vertical-center pad-x:sm"
+        ><nve-drag-handle aria-label="Move evaluate stage"></nve-drag-handle><span nve-text="body">Evaluate</span></div
+      >
     </nve-draggable-list>
     <script type="module">
       import '@nvidia-elements/core/drag-handle/define.js';
@@ -62,8 +75,12 @@ export const Connected = {
         </nve-card-header>
         <nve-card-content>
           <nve-draggable-list nve-draggable="dropzone" role="group" aria-label="Move to pending" tabindex="0" style="min-height: 150px;">
-            <div nve-layout="row gap:sm align:vertical-center"><nve-drag-handle aria-label="Move training job"></nve-drag-handle><span nve-text="body">Training</span></div>
-            <div nve-layout="row gap:sm align:vertical-center"><nve-drag-handle aria-label="Move evaluation job"></nve-drag-handle><span nve-text="body">Evaluation</span></div>
+            <div nve-layout="row gap:sm align:vertical-center"
+              ><nve-drag-handle aria-label="Move training job"></nve-drag-handle><span nve-text="body">Training</span></div
+            >
+            <div nve-layout="row gap:sm align:vertical-center"
+              ><nve-drag-handle aria-label="Move evaluation job"></nve-drag-handle><span nve-text="body">Evaluation</span></div
+            >
           </nve-draggable-list>
         </nve-card-content>
       </nve-card>

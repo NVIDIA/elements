@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 import '@nvidia-elements/foundations/scroll-box/define.js';
@@ -51,9 +52,7 @@ export const Axes = {
 export const Vertical = {
   render: () => html`
     <nve-scroll-box orientation="vertical" scroll-shadow aria-label="Training activity" style="block-size: 12rem;">
-      <div nve-layout="column gap:md pad:md">
-        ${Array.from({ length: 12 }, (_, index) => html`<p nve-text="body">Training job ${index + 1}</p>`)}
-      </div>
+      <div nve-layout="column gap:md pad:md"> ${Array.from({ length: 12 }, (_, index) => html`<p nve-text="body">Training job ${index + 1}</p>`)} </div>
     </nve-scroll-box>
   `
 };
@@ -120,8 +119,7 @@ export const JumpToLatest = {
           aria-label="Jump to latest message"
           commandfor="latest-messages"
           command="--scroll-to"
-          value="end"
-        ></nve-icon-button>
+          value="end"></nve-icon-button>
       </nve-scroll-box>
     </div>
     <style>
@@ -173,11 +171,8 @@ export const Horizontal = {
  */
 export const HiddenScrollbar = {
   render: () => html`
-    <nve-scroll-box orientation="vertical" scroll-shadow role="region" aria-label="Training activity"
-      style="block-size: 12rem; --scrollbar-width: none;">
-      <div nve-layout="column gap:md pad:md">
-        ${Array.from({ length: 12 }, (_, index) => html`<p nve-text="body">Training job ${index + 1}</p>`)}
-      </div>
+    <nve-scroll-box orientation="vertical" scroll-shadow role="region" aria-label="Training activity" style="block-size: 12rem; --scrollbar-width: none;">
+      <div nve-layout="column gap:md pad:md"> ${Array.from({ length: 12 }, (_, index) => html`<p nve-text="body">Training job ${index + 1}</p>`)} </div>
     </nve-scroll-box>
   `
 };

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { VirtualList } from '@nvidia-elements/foundations/virtual-list';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 describe(VirtualList.metadata.tag, () => {

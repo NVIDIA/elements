@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { DraggableList, type DraggableDropDetail } from '@nvidia-elements/foundations/draggable-list';
 import { I18nService } from '@nvidia-elements/foundations/internal/i18n';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/foundations/draggable-list/define.js';
 
 customElements.define(
