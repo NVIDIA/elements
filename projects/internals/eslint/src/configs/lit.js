@@ -6,6 +6,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 import elementDescriptionLength from '../local/element-description-length.js';
+import noDuplicateBaseStyles from '../local/no-duplicate-base-styles.js';
 import noHostManagedAriaAttributes from '../local/no-host-managed-aria-attributes.js';
 import noInvalidCssParts from '../local/no-invalid-css-parts.js';
 import noMissingBundleRegistration from '../local/no-missing-bundle-registration.js';
@@ -72,6 +73,7 @@ export const litConfig = [
           'no-invalid-css-parts': noInvalidCssParts,
           'require-component-metadata': requireComponentMetadata,
           'require-host-cssprop': requireHostCssprop,
+          'no-duplicate-base-styles': noDuplicateBaseStyles,
           'require-slot-jsdoc': requireSlotJsdoc,
           'element-description-length': elementDescriptionLength,
           'require-internal-host': requireInternalHost,
@@ -150,6 +152,7 @@ export const litConfig = [
       'local/require-component-metadata': ['error'],
       'local/element-description-length': ['error'],
       'local/require-host-cssprop': ['error'],
+      'local/no-duplicate-base-styles': ['error'],
       'local/require-slot-jsdoc': ['error'],
       'local/require-internal-host': ['error'],
       'local/require-element-definitions': ['error'],
