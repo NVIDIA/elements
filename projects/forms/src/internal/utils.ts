@@ -39,6 +39,13 @@ export function getFlattenedDOMTree(node: Node, depth = 10): HTMLElement[] {
   ).flat(depth);
 }
 
+/** Resolves tree-scoped ID references before the existing flattened-tree fallback. */
+export function getElementTargetById(root: Node, id: string | null): HTMLElement | null {
+  if (!id) return null;
+  const scope = root as Node & { getElementById?: (id: string) => HTMLElement | null };
+  return scope.getElementById?.(id) ?? getFlattenedDOMTree(root).find(element => element.id === id) ?? null;
+}
+
 export function getHostAnchor(host: PopoverAnchorElement, defaultAnchor = globalThis.document.body) {
   const anchor = host.anchor;
 

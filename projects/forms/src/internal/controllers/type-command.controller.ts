@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getFlattenedDOMTree } from '../utils.js';
+import { getElementTargetById } from '../utils.js';
 import type { ReactiveController, ReactiveElement } from './types.js';
 
 type CommandBehaviorHost = ReactiveElement & {
@@ -82,6 +82,6 @@ export class TypeCommandController<T extends CommandBehaviorHost> implements Rea
       return null;
     }
 
-    return getFlattenedDOMTree(this.host.getRootNode() as HTMLElement).find(el => el.id === id) ?? null;
+    return getElementTargetById(this.host.getRootNode(), id);
   }
 }

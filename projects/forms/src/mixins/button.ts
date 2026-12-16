@@ -16,7 +16,7 @@ import { StateSelectedController } from '../internal/controllers/state-selected.
 import type { ReactiveController } from '../internal/controllers/types.js';
 import {
   attachInternals,
-  getFlattenedDOMTree,
+  getElementTargetById,
   getStringValue,
   hasAttributeValue,
   isFormElement,
@@ -394,7 +394,7 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     }
 
     #getElementById(id: string | null) {
-      return id ? (getFlattenedDOMTree(this.getRootNode()).find(element => element.id === id) ?? null) : null;
+      return getElementTargetById(this.getRootNode(), id);
     }
 
     #setElementTarget(attribute: ElementTargetAttribute, value: HTMLElement | null) {

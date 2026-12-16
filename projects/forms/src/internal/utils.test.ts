@@ -8,6 +8,7 @@ import { createFixture, removeFixture } from '@internals/testing';
 import {
   attachInternals,
   getFlattenedDOMTree,
+  getElementTargetById,
   getHostAnchor,
   getStringValue,
   hasAttributeValue,
@@ -80,6 +81,27 @@ describe('dom tree utilities', () => {
       removeFixture(fixture);
       fixture = undefined;
     }
+  });
+
+  it('resolves light DOM references before shadow slots render', async () => {
+    fixture = await createFixture(html`<div id="lookup-host"><div id="lookup-target"></div></div>`);
+    const host = fixture.querySelector<HTMLElement>('#lookup-host')!;
+    const target = fixture.querySelector<HTMLElement>('#lookup-target')!;
+    host.attachShadow({ mode: 'open' });
+    expect(getElementTargetById(document, target.id)).toBe(target);
+    expect(getElementTargetById(document, '')).toBe(null);
+  });
+
+  it('retains flattened-tree fallback for existing cross-root references', async () => {
+    fixture = await createFixture(html`<div id="lookup-shadow-host"></div>`);
+    const host = fixture.querySelector<HTMLElement>('#lookup-shadow-host')!;
+    const root = host.attachShadow({ mode: 'open' });
+    const target = document.createElement('div');
+    target.id = 'lookup-shadow-target';
+    root.append(target);
+    expect(getElementTargetById(document, target.id)).toBe(target);
+    expect(getElementTargetById(root, target.id)).toBe(target);
+    expect(getElementTargetById(document, 'missing-target')).toBe(null);
   });
 
   it('should flatten element children', async () => {
