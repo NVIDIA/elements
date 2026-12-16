@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, assert, vi, beforeEach, afterEach } from 'vitest';
 import { marked } from 'marked';
 import ora, { type Ora } from 'ora';
+import { describe, it, expect, assert, vi, beforeEach, afterEach } from 'vitest';
+
 import type { ManagedToolMethod, Schema, ToolOutput } from '@internals/tools';
 import {
   banner,

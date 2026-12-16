@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { chmod, copyFile, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { accessSync, constants, createReadStream, createWriteStream, existsSync, realpathSync } from 'node:fs';
+import { chmod, copyFile, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve, win32 } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
+
 import { elementsSkill, writeSkillDirectory } from '@internals/tools/skills';
 import { colors } from './utils.js';
 

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import examplesRenderHtml from './examples-render.html?raw';
 import iconsListHtml from './api-icons-list.html?raw';
 import tokensListHtml from './api-tokens-list.html?raw';
+import examplesRenderHtml from './examples-render.html?raw';
 
 export interface UIResource {
   name: string;

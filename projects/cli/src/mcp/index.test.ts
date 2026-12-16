@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, assert, vi, beforeEach, afterEach } from 'vitest';
 import type { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { describe, it, expect, assert, vi, beforeEach, afterEach } from 'vitest';
 
 const {
   mockRegisterTool,

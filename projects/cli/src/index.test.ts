@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, it, expect } from 'vitest';
+
 import { VERSION } from './index.js';
 
 const NATIVE_BINARY_FILENAMES = new Map([

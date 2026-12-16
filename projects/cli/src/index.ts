@@ -6,11 +6,13 @@
 process.env.ELEMENTS_ENV = 'cli';
 
 /* istanbul ignore file -- @preserve */
+import { performance } from 'perf_hooks';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
-import { performance } from 'perf_hooks';
+
 import { type ManagedToolMethod, tools, ToolSupport, type Schema } from '@internals/tools';
 import { installNve } from './install.js';
+import { notifyIfUpdateAvailable } from './update.js';
 import {
   banner,
   colors,
@@ -20,7 +22,6 @@ import {
   isInteractiveTerminal,
   runAsyncTool
 } from './utils.js';
-import { notifyIfUpdateAvailable } from './update.js';
 
 export const VERSION = '0.0.0';
 export const BUILD_SHA = '__NVE_BUILD_CHECKSUM__';

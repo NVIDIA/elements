@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
 import { MCP_UI_MIME_TYPE, uiResources } from './index.js';
 
 const DIST_MCP_UI_DIR = resolve(import.meta.dirname, '../../../dist/mcp/ui');
