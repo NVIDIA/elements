@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/notification/define.js';
 import '@nvidia-elements/core/dialog/define.js';
 import '@nvidia-elements/core/button/define.js';
@@ -22,12 +23,12 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-notification id="notification" position="top" close-timeout="2000">
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-button popovertarget="notification">button</nve-button>
-`
+    <nve-notification id="notification" position="top" close-timeout="2000">
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-button popovertarget="notification">button</nve-button>
+  `
 };
 
 /**
@@ -35,15 +36,15 @@ export const Default = {
  */
 export const Actions = {
   render: () => html`
-<nve-notification position="center">
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body">some text content in a notification</p>
-  <div nve-layout="row gap:sm align:right">
-    <nve-button container="inline">Dismiss</nve-button>
-    <nve-button container="inline">Accept</nve-button>
-  </div>
-</nve-notification>
-`
+    <nve-notification position="center">
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+      <div nve-layout="row gap:sm align:right">
+        <nve-button container="inline">Dismiss</nve-button>
+        <nve-button container="inline">Accept</nve-button>
+      </div>
+    </nve-notification>
+  `
 };
 
 /**
@@ -52,15 +53,15 @@ export const Actions = {
  */
 export const CustomStatus = {
   render: () => html`
-<nve-notification style="--status-color: var(--nve-ref-color-purple-plum-800)" position="center">
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body">some text content in a notification</p>
-  <nve-icon slot="icon" name="sparkles" aria-label="Info"></nve-icon>
-  <div nve-layout="row align:right">
-    <nve-button container="inline">Action</nve-button>
-  </div>
-</nve-notification>
-`
+    <nve-notification style="--status-color: var(--nve-ref-color-purple-plum-800)" position="center">
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+      <nve-icon slot="icon" name="sparkles" aria-label="Info"></nve-icon>
+      <div nve-layout="row align:right">
+        <nve-button container="inline">Action</nve-button>
+      </div>
+    </nve-notification>
+  `
 };
 
 /**
@@ -69,11 +70,11 @@ export const CustomStatus = {
  */
 export const Visual = {
   render: () => html`
-<nve-notification position="center">
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-`
+    <nve-notification position="center">
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+  `
 };
 
 /**
@@ -82,10 +83,10 @@ export const Visual = {
  */
 export const ContentWrap = {
   render: () => html`
-<nve-notification position="center">
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body" style="width: 230px">some text content in a notification with some really long text in it that just keeps going...</p>
-</nve-notification>
+    <nve-notification position="center">
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body" style="width: 230px">some text content in a notification with some really long text in it that just keeps going...</p>
+    </nve-notification>
   `
 };
 
@@ -95,19 +96,19 @@ export const ContentWrap = {
  */
 export const Events = {
   render: () => html`
-<nve-notification id="notification" position="top" close-timeout="2000" closable>
-  <h3 nve-text="label">Notification</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-button popovertarget="notification">button</nve-button>
-<script type="module">
-  const notification = document.querySelector('nve-notification');
-  notification.addEventListener('beforetoggle', () => console.log('beforetoggle'));
-  notification.addEventListener('toggle', () => console.log('toggle'));
-  notification.addEventListener('close', () => console.log('close'));
-  notification.addEventListener('open', () => console.log('open'));
-</script>
-`
+    <nve-notification id="notification" position="top" close-timeout="2000" closable>
+      <h3 nve-text="label">Notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-button popovertarget="notification">button</nve-button>
+    <script type="module">
+      const notification = document.querySelector('nve-notification');
+      notification.addEventListener('beforetoggle', () => console.log('beforetoggle'));
+      notification.addEventListener('toggle', () => console.log('toggle'));
+      notification.addEventListener('close', () => console.log('close'));
+      notification.addEventListener('open', () => console.log('open'));
+    </script>
+  `
 };
 
 /**
@@ -115,25 +116,26 @@ export const Events = {
  */
 export const InteractiveGroup = {
   render: () => html`
-<nve-notification-group position="bottom" alignment="end" id="group"></nve-notification-group>
-<nve-button>generate</nve-button>
+    <nve-notification-group position="bottom" alignment="end" id="group"></nve-notification-group>
+    <nve-button>generate</nve-button>
 
-<script type="module">
-  const button = document.querySelector('nve-button');
-  button.addEventListener('click', () => {
-    const notification = document.createElement('nve-notification');
-    notification.closable = true;
-    notification.status = ['warning', 'danger', 'success', 'accent', undefined][Math.floor(Math.random() * 5)];
-    notification.innerHTML = '<h3 nve-text="label">' + (notification.status ?? 'default') + '</h3><p nve-text="body">some text content in a notification</p>';
-    notification.closeTimeout = 1000 * (document.querySelectorAll('nve-notification').length + 1);
-    notification.addEventListener('close', () => notification.remove(), { once: true });
-    notification.position = 'bottom';
-    notification.alignment = 'end';
+    <script type="module">
+      const button = document.querySelector('nve-button');
+      button.addEventListener('click', () => {
+        const notification = document.createElement('nve-notification');
+        notification.closable = true;
+        notification.status = ['warning', 'danger', 'success', 'accent', undefined][Math.floor(Math.random() * 5)];
+        notification.innerHTML =
+          '<h3 nve-text="label">' + (notification.status ?? 'default') + '</h3><p nve-text="body">some text content in a notification</p>';
+        notification.closeTimeout = 1000 * (document.querySelectorAll('nve-notification').length + 1);
+        notification.addEventListener('close', () => notification.remove(), { once: true });
+        notification.position = 'bottom';
+        notification.alignment = 'end';
 
-    document.querySelector('nve-notification-group').prepend(notification);
-  });
-</script>
-`
+        document.querySelector('nve-notification-group').prepend(notification);
+      });
+    </script>
+  `
 };
 
 /**
@@ -141,28 +143,28 @@ export const InteractiveGroup = {
  */
 export const Status = {
   render: () => html`
-<nve-notification-group position="center">
-  <nve-notification>
-    <h3 nve-text="label">Default</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification status="accent">
-    <h3 nve-text="label">Accent</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification status="success">
-    <h3 nve-text="label">Success</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification status="warning">
-    <h3 nve-text="label">Warning</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification status="danger">
-    <h3 nve-text="label">Danger</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-</nve-notification-group>
+    <nve-notification-group position="center">
+      <nve-notification>
+        <h3 nve-text="label">Default</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification status="accent">
+        <h3 nve-text="label">Accent</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification status="success">
+        <h3 nve-text="label">Success</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification status="warning">
+        <h3 nve-text="label">Warning</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification status="danger">
+        <h3 nve-text="label">Danger</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+    </nve-notification-group>
   `
 };
 
@@ -172,57 +174,57 @@ export const Status = {
  */
 export const Alignment = {
   render: () => html`
-<nve-notification position="top">
-  <h3 nve-text="label">Top</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="top" alignment="start">
-  <h3 nve-text="label">Top Start</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="top" alignment="end">
-  <h3 nve-text="label">Top End</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
+    <nve-notification position="top">
+      <h3 nve-text="label">Top</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="top" alignment="start">
+      <h3 nve-text="label">Top Start</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="top" alignment="end">
+      <h3 nve-text="label">Top End</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
 
-<nve-notification position="right">
-  <h3 nve-text="label">Right</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="right" alignment="start">
-  <h3 nve-text="label">Right Start</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="right" alignment="end">
-  <h3 nve-text="label">Right End</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
+    <nve-notification position="right">
+      <h3 nve-text="label">Right</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="right" alignment="start">
+      <h3 nve-text="label">Right Start</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="right" alignment="end">
+      <h3 nve-text="label">Right End</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
 
-<nve-notification position="bottom">
-  <h3 nve-text="label">Bottom</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="bottom" alignment="start">
-  <h3 nve-text="label">Bottom Start</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="bottom" alignment="end">
-  <h3 nve-text="label">Bottom End</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
+    <nve-notification position="bottom">
+      <h3 nve-text="label">Bottom</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="bottom" alignment="start">
+      <h3 nve-text="label">Bottom Start</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="bottom" alignment="end">
+      <h3 nve-text="label">Bottom End</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
 
-<nve-notification position="left">
-  <h3 nve-text="label">Left</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="left" alignment="start">
-  <h3 nve-text="label">Left Start</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="left" alignment="end">
-  <h3 nve-text="label">Left End</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
+    <nve-notification position="left">
+      <h3 nve-text="label">Left</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="left" alignment="start">
+      <h3 nve-text="label">Left Start</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="left" alignment="end">
+      <h3 nve-text="label">Left End</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
   `
 };
 
@@ -232,22 +234,22 @@ export const Alignment = {
  */
 export const Position = {
   render: () => html`
-<nve-notification position="top">
-  <h3 nve-text="label">Position Top</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="right">
-  <h3 nve-text="label">Position Right</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="bottom">
-  <h3 nve-text="label">Position Bottom</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
-<nve-notification position="left">
-  <h3 nve-text="label">Position Left</h3>
-  <p nve-text="body">some text content in a notification</p>
-</nve-notification>
+    <nve-notification position="top">
+      <h3 nve-text="label">Position Top</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="right">
+      <h3 nve-text="label">Position Right</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="bottom">
+      <h3 nve-text="label">Position Bottom</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
+    <nve-notification position="left">
+      <h3 nve-text="label">Position Left</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
   `
 };
 
@@ -257,65 +259,65 @@ export const Position = {
  */
 export const PositionGroup = {
   render: () => html`
-<nve-notification-group position="top">
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-</nve-notification-group>
+    <nve-notification-group position="top">
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+    </nve-notification-group>
 
-<nve-notification-group position="right">
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-</nve-notification-group>
+    <nve-notification-group position="right">
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+    </nve-notification-group>
 
-<nve-notification-group position="bottom">
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-</nve-notification-group>
+    <nve-notification-group position="bottom">
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+    </nve-notification-group>
 
-<nve-notification-group position="left">
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-  <nve-notification closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">some text content in a notification</p>
-  </nve-notification>
-</nve-notification-group>
+    <nve-notification-group position="left">
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+      <nve-notification closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">some text content in a notification</p>
+      </nve-notification>
+    </nve-notification-group>
   `
 };
 
@@ -325,38 +327,38 @@ export const PositionGroup = {
  */
 export const Drawer = {
   render: () => html`
-<nve-drawer closable position="right">
-  <nve-drawer-header>
-    <h3 nve-text="heading semibold sm">Notifications</h3>
-  </nve-drawer-header>
-  <nve-notification closable container="flat">
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
-  </nve-notification>
-  <nve-notification status="accent" container="flat" closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
-  </nve-notification>
-  <nve-notification status="success" container="flat" closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
-  </nve-notification>
-  <nve-notification status="warning" container="flat" closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
-  </nve-notification>
-  <nve-notification status="danger" container="flat" closable>
-    <h3 nve-text="label">Notification</h3>
-    <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
-  </nve-notification>
-  <nve-drawer-footer>
-    <div nve-layout="grid gap:sm span-items:6">
-      <nve-button interaction="destructive" container="flat">Clear All</nve-button>
-      <nve-button>Mark All as Read</nve-button>
-    </div>
-  </nve-drawer-footer>
-</nve-drawer>
-  `,
+    <nve-drawer closable position="right">
+      <nve-drawer-header>
+        <h3 nve-text="heading semibold sm">Notifications</h3>
+      </nve-drawer-header>
+      <nve-notification closable container="flat">
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
+      </nve-notification>
+      <nve-notification status="accent" container="flat" closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
+      </nve-notification>
+      <nve-notification status="success" container="flat" closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
+      </nve-notification>
+      <nve-notification status="warning" container="flat" closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
+      </nve-notification>
+      <nve-notification status="danger" container="flat" closable>
+        <h3 nve-text="label">Notification</h3>
+        <p nve-text="body">This is a notification in a notification drawer, messages should be succinct.</p>
+      </nve-notification>
+      <nve-drawer-footer>
+        <div nve-layout="grid gap:sm span-items:6">
+          <nve-button interaction="destructive" container="flat">Clear All</nve-button>
+          <nve-button>Mark All as Read</nve-button>
+        </div>
+      </nve-drawer-footer>
+    </nve-drawer>
+  `
 };
 
 /**
@@ -365,15 +367,17 @@ export const Drawer = {
  */
 export const ShadowRoot = {
   render: () => html`
-<test-notification-shadow-root></test-notification-shadow-root>
-<script type="module">
-  customElements.define('test-notification-shadow-root', class TestNotificationShadowRoot extends HTMLElement {
-    constructor() {
-      super();
-      this._shadow = this.attachShadow({mode: 'open'});
+    <test-notification-shadow-root></test-notification-shadow-root>
+    <script type="module">
+      customElements.define(
+        'test-notification-shadow-root',
+        class TestNotificationShadowRoot extends HTMLElement {
+          constructor() {
+            super();
+            this._shadow = this.attachShadow({ mode: 'open' });
 
-      const template = document.createElement('template');
-      template.innerHTML = \`
+            const template = document.createElement('template');
+            template.innerHTML = \`
         <nve-notification position="top">
           top
         </nve-notification>
@@ -414,10 +418,11 @@ export const ShadowRoot = {
           left end
         </nve-notification>
       \`;
-      this._shadow.appendChild(template.content);
-    }
-  });
-</script>
+            this._shadow.appendChild(template.content);
+          }
+        }
+      );
+    </script>
   `
 };
 
@@ -427,32 +432,30 @@ export const ShadowRoot = {
  */
 export const Layers = {
   render: () => html`
-<nve-button>Notification</nve-button>
-<nve-button popovertarget="dialog">Dialog</nve-button>
-<nve-notification-group position="bottom" alignment="end" id="group"></nve-notification-group>
-<nve-dialog id="dialog" modal closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">Notification</h3>
-  </nve-dialog-header>
-  <p nve-text="body">This should not cause the dialog to close</p>
-</nve-dialog>
+    <nve-button>Notification</nve-button>
+    <nve-button popovertarget="dialog">Dialog</nve-button>
+    <nve-notification-group position="bottom" alignment="end" id="group"></nve-notification-group>
+    <nve-dialog id="dialog" modal closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">Notification</h3>
+      </nve-dialog-header>
+      <p nve-text="body">This should not cause the dialog to close</p>
+    </nve-dialog>
 
-<script type="module">
-  const button = document.querySelector('nve-button');
-  button.addEventListener('click', () => {
-    const notification = document.createElement('nve-notification');
-    notification.closable = true;
-    notification.status = ['warning', 'danger', 'success', 'accent', undefined][Math.floor(Math.random() * 5)];
-    notification.innerHTML =
-      '<h3 nve-text="label">' +
-      (notification.status ?? "default") +
-      '</h3><p nve-text="body">some text content in a notification</p>';
-    notification.closeTimeout = 3000 * (document.querySelectorAll('nve-notification').length + 1);
-    notification.addEventListener('close', () => notification.remove(), { once: true });
-    notification.position = 'bottom';
-    notification.alignment = 'end';
-    document.querySelector('nve-notification-group').prepend(notification);
-  });
-</script>
-`
+    <script type="module">
+      const button = document.querySelector('nve-button');
+      button.addEventListener('click', () => {
+        const notification = document.createElement('nve-notification');
+        notification.closable = true;
+        notification.status = ['warning', 'danger', 'success', 'accent', undefined][Math.floor(Math.random() * 5)];
+        notification.innerHTML =
+          '<h3 nve-text="label">' + (notification.status ?? 'default') + '</h3><p nve-text="body">some text content in a notification</p>';
+        notification.closeTimeout = 3000 * (document.querySelectorAll('nve-notification').length + 1);
+        notification.addEventListener('close', () => notification.remove(), { once: true });
+        notification.position = 'bottom';
+        notification.alignment = 'end';
+        document.querySelector('nve-notification-group').prepend(notification);
+      });
+    </script>
+  `
 };

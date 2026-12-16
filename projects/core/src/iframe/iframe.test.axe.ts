@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Iframe } from '@nvidia-elements/core/iframe';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Iframe } from '@nvidia-elements/core/iframe';
 import '@nvidia-elements/core/iframe/define.js';
 
 describe(Iframe.metadata.tag, () => {

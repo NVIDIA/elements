@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Dropzone } from '@nvidia-elements/core/dropzone';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Dropzone } from '@nvidia-elements/core/dropzone';
 import '@nvidia-elements/core/dropzone/define.js';
 
 describe(Dropzone.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(Dropzone.metadata.tag, () => {
   let element: Dropzone;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-dropzone></nve-dropzone>
-    `);
+    fixture = await createFixture(html` <nve-dropzone></nve-dropzone> `);
     element = fixture.querySelector(Dropzone.metadata.tag);
     await elementIsStable(element);
   });

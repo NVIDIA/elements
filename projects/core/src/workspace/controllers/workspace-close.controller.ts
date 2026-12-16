@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { canClosePanel, closePanel } from '../utils/model/operations.utils.js';
-
 import type { WorkspacePanel } from '../panel/panel.js';
-
+import { canClosePanel, closePanel } from '../utils/model/operations.utils.js';
 import type { WorkspaceCloseDetail, WorkspaceLayout } from '../workspace.types.js';
 
 interface WorkspaceCloseHost extends HTMLElement {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { AvatarGroup } from '@nvidia-elements/core/avatar';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/avatar/define.js';
 
 describe(AvatarGroup.metadata.tag, () => {

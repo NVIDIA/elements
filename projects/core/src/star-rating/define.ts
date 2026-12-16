@@ -6,8 +6,8 @@ import '@nvidia-elements/core/icon/icons/star-half.js';
 import '@nvidia-elements/core/icon/icons/star-stroke.js';
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { StarRating } from '@nvidia-elements/core/star-rating';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(StarRating);
 

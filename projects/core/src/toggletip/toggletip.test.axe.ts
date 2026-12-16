@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Toggletip } from '@nvidia-elements/core/toggletip';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Toggletip } from '@nvidia-elements/core/toggletip';
 import '@nvidia-elements/core/toggletip/define.js';
 
 describe(Toggletip.metadata.tag, () => {

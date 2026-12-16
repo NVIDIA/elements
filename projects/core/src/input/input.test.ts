@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
+
 import { Input } from '@nvidia-elements/core/input';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/input/define.js';
 
 describe(Input.metadata.tag, () => {

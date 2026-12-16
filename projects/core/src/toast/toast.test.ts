@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
+
+import { Icon } from '@nvidia-elements/core/icon';
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { Toast } from '@nvidia-elements/core/toast';
-import { Icon } from '@nvidia-elements/core/icon';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/toast/define.js';
 
 describe(Toast.metadata.tag, () => {
@@ -14,9 +16,7 @@ describe(Toast.metadata.tag, () => {
   let element: Toast;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-toast>hello</nve-toast>
-    `);
+    fixture = await createFixture(html` <nve-toast>hello</nve-toast> `);
     element = fixture.querySelector(Toast.metadata.tag);
     element.hidePopover();
     await elementIsStable(element);

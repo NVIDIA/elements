@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
-import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './drag-handle.css?inline';
 
 /**
@@ -44,7 +46,11 @@ export class DragHandle extends ButtonFormControlMixin(LitElement) {
   render() {
     return html`
       <div internal-host interaction-state focus-within>
-        <nve-icon name="drag" .appearance=${this.pressed || this.expanded ? 'solid' : 'outline'} aria-hidden="true" part="icon"></nve-icon>
+        <nve-icon
+          name="drag"
+          .appearance=${this.pressed || this.expanded ? 'solid' : 'outline'}
+          aria-hidden="true"
+          part="icon"></nve-icon>
       </div>
     `;
   }

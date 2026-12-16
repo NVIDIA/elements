@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { PanelFooter } from '@nvidia-elements/core/panel';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/panel/define.js';
 
 /* eslint-disable @nvidia-elements/lint/no-deprecated-tags -- deprecated panel contract test intentionally exercises panel tags. */

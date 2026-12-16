@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Card } from '@nvidia-elements/core/card';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/card/define.js';
 
 describe(Card.metadata.tag, () => {

@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { userEvent } from 'vitest/browser';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
-
 import type { Workspace, WorkspaceCloseDetail, WorkspaceLayout, WorkspacePanel } from './index.js';
-
 import './define.js';
 
 const arrangement = {
@@ -42,7 +40,9 @@ describe('workspace close behavior', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-workspace closable .value=${arrangement} style="width:800px;height:320px">
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input aria-label="Notes" value="retained"></nve-workspace-panel>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input aria-label="Notes" value="retained"
+        /></nve-workspace-panel>
         <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header></nve-workspace-panel>
         <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header></nve-workspace-panel>
       </nve-workspace>

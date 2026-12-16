@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Month } from '@nvidia-elements/core/month';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/month/define.js';
 
 describe(Month.metadata.tag, () => {

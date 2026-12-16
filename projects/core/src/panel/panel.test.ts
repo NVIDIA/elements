@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { Panel, PanelHeader, PanelFooter } from '@nvidia-elements/core/panel';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { getFlattenedDOMTree } from '@nvidia-elements/core/internal';
+import { Panel, PanelHeader, PanelFooter } from '@nvidia-elements/core/panel';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/panel/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 

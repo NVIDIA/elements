@@ -3,12 +3,13 @@
 
 import { css, html, LitElement } from 'lit';
 import { state } from 'lit/decorators/state.js';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import { keyNavigationList } from '@nvidia-elements/core/internal';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
 
 export default {
   title: 'Internal/Controllers'
-}
+};
 
 const styles = css`
   section {
@@ -44,7 +45,7 @@ class DemoKeyNavigationList extends LitElement {
   get keynavListConfig() {
     return {
       items: this.shadowRoot.querySelectorAll<HTMLElement>('button')
-    }
+    };
   }
 
   @state() private selected = '0';
@@ -53,13 +54,15 @@ class DemoKeyNavigationList extends LitElement {
   static styles = [styles];
 
   render() {
-    return html`
-      <p nve-text="body">Selected: ${this.selected}</p>
+    return html` <p nve-text="body">Selected: ${this.selected}</p>
       <p nve-text="body">Active: ${this.active}</p>
       <section @nve-key-change=${e => (this.active = e.detail.activeItem.textContent)}>
-        ${Array.from(Array(10).keys()).map(i => html`<div>
-          <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
-        </div>`)}
+        ${Array.from(Array(10).keys()).map(
+          i =>
+            html`<div>
+              <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
+            </div>`
+        )}
       </section>`;
   }
 }
@@ -79,7 +82,7 @@ class DemoKeyNavigationListVertical extends LitElement {
     return {
       layout: 'vertical',
       items: this.shadowRoot.querySelectorAll<HTMLElement>('button')
-    }
+    };
   }
 
   @state() private selected = '0';
@@ -92,9 +95,12 @@ class DemoKeyNavigationListVertical extends LitElement {
       <p nve-text="body">Selected: ${this.selected}</p>
       <p nve-text="body">Active: ${this.active}</p>
       <section class="vertical" @nve-key-change=${e => (this.active = e.detail.activeItem.textContent)}>
-        ${Array.from(Array(10).keys()).map(i => html`<div>
-          <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
-        </div>`)}
+        ${Array.from(Array(10).keys()).map(
+          i =>
+            html`<div>
+              <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
+            </div>`
+        )}
       </section>
     `;
   }
@@ -116,7 +122,7 @@ class DemoKeyNavigationListLoop extends LitElement {
       loop: true,
       layout: 'vertical',
       items: this.shadowRoot.querySelectorAll<HTMLElement>('button')
-    }
+    };
   }
 
   @state() private selected = '0';
@@ -125,13 +131,15 @@ class DemoKeyNavigationListLoop extends LitElement {
   static styles = [styles];
 
   render() {
-    return html`
-      <p nve-text="body">Selected: ${this.selected}</p>
+    return html` <p nve-text="body">Selected: ${this.selected}</p>
       <p nve-text="body">Active: ${this.active}</p>
       <section class="vertical" @nve-key-change=${e => (this.active = e.detail.activeItem.textContent)}>
-        ${Array.from(Array(10).keys()).map(i => html`<div>
-          <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
-        </div>`)}
+        ${Array.from(Array(10).keys()).map(
+          i =>
+            html`<div>
+              <button ?selected=${this.selected === `${i}`} @click=${e => (this.selected = e.target.innerText)}>${i}</button>
+            </div>`
+        )}
       </section>`;
   }
 }

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Checkbox } from '@nvidia-elements/core/checkbox';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Checkbox } from '@nvidia-elements/core/checkbox';
 import '@nvidia-elements/core/checkbox/define.js';
 
 describe(Checkbox.metadata.tag, () => {

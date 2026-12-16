@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import '@nvidia-elements/core/forms/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Listbox } from '@nvidia-elements/core/listbox';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Listbox);
 

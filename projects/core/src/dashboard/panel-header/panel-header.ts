@@ -32,8 +32,16 @@ export class DashboardPanelHeader extends LitElement {
 
   render() {
     return html`<div internal-host>
-      <div class="title-group"><slot name="prefix" ?data-empty=${!isServer && !this.querySelector(':scope > [slot="prefix"]')} @slotchange=${() => this.requestUpdate()}></slot><div class="title"><slot></slot></div></div>
-      <div class="suffix" ?data-empty=${!isServer && !this.querySelector(':scope > [slot="suffix"]')}><slot name="suffix" @slotchange=${() => this.requestUpdate()}></slot></div>
+      <div class="title-group"
+        ><slot
+          name="prefix"
+          ?data-empty=${!isServer && !this.querySelector(':scope > [slot="prefix"]')}
+          @slotchange=${() => this.requestUpdate()}></slot
+        ><div class="title"><slot></slot></div
+      ></div>
+      <div class="suffix" ?data-empty=${!isServer && !this.querySelector(':scope > [slot="suffix"]')}
+        ><slot name="suffix" @slotchange=${() => this.requestUpdate()}></slot
+      ></div>
     </div>`;
   }
 }

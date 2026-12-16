@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { Workspace, WorkspacePanel, WorkspacePanelContent } from '@nvidia-elements/core/workspace';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/workspace/define.js';
 
 describe(WorkspacePanelContent.metadata.tag, () => {
@@ -20,8 +20,7 @@ describe(WorkspacePanelContent.metadata.tag, () => {
     fixture = await createFixture(html`
       <nve-workspace
         style="inline-size: 320px; block-size: 400px;"
-        value='{"version":1,"closed":[],"root":{"type":"group","panels":["content"],"active":"content"}}'
-      >
+        value='{"version":1,"closed":[],"root":{"type":"group","panels":["content"],"active":"content"}}'>
         <nve-workspace-panel id="content">
           <nve-workspace-panel-header>Header</nve-workspace-panel-header>
           <nve-workspace-panel-content style="--padding: 12px;">

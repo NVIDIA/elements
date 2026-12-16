@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveWorkspacePlacement } from './placement-request.utils.js';
-
 import type { WorkspaceLayout } from '../../workspace.types.js';
+import { resolveWorkspacePlacement } from './placement-request.utils.js';
 
 describe('workspace placement requests', () => {
   const defaultLayout: WorkspaceLayout = {

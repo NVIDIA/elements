@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { userEvent } from 'vitest/browser';
 import { describe, expect, it, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-import { TabsItem, Tabs } from '@nvidia-elements/core/tabs';
+import { userEvent } from 'vitest/browser';
+
 import { getAnchorNames } from '@nvidia-elements/core/internal';
+import { TabsItem, Tabs } from '@nvidia-elements/core/tabs';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import reducedMotionStyles from '@nvidia-elements/themes/reduced-motion.css?inline';
 import '@nvidia-elements/core/tabs/define.js';
 
@@ -17,9 +19,9 @@ describe(Tabs.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-tabs>
-      <nve-tabs-item></nve-tabs-item>
-    </nve-tabs>
+      <nve-tabs>
+        <nve-tabs-item></nve-tabs-item>
+      </nve-tabs>
     `);
     parentElement = fixture.querySelector(Tabs.metadata.tag);
     childElement = fixture.querySelector(TabsItem.metadata.tag);

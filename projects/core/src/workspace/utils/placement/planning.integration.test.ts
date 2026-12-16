@@ -3,14 +3,12 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { WorkspaceEvaluation } from '../evaluation.utils.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { normalizeWorkspaceValue } from '../model/value.utils.js';
 import { createWorkspacePlacementPlanner, planWorkspacePlacement } from './planner.utils.js';
 import { sizePreferredSplit } from './split-sizing.utils.js';
-import { WorkspaceEvaluation } from '../evaluation.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
-
 import '../../define.js';
 
 describe('workspace structural plan consumers', () => {

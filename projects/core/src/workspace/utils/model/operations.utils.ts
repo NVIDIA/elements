@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { getPanelIds, normalizeLayout, normalizeLayoutWithSharing } from './layout.utils.js';
 import { sameWorkspaceLayout } from './value.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspaceDestination {
   target: string;

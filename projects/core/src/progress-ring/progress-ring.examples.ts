@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/progress-ring/define.js';
 
 export default {
   title: 'Elements/Progress Ring',
-  component: 'nve-progress-ring',
+  component: 'nve-progress-ring'
 };
 
 /**
@@ -16,10 +17,11 @@ export const Default = {
   render: () => html`
     <div nve-layout="row gap:sm">
       <nve-progress-ring status="accent"></nve-progress-ring>
-  
+
       <nve-progress-ring status="accent" value="66"></nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress rings displaying completion percentages from indeterminate to 0%, 33%, 66%, and 100%.
@@ -38,7 +40,8 @@ export const Values = {
 
       <nve-progress-ring status="accent" value="100"></nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress rings with custom max values for proportional progress within a defined scale.
@@ -50,10 +53,11 @@ export const Max = {
       <nve-progress-ring status="accent" max="20" value="5"></nve-progress-ring>
 
       <nve-progress-ring status="accent" max="20" value="10"></nve-progress-ring>
-      
+
       <nve-progress-ring status="accent" max="20" value="15"></nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress rings with warning and danger status colors for indicating critical or cautionary states.
@@ -69,7 +73,8 @@ export const Status = {
 
       <nve-progress-ring status="danger"></nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress ring paired inline with descriptive text label for communicating loading state.
@@ -80,7 +85,8 @@ export const WithText = {
       <nve-progress-ring status="accent" size="xs" aria-labelledby="processing-label"></nve-progress-ring>
       <span id="processing-label">Processing...</span>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress ring with custom status icon slotted in the center for enhanced visual communication.
@@ -93,7 +99,8 @@ export const SlottedIcon = {
         <nve-icon name="pause" status="accent"></nve-icon>
       </nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress rings from extra-extra-small to extra-large for different UI contexts.
@@ -117,7 +124,8 @@ export const Sizing = {
       <nve-progress-ring status="danger" size="md"></nve-progress-ring>
       <nve-progress-ring status="danger" size="lg"></nve-progress-ring>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Progress rings integrated within buttons to show loading states during actions and operations.
@@ -155,4 +163,5 @@ export const WithButton = {
         Button
       </nve-button>
     </div>
-`};
+  `
+};

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import type { Grid } from '@nvidia-elements/core/grid';
 import type { DraggableDropDetail, DraggableEndDetail } from '@nvidia-elements/foundations/draggable-list';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/grid/draggable-rows/define.js';
 import '@nvidia-elements/core/grid/draggable-columns/define.js';
@@ -38,7 +40,10 @@ describe('grid drop transitions', () => {
           <nve-grid-column>Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column>
           <nve-grid-column>Status</nve-grid-column>
         </nve-grid-header>
-        <nve-grid-row><nve-grid-cell>A<nve-drag-handle aria-label="Move A"></nve-drag-handle></nve-grid-cell><nve-grid-cell>Ready</nve-grid-cell></nve-grid-row>
+        <nve-grid-row
+          ><nve-grid-cell>A<nve-drag-handle aria-label="Move A"></nve-drag-handle></nve-grid-cell
+          ><nve-grid-cell>Ready</nve-grid-cell></nve-grid-row
+        >
         <nve-grid-row><nve-grid-cell>B</nve-grid-cell><nve-grid-cell>Done</nve-grid-cell></nve-grid-row>
       </nve-grid>
     `);

@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { IconSVG } from '@nvidia-elements/core/icon';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { Icon, mergeIcons } from '@nvidia-elements/core/icon';
+import type { IconSVG } from '@nvidia-elements/core/icon';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/icon/define.js';
+
 import { IconRegistry, iconRegistry } from './registry.js';
 
 describe(`${Icon.metadata.tag}: static`, () => {

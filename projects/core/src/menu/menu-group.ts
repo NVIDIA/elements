@@ -3,11 +3,13 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { audit, TypeExpandableController } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { audit, TypeExpandableController } from '@nvidia-elements/core/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './menu-group.css?inline';
 
 /**
@@ -74,8 +76,7 @@ export class MenuGroup extends LitElement {
           aria-expanded=${this.expanded}
           ?disabled=${this.disabled}
           aria-controls="content"
-          @click=${this.#toggle}
-        >
+          @click=${this.#toggle}>
           <slot name="prefix"></slot>
           <slot></slot>
           <slot name="suffix"></slot>
@@ -84,8 +85,7 @@ export class MenuGroup extends LitElement {
             name="caret"
             direction=${this.expanded ? 'down' : 'right'}
             size="sm"
-            aria-hidden="true"
-          ></nve-icon>
+            aria-hidden="true"></nve-icon>
         </button>
         <slot id="content" name="menu" ?hidden=${!this.expanded}></slot>
       </div>

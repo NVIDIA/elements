@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/breadcrumb/define.js';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
@@ -12,7 +13,7 @@ import '@nvidia-elements/core/menu/define.js';
 
 export default {
   title: 'Elements/Breadcrumb',
-  component: 'nve-breadcrumb',
+  component: 'nve-breadcrumb'
 };
 
 /**
@@ -48,18 +49,18 @@ export const WithIconButton = {
  */
 export const WithMenu = {
   render: () => html`
-<nve-breadcrumb>
-  <nve-icon-button popovertarget="more-links" icon-name="more-actions"></nve-icon-button>
-  <nve-button><a href="#" target="_self">Item 4</a></nve-button>
-  <nve-button><a href="#" target="_self">Item 5</a></nve-button>
-  <span>You Are Here</span>
-</nve-breadcrumb>
-<nve-dropdown id="more-links">
-  <nve-menu>
-    <nve-menu-item>Item 1</nve-menu-item>
-    <nve-menu-item>Item 2</nve-menu-item>
-    <nve-menu-item>Item 3</nve-menu-item>
-  </nve-menu>
-</nve-dropdown>
+    <nve-breadcrumb>
+      <nve-icon-button popovertarget="more-links" icon-name="more-actions"></nve-icon-button>
+      <nve-button><a href="#" target="_self">Item 4</a></nve-button>
+      <nve-button><a href="#" target="_self">Item 5</a></nve-button>
+      <span>You Are Here</span>
+    </nve-breadcrumb>
+    <nve-dropdown id="more-links">
+      <nve-menu>
+        <nve-menu-item>Item 1</nve-menu-item>
+        <nve-menu-item>Item 2</nve-menu-item>
+        <nve-menu-item>Item 3</nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
   `
 };

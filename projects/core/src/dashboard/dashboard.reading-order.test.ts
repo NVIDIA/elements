@@ -6,9 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardItem, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 
 const items: DashboardItem[] = [
@@ -47,18 +45,38 @@ describe('dashboard native spatial reading order', () => {
       items: records
     };
 
-    fixture = await createFixture(html`<div id="reading-parent" dir=${options.direction ?? 'ltr'}>
-      <button id="before">Before dashboard</button>
-      <nve-dashboard rearrangeable sizing="fixed" .value=${value} style="width:560px;height:360px;--column-size:72px;--row-size:56px;--gap:8px;--animation-duration:0ms">
-        ${records.map(
-          record => html`<nve-dashboard-panel id=${record.id}>
-          <nve-dashboard-panel-header>${record.id}<button id=${`${record.id}-header`} slot="suffix">Header</button></nve-dashboard-panel-header>
-          <nve-dashboard-panel-content><input id=${`${record.id}-input`} aria-label=${`${record.id} draft`} value="Retained draft" /><a id=${`${record.id}-link`} href="#details">Details</a></nve-dashboard-panel-content>
-          <nve-dashboard-panel-footer><button id=${`${record.id}-footer`}>Footer</button></nve-dashboard-panel-footer>
-        </nve-dashboard-panel>`
-        )}</nve-dashboard>
-      <button id="after">After dashboard</button>
-    </div>`);
+    fixture = await createFixture(
+      html`<div id="reading-parent" dir=${options.direction ?? 'ltr'}>
+        <button id="before">Before dashboard</button>
+        <nve-dashboard
+          rearrangeable
+          sizing="fixed"
+          .value=${value}
+          style="width:560px;height:360px;--column-size:72px;--row-size:56px;--gap:8px;--animation-duration:0ms">
+          ${records.map(
+            record =>
+              html`<nve-dashboard-panel id=${record.id}>
+                <nve-dashboard-panel-header
+                  >${record.id}<button id=${`${record.id}-header`} slot="suffix"
+                    >Header</button
+                  ></nve-dashboard-panel-header
+                >
+                <nve-dashboard-panel-content
+                  ><input id=${`${record.id}-input`} aria-label=${`${record.id} draft`} value="Retained draft" /><a
+                    id=${`${record.id}-link`}
+                    href="#details"
+                    >Details</a
+                  ></nve-dashboard-panel-content
+                >
+                <nve-dashboard-panel-footer
+                  ><button id=${`${record.id}-footer`}>Footer</button></nve-dashboard-panel-footer
+                >
+              </nve-dashboard-panel>`
+          )}</nve-dashboard
+        >
+        <button id="after">After dashboard</button>
+      </div>`
+    );
 
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
 

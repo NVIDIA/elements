@@ -5,16 +5,11 @@ import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { DashboardCommandController } from './command.controller.js';
-import { sameDashboardLayout } from '../utils/comparison.utils.js';
-
-import type { DashboardArrangementRequest } from '../utils/intent.types.js';
-
-import type { DashboardPanel } from '../panel/panel.js';
-
 import type { DashboardLayout } from '../dashboard.types.js';
-
+import type { DashboardPanel } from '../panel/panel.js';
+import { sameDashboardLayout } from '../utils/comparison.utils.js';
+import type { DashboardArrangementRequest } from '../utils/intent.types.js';
+import { DashboardCommandController } from './command.controller.js';
 import '../define.js';
 
 const initial: DashboardLayout = {
@@ -87,7 +82,9 @@ describe('dashboard command controller', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<dashboard-command-test-host><nve-dashboard-panel id="a"><span>Application</span></nve-dashboard-panel></dashboard-command-test-host><input aria-label="Command source" />`
+      html`<dashboard-command-test-host
+          ><nve-dashboard-panel id="a"><span>Application</span></nve-dashboard-panel></dashboard-command-test-host
+        ><input aria-label="Command source" />`
     );
 
     host = fixture.querySelector<CommandTestHost>(tag)!;

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { assert, describe, expect, it, vi } from 'vitest';
 import type { LitElement } from 'lit';
+import { assert, describe, expect, it, vi } from 'vitest';
 
-import { Dashboard, type DashboardLayout } from './index.js';
 import { Workspace, type WorkspaceLayout } from '../workspace/index.js';
+import { Dashboard, type DashboardLayout } from './index.js';
 import './define.js';
 import '../workspace/define.js';
 

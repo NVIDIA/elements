@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { IconName } from '@nvidia-elements/core/icon';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import type { IconName } from '@nvidia-elements/core/icon';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/icon/define.js';
 
 const iconNames: IconName[] = ['book', 'bookmark'];

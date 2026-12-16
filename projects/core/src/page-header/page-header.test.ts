@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { PageHeader } from '@nvidia-elements/core/page-header';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/page-header/define.js';
 
 describe(PageHeader.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(PageHeader.metadata.tag, () => {
   let element: PageHeader;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-page-header></nve-page-header>
-    `);
+    fixture = await createFixture(html` <nve-page-header></nve-page-header> `);
     element = fixture.querySelector(PageHeader.metadata.tag);
     await elementIsStable(element);
   });

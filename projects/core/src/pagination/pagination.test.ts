@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-import type { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Pagination } from '@nvidia-elements/core/pagination';
 import { Select } from '@nvidia-elements/core/select';
+import type { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/pagination/define.js';
 
 describe(Pagination.metadata.tag, () => {
@@ -19,7 +21,12 @@ describe(Pagination.metadata.tag, () => {
     fixture = await createFixture(html`
       <form>
         <nve-pagination name="page" id="pagination-1" .value=${1} .step=${10} .items=${100}></nve-pagination>
-        <nve-pagination id="pagination-2" .value=${1} .step=${100} .items=${10000} .stepSizes=${[100, 500, 1000]}></nve-pagination>
+        <nve-pagination
+          id="pagination-2"
+          .value=${1}
+          .step=${100}
+          .items=${10000}
+          .stepSizes=${[100, 500, 1000]}></nve-pagination>
         <nve-pagination id="pagination-3" .value=${1} .step=${20} .items=${50000}>
           <span slot="suffix-label">of 50,000+ results</span>
         </nve-pagination>

@@ -3,10 +3,12 @@
 
 import { LitElement, html } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { Size } from '@nvidia-elements/core/internal';
+
+import { Icon } from '@nvidia-elements/core/icon';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Icon } from '@nvidia-elements/core/icon';
+import type { Size } from '@nvidia-elements/core/internal';
+
 import styles from './pulse.css?inline';
 
 /**
@@ -51,12 +53,12 @@ export class Pulse extends LitElement {
 
   render() {
     return html`
-    <svg internal-host width="100%" height="100%" viewBox="0 0 200 200">
-      <circle class="circle" cx="100" cy="100" r="25"></circle>
-      <circle class="circle c1" cx="100" cy="100" r="25"></circle>
-      <circle class="circle c2" cx="100" cy="100" r="25"></circle> 
-      <circle class="circle c3" cx="100" cy="100" r="25"></circle>
-    </svg>
-  `;
+      <svg internal-host width="100%" height="100%" viewBox="0 0 200 200">
+        <circle class="circle" cx="100" cy="100" r="25"></circle>
+        <circle class="circle c1" cx="100" cy="100" r="25"></circle>
+        <circle class="circle c2" cx="100" cy="100" r="25"></circle>
+        <circle class="circle c3" cx="100" cy="100" r="25"></circle>
+      </svg>
+    `;
   }
 }

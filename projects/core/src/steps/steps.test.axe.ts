@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { StepsItem, Steps } from '@nvidia-elements/core/steps';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { StepsItem, Steps } from '@nvidia-elements/core/steps';
 import '@nvidia-elements/core/steps/define.js';
 
 describe(Steps.metadata.tag, () => {

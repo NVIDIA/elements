@@ -1,6 +1,7 @@
 import type { TemplateResult } from 'lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 
 describe('nve-select: rendering', () => {
@@ -127,21 +128,33 @@ describe('nve-select: rendering', () => {
 });
 
 function createTemplate(optionCount: number, selectedCount: number, operation: string) {
-  return html`
-    <style>
-      #panel { width:960px; max-width:100%; }
-      nve-select { --min-width:0px; }
+  return html` <style>
+      #panel {
+        width: 960px;
+        max-width: 100%;
+      }
+      nve-select {
+        --min-width: 0px;
+      }
       /* Decorative caret motion is outside these selection and popup geometry workloads. */
-      nve-select::part(caret) { transition:none; }
+      nve-select::part(caret) {
+        transition: none;
+      }
     </style>
     <div id="panel" data-operation=${operation} data-selected-count=${selectedCount}>
       <nve-select>
         <label>Options</label>
-        <select multiple>${Array.from(
-          { length: optionCount },
-          (_, index) =>
-            html`<option value=${`option-${index}`} ?selected=${index < (operation === 'select-tags' ? 1 : selectedCount)}>Option ${index}</option>`
-        )}</select>
+        <select multiple
+          >${Array.from(
+            { length: optionCount },
+            (_, index) =>
+              html`<option
+                value=${`option-${index}`}
+                ?selected=${index < (operation === 'select-tags' ? 1 : selectedCount)}
+                >Option ${index}</option
+              >`
+          )}</select
+        >
       </nve-select>
     </div>
     <script type="module">
@@ -163,7 +176,11 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
         // Two bounded rounds include field ResizeObserver delivery, child Lit work, and follow-up rendering.
         for (let round = 0; round < 2; round++) {
           await elementIsStable(component);
-          await Promise.all([...component.shadowRoot.querySelectorAll('*')].filter(element => 'updateComplete' in element).map(elementIsStable));
+          await Promise.all(
+            [...component.shadowRoot.querySelectorAll('*')]
+              .filter(element => 'updateComplete' in element)
+              .map(elementIsStable)
+          );
           await waitForAnimationFrames(2);
         }
       }
@@ -174,16 +191,23 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
         const tagWidth = tags.getBoundingClientRect().width;
         const popupWidth = dropdown.getBoundingClientRect().width;
         return {
-          panelWidth:panel.getBoundingClientRect().width, hostWidth:component.getBoundingClientRect().width,
-          fieldWidth, tagWidth, tagsExceedField:tagWidth > fieldWidth,
-          popupWidth, popupMatchesField:Math.abs(popupWidth - fieldWidth) <= 1,
-          optionCount:options.length, menuCount:root.querySelectorAll('nve-menu-item').length,
-          selected:options.filter(option => option.selected).map(option => option.value),
-          tagValues:[...root.querySelectorAll('nve-tag')].map(tag => tag.value),
-          overflow:component.matches(':state(multiple-overflow)'),
-          tagsOpacity:getComputedStyle(tags).opacity, tagsPosition:getComputedStyle(tags).position,
-          labelDisplay:getComputedStyle(label).display, labelText:label.textContent.trim(),
-          dropdown:observePopover(dropdown)
+          panelWidth: panel.getBoundingClientRect().width,
+          hostWidth: component.getBoundingClientRect().width,
+          fieldWidth,
+          tagWidth,
+          tagsExceedField: tagWidth > fieldWidth,
+          popupWidth,
+          popupMatchesField: Math.abs(popupWidth - fieldWidth) <= 1,
+          optionCount: options.length,
+          menuCount: root.querySelectorAll('nve-menu-item').length,
+          selected: options.filter(option => option.selected).map(option => option.value),
+          tagValues: [...root.querySelectorAll('nve-tag')].map(tag => tag.value),
+          overflow: component.matches(':state(multiple-overflow)'),
+          tagsOpacity: getComputedStyle(tags).opacity,
+          tagsPosition: getComputedStyle(tags).position,
+          labelDisplay: getComputedStyle(label).display,
+          labelText: label.textContent.trim(),
+          dropdown: observePopover(dropdown)
         };
       }
       async function reconnect() {
@@ -198,29 +222,35 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
           root = component.shadowRoot;
           field = root.querySelector('[input]');
           dropdown = root.querySelector('nve-dropdown');
-          dropdown.style.setProperty('--nve-ref-animation-duration-200','0s');
+          dropdown.style.setProperty('--nve-ref-animation-duration-200', '0s');
           if (operation === 'select-tags' || operation === 'expand') panel.style.width = '240px';
           await settle();
           if (operation === 'reconnect') {
             for (let cycle = 0; cycle < 3; cycle++) {
               await reconnect();
-              panel.style.width = '240px'; await settle(); cycleSnapshots.push(state());
-              panel.style.width = '960px'; await settle(); cycleSnapshots.push(state());
+              panel.style.width = '240px';
+              await settle();
+              cycleSnapshots.push(state());
+              panel.style.width = '960px';
+              await settle();
+              cycleSnapshots.push(state());
             }
           }
         },
-        start() { before = state(); },
+        start() {
+          before = state();
+        },
         arm(open) {
-          pending = waitForEvent(dropdown, open ? 'open' : 'close', { label:'select dropdown' });
+          pending = waitForEvent(dropdown, open ? 'open' : 'close', { label: 'select dropdown' });
           pending.catch(() => {});
         },
         async finishToggle() {
           await pending;
-          await waitForLitAnimations(dropdown, { label:'select dropdown' });
+          await waitForLitAnimations(dropdown, { label: 'select dropdown' });
           await settle();
         },
         async run() {
-          if (operation === 'select-tags') options.slice(1, selectedCount).forEach(option => option.selected = true);
+          if (operation === 'select-tags') options.slice(1, selectedCount).forEach(option => (option.selected = true));
           else {
             if (operation === 'reconnect') await reconnect();
             panel.style.width = operation === 'expand' ? '960px' : '240px';
@@ -230,7 +260,9 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
           if (operation === 'open' || operation === 'close') await this.finishToggle();
           else await settle();
         },
-        observe() { return { before, after:state(), reconnects, cycleSnapshots, errors }; }
+        observe() {
+          return { before, after: state(), reconnects, cycleSnapshots, errors };
+        }
       };
     </script>`;
 }

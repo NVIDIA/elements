@@ -5,6 +5,10 @@ import type { PropertyValues, SVGTemplateResult } from 'lit';
 import { html, LitElement, nothing, svg } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
+
+import { statusStateStyles, supportStateStyles } from '@nvidia-elements/core/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type {
   DataElement,
   Interpolation,
@@ -14,9 +18,7 @@ import type {
   SupportStatus,
   TaskStatus
 } from '@nvidia-elements/core/internal';
-import { statusStateStyles, supportStateStyles } from '@nvidia-elements/core/internal';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import {
   calculateDomain,
   calculateSymbolIndices,
@@ -233,9 +235,7 @@ export class Sparkline extends LitElement implements DataElement<number[]> {
         if (!point) return nothing;
 
         const style = `--x: ${point.x.toFixed(PRECISION)}; --y: ${point.y.toFixed(PRECISION)}`;
-        return html`
-          <span style=${style} class="accent"></span>
-        `;
+        return html` <span style=${style} class="accent"></span> `;
       })}
     `;
   }

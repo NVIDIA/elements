@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { getTabItems, isTabItemTabbable } from './utils.js';
+
 import type { TabsItem } from './tabs.js';
+import { getTabItems, isTabItemTabbable } from './utils.js';
 
 function item(markup: string): TabsItem {
   const root = document.createElement('div');

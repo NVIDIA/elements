@@ -3,9 +3,11 @@
 
 import { LitElement, html, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { ProgressRing } from '@nvidia-elements/core/progress-ring';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+
 import styles from './page-loader.css?inline';
 
 /**

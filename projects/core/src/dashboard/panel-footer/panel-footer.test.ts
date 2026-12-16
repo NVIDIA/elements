@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { DashboardPanelFooter } from '@nvidia-elements/core/dashboard';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 import '@nvidia-elements/core/dashboard/define.js';
 

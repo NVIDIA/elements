@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { userEvent } from 'vitest/browser';
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { userEvent } from 'vitest/browser';
+
 import { Tabs, TabsItem, TabsItemGroup } from '@nvidia-elements/core/tabs';
 import type { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 
@@ -24,7 +26,12 @@ describe(TabsItemGroup.metadata.tag, () => {
         <nve-tabs-item selected>Overview</nve-tabs-item>
         <nve-tabs-item-group>
           <nve-tabs-item>Experiment</nve-tabs-item>
-          <nve-icon-button slot="suffix" icon-name="cancel" size="sm" aria-label="Close experiment" tabindex="-1"></nve-icon-button>
+          <nve-icon-button
+            slot="suffix"
+            icon-name="cancel"
+            size="sm"
+            aria-label="Close experiment"
+            tabindex="-1"></nve-icon-button>
         </nve-tabs-item-group>
       </nve-tabs>
     `);

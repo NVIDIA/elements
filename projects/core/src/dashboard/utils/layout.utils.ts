@@ -1,17 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
-import { findNormalizedPlacementPlan, orientDashboardItem, settleDashboardItems } from './packing.utils.js';
-
-import type { DashboardGridPoint, DashboardIntent } from './intent.types.js';
-
 import type {
   DashboardGridPlacement,
   DashboardItem,
   DashboardLayout,
   DashboardSpanConstraints
 } from '../dashboard.types.js';
+import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
+import type { DashboardGridPoint, DashboardIntent } from './intent.types.js';
+import { findNormalizedPlacementPlan, orientDashboardItem, settleDashboardItems } from './packing.utils.js';
 
 /** Largest supported coordinate or extent, in cells. */
 const dashboardExtent = 1_000_000;

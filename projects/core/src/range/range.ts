@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { appendRootNodeStyle, getElementUpdate } from '@nvidia-elements/core/internal';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
-import { property } from 'lit/decorators/property.js';
-import globalStyles from './range.global.css?inline';
-import styles from './range.css?inline';
 import type { PropertyValues } from 'lit';
 import { html, nothing, isServer } from 'lit';
+import { property } from 'lit/decorators/property.js';
+
+import { Control } from '@nvidia-elements/core/forms';
+import { appendRootNodeStyle, getElementUpdate } from '@nvidia-elements/core/internal';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
+import styles from './range.css?inline';
+import globalStyles from './range.global.css?inline';
 /**
  * @element nve-range
  * @description Lets users choose a numeric value within a bounded range. Set the minimum, maximum, and step on the native input and choose a horizontal or vertical layout.

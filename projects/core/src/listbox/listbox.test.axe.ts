@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
+
+import { Listbox } from '@nvidia-elements/core/listbox';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Listbox } from '@nvidia-elements/core/listbox';
 import '@nvidia-elements/core/listbox/define.js';
 
 describe.each([
@@ -19,16 +21,16 @@ describe.each([
 
   it('passes axe with a labeled rich option', async () => {
     fixture = await createFixture(html`
-        <nve-listbox>
-          <label>Run mode</label>
-          <select size="2" ?multiple=${multiple} ?disabled=${disabled}>
-            <option value="standard" selected aria-label="Standard. Balanced performance.">
-              <span><strong>Standard</strong> <small>Balanced performance.</small></span>
-            </option>
-            <option value="priority">Priority</option>
-          </select>
-        </nve-listbox>
-      `);
+      <nve-listbox>
+        <label>Run mode</label>
+        <select size="2" ?multiple=${multiple} ?disabled=${disabled}>
+          <option value="standard" selected aria-label="Standard. Balanced performance.">
+            <span><strong>Standard</strong> <small>Balanced performance.</small></span>
+          </option>
+          <option value="priority">Priority</option>
+        </select>
+      </nve-listbox>
+    `);
     await elementIsStable(fixture.querySelector(Listbox.metadata.tag));
     const results = await runAxe([Listbox.metadata.tag]);
     expect(results.violations).toHaveLength(0);

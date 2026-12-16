@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { ProgressDot } from '@nvidia-elements/core/progress-dot';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { ProgressDot } from '@nvidia-elements/core/progress-dot';
 import '@nvidia-elements/core/progress-dot/define.js';
 
 describe(ProgressDot.metadata.tag, () => {

@@ -3,10 +3,12 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { Size } from '@nvidia-elements/core/internal';
+
 import { appendRootNodeStyle, TypeExpandableController } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Size } from '@nvidia-elements/core/internal';
+
 import styles from './page-panel.css?inline';
 import globalStyles from './page-panel.global.css?inline';
 
@@ -64,18 +66,18 @@ export class PagePanel extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <div part="_header">
-        <slot name="header"></slot>
-        <slot name="actions"></slot>
+      <div internal-host>
+        <div part="_header">
+          <slot name="header"></slot>
+          <slot name="actions"></slot>
+        </div>
+        <div class="content">
+          <slot></slot>
+        </div>
+        <div>
+          <slot name="footer"></slot>
+        </div>
       </div>
-      <div class="content">
-        <slot></slot>
-      </div>
-      <div>
-        <slot name="footer"></slot>
-      </div>
-    </div>
     `;
   }
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/dot/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
@@ -24,12 +25,12 @@ export default {
  */
 export const Default = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item>item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item>item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -69,7 +70,7 @@ export const Compact = {
     <script type="module">
       document.querySelector('#compact-switch').addEventListener('change', e => {
         document.querySelector('#compact-menu').density = e.target.checked ? 'compact' : 'default';
-      });  
+      });
     </script>
   `
 };
@@ -110,16 +111,16 @@ export const UnavailableNavigation = {
  */
 export const Dropdown = {
   render: () => html`
-  <nve-button popovertarget="dropdown-menu">dropdown</nve-button>
-  <nve-dropdown id="dropdown-menu">
-    <nve-menu>
-      <nve-menu-item><nve-icon name="person"></nve-icon> profile</nve-menu-item>
-      <nve-menu-item><nve-icon name="gear"></nve-icon> settings</nve-menu-item>
-      <nve-menu-item><nve-icon name="star"></nve-icon> favorites</nve-menu-item>
-      <nve-divider></nve-divider>
-      <nve-menu-item><nve-icon name="logout"></nve-icon> logout</nve-menu-item>
-    </nve-menu>
-  </nve-dropdown>
+    <nve-button popovertarget="dropdown-menu">dropdown</nve-button>
+    <nve-dropdown id="dropdown-menu">
+      <nve-menu>
+        <nve-menu-item><nve-icon name="person"></nve-icon> profile</nve-menu-item>
+        <nve-menu-item><nve-icon name="gear"></nve-icon> settings</nve-menu-item>
+        <nve-menu-item><nve-icon name="star"></nve-icon> favorites</nve-menu-item>
+        <nve-divider></nve-divider>
+        <nve-menu-item><nve-icon name="logout"></nve-icon> logout</nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
   `
 };
 
@@ -128,12 +129,12 @@ export const Dropdown = {
  */
 export const Selected = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item selected>item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item selected>item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -142,12 +143,12 @@ export const Selected = {
  */
 export const Current = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item current="page">item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item current="page">item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -157,12 +158,12 @@ export const Current = {
  */
 export const BorderBackground = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item current="page" style="--border-background: var(--nve-ref-color-brand-green-900);">item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item current="page" style="--border-background: var(--nve-ref-color-brand-green-900);">item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -172,12 +173,12 @@ export const BorderBackground = {
  */
 export const Disabled = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item disabled>item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item disabled>item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -186,12 +187,12 @@ export const Disabled = {
  */
 export const Links = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item><nve-icon slot="prefix" name="person"></nve-icon><a href="#">profile</a></nve-menu-item>
-    <nve-menu-item><nve-icon slot="prefix" name="gear"></nve-icon> <a href="#">settings</a></nve-menu-item>
-    <nve-menu-item><nve-icon slot="prefix" name="star"></nve-icon> <a href="#">favorites</a></nve-menu-item>
-    <nve-menu-item><nve-icon slot="prefix" name="logout"></nve-icon> <a href="#">logout</a></nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item><nve-icon slot="prefix" name="person"></nve-icon><a href="#">profile</a></nve-menu-item>
+      <nve-menu-item><nve-icon slot="prefix" name="gear"></nve-icon> <a href="#">settings</a></nve-menu-item>
+      <nve-menu-item><nve-icon slot="prefix" name="star"></nve-icon> <a href="#">favorites</a></nve-menu-item>
+      <nve-menu-item><nve-icon slot="prefix" name="logout"></nve-icon> <a href="#">logout</a></nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -200,9 +201,9 @@ export const Links = {
  */
 export const Suffix = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>Copy<kbd  slot="suffix" nve-text="code flat">CMD + C</kbd></nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>Copy<kbd slot="suffix" nve-text="code flat">CMD + C</kbd></nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -212,14 +213,14 @@ export const Suffix = {
  */
 export const Scroll = {
   render: () => html`
-  <nve-menu style="--max-height: 150px">
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item>item 2</nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-    <nve-menu-item>item 4</nve-menu-item>
-    <nve-menu-item>item 5</nve-menu-item>
-    <nve-menu-item>item 6</nve-menu-item>
-  </nve-menu>
+    <nve-menu style="--max-height: 150px">
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item>item 2</nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+      <nve-menu-item>item 4</nve-menu-item>
+      <nve-menu-item>item 5</nve-menu-item>
+      <nve-menu-item>item 6</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -229,27 +230,19 @@ export const Scroll = {
  */
 export const Complex = {
   render: () => html`
-  <nve-button popovertarget="dropdown-menu">dropdown</nve-button>
-  <nve-dropdown id="dropdown-menu">
-    <nve-search rounded>
-      <input type="search" placeholder="search tools" aria-label="search apps" />
-    </nve-search>
-    <nve-menu>
-      <nve-menu-item>
-        <nve-logo color="pink-rose" size="sm">Db</nve-logo> Debugger
-      </nve-menu-item>
-      <nve-menu-item>
-        <nve-logo color="blue-cobalt" size="sm">TM</nve-logo> Task Manager
-      </nve-menu-item>
-      <nve-menu-item>
-        <nve-logo color="yellow-nova" size="sm">CI</nve-logo> CI Services
-      </nve-menu-item>
-      <nve-divider></nve-divider>
-      <nve-menu-item>
-        <nve-logo size="sm">NV</nve-logo> All Apps
-      </nve-menu-item>
-    </nve-menu>
-  </nve-dropdown>
+    <nve-button popovertarget="dropdown-menu">dropdown</nve-button>
+    <nve-dropdown id="dropdown-menu">
+      <nve-search rounded>
+        <input type="search" placeholder="search tools" aria-label="search apps" />
+      </nve-search>
+      <nve-menu>
+        <nve-menu-item> <nve-logo color="pink-rose" size="sm">Db</nve-logo> Debugger </nve-menu-item>
+        <nve-menu-item> <nve-logo color="blue-cobalt" size="sm">TM</nve-logo> Task Manager </nve-menu-item>
+        <nve-menu-item> <nve-logo color="yellow-nova" size="sm">CI</nve-logo> CI Services </nve-menu-item>
+        <nve-divider></nve-divider>
+        <nve-menu-item> <nve-logo size="sm">NV</nve-logo> All Apps </nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
   `
 };
 
@@ -312,7 +305,7 @@ export const VerticalNavigation = {
           Develop
           <nve-menu>
             <nve-menu-item>Queries</nve-menu-item>
-            <nve-menu-item >Notebooks</nve-menu-item>
+            <nve-menu-item>Notebooks</nve-menu-item>
             <nve-menu-item>Pipelines</nve-menu-item>
             <nve-menu-item>Experiments</nve-menu-item>
             <nve-menu-item>Runs</nve-menu-item>
@@ -329,49 +322,49 @@ export const VerticalNavigation = {
  */
 export const VerticalNavigationDrawer = {
   render: () => html`
-  <nve-page>
-    <nve-page-header slot="header">
-      <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-      <h2 slot="prefix" nve-text="heading sm">NVIDIA</h2>
-    </nve-page-header>
-    <main nve-layout="column gap:md pad:md">
-      <nve-button popovertarget="menu-drawer">toggle drawer</nve-button>
-    </main>
-    <nve-drawer position="right" size="sm" modal closable id="menu-drawer">
-      <nve-drawer-header>
-      <h3 nve-text="heading">Drawer</h3>
-      </nve-drawer-header>
-      <nve-drawer-content>
-        <nve-menu-group behavior-expand expanded>
-          Overview
-          <nve-menu>
-            <nve-menu-item current="page">Getting Started</nve-menu-item>
-            <nve-menu-item>Alerts</nve-menu-item>
-            <nve-menu-item>Create New</nve-menu-item>
-          </nve-menu>
-        </nve-menu-group>
-        <nve-menu-group behavior-expand expanded>
-          Data
-          <nve-menu>
-            <nve-menu-item>Catalog</nve-menu-item>
-            <nve-menu-item>Dashboards</nve-menu-item>
-            <nve-menu-item>Volumes</nve-menu-item>
-            <nve-menu-item>Models</nve-menu-item>
-          </nve-menu>
-        </nve-menu-group>
-        <nve-menu-group behavior-expand expanded>
-          Develop
-          <nve-menu>
-            <nve-menu-item>Queries</nve-menu-item>
-            <nve-menu-item >Notebooks</nve-menu-item>
-            <nve-menu-item>Pipelines</nve-menu-item>
-            <nve-menu-item>Experiments</nve-menu-item>
-            <nve-menu-item>Runs</nve-menu-item>
-          </nve-menu>
-        </nve-menu-group>
-      </nve-drawer-content>
-    </nve-drawer>
-  </nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 slot="prefix" nve-text="heading sm">NVIDIA</h2>
+      </nve-page-header>
+      <main nve-layout="column gap:md pad:md">
+        <nve-button popovertarget="menu-drawer">toggle drawer</nve-button>
+      </main>
+      <nve-drawer position="right" size="sm" modal closable id="menu-drawer">
+        <nve-drawer-header>
+          <h3 nve-text="heading">Drawer</h3>
+        </nve-drawer-header>
+        <nve-drawer-content>
+          <nve-menu-group behavior-expand expanded>
+            Overview
+            <nve-menu>
+              <nve-menu-item current="page">Getting Started</nve-menu-item>
+              <nve-menu-item>Alerts</nve-menu-item>
+              <nve-menu-item>Create New</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+          <nve-menu-group behavior-expand expanded>
+            Data
+            <nve-menu>
+              <nve-menu-item>Catalog</nve-menu-item>
+              <nve-menu-item>Dashboards</nve-menu-item>
+              <nve-menu-item>Volumes</nve-menu-item>
+              <nve-menu-item>Models</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+          <nve-menu-group behavior-expand expanded>
+            Develop
+            <nve-menu>
+              <nve-menu-item>Queries</nve-menu-item>
+              <nve-menu-item>Notebooks</nve-menu-item>
+              <nve-menu-item>Pipelines</nve-menu-item>
+              <nve-menu-item>Experiments</nve-menu-item>
+              <nve-menu-item>Runs</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+        </nve-drawer-content>
+      </nve-drawer>
+    </nve-page>
   `
 };
 
@@ -381,49 +374,49 @@ export const VerticalNavigationDrawer = {
  */
 export const VerticalNavigationPanel = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 slot="prefix" nve-text="heading sm">NVIDIA</h2>
-  </nve-page-header>
-  <nve-page-panel slot="left" size="sm" expanded>
-    <nve-page-panel-header>
-      <h3 nve-text="heading">Drawer</h3>
-    </nve-page-panel-header>
-    <nve-page-panel-content>
-      <nve-menu-group behavior-expand expanded>
-        Overview
-        <nve-menu>
-          <nve-menu-item current="page">Getting Started</nve-menu-item>
-          <nve-menu-item>Alerts</nve-menu-item>
-          <nve-menu-item>Create New</nve-menu-item>
-        </nve-menu>
-      </nve-menu-group>
-      <nve-menu-group behavior-expand expanded>
-        Data
-        <nve-menu>
-          <nve-menu-item>Catalog</nve-menu-item>
-          <nve-menu-item>Dashboards</nve-menu-item>
-          <nve-menu-item>Volumes</nve-menu-item>
-          <nve-menu-item>Models</nve-menu-item>
-        </nve-menu>
-      </nve-menu-group>
-      <nve-menu-group behavior-expand expanded>
-        Develop
-        <nve-menu>
-          <nve-menu-item>Queries</nve-menu-item>
-          <nve-menu-item >Notebooks</nve-menu-item>
-          <nve-menu-item>Pipelines</nve-menu-item>
-          <nve-menu-item>Experiments</nve-menu-item>
-          <nve-menu-item>Runs</nve-menu-item>
-        </nve-menu>
-      </nve-menu-group>
-    </nve-page-panel-content>
-  </nve-page-panel>
-  <main nve-layout="column gap:md pad:md">
-    <p nve-text="body">Content</p>
-  </main>
-</nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 slot="prefix" nve-text="heading sm">NVIDIA</h2>
+      </nve-page-header>
+      <nve-page-panel slot="left" size="sm" expanded>
+        <nve-page-panel-header>
+          <h3 nve-text="heading">Drawer</h3>
+        </nve-page-panel-header>
+        <nve-page-panel-content>
+          <nve-menu-group behavior-expand expanded>
+            Overview
+            <nve-menu>
+              <nve-menu-item current="page">Getting Started</nve-menu-item>
+              <nve-menu-item>Alerts</nve-menu-item>
+              <nve-menu-item>Create New</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+          <nve-menu-group behavior-expand expanded>
+            Data
+            <nve-menu>
+              <nve-menu-item>Catalog</nve-menu-item>
+              <nve-menu-item>Dashboards</nve-menu-item>
+              <nve-menu-item>Volumes</nve-menu-item>
+              <nve-menu-item>Models</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+          <nve-menu-group behavior-expand expanded>
+            Develop
+            <nve-menu>
+              <nve-menu-item>Queries</nve-menu-item>
+              <nve-menu-item>Notebooks</nve-menu-item>
+              <nve-menu-item>Pipelines</nve-menu-item>
+              <nve-menu-item>Experiments</nve-menu-item>
+              <nve-menu-item>Runs</nve-menu-item>
+            </nve-menu>
+          </nve-menu-group>
+        </nve-page-panel-content>
+      </nve-page-panel>
+      <main nve-layout="column gap:md pad:md">
+        <p nve-text="body">Content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -433,15 +426,15 @@ export const VerticalNavigationPanel = {
  */
 export const ItemTooltip = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item>item 1</nve-menu-item>
-    <nve-menu-item popovertarget="menu-tooltip" id="menu-item-2">
-      item 2
-      <nve-icon id="menu-anchor" size="md" name="exclamation-triangle" style="margin-left: auto"></nve-icon>
-      <nve-tooltip anchor="menu-anchor" id="menu-tooltip" style="interest-delay-start: 2s">This is a warning tooltip</nve-tooltip>
-    </nve-menu-item>
-    <nve-menu-item>item 3</nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item>item 1</nve-menu-item>
+      <nve-menu-item popovertarget="menu-tooltip" id="menu-item-2">
+        item 2
+        <nve-icon id="menu-anchor" size="md" name="exclamation-triangle" style="margin-left: auto"></nve-icon>
+        <nve-tooltip anchor="menu-anchor" id="menu-tooltip" style="interest-delay-start: 2s">This is a warning tooltip</nve-tooltip>
+      </nve-menu-item>
+      <nve-menu-item>item 3</nve-menu-item>
+    </nve-menu>
   `
 };
 
@@ -450,13 +443,15 @@ export const ItemTooltip = {
  */
 export const DangerStatus = {
   render: () => html`
-  <nve-menu>
-    <nve-menu-item status="danger">default</nve-menu-item>
-    <nve-menu-item status="danger" disabled>disabled</nve-menu-item>
-    <nve-menu-item status="danger" selected>selected</nve-menu-item>
-    <nve-menu-item status="danger" current="page">current</nve-menu-item>
-    <nve-menu-item status="danger"><nve-icon name="gear"></nve-icon> icon left</nve-menu-item>
-    <nve-menu-item status="danger">icon right <nve-icon id="warning-icon" size="md" name="exclamation-triangle" style="margin-left: auto"></nve-icon></nve-menu-item>
-  </nve-menu>
+    <nve-menu>
+      <nve-menu-item status="danger">default</nve-menu-item>
+      <nve-menu-item status="danger" disabled>disabled</nve-menu-item>
+      <nve-menu-item status="danger" selected>selected</nve-menu-item>
+      <nve-menu-item status="danger" current="page">current</nve-menu-item>
+      <nve-menu-item status="danger"><nve-icon name="gear"></nve-icon> icon left</nve-menu-item>
+      <nve-menu-item status="danger"
+        >icon right <nve-icon id="warning-icon" size="md" name="exclamation-triangle" style="margin-left: auto"></nve-icon
+      ></nve-menu-item>
+    </nve-menu>
   `
 };

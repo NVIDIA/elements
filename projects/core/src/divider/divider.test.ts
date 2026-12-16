@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Divider } from '@nvidia-elements/core/divider';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/divider/define.js';
 
 describe(Divider.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(Divider.metadata.tag, () => {
   let element: Divider;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-divider></nve-divider>
-    `);
+    fixture = await createFixture(html` <nve-divider></nve-divider> `);
     element = fixture.querySelectorAll<Divider>(Divider.metadata.tag)[0];
     await elementIsStable(element);
   });

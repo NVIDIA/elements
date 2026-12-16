@@ -4,14 +4,11 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';
 
@@ -55,8 +52,12 @@ describe('workspace resizing', () => {
         <nve-workspace-panel id="a" min-width="120"
           ><nve-workspace-panel-header>A</nve-workspace-panel-header><input value="retained"
         /></nve-workspace-panel>
-        <nve-workspace-panel id="b" min-width="250"><nve-workspace-panel-header>B</nve-workspace-panel-header>Content B</nve-workspace-panel>
-        <nve-workspace-panel id="c" min-width="120"><nve-workspace-panel-header>C</nve-workspace-panel-header>Content C</nve-workspace-panel>
+        <nve-workspace-panel id="b" min-width="250"
+          ><nve-workspace-panel-header>B</nve-workspace-panel-header>Content B</nve-workspace-panel
+        >
+        <nve-workspace-panel id="c" min-width="120"
+          ><nve-workspace-panel-header>C</nve-workspace-panel-header>Content C</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;

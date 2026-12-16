@@ -3,13 +3,15 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
-import { ProgressiveFilterChip } from '@nvidia-elements/core/progressive-filter-chip';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Button } from '@nvidia-elements/core/button';
-import { Select } from '@nvidia-elements/core/select';
-import { Input } from '@nvidia-elements/core/input';
 import { Date } from '@nvidia-elements/core/date';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { Input } from '@nvidia-elements/core/input';
+import { ProgressiveFilterChip } from '@nvidia-elements/core/progressive-filter-chip';
+import { Select } from '@nvidia-elements/core/select';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/progressive-filter-chip/define.js';
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/input/define.js';

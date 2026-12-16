@@ -6,9 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardPanel } from '../index.js';
-
 import '../define.js';
 
 describe('dashboard panel styling', () => {
@@ -25,7 +23,14 @@ describe('dashboard panel styling', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<div style="position:relative;width:620px;height:320px;--animation-duration:0ms;--animation-easing:ease"><nve-dashboard-panel id="notes" style="width:calc((100% - 8px)/2);height:248px;left:0;top:0"><nve-dashboard-panel-header>Notes</nve-dashboard-panel-header><input value="Kept draft" /><nve-dashboard-panel-footer>Draft investigation</nve-dashboard-panel-footer></nve-dashboard-panel></div>`
+      html`<div style="position:relative;width:620px;height:320px;--animation-duration:0ms;--animation-easing:ease"
+        ><nve-dashboard-panel id="notes" style="width:calc((100% - 8px)/2);height:248px;left:0;top:0"
+          ><nve-dashboard-panel-header>Notes</nve-dashboard-panel-header
+          ><input value="Kept draft" /><nve-dashboard-panel-footer
+            >Draft investigation</nve-dashboard-panel-footer
+          ></nve-dashboard-panel
+        ></div
+      >`
     );
 
     host = fixture.querySelector('div')!;

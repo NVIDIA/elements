@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Card, CardHeader, CardFooter, CardContent } from '@nvidia-elements/core/card';
 import { getFlattenedDOMTree } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/card/define.js';
 
 describe(Card.metadata.tag, () => {

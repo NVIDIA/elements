@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { DropdownHeader } from '@nvidia-elements/core/dropdown';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/dropdown/define.js';
 
 describe(DropdownHeader.metadata.tag, () => {

@@ -6,8 +6,8 @@ import '@nvidia-elements/core/icon/icons/check.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/toast/define.js';
 import '@nvidia-elements/core/tooltip/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { CopyButton } from '@nvidia-elements/core/copy-button';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(CopyButton);
 

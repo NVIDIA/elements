@@ -4,8 +4,10 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Combobox } from '@nvidia-elements/core/combobox';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/combobox/define.js';
 
 const optionTemplates = Array.from({ length: 1_000 }, (_, index) => {

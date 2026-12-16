@@ -5,9 +5,10 @@ import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { getActiveElement } from '@nvidia-elements/core/internal';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import type { WorkspacePanel } from '../../panel/panel.js';
 import {
   captureTabScroll,
   captureWorkspaceFocus,
@@ -16,9 +17,6 @@ import {
   isWorkspaceCompositionMutation,
   shouldFocusAfterWorkspaceClose
 } from './composition.utils.js';
-
-import type { WorkspacePanel } from '../../panel/panel.js';
-
 import '../../define.js';
 import '@nvidia-elements/core/tabs/define.js';
 
@@ -201,10 +199,10 @@ describe('workspace tab scroll restoration', () => {
   const strips = (ids: string[]) => html`
     ${ids.map(
       id => html`
-      <div class="tablist" data-group=${id} style="width:100px;overflow:auto">
-        <div style="width:500px;height:20px"></div>
-      </div>
-    `
+        <div class="tablist" data-group=${id} style="width:100px;overflow:auto">
+          <div style="width:500px;height:20px"></div>
+        </div>
+      `
     )}
   `;
 

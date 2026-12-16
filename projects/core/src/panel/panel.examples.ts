@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/panel/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
@@ -23,7 +24,6 @@ export const Default = {
     <section nve-layout="row align:space-between pad:sm">
       <div nve-theme="root">
         <nve-panel behavior-expand expanded side="left" style="width:280px; height:550px">
-
           <nve-panel-header>
             <div slot="title">Title</div>
             <div slot="subtitle"></div>
@@ -80,7 +80,6 @@ export const LeftSidePanel = {
     <section nve-layout="row align:space-between pad:sm">
       <div nve-theme="root">
         <nve-panel behavior-expand expanded side="left" style="width:280px; height:550px">
-
           <nve-panel-content nve-layout="column gap:md">
             <div nve-layout="column gap:xs">
               <label nve-text="body sm medium muted">Release</label>
@@ -132,7 +131,6 @@ export const RightSidePanel = {
     <section nve-layout="row align:space-between pad:sm">
       <div nve-theme="root">
         <nve-panel behavior-expand expanded side="right" style="width:280px; height:550px">
-
           <nve-panel-content nve-layout="column gap:md">
             <div nve-layout="column gap:xs">
               <label nve-text="body sm medium muted">Release</label>
@@ -184,7 +182,6 @@ export const ClosablePanel = {
     <section nve-layout="row align:space-between pad:sm full">
       <div nve-theme="root">
         <nve-panel behavior-expand id="trigger-closable-false" expanded side="left" style="width:280px; height:550px">
-
           <nve-panel-content nve-layout="column gap:md">
             <div nve-layout="column gap:xs">
               <label nve-text="body sm medium muted">Release</label>
@@ -245,8 +242,7 @@ export const WithTrigger = {
   render: () => html`
     <section nve-layout="row align:space-between pad:sm full">
       <div nve-theme="root">
-        <nve-panel behavior-expand expanded closable side="left"  style="width:280px; height:550px">
-
+        <nve-panel behavior-expand expanded closable side="left" style="width:280px; height:550px">
           <nve-panel-content nve-layout="column gap:md">
             <div nve-layout="column gap:xs">
               <label nve-text="body sm medium muted">Release</label>
@@ -309,7 +305,6 @@ export const WithFullHeader = {
     <section nve-layout="row align:space-between pad:sm">
       <div nve-theme="root">
         <nve-panel behavior-expand expanded side="left" style="width:280px; height:550px">
-
           <nve-panel-header>
             <div slot="title">Title</div>
             <div slot="subtitle">Subtitle</div>
@@ -368,7 +363,6 @@ export const WithFooter = {
     <section nve-layout="row align:space-between pad:sm">
       <div nve-theme="root">
         <nve-panel behavior-expand expanded side="left" style="width:280px; height:600px">
-
           <nve-panel-content nve-layout="column gap:md">
             <div nve-layout="column gap:xs">
               <label nve-text="body sm medium muted">Release</label>

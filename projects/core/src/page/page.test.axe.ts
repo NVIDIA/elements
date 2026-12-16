@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
+import { Page } from '@nvidia-elements/core/page';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Page } from '@nvidia-elements/core/page';
 import '@nvidia-elements/core/page/define.js';
 
 describe(Page.metadata.tag, () => {

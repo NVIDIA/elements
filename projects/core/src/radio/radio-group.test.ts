@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { RadioGroup } from './radio-group.js';
 import './define.js';
@@ -13,7 +14,10 @@ describe('RadioGroup', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<nve-radio-group><label>Options</label><nve-radio><input type="radio" aria-label="First" /></nve-radio><nve-radio><input type="radio" aria-label="Second" /></nve-radio></nve-radio-group>`
+      html`<nve-radio-group
+        ><label>Options</label><nve-radio><input type="radio" aria-label="First" /></nve-radio
+        ><nve-radio><input type="radio" aria-label="Second" /></nve-radio
+      ></nve-radio-group>`
     );
     group = fixture.querySelector<RadioGroup>('nve-radio-group')!;
     await elementIsStable(group);

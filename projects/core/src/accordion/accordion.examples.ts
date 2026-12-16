@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/accordion/define.js';
 import '@nvidia-elements/core/tooltip/define.js';
 import '@nvidia-elements/core/button/define.js';
 
 export default {
   title: 'Elements/Accordion',
-  component: 'nve-accordion',
+  component: 'nve-accordion'
 };
 
 /**
@@ -16,14 +17,14 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-accordion-group behavior-expand>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium">Workspace Settings</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-accordion-group>
+    <nve-accordion-group behavior-expand>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium">Workspace Settings</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+    </nve-accordion-group>
   `
 };
 
@@ -32,66 +33,65 @@ export const Default = {
  */
 export const Disabled = {
   render: () => html`
-<nve-accordion behavior-expand disabled>
-  <nve-accordion-header>
-    <h2 nve-text="heading xs medium" slot="prefix">Admin Settings</h2>
-    <p nve-text="body">Requires administrator access</p>
-  </nve-accordion-header>
-  <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-</nve-accordion>
+    <nve-accordion behavior-expand disabled>
+      <nve-accordion-header>
+        <h2 nve-text="heading xs medium" slot="prefix">Admin Settings</h2>
+        <p nve-text="body">Requires administrator access</p>
+      </nve-accordion-header>
+      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+    </nve-accordion>
   `
 };
-
 
 /**
  * @summary Accordion container variants for different visual emphasis levels. Use default for standard sections, inset for elevated content within cards, and flat for minimal visual weight in dense layouts or sidebars.
  */
 export const Container = {
   render: () => html`
-<div nve-layout="column gap:md">
-  <nve-accordion-group behavior-expand>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">General</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-  </nve-accordion-group>
-  <nve-accordion-group container="inset" behavior-expand>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">General</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-  </nve-accordion-group>
-  <nve-accordion-group container="flat" behavior-expand>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">General</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-    <nve-accordion>
-      <nve-accordion-header>
-        <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
-      </nve-accordion-header>
-      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-    </nve-accordion>
-  </nve-accordion-group>
-</div>
+    <div nve-layout="column gap:md">
+      <nve-accordion-group behavior-expand>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">General</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>
+      <nve-accordion-group container="inset" behavior-expand>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">General</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>
+      <nve-accordion-group container="flat" behavior-expand>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">General</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+        <nve-accordion>
+          <nve-accordion-header>
+            <h2 nve-text="heading xs medium" slot="prefix">Settings</h2>
+          </nve-accordion-header>
+          <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>
+    </div>
   `
 };
 
@@ -116,20 +116,20 @@ export const Animated = {
  */
 export const BehaviorExpandSingle = {
   render: () => html`
-<nve-accordion-group behavior-expand-single>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Account Settings</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Security</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-accordion-group>
+    <nve-accordion-group behavior-expand-single>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Account Settings</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Security</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+    </nve-accordion-group>
   `
 };
 
@@ -139,25 +139,25 @@ export const BehaviorExpandSingle = {
  */
 export const CustomIconButton = {
   render: () => html`
-<nve-accordion id="custom-icon-button-accordion">
-  <nve-icon-button slot="icon-button" icon-name="add" size="sm" container="flat"></nve-icon-button>
-  <nve-accordion-header>
-    <h2 nve-text="heading xs medium" slot="prefix">Additional Resources</h2>
-  </nve-accordion-header>
-  <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-</nve-accordion>
-<script type="module">
-  const accordion = document.querySelector('#custom-icon-button-accordion');
-  const accordionHeader = accordion.querySelector('nve-accordion-header');
-  const iconButton = accordion.querySelector('nve-icon-button');
-  accordionHeader.addEventListener('click', () => toggle());
-  iconButton.addEventListener('click', () => toggle());
+    <nve-accordion id="custom-icon-button-accordion">
+      <nve-icon-button slot="icon-button" icon-name="add" size="sm" container="flat"></nve-icon-button>
+      <nve-accordion-header>
+        <h2 nve-text="heading xs medium" slot="prefix">Additional Resources</h2>
+      </nve-accordion-header>
+      <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+    </nve-accordion>
+    <script type="module">
+      const accordion = document.querySelector('#custom-icon-button-accordion');
+      const accordionHeader = accordion.querySelector('nve-accordion-header');
+      const iconButton = accordion.querySelector('nve-icon-button');
+      accordionHeader.addEventListener('click', () => toggle());
+      iconButton.addEventListener('click', () => toggle());
 
-  function toggle() {
-    accordion.expanded = !accordion.expanded;
-    iconButton.iconName = accordion.expanded ? 'minus' : 'add';
-  }
-</script>
+      function toggle() {
+        accordion.expanded = !accordion.expanded;
+        iconButton.iconName = accordion.expanded ? 'minus' : 'add';
+      }
+    </script>
   `
 };
 
@@ -202,14 +202,14 @@ export const NestedOpenEvent = {
  */
 export const Single = {
   render: () => html`
-<nve-accordion-group behavior-expand>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Appearance</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-accordion-group>
+    <nve-accordion-group behavior-expand>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Appearance</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+    </nve-accordion-group>
   `
 };
 
@@ -219,19 +219,19 @@ export const Single = {
  */
 export const Multiple = {
   render: () => html`
-<nve-accordion-group behavior-expand>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Account Settings</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-  <nve-accordion>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Privacy</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-accordion-group>
+    <nve-accordion-group behavior-expand>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Account Settings</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+      <nve-accordion>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Privacy</h2>
+        </nve-accordion-header>
+        <nve-accordion-content>Adjust workspace preferences and project configurations to customize your experience.</nve-accordion-content>
+      </nve-accordion>
+    </nve-accordion-group>
   `
 };

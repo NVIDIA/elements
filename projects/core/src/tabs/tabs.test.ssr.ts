@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Tabs } from '@nvidia-elements/core/tabs';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/tabs/define.js';
 
 describe(Tabs.metadata.tag, () => {
@@ -22,10 +24,12 @@ describe(Tabs.metadata.tag, () => {
   });
   it('should render decorative prefix and suffix slots', async () => {
     const result = await ssrRunner.render(html`
-      <nve-tabs><nve-tabs-item>
-        <span slot="prefix">●</span>Experiment
-        <span slot="suffix">3</span>
-      </nve-tabs-item></nve-tabs>
+      <nve-tabs
+        ><nve-tabs-item>
+          <span slot="prefix">●</span>Experiment
+          <span slot="suffix">3</span>
+        </nve-tabs-item></nve-tabs
+      >
     `);
     expect(result).toContain('name="prefix"');
     expect(result).toContain('name="suffix"');

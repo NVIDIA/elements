@@ -5,6 +5,10 @@ import type { PropertyValues } from 'lit';
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+
+import { Dropdown } from '@nvidia-elements/core/dropdown';
+import { Control } from '@nvidia-elements/core/forms';
+import { Icon } from '@nvidia-elements/core/icon';
 import {
   focusElementTimeout,
   onListboxActivate,
@@ -12,14 +16,12 @@ import {
   getElementUpdate,
   appendRootNodeStyle
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { i18n, I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { Control } from '@nvidia-elements/core/forms';
-import { Icon } from '@nvidia-elements/core/icon';
 import { Menu, MenuItem } from '@nvidia-elements/core/menu';
-import { Dropdown } from '@nvidia-elements/core/dropdown';
 import { Tag } from '@nvidia-elements/core/tag';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { i18n, I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './select.css?inline';
 import globalStyles from './select.global.css?inline';
 
@@ -134,42 +136,64 @@ export class Select extends Control {
 
   protected get prefixContent() {
     return this.#select?.multiple && this.#select?.size === 0
-      ? html`
-    ${this.#multipleSelectLabel}
-    <div class="tags">
-      ${this.#options
-        .filter(o => o.selected && o !== this.#placeholderOption)
-        .map(
-          o => html`
-      <nve-tag part="tag" readonly color="gray-slate" closable .value=${o.value} @click=${() => this.#selectValue(o, false)}>${o.textContent}</nve-tag>`
-        )}
-    </div>`
+      ? html` ${this.#multipleSelectLabel}
+          <div class="tags">
+            ${this.#options
+              .filter(o => o.selected && o !== this.#placeholderOption)
+              .map(
+                o =>
+                  html` <nve-tag
+                    part="tag"
+                    readonly
+                    color="gray-slate"
+                    closable
+                    .value=${o.value}
+                    @click=${() => this.#selectValue(o, false)}
+                    >${o.textContent}</nve-tag
+                  >`
+              )}
+          </div>`
       : nothing;
   }
 
   get #menu() {
-    return html`
-    <nve-menu part="menu" role="listbox" style="--width: 100%; --min-width: fit-content" aria-label=${ifDefined(this.i18n.select)}>
+    return html` <nve-menu
+      part="menu"
+      role="listbox"
+      style="--width: 100%; --min-width: fit-content"
+      aria-label=${ifDefined(this.i18n.select)}>
       ${this.#options
         .filter(o => o !== this.#placeholderOption)
         .map(
-          (o, i) => html`
-      <nve-menu-item part="menu-item" role="option" @click=${() => this.#selectValue(o, !o.selected)} ?selected=${o.selected} ?disabled=${o.disabled} ?hidden=${!!o.hidden} aria-selected=${o.selected}>
-        <slot name="option-${i + 1}">
-          <nve-icon part="icon" name="check" size="sm" aria-hidden="true"></nve-icon> ${o.innerText}
-        </slot>
-      </nve-menu-item>`
+          (o, i) =>
+            html` <nve-menu-item
+              part="menu-item"
+              role="option"
+              @click=${() => this.#selectValue(o, !o.selected)}
+              ?selected=${o.selected}
+              ?disabled=${o.disabled}
+              ?hidden=${!!o.hidden}
+              aria-selected=${o.selected}>
+              <slot name="option-${i + 1}">
+                <nve-icon part="icon" name="check" size="sm" aria-hidden="true"></nve-icon> ${o.innerText}
+              </slot>
+            </nve-menu-item>`
         )}
     </nve-menu>`;
   }
 
   protected get suffixContent() {
     return this.#select?.size === 0
-      ? html`
-      <nve-icon name="caret" part="caret" direction="down" size="sm" aria-hidden="true"></nve-icon>
-      <nve-dropdown part="dropdown" @close=${this.#closeDropdown} @open=${this.#openDropdown} hidden .anchor=${this.#input} position="bottom">
-        ${this.#menu}
-      </nve-dropdown>`
+      ? html` <nve-icon name="caret" part="caret" direction="down" size="sm" aria-hidden="true"></nve-icon>
+          <nve-dropdown
+            part="dropdown"
+            @close=${this.#closeDropdown}
+            @open=${this.#openDropdown}
+            hidden
+            .anchor=${this.#input}
+            position="bottom">
+            ${this.#menu}
+          </nve-dropdown>`
       : this.#menu;
   }
 

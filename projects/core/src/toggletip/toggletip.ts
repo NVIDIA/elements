@@ -4,8 +4,8 @@
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { query } from 'lit/decorators/query.js';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
 import {
   audit,
   excessiveInstanceLimit,
@@ -13,10 +13,12 @@ import {
   TypeNativePopoverController,
   appendRootNodeStyle
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import styles from './toggletip.css?inline';
 import globalStyles from './toggletip.global.css?inline';
 
@@ -127,16 +129,16 @@ export class Toggletip extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <slot name="header"></slot>
-      ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${this.hidePopover} icon-name="cancel" container="flat" size="sm" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
-      <div id="content" part="_content">
-        <slot></slot>
+      <div internal-host>
+        <slot name="header"></slot>
+        ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${this.hidePopover} icon-name="cancel" container="flat" size="sm" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
+        <div id="content" part="_content">
+          <slot></slot>
+        </div>
+        <slot name="footer"></slot>
       </div>
-      <slot name="footer"></slot>
-    </div>
-    ${this.arrow ? html`<div class="arrow"></div>` : ''}
-  `;
+      ${this.arrow ? html`<div class="arrow"></div>` : ''}
+    `;
   }
 
   connectedCallback() {

@@ -120,11 +120,7 @@ export const Groupable = {
   render: () => html`
     <div id="regroup-example" nve-layout="column gap:md">
       <nve-button>Reset layout</nve-button>
-      <nve-workspace
-        rearrangeable
-        groupable
-        resizable
-        style="height:420px">
+      <nve-workspace rearrangeable groupable resizable style="height:420px">
         <nve-workspace-panel id="group-editor">
           <nve-workspace-panel-header>Editor</nve-workspace-panel-header>
           <nve-workspace-panel-content>
@@ -178,12 +174,7 @@ export const Closable = {
           <nve-button command="--request-close" commandfor="retained-editor">Close editor</nve-button>
         </div>
       </div>
-      <nve-workspace
-        closable
-        groupable
-        rearrangeable
-        resizable
-        style="height:420px">
+      <nve-workspace closable groupable rearrangeable resizable style="height:420px">
         <nve-workspace-panel id="retained-editor">
           <nve-workspace-panel-header>Editor</nve-workspace-panel-header>
           <nve-workspace-panel-content>
@@ -231,13 +222,7 @@ export const Fullscreenable = {
   render: () => html`
     <div id="fullscreen-example" nve-layout="column gap:md">
       <nve-button>Reset layout</nve-button>
-      <nve-workspace
-        fullscreenable
-        closable
-        rearrangeable
-        groupable
-        resizable
-        style="height:420px">
+      <nve-workspace fullscreenable closable rearrangeable groupable resizable style="height:420px">
         <nve-workspace-panel id="fullscreen-editor">
           <nve-workspace-panel-header>Editor</nve-workspace-panel-header>
           <nve-workspace-panel-content>
@@ -290,19 +275,18 @@ export const CustomPanelActions = {
   render: () => html`
     <div nve-layout="column gap:md">
       <nve-button id="a-reopen" popovertarget="a-open" disabled>Reopen</nve-button>
-      <nve-workspace
-        id="a-demo"
-        fullscreenable
-        groupable
-        rearrangeable
-        closable
-        resizable
-        style="height:420px">
+      <nve-workspace id="a-demo" fullscreenable groupable rearrangeable closable resizable style="height:420px">
         <nve-workspace-panel id="a-editor">
           <nve-workspace-panel-header>
             Editor
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm"
-              aria-label="Editor actions" value="a-editor" popovertarget="a-menu"></nve-icon-button>
+            <nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              container="flat"
+              size="sm"
+              aria-label="Editor actions"
+              value="a-editor"
+              popovertarget="a-menu"></nve-icon-button>
           </nve-workspace-panel-header>
           <nve-workspace-panel-content>
             <nve-textarea><textarea aria-label="Editor">Editor content</textarea></nve-textarea>
@@ -311,16 +295,28 @@ export const CustomPanelActions = {
         <nve-workspace-panel id="a-notes">
           <nve-workspace-panel-header>
             Notes
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm"
-              aria-label="Notes actions" value="a-notes" popovertarget="a-menu"></nve-icon-button>
+            <nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              container="flat"
+              size="sm"
+              aria-label="Notes actions"
+              value="a-notes"
+              popovertarget="a-menu"></nve-icon-button>
           </nve-workspace-panel-header>
           <nve-workspace-panel-content>Notes content</nve-workspace-panel-content>
         </nve-workspace-panel>
         <nve-workspace-panel id="a-preview">
           <nve-workspace-panel-header>
             Preview
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm"
-              aria-label="Preview actions" value="a-preview" popovertarget="a-menu"></nve-icon-button>
+            <nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              container="flat"
+              size="sm"
+              aria-label="Preview actions"
+              value="a-preview"
+              popovertarget="a-menu"></nve-icon-button>
           </nve-workspace-panel-header>
           <nve-workspace-panel-content>Preview content</nve-workspace-panel-content>
         </nve-workspace-panel>
@@ -441,11 +437,15 @@ export const CustomPanelActions = {
           }
         }
 
-        dropdownGroup.addEventListener('beforetoggle', event => {
-          if (event.newState !== 'open') return;
-          if (event.target.id === 'a-menu') panelId = event.source?.value;
-          refresh();
-        }, true);
+        dropdownGroup.addEventListener(
+          'beforetoggle',
+          event => {
+            if (event.newState !== 'open') return;
+            if (event.target.id === 'a-menu') panelId = event.source?.value;
+            refresh();
+          },
+          true
+        );
         workspace.addEventListener('command-availability-change', refresh);
         workspace.addEventListener('command', () => dropdownGroup.close());
       </script>
@@ -604,13 +604,7 @@ export const SaveRestore = {
           <nve-button id="restore-arrangement">Restore layout</nve-button>
         </div>
       </div>
-      <nve-workspace
-        id="saved-arrangement"
-        groupable
-        rearrangeable
-        closable
-        resizable
-        style="height:420px">
+      <nve-workspace id="saved-arrangement" groupable rearrangeable closable resizable style="height:420px">
         <nve-workspace-panel id="saved-editor">
           <nve-workspace-panel-header>Editor</nve-workspace-panel-header>
           <nve-workspace-panel-content>
@@ -675,8 +669,13 @@ export const CloseConfirmation = {
           </nve-workspace-panel-content>
         </nve-workspace-panel>
       </nve-workspace>
-      <nve-dialog id="close-notes-dialog" size="sm" modal style="--min-height: fit-content"
-        aria-labelledby="close-notes-title" aria-describedby="close-notes-description">
+      <nve-dialog
+        id="close-notes-dialog"
+        size="sm"
+        modal
+        style="--min-height: fit-content"
+        aria-labelledby="close-notes-title"
+        aria-describedby="close-notes-description">
         <nve-dialog-header>
           <h3 id="close-notes-title" nve-text="heading semibold">Close Notes</h3>
         </nve-dialog-header>
@@ -731,11 +730,7 @@ export const ConstrainedSpace = {
         <input id="workspace-height" type="range" min="180" max="420" value="180" />
       </nve-range>
       <nve-button>Reset layout</nve-button>
-      <nve-workspace
-        groupable
-        rearrangeable
-        resizable
-        style="height:180px">
+      <nve-workspace groupable rearrangeable resizable style="height:180px">
         <nve-workspace-panel id="top" min-height="110">
           <nve-workspace-panel-header>Top</nve-workspace-panel-header>
           <nve-workspace-panel-content>Top content</nve-workspace-panel-content>
@@ -786,16 +781,7 @@ export const ConstrainedSpace = {
 export const TabOverflow = {
   render: () => html`
     <nve-workspace style="width:260px;height:260px">
-      ${[
-        'Editor',
-        'Preview',
-        'Terminal',
-        'Notes',
-        'Project outline',
-        'Recent activity',
-        'Task history',
-        'Search results'
-      ].map(
+      ${['Editor', 'Preview', 'Terminal', 'Notes', 'Project outline', 'Recent activity', 'Task history', 'Search results'].map(
         (title, index) => html`
           <nve-workspace-panel id=${`view-${index}`}>
             <nve-workspace-panel-header>${title}</nve-workspace-panel-header>

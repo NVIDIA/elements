@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/format-number/define.js';
 
 export default {
@@ -13,9 +14,7 @@ export default {
  * @summary Basic decimal formatting with localized grouping separators. Use for inline counts and metrics.
  */
 export const Default = {
-  render: () => html`
-  <nve-format-number>1234567.89</nve-format-number>
-  `
+  render: () => html` <nve-format-number>1234567.89</nve-format-number> `
 };
 
 /**
@@ -23,11 +22,11 @@ export const Default = {
  */
 export const Currency = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number format-style="currency" currency="USD">1234.56</nve-format-number>
-  <nve-format-number format-style="currency" currency="EUR" currency-display="code">1234.56</nve-format-number>
-  <nve-format-number format-style="currency" currency="JPY" currency-display="name">1234</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number format-style="currency" currency="USD">1234.56</nve-format-number>
+      <nve-format-number format-style="currency" currency="EUR" currency-display="code">1234.56</nve-format-number>
+      <nve-format-number format-style="currency" currency="JPY" currency-display="name">1234</nve-format-number>
+    </div>
   `
 };
 
@@ -36,10 +35,10 @@ export const Currency = {
  */
 export const Percent = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number format-style="percent">0.85</nve-format-number>
-  <nve-format-number format-style="percent">0.126</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number format-style="percent">0.85</nve-format-number>
+      <nve-format-number format-style="percent">0.126</nve-format-number>
+    </div>
   `
 };
 
@@ -48,11 +47,11 @@ export const Percent = {
  */
 export const Unit = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number format-style="unit" unit="kilometer">1234.56</nve-format-number>
-  <nve-format-number format-style="unit" unit="byte" unit-display="long">2048</nve-format-number>
-  <nve-format-number format-style="unit" unit="celsius" unit-display="narrow">22</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number format-style="unit" unit="kilometer">1234.56</nve-format-number>
+      <nve-format-number format-style="unit" unit="byte" unit-display="long">2048</nve-format-number>
+      <nve-format-number format-style="unit" unit="celsius" unit-display="narrow">22</nve-format-number>
+    </div>
   `
 };
 
@@ -61,12 +60,12 @@ export const Unit = {
  */
 export const Notation = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number notation="compact" compact-display="short">1234567</nve-format-number>
-  <nve-format-number notation="compact" compact-display="long">1234567</nve-format-number>
-  <nve-format-number notation="scientific">1234567</nve-format-number>
-  <nve-format-number notation="engineering">1234567</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number notation="compact" compact-display="short">1234567</nve-format-number>
+      <nve-format-number notation="compact" compact-display="long">1234567</nve-format-number>
+      <nve-format-number notation="scientific">1234567</nve-format-number>
+      <nve-format-number notation="engineering">1234567</nve-format-number>
+    </div>
   `
 };
 
@@ -75,12 +74,12 @@ export const Notation = {
  */
 export const SignDisplay = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number sign-display="always">42</nve-format-number>
-  <nve-format-number sign-display="always">-42</nve-format-number>
-  <nve-format-number sign-display="exceptZero">0</nve-format-number>
-  <nve-format-number sign-display="never">-42</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number sign-display="always">42</nve-format-number>
+      <nve-format-number sign-display="always">-42</nve-format-number>
+      <nve-format-number sign-display="exceptZero">0</nve-format-number>
+      <nve-format-number sign-display="never">-42</nve-format-number>
+    </div>
   `
 };
 
@@ -89,11 +88,11 @@ export const SignDisplay = {
  */
 export const FractionDigits = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number minimum-fraction-digits="4">1.5</nve-format-number>
-  <nve-format-number maximum-fraction-digits="0">1.567</nve-format-number>
-  <nve-format-number minimum-fraction-digits="2" maximum-fraction-digits="2">3</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number minimum-fraction-digits="4">1.5</nve-format-number>
+      <nve-format-number maximum-fraction-digits="0">1.567</nve-format-number>
+      <nve-format-number minimum-fraction-digits="2" maximum-fraction-digits="2">3</nve-format-number>
+    </div>
   `
 };
 
@@ -102,11 +101,11 @@ export const FractionDigits = {
  */
 export const Locale = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-number locale="de-DE" format-style="currency" currency="EUR">1234.56</nve-format-number>
-  <nve-format-number locale="ja-JP" format-style="currency" currency="JPY">1234</nve-format-number>
-  <nve-format-number locale="fr-FR">1234567.89</nve-format-number>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-number locale="de-DE" format-style="currency" currency="EUR">1234.56</nve-format-number>
+      <nve-format-number locale="ja-JP" format-style="currency" currency="JPY">1234</nve-format-number>
+      <nve-format-number locale="fr-FR">1234567.89</nve-format-number>
+    </div>
   `
 };
 
@@ -114,7 +113,5 @@ export const Locale = {
  * @summary Number attribute input for values supplied by JavaScript or bound data. By default, the component formats text content, which also serves as the SSR fallback, and `number` wins when both are present.
  */
 export const NumberAttribute = {
-  render: () => html`
-  <nve-format-number number="1234.56" format-style="currency" currency="USD"></nve-format-number>
-  `
+  render: () => html` <nve-format-number number="1234.56" format-style="currency" currency="USD"></nve-format-number> `
 };

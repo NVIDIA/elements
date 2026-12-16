@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 
 const initial: DashboardLayout = {
@@ -50,9 +48,18 @@ describe('dashboard live membership', () => {
 
   async function createDashboard() {
     fixture = await createFixture(html`
-      <nve-dashboard rearrangeable fullscreenable .value=${initial} style="width:640px;height:360px;--row-size:64px;--animation-duration:0ms;--gap:8px">
-        <nve-dashboard-panel id="a" min-column-span="2"><nve-dashboard-panel-header>First</nve-dashboard-panel-header><input aria-label="First draft" value="Retained draft" /></nve-dashboard-panel>
-        <nve-dashboard-panel id="b" min-column-span="2"><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Second content</nve-dashboard-panel>
+      <nve-dashboard
+        rearrangeable
+        fullscreenable
+        .value=${initial}
+        style="width:640px;height:360px;--row-size:64px;--animation-duration:0ms;--gap:8px">
+        <nve-dashboard-panel id="a" min-column-span="2"
+          ><nve-dashboard-panel-header>First</nve-dashboard-panel-header
+          ><input aria-label="First draft" value="Retained draft"
+        /></nve-dashboard-panel>
+        <nve-dashboard-panel id="b" min-column-span="2"
+          ><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Second content</nve-dashboard-panel
+        >
       </nve-dashboard>
     `);
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;

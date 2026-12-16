@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { getPanelIds, normalizeLayout, normalizeLayoutWithSharing } from './layout.utils.js';
-
 import type { WorkspaceGroup, WorkspaceNode } from '../../workspace.types.js';
+import { getPanelIds, normalizeLayout, normalizeLayoutWithSharing } from './layout.utils.js';
 
 const group = (id: string): WorkspaceGroup => ({ type: 'group', panels: [id], active: id });
 

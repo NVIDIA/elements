@@ -4,8 +4,10 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Select } from '@nvidia-elements/core/select';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/select/define.js';
 
 const optionCount = 1_000;
@@ -32,7 +34,9 @@ describe(Select.metadata.tag, () => {
       fixture = await createFixture(html`
         <nve-select>
           <label>Benchmark</label>
-          <select>${optionTemplates}</select>
+          <select
+            >${optionTemplates}</select
+          >
         </nve-select>
       `);
       element = fixture.querySelector<Select>(Select.metadata.tag)!;

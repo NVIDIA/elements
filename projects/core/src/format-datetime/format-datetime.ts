@@ -3,8 +3,10 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { typeSSR } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './format-datetime.css?inline';
 
 /**
@@ -158,7 +160,9 @@ export class FormatDatetime extends LitElement {
   }
 
   render() {
-    return html`<time internal-host datetime=${this.#dateValue}>${this.#formattedDate}<slot @slotchange=${this.#onSlotChange} hidden></slot></time>`;
+    return html`<time internal-host datetime=${this.#dateValue}
+      >${this.#formattedDate}<slot @slotchange=${this.#onSlotChange} hidden></slot
+    ></time>`;
   }
 
   #onSlotChange() {

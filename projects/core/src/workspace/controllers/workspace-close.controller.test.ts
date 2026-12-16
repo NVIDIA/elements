@@ -5,13 +5,10 @@ import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { WorkspaceCloseController } from './workspace-close.controller.js';
-
+import type { WorkspacePanel } from '../panel/panel.js';
 import type { Workspace } from '../workspace.js';
 import type { WorkspaceCloseDetail } from '../workspace.types.js';
-import type { WorkspacePanel } from '../panel/panel.js';
-
+import { WorkspaceCloseController } from './workspace-close.controller.js';
 import '../define.js';
 
 describe('WorkspaceCloseController', () => {

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { LogService } from '@nvidia-elements/core/internal';
+
 import { FormatNumber } from '@nvidia-elements/core/format-number';
+import { LogService } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/format-number/define.js';
 
 describe(FormatNumber.metadata.tag, () => {

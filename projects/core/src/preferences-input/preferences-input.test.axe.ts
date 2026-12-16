@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
+import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
 import '@nvidia-elements/core/preferences-input/define.js';
 
 describe(PreferencesInput.metadata.tag, () => {
@@ -25,9 +27,7 @@ describe(PreferencesInput.metadata.tag, () => {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
     });
 
-    const fixture = await createFixture(html`
-      <nve-preferences-input></nve-preferences-input>
-    `);
+    const fixture = await createFixture(html` <nve-preferences-input></nve-preferences-input> `);
     onTestFinished(() => removeFixture(fixture));
     await elementIsStable(fixture.querySelector(PreferencesInput.metadata.tag));
     const results = await runAxe([PreferencesInput.metadata.tag]);

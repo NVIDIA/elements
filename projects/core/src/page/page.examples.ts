@@ -3,6 +3,7 @@
 
 /* eslint-disable local-typescript/example-metadata */
 import { html } from 'lit';
+
 import '@nvidia-elements/core/alert/define.js';
 import '@nvidia-elements/core/logo/define.js';
 import '@nvidia-elements/core/card/define.js';
@@ -27,7 +28,7 @@ import '@nvidia-elements/core/resize-handle/define.js';
 
 export default {
   title: 'Elements/Page',
-  component: 'nve-page',
+  component: 'nve-page'
 };
 
 /**
@@ -35,22 +36,22 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>panel</nve-page-panel-content>
-  </nve-page-panel>
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>panel</nve-page-panel-content>
+      </nve-page-panel>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -59,38 +60,38 @@ export const Default = {
  */
 export const Slots = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <h2 nve-text="heading" slot="prefix">header</h2>
-  </nve-page-header>
-  <nve-page-panel slot="subheader">
-    <nve-page-panel-content>subheader</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="left-aside">
-    <nve-page-panel-content>left-aside</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <main>
-    <p nve-text="body">main content</p>
-  </main>
-  <nve-page-panel slot="bottom" size="sm">
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="right-aside">
-    <nve-page-panel-content>right-aside</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="subfooter">
-    <nve-page-panel-content>subfooter</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="footer">
-    <nve-page-panel-content>footer</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <h2 nve-text="heading" slot="prefix">header</h2>
+      </nve-page-header>
+      <nve-page-panel slot="subheader">
+        <nve-page-panel-content>subheader</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="left-aside">
+        <nve-page-panel-content>left-aside</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <main>
+        <p nve-text="body">main content</p>
+      </main>
+      <nve-page-panel slot="bottom" size="sm">
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="right-aside">
+        <nve-page-panel-content>right-aside</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="subfooter">
+        <nve-page-panel-content>subfooter</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="footer">
+        <nve-page-panel-content>footer</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -100,71 +101,71 @@ export const Slots = {
  */
 export const Content = {
   render: () => html`
-<style>
-  nve-page[debug] {
-    nve-page-panel-content {
-      font-size: var(--nve-ref-font-size-100);
-    }
+    <style>
+      nve-page[debug] {
+        nve-page-panel-content {
+          font-size: var(--nve-ref-font-size-100);
+        }
 
-    main {
-      min-height: 100vh;
-      padding: var(--nve-ref-space-md);
-    }
+        main {
+          min-height: 100vh;
+          padding: var(--nve-ref-space-md);
+        }
 
-    [slot='left'],
-    [slot='right'],
-    [slot='bottom'] {
-      --background: var(--nve-ref-color-green-grass-400);
-    }
+        [slot='left'],
+        [slot='right'],
+        [slot='bottom'] {
+          --background: var(--nve-ref-color-green-grass-400);
+        }
 
-    [slot='left-aside'],
-    [slot='right-aside'] {
-      --background: var(--nve-ref-color-purple-lavender-400);
-    }
+        [slot='left-aside'],
+        [slot='right-aside'] {
+          --background: var(--nve-ref-color-purple-lavender-400);
+        }
 
-    [slot='header'],
-    [slot='footer'] {
-      --background: var(--nve-ref-color-red-tomato-400);
-    }
+        [slot='header'],
+        [slot='footer'] {
+          --background: var(--nve-ref-color-red-tomato-400);
+        }
 
-    [slot='subheader'],
-    [slot='subfooter'] {
-      --background: var(--nve-ref-color-blue-cobalt-400);
-    }
-  }
-</style>
-<nve-page debug>
-  <nve-page-header slot="header">
-    <h2 nve-text="heading" slot="prefix">header</h2>
-  </nve-page-header>
-  <nve-page-panel slot="subheader">
-    <nve-page-panel-content>subheader</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="left-aside">
-    <nve-page-panel-content>left-aside</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <main>
-    <p nve-text="body">main content</p>
-  </main>
-  <nve-page-panel slot="bottom" size="sm">
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="right-aside">
-    <nve-page-panel-content>right-aside</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="subfooter">
-    <nve-page-panel-content>subfooter</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="footer">
-    <nve-page-panel-content>footer</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+        [slot='subheader'],
+        [slot='subfooter'] {
+          --background: var(--nve-ref-color-blue-cobalt-400);
+        }
+      }
+    </style>
+    <nve-page debug>
+      <nve-page-header slot="header">
+        <h2 nve-text="heading" slot="prefix">header</h2>
+      </nve-page-header>
+      <nve-page-panel slot="subheader">
+        <nve-page-panel-content>subheader</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="left-aside">
+        <nve-page-panel-content>left-aside</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <main>
+        <p nve-text="body">main content</p>
+      </main>
+      <nve-page-panel slot="bottom" size="sm">
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="right-aside">
+        <nve-page-panel-content>right-aside</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="subfooter">
+        <nve-page-panel-content>subfooter</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="footer">
+        <nve-page-panel-content>footer</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -174,25 +175,23 @@ export const Content = {
  */
 export const SlotBanner = {
   render: () => html`
-<nve-page>
-  <nve-alert-group slot="header" status="warning" prominence="emphasis" container="full">
-    <nve-alert closable>
-      <span slot="prefix">Warning</span> banner message <a href="#" nve-text="link" slot="actions">view details</a>
-    </nve-alert>
-  </nve-alert-group>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-alert-group slot="header" status="warning" prominence="emphasis" container="full">
+        <nve-alert closable> <span slot="prefix">Warning</span> banner message <a href="#" nve-text="link" slot="actions">view details</a> </nve-alert>
+      </nve-alert-group>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -202,25 +201,25 @@ export const SlotBanner = {
  */
 export const SlotSubheader = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-toolbar slot="subheader">
-    <nve-icon-button icon-name="arrow" direction="left" size="sm"></nve-icon-button>
-    <h2 nve-text="heading sm">Subheader</h2>
-  </nve-toolbar>
+      <nve-toolbar slot="subheader">
+        <nve-icon-button icon-name="arrow" direction="left" size="sm"></nve-icon-button>
+        <h2 nve-text="heading sm">Subheader</h2>
+      </nve-toolbar>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -229,51 +228,51 @@ export const SlotSubheader = {
  */
 export const SlotSubheaderLarge = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel slot="subheader">
-    <nve-page-panel-content>
-      <div nve-layout="column gap:md align:stretch">
-        <div nve-layout="row align:space-between align:vertical-center">
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
-            <h2 nve-text="heading lg semibold">Subheader Large</h2>
-          </section>
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-button>Default</nve-button>
-            <nve-icon-button icon-name="more-actions"></nve-icon-button>
-          </section>
-        </div>
-        <section nve-layout="row gap:xl align:vertical-center">
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Driver</span>
-            <span nve-text="body sm bold">Jane Doe</span>
+      <nve-page-panel slot="subheader">
+        <nve-page-panel-content>
+          <div nve-layout="column gap:md align:stretch">
+            <div nve-layout="row align:space-between align:vertical-center">
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
+                <h2 nve-text="heading lg semibold">Subheader Large</h2>
+              </section>
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-button>Default</nve-button>
+                <nve-icon-button icon-name="more-actions"></nve-icon-button>
+              </section>
+            </div>
+            <section nve-layout="row gap:xl align:vertical-center">
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Driver</span>
+                <span nve-text="body sm bold">Jane Doe</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Route</span>
+                <span nve-text="body sm bold">Santa Clara</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Status</span>
+                <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
+              </div>
+            </section>
           </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Route</span>
-            <span nve-text="body sm bold">Santa Clara</span>
-          </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Status</span>
-            <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
-          </div>
-        </section>
-      </div>
-    </nve-page-panel-content>
-  </nve-page-panel>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -283,22 +282,22 @@ export const SlotSubheaderLarge = {
  */
 export const SlotLeft = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -308,24 +307,24 @@ export const SlotLeft = {
  */
 export const SlotRight = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -335,24 +334,24 @@ export const SlotRight = {
  */
 export const SlotBottom = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-page-panel slot="bottom" size="sm">
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-page-panel slot="bottom" size="sm">
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -362,28 +361,28 @@ export const SlotBottom = {
  */
 export const SlotLeftAside = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-toolbar slot="left-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="play" size="sm"></nve-icon-button>
-      <nve-icon-button icon-name="add"></nve-icon-button>
-      <nve-icon-button icon-name="delete"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="left-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="play" size="sm"></nve-icon-button>
+          <nve-icon-button icon-name="add"></nve-icon-button>
+          <nve-icon-button icon-name="delete"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -393,28 +392,28 @@ export const SlotLeftAside = {
  */
 export const SlotRightAside = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-toolbar slot="right-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="branch"></nve-icon-button>
-      <nve-icon-button icon-name="sparkles"></nve-icon-button>
-      <nve-icon-button icon-name="gear"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="right-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="branch"></nve-icon-button>
+          <nve-icon-button icon-name="sparkles"></nve-icon-button>
+          <nve-icon-button icon-name="gear"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -424,33 +423,33 @@ export const SlotRightAside = {
  */
 export const SlotSubfooter = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-toolbar slot="right-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="branch"></nve-icon-button>
-      <nve-icon-button icon-name="sparkles"></nve-icon-button>
-      <nve-icon-button icon-name="gear"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="right-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="branch"></nve-icon-button>
+          <nve-icon-button icon-name="sparkles"></nve-icon-button>
+          <nve-icon-button icon-name="gear"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-toolbar slot="subfooter">
-    <nve-icon-button icon-name="information-circle"></nve-icon-button>
-    <span nve-text="body sm muted">last updated 12 mins ago</span>
-  </nve-toolbar>
-</nve-page>
+      <nve-toolbar slot="subfooter">
+        <nve-icon-button icon-name="information-circle"></nve-icon-button>
+        <span nve-text="body sm muted">last updated 12 mins ago</span>
+      </nve-toolbar>
+    </nve-page>
   `
 };
 
@@ -460,34 +459,34 @@ export const SlotSubfooter = {
  */
 export const SlotFooter = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-toolbar slot="right-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="branch"></nve-icon-button>
-      <nve-icon-button icon-name="sparkles"></nve-icon-button>
-      <nve-icon-button icon-name="gear"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="right-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="branch"></nve-icon-button>
+          <nve-icon-button icon-name="sparkles"></nve-icon-button>
+          <nve-icon-button icon-name="gear"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-toolbar slot="footer">
-    <a href="#" nve-text="link sm">docmentation</a>
-    <a href="#" nve-text="link sm">logging</a>
-    <a href="#" nve-text="link sm">contact</a>
-  </nve-toolbar>
-</nve-page>
+      <nve-toolbar slot="footer">
+        <a href="#" nve-text="link sm">docmentation</a>
+        <a href="#" nve-text="link sm">logging</a>
+        <a href="#" nve-text="link sm">contact</a>
+      </nve-toolbar>
+    </nve-page>
   `
 };
 
@@ -496,25 +495,31 @@ export const SlotFooter = {
  */
 export const InvokerCommand = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-icon-button slot="suffix" commandfor="invoker-example" command="--toggle" container="flat" icon-name="menu" aria-label="menu"></nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-icon-button slot="suffix" commandfor="invoker-example" command="--toggle" container="flat" icon-name="menu" aria-label="menu"></nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel id="invoker-example" slot="left" size="sm" hidden>
-    <nve-icon-button commandfor="invoker-example" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>
-      <p nve-text="body">panel content</p>
-    </nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="invoker-example" slot="left" size="sm" hidden>
+        <nve-icon-button
+          commandfor="invoker-example"
+          command="--close"
+          slot="actions"
+          container="inline"
+          icon-name="cancel"
+          aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>
+          <p nve-text="body">panel content</p>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
   `
 };
 
@@ -523,39 +528,60 @@ export const InvokerCommand = {
  */
 export const PanelExpandable = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel id="panel-left" slot="left" size="sm">
-    <nve-icon-button commandfor="panel-left" command="--close" slot="actions" container="inline" icon-name="double-chevron" direction="left" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="panel-left" slot="left" size="sm">
+        <nve-icon-button
+          commandfor="panel-left"
+          command="--close"
+          slot="actions"
+          container="inline"
+          icon-name="double-chevron"
+          direction="left"
+          aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <div nve-layout="row gap:xs">
-      <nve-button commandfor="panel-left" command="--toggle">Toggle Left Panel</nve-button>
-      <nve-button commandfor="panel-right" command="--toggle">Toggle Right Panel</nve-button>
-      <nve-button commandfor="panel-bottom" command="--toggle">Toggle Bottom Panel</nve-button>
-    </div>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <div nve-layout="row gap:xs">
+          <nve-button commandfor="panel-left" command="--toggle">Toggle Left Panel</nve-button>
+          <nve-button commandfor="panel-right" command="--toggle">Toggle Right Panel</nve-button>
+          <nve-button commandfor="panel-bottom" command="--toggle">Toggle Bottom Panel</nve-button>
+        </div>
+      </main>
 
-  <nve-page-panel id="panel-right" slot="right" size="sm">
-    <nve-icon-button commandfor="panel-right" command="--close" slot="actions" container="inline" icon-name="double-chevron" direction="right" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="panel-right" slot="right" size="sm">
+        <nve-icon-button
+          commandfor="panel-right"
+          command="--close"
+          slot="actions"
+          container="inline"
+          icon-name="double-chevron"
+          direction="right"
+          aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-page-panel id="panel-bottom" slot="bottom" size="sm">
-    <nve-icon-button commandfor="panel-bottom" command="--close" slot="actions" container="inline" icon-name="double-chevron" direction="down" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-page-panel id="panel-bottom" slot="bottom" size="sm">
+        <nve-icon-button
+          commandfor="panel-bottom"
+          command="--close"
+          slot="actions"
+          container="inline"
+          icon-name="double-chevron"
+          direction="down"
+          aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -564,39 +590,39 @@ export const PanelExpandable = {
  */
 export const PanelClosable = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel id="panel-left" slot="left" size="sm">
-    <nve-icon-button commandfor="panel-left" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="panel-left" slot="left" size="sm">
+        <nve-icon-button commandfor="panel-left" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <div nve-layout="row gap:xs">
-      <nve-button commandfor="panel-left" command="--toggle">Toggle Left Panel</nve-button>
-      <nve-button commandfor="panel-right" command="--toggle">Toggle Right Panel</nve-button>
-      <nve-button commandfor="panel-bottom" command="--toggle">Toggle Bottom Panel</nve-button>
-    </div>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <div nve-layout="row gap:xs">
+          <nve-button commandfor="panel-left" command="--toggle">Toggle Left Panel</nve-button>
+          <nve-button commandfor="panel-right" command="--toggle">Toggle Right Panel</nve-button>
+          <nve-button commandfor="panel-bottom" command="--toggle">Toggle Bottom Panel</nve-button>
+        </div>
+      </main>
 
-  <nve-page-panel id="panel-right" slot="right" size="sm">
-    <nve-icon-button commandfor="panel-right" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="panel-right" slot="right" size="sm">
+        <nve-icon-button commandfor="panel-right" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-page-panel id="panel-bottom" slot="bottom" size="sm">
-    <nve-icon-button commandfor="panel-bottom" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-page-panel id="panel-bottom" slot="bottom" size="sm">
+        <nve-icon-button commandfor="panel-bottom" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -605,33 +631,33 @@ export const PanelClosable = {
  */
 export const InteractionDrawer = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-icon-button popovertarget="drawer" slot="prefix" container="flat" icon-name="menu" aria-label="menu"></nve-icon-button>
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-icon-button popovertarget="drawer" slot="prefix" container="flat" icon-name="menu" aria-label="menu"></nve-icon-button>
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-drawer id="drawer" position="left" size="sm" closable style="--top: 48px">
-    <nve-drawer-header>
-      <h3 nve-text="heading medium sm">Drawer Header</h3>
-    </nve-drawer-header>
-    <nve-drawer-content>
-      <p nve-text="body">drawer content</p>
-    </nve-drawer-content>
-    <nve-drawer-footer>
-      <p nve-text="body">drawer footer</p>
-    </nve-drawer-footer>
-  </nve-drawer>
-</nve-page>
+      <nve-drawer id="drawer" position="left" size="sm" closable style="--top: 48px">
+        <nve-drawer-header>
+          <h3 nve-text="heading medium sm">Drawer Header</h3>
+        </nve-drawer-header>
+        <nve-drawer-content>
+          <p nve-text="body">drawer content</p>
+        </nve-drawer-content>
+        <nve-drawer-footer>
+          <p nve-text="body">drawer footer</p>
+        </nve-drawer-footer>
+      </nve-drawer>
+    </nve-page>
   `
 };
 
@@ -640,65 +666,72 @@ export const InteractionDrawer = {
  */
 export const InteractionPanelNavigation = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-toolbar slot="left-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button commandfor="nav-panel" command="--open" value="repo" icon-name="branch"></nve-icon-button>
-      <nve-icon-button commandfor="nav-panel" command="--open" value="ai" icon-name="sparkles"></nve-icon-button>
-      <nve-icon-button commandfor="nav-panel" command="--open" value="settings" icon-name="gear"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="left-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button commandfor="nav-panel" command="--open" value="repo" icon-name="branch"></nve-icon-button>
+          <nve-icon-button commandfor="nav-panel" command="--open" value="ai" icon-name="sparkles"></nve-icon-button>
+          <nve-icon-button commandfor="nav-panel" command="--open" value="settings" icon-name="gear"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-page-panel id="nav-panel" slot="left" size="sm" hidden>
-    <nve-icon-button commandfor="nav-panel" command="--close" slot="actions" container="inline" icon-name="double-chevron" direction="left" aria-label="close"></nve-icon-button>
-    <nve-page-panel-header>
-      <h3 nve-text="heading medium sm">git</h3>
-    </nve-page-panel-header>
-    <nve-page-panel-content>
-      <nve-menu id="repo" hidden>
-        <nve-menu-item>Clone</nve-menu-item>
-        <nve-menu-item>Branch</nve-menu-item>
-        <nve-menu-item>Release</nve-menu-item>
-      </nve-menu>
-      <nve-menu id="ai" hidden>
-        <nve-menu-item>Prompts</nve-menu-item>
-        <nve-menu-item>Models</nve-menu-item>
-        <nve-menu-item>Training</nve-menu-item>
-      </nve-menu>
-      <nve-menu id="settings" hidden>
-        <nve-menu-item>Profile</nve-menu-item>
-        <nve-menu-item>Account</nve-menu-item>
-        <nve-menu-item>Logs</nve-menu-item>
-      </nve-menu>
-    </nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="nav-panel" slot="left" size="sm" hidden>
+        <nve-icon-button
+          commandfor="nav-panel"
+          command="--close"
+          slot="actions"
+          container="inline"
+          icon-name="double-chevron"
+          direction="left"
+          aria-label="close"></nve-icon-button>
+        <nve-page-panel-header>
+          <h3 nve-text="heading medium sm">git</h3>
+        </nve-page-panel-header>
+        <nve-page-panel-content>
+          <nve-menu id="repo" hidden>
+            <nve-menu-item>Clone</nve-menu-item>
+            <nve-menu-item>Branch</nve-menu-item>
+            <nve-menu-item>Release</nve-menu-item>
+          </nve-menu>
+          <nve-menu id="ai" hidden>
+            <nve-menu-item>Prompts</nve-menu-item>
+            <nve-menu-item>Models</nve-menu-item>
+            <nve-menu-item>Training</nve-menu-item>
+          </nve-menu>
+          <nve-menu id="settings" hidden>
+            <nve-menu-item>Profile</nve-menu-item>
+            <nve-menu-item>Account</nve-menu-item>
+            <nve-menu-item>Logs</nve-menu-item>
+          </nve-menu>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
-</nve-page>
-<script type="module">
-  const toolbar = document.querySelector('nve-toolbar');
-  const panelHeader = document.querySelector('nve-page-panel h3');
-  const menus = Array.from(document.querySelectorAll('nve-page-panel nve-menu'));
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
+    </nve-page>
+    <script type="module">
+      const toolbar = document.querySelector('nve-toolbar');
+      const panelHeader = document.querySelector('nve-page-panel h3');
+      const menus = Array.from(document.querySelectorAll('nve-page-panel nve-menu'));
 
-  toolbar.addEventListener('click', e => {
-    if (e.target.localName === 'nve-icon-button') {
-      panelHeader.textContent = e.target.value;
-      menus.forEach(i => (i.hidden = true));
-      menus.find(i => i.id === e.target.value).hidden = false;
-    }
-  });
-</script>
+      toolbar.addEventListener('click', e => {
+        if (e.target.localName === 'nve-icon-button') {
+          panelHeader.textContent = e.target.value;
+          menus.forEach(i => (i.hidden = true));
+          menus.find(i => i.id === e.target.value).hidden = false;
+        }
+      });
+    </script>
   `
 };
 
@@ -707,28 +740,26 @@ export const InteractionPanelNavigation = {
  */
 export const PanelTabs = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-header>
-      <nve-tabs behavior-select>
-        <nve-tabs-item selected>Tab 1</nve-tabs-item>
-        <nve-tabs-item>Tab 2</nve-tabs-item>
-        <nve-tabs-item>Tab 3</nve-tabs-item>
-      </nve-tabs>
-    </nve-page-panel-header>
-    <nve-page-panel-content>
-      Panel Content
-    </nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-header>
+          <nve-tabs behavior-select>
+            <nve-tabs-item selected>Tab 1</nve-tabs-item>
+            <nve-tabs-item>Tab 2</nve-tabs-item>
+            <nve-tabs-item>Tab 3</nve-tabs-item>
+          </nve-tabs>
+        </nve-page-panel-header>
+        <nve-page-panel-content> Panel Content </nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -737,26 +768,24 @@ export const PanelTabs = {
  */
 export const PanelHeadings = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-header>
-      <div nve-layout="column gap:xs">
-        <h3 nve-text="heading medium sm">Header</h3>
-        <h4 nve-text="body muted">Sub Header</h4>
-      </div>
-    </nve-page-panel-header>
-    <nve-page-panel-content>
-      Panel Content
-    </nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-header>
+          <div nve-layout="column gap:xs">
+            <h3 nve-text="heading medium sm">Header</h3>
+            <h4 nve-text="body muted">Sub Header</h4>
+          </div>
+        </nve-page-panel-header>
+        <nve-page-panel-content> Panel Content </nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
   `
 };
 
@@ -765,26 +794,26 @@ export const PanelHeadings = {
  */
 export const DocumentScroll = {
   render: () => html`
-<nve-page document-scroll>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page document-scroll>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body" style="min-height: 110vh">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body" style="min-height: 110vh">page content</p>
+      </main>
 
-  <nve-toolbar slot="footer">
-    <a href="#" nve-text="link sm">docmentation</a>
-    <a href="#" nve-text="link sm">logging</a>
-    <a href="#" nve-text="link sm">contact</a>
-  </nve-toolbar>
-</nve-page>
+      <nve-toolbar slot="footer">
+        <a href="#" nve-text="link sm">docmentation</a>
+        <a href="#" nve-text="link sm">logging</a>
+        <a href="#" nve-text="link sm">contact</a>
+      </nve-toolbar>
+    </nve-page>
   `
 };
 
@@ -794,126 +823,126 @@ export const DocumentScroll = {
  */
 export const KitchenSink = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel slot="subheader">
-    <nve-page-panel-content>
-      <div nve-layout="column gap:md align:stretch">
-        <div nve-layout="row align:space-between align:vertical-center">
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
-            <h1 nve-text="heading lg">Session 254a2039f294</h1>
-          </section>
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-button>Default</nve-button>
-            <nve-icon-button icon-name="more-actions"></nve-icon-button>
-          </section>
-        </div>
-        <section nve-layout="row gap:xl align:vertical-center">
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Session ID</span>
-            <a nve-text="body sm bold link" href="#">254a2039f294</a>
+      <nve-page-panel slot="subheader">
+        <nve-page-panel-content>
+          <div nve-layout="column gap:md align:stretch">
+            <div nve-layout="row align:space-between align:vertical-center">
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
+                <h1 nve-text="heading lg">Session 254a2039f294</h1>
+              </section>
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-button>Default</nve-button>
+                <nve-icon-button icon-name="more-actions"></nve-icon-button>
+              </section>
+            </div>
+            <section nve-layout="row gap:xl align:vertical-center">
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Session ID</span>
+                <a nve-text="body sm bold link" href="#">254a2039f294</a>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Build</span>
+                <span nve-text="body sm bold">254a2v1801</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Location</span>
+                <span nve-text="body sm bold">Santa Clara</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Status</span>
+                <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
+              </div>
+            </section>
           </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Build</span>
-            <span nve-text="body sm bold">254a2v1801</span>
-          </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Location</span>
-            <span nve-text="body sm bold">Santa Clara</span>
-          </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Status</span>
-            <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
-          </div>
-        </section>
-      </div>
-    </nve-page-panel-content>
-  </nve-page-panel>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-toolbar slot="left-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="play" size="sm"></nve-icon-button>
-      <nve-icon-button icon-name="add"></nve-icon-button>
-      <nve-icon-button icon-name="delete"></nve-icon-button>
-    </nve-button-group>
-    <nve-divider></nve-divider>
-    <nve-button-group>
-      <nve-icon-button icon-name="bounding-box"></nve-icon-button>
-      <nve-icon-button icon-name="branch"></nve-icon-button>
-      <nve-icon-button icon-name="exclamation-triangle"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="left-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="play" size="sm"></nve-icon-button>
+          <nve-icon-button icon-name="add"></nve-icon-button>
+          <nve-icon-button icon-name="delete"></nve-icon-button>
+        </nve-button-group>
+        <nve-divider></nve-divider>
+        <nve-button-group>
+          <nve-icon-button icon-name="bounding-box"></nve-icon-button>
+          <nve-icon-button icon-name="branch"></nve-icon-button>
+          <nve-icon-button icon-name="exclamation-triangle"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>
-      <nve-tree behavior-expand>
-        <nve-tree-node><a href="#">Browse</a></nve-tree-node>
-        <nve-tree-node><a href="#">Debug</a></nve-tree-node>
-        <nve-tree-node>
-          Events
-          <nve-tree-node><a href="#">Alert</a></nve-tree-node>
-          <nve-tree-node><a href="#">Badge</a></nve-tree-node>
-          <nve-tree-node><a href="#">Dialog</a></nve-tree-node>
-        </nve-tree-node>
-        <nve-tree-node expanded>
-          Sensors
-          <nve-tree-node><a href="#">front_tele_30fov</a></nve-tree-node>
-          <nve-tree-node><a href="#">front_wide_120fov</a></nve-tree-node>
-          <nve-tree-node><a href="#">left_fisheye_200fov</a></nve-tree-node>
-          <nve-tree-node><a href="#">right_fisheye_200fov</a></nve-tree-node>
-          <nve-tree-node><a href="#">rear_left_70fov</a></nve-tree-node>
-          <nve-tree-node><a href="#">rear_right_70fov</a></nve-tree-node>
-        </nve-tree-node>
-        <nve-tree-node>
-          Segments
-          <nve-tree-node><a href="#">JavaScript</a></nve-tree-node>
-          <nve-tree-node><a href="#">HTML</a></nve-tree-node>
-          <nve-tree-node><a href="#">CSS</a></nve-tree-node>
-        </nve-tree-node>
-      </nve-tree>
-    </nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>
+          <nve-tree behavior-expand>
+            <nve-tree-node><a href="#">Browse</a></nve-tree-node>
+            <nve-tree-node><a href="#">Debug</a></nve-tree-node>
+            <nve-tree-node>
+              Events
+              <nve-tree-node><a href="#">Alert</a></nve-tree-node>
+              <nve-tree-node><a href="#">Badge</a></nve-tree-node>
+              <nve-tree-node><a href="#">Dialog</a></nve-tree-node>
+            </nve-tree-node>
+            <nve-tree-node expanded>
+              Sensors
+              <nve-tree-node><a href="#">front_tele_30fov</a></nve-tree-node>
+              <nve-tree-node><a href="#">front_wide_120fov</a></nve-tree-node>
+              <nve-tree-node><a href="#">left_fisheye_200fov</a></nve-tree-node>
+              <nve-tree-node><a href="#">right_fisheye_200fov</a></nve-tree-node>
+              <nve-tree-node><a href="#">rear_left_70fov</a></nve-tree-node>
+              <nve-tree-node><a href="#">rear_right_70fov</a></nve-tree-node>
+            </nve-tree-node>
+            <nve-tree-node>
+              Segments
+              <nve-tree-node><a href="#">JavaScript</a></nve-tree-node>
+              <nve-tree-node><a href="#">HTML</a></nve-tree-node>
+              <nve-tree-node><a href="#">CSS</a></nve-tree-node>
+            </nve-tree-node>
+          </nve-tree>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-    <div style="min-height: 100vh; width: 1px;"></div>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+        <div style="min-height: 100vh; width: 1px;"></div>
+      </main>
 
-  <nve-page-panel slot="bottom" size="sm">
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel slot="bottom" size="sm">
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-toolbar slot="right-aside" orientation="vertical">
-    <nve-button-group>
-      <nve-icon-button icon-name="sparkles"></nve-icon-button>
-      <nve-icon-button icon-name="gear"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="right-aside" orientation="vertical">
+        <nve-button-group>
+          <nve-icon-button icon-name="sparkles"></nve-icon-button>
+          <nve-icon-button icon-name="gear"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-toolbar slot="subfooter">
-    <nve-icon-button icon-name="information-circle"></nve-icon-button>
-    <span nve-text="body sm muted">last updated 12 mins ago</span>
-  </nve-toolbar>
+      <nve-toolbar slot="subfooter">
+        <nve-icon-button icon-name="information-circle"></nve-icon-button>
+        <span nve-text="body sm muted">last updated 12 mins ago</span>
+      </nve-toolbar>
 
-  <nve-toolbar slot="footer">
-    <a href="#" nve-text="link sm">docmentation</a>
-    <a href="#" nve-text="link sm">logging</a>
-    <a href="#" nve-text="link sm">contact</a>
-  </nve-toolbar>
-</nve-page>
+      <nve-toolbar slot="footer">
+        <a href="#" nve-text="link sm">docmentation</a>
+        <a href="#" nve-text="link sm">logging</a>
+        <a href="#" nve-text="link sm">contact</a>
+      </nve-toolbar>
+    </nve-page>
   `
 };
 
@@ -923,44 +952,50 @@ export const KitchenSink = {
  */
 export const LayoutCardGrid = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <nve-search container="flat">
-      <input type="search" aria-label="search drives" />
-    </nve-search>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <nve-search container="flat">
+          <input type="search" aria-label="search drives" />
+        </nve-search>
 
-    <nve-button-group container="rounded" behavior-select="single" orientation="horizontal">
-      <nve-icon-button icon-name="view-as-grid" pressed></nve-icon-button>
-      <nve-icon-button icon-name="table"></nve-icon-button>
-      <nve-icon-button icon-name="map"></nve-icon-button>
-    </nve-button-group>
+        <nve-button-group container="rounded" behavior-select="single" orientation="horizontal">
+          <nve-icon-button icon-name="view-as-grid" pressed></nve-icon-button>
+          <nve-icon-button icon-name="table"></nve-icon-button>
+          <nve-icon-button icon-name="map"></nve-icon-button>
+        </nve-button-group>
 
-    <section nve-layout="grid span-items:3 gap:md">
-      ${new Array(24).fill('').map(() => html`
-      <nve-card style="height: 100%; width: 100%;">
-        <img src="/static/images/test-image-1.svg" alt="example visualization for media card demo" loading="lazy" style="width: 100%; object-fit: cover;" />
-        <nve-card-content>
-          <p nve-text="body">•︎•︎•︎ •︎•︎•︎ •︎•︎•︎</p>
-        </nve-card-content>
-        <nve-card-footer>
-          <div nve-layout="grid span-items:6 gap:xs">
-            <nve-button>•︎•︎•︎•︎•︎•︎</nve-button>
-            <nve-button>•︎•︎•︎•︎•︎•︎</nve-button>
-          </div>
-        </nve-card-footer>
-      </nve-card>
-      `)}
-    </section>
-  </main>
-</nve-page>
+        <section nve-layout="grid span-items:3 gap:md">
+          ${new Array(24).fill('').map(
+            () => html`
+              <nve-card style="height: 100%; width: 100%;">
+                <img
+                  src="/static/images/test-image-1.svg"
+                  alt="example visualization for media card demo"
+                  loading="lazy"
+                  style="width: 100%; object-fit: cover;" />
+                <nve-card-content>
+                  <p nve-text="body">•︎•︎•︎ •︎•︎•︎ •︎•︎•︎</p>
+                </nve-card-content>
+                <nve-card-footer>
+                  <div nve-layout="grid span-items:6 gap:xs">
+                    <nve-button>•︎•︎•︎•︎•︎•︎</nve-button>
+                    <nve-button>•︎•︎•︎•︎•︎•︎</nve-button>
+                  </div>
+                </nve-card-footer>
+              </nve-card>
+            `
+          )}
+        </section>
+      </main>
+    </nve-page>
   `
 };
 
@@ -970,225 +1005,227 @@ export const LayoutCardGrid = {
  */
 export const LayoutMultiVideo = {
   render: () => html`
-<style>
-  nve-page {
-    --padding: 0;
-  }
+    <style>
+      nve-page {
+        --padding: 0;
+      }
 
-  .videos {
-    display: grid;
-    align-content: center;
-    grid-template: auto auto auto / 1fr 1fr 1fr;
-    gap: var(--nve-ref-space-xxs);
-    margin: auto;
-    height: 95%;
-    width: 95%;
-    max-width: 1660px;
-    aspect-ratio: 16 / 9;
-  }
-</style>
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+      .videos {
+        display: grid;
+        align-content: center;
+        grid-template: auto auto auto / 1fr 1fr 1fr;
+        gap: var(--nve-ref-space-xxs);
+        margin: auto;
+        height: 95%;
+        width: 95%;
+        max-width: 1660px;
+        aspect-ratio: 16 / 9;
+      }
+    </style>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel slot="subheader">
-    <nve-page-panel-content>
-      <div nve-layout="column gap:md align:stretch">
-        <div nve-layout="row align:space-between align:vertical-center">
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
-            <h2 nve-text="heading lg">Subheader Large</h2>
-          </section>
-          <section nve-layout="row gap:sm align:vertical-center">
-            <nve-button>Default</nve-button>
-            <nve-icon-button icon-name="more-actions"></nve-icon-button>
-          </section>
-        </div>
-        <section nve-layout="row gap:xl align:vertical-center">
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Driver</span>
-            <span nve-text="body sm bold">Jane Doe</span>
+      <nve-page-panel slot="subheader">
+        <nve-page-panel-content>
+          <div nve-layout="column gap:md align:stretch">
+            <div nve-layout="row align:space-between align:vertical-center">
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-icon-button icon-name="arrow" direction="left" size="sm" container="flat"></nve-icon-button>
+                <h2 nve-text="heading lg">Subheader Large</h2>
+              </section>
+              <section nve-layout="row gap:sm align:vertical-center">
+                <nve-button>Default</nve-button>
+                <nve-icon-button icon-name="more-actions"></nve-icon-button>
+              </section>
+            </div>
+            <section nve-layout="row gap:xl align:vertical-center">
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Driver</span>
+                <span nve-text="body sm bold">Jane Doe</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Route</span>
+                <span nve-text="body sm bold">Santa Clara</span>
+              </div>
+              <div nve-layout="row gap:sm align:center">
+                <span nve-text="body sm muted">Status</span>
+                <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
+              </div>
+            </section>
           </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Route</span>
-            <span nve-text="body sm bold">Santa Clara</span>
+        </nve-page-panel-content>
+      </nve-page-panel>
+
+      <nve-page-panel slot="right" size="sm">
+        <nve-page-panel-content> content... </nve-page-panel-content>
+      </nve-page-panel>
+
+      <section class="videos">
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-1.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-2.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-3.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-4.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-5.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-6.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-7.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-8.mp4" type="video/mp4" />
+        </video>
+        <video playsinline muted width="100%">
+          <source src="video/multi-cam-9.mp4" type="video/mp4" />
+        </video>
+      </section>
+
+      <nve-page-panel slot="bottom" style="max-height: 100px">
+        <nve-page-panel-content>
+          <div nve-layout="column align:center" style="max-width: 1024px; margin: 0 auto;">
+            <nve-range>
+              <input type="range" min="0" max="100" value="0" aria-label="video playback" />
+            </nve-range>
+            <nve-button-group container="flat">
+              <nve-icon-button icon-name="start" aria-label="start"></nve-icon-button>
+              <nve-icon-button icon-name="play" aria-label="play/pause"></nve-icon-button>
+              <nve-icon-button icon-name="start" direction="down" aria-label="end"></nve-icon-button>
+            </nve-button-group>
           </div>
-          <div nve-layout="row gap:sm align:center">
-            <span nve-text="body sm muted">Status</span>
-            <span nve-text="body sm bold"><nve-badge status="success">complete</nve-badge></span>
-          </div>
-        </section>
-      </div>
-    </nve-page-panel-content>
-  </nve-page-panel>
+        </nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
+    <script type="module">
+      // DEMO CODE ONLY
+      const videos = Array.from(document.querySelectorAll('video'));
+      const playButton = document.querySelector('nve-icon-button[aria-label="play/pause"]');
+      const startButton = document.querySelector('nve-icon-button[aria-label="start"]');
+      const endButton = document.querySelector('nve-icon-button[aria-label="end"]');
+      const range = document.querySelector('nve-range input');
 
-  <nve-page-panel slot="right" size="sm">
-    <nve-page-panel-content>
-      content...
-    </nve-page-panel-content>
-  </nve-page-panel>
+      class VideoGroup extends EventTarget {
+        playing = false;
+        videos = [];
 
-  <section class="videos">
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-1.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-2.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-3.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-4.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-5.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-6.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-7.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-8.mp4" type="video/mp4">
-    </video>
-    <video playsinline muted width="100%">
-      <source src="video/multi-cam-9.mp4" type="video/mp4">
-    </video>
-  </section>
+        get duration() {
+          return this.videos[0].duration;
+        }
 
-  <nve-page-panel slot="bottom" style="max-height: 100px">
-    <nve-page-panel-content>
-      <div nve-layout="column align:center" style="max-width: 1024px; margin: 0 auto;">
-        <nve-range>
-          <input type="range" min="0" max="100" value="0" aria-label="video playback" />
-        </nve-range>
-        <nve-button-group container="flat">
-          <nve-icon-button icon-name="start" aria-label="start"></nve-icon-button>
-          <nve-icon-button icon-name="play" aria-label="play/pause"></nve-icon-button>
-          <nve-icon-button icon-name="start" direction="down" aria-label="end"></nve-icon-button>
-        </nve-button-group>
-      </div>
-    </nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
-<script type="module">
-  // DEMO CODE ONLY
-  const videos = Array.from(document.querySelectorAll('video'));
-  const playButton = document.querySelector('nve-icon-button[aria-label="play/pause"]');
-  const startButton = document.querySelector('nve-icon-button[aria-label="start"]');
-  const endButton = document.querySelector('nve-icon-button[aria-label="end"]');
-  const range = document.querySelector('nve-range input');
+        get currentTime() {
+          return this.videos[0].currentTime;
+        }
 
-  class VideoGroup extends EventTarget {
-    playing = false;
-    videos = [];
+        constructor(videos = []) {
+          super();
+          this.videos = videos;
 
-    get duration() {
-      return this.videos[0].duration;
-    }
+          async function animate() {
+            if (this.playing && this.videos.every(video => video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA)) {
+              await this.#nextFrame();
+              if (this.duration === this.currentTime) {
+                this.pause();
+              }
+            }
+            requestAnimationFrame(animate.bind(this));
+          }
 
-    get currentTime() {
-      return this.videos[0].currentTime;
-    }
+          animate.call(this);
+        }
 
-    constructor(videos = []) {
-      super();
-      this.videos = videos;
-
-      async function animate() {
-        if (this.playing && this.videos.every(video => video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA)) {
-          await this.#nextFrame();
-          if (this.duration === this.currentTime) {
-            this.pause();
+        async #videoMetadataReady() {
+          if (this.videos[0].readyState === 0) {
+            return await new Promise(r => this.videos[0].addEventListener('loadedmetadata', () => r(null), { once: true }));
+          } else {
+            return new Promise(r => r());
           }
         }
-        requestAnimationFrame(animate.bind(this));
+
+        async play() {
+          await this.#videoMetadataReady();
+
+          if (this.videos[0].duration === this.videos[0].currentTime) {
+            await this.setCurrentTime(0);
+          }
+
+          this.playing = true;
+        }
+
+        pause() {
+          this.playing = false;
+        }
+
+        stop() {
+          this.pause();
+          this.setCurrentTime(0);
+        }
+
+        async #nextFrame() {
+          this.videos.forEach(video => (video.currentTime = video.currentTime + this.videos[0].duration / 60));
+          await this.#timeUpdated();
+        }
+
+        async setCurrentTime(currentTime) {
+          this.videos.forEach(video => (video.currentTime = currentTime));
+          await this.#timeUpdated();
+        }
+
+        async #timeUpdated() {
+          await Promise.all(
+            this.videos.map(video => {
+              return new Promise(r => video.addEventListener('timeupdate', () => r(null), { once: true }));
+            })
+          );
+
+          this.dispatchEvent(
+            new CustomEvent('timeupdate', { detail: { currentTime: this.currentTime, percentage: (this.currentTime / this.duration) * 100 } })
+          );
+        }
       }
 
-      animate.call(this);
-    }
+      const videoGroup = new VideoGroup(videos);
 
-    async #videoMetadataReady() {
-      if (this.videos[0].readyState === 0) {
-        return await new Promise(r => this.videos[0].addEventListener('loadedmetadata', () => r(null), { once: true }));
-      } else {
-        return new Promise(r => r());
-      }
-    }
+      videoGroup.addEventListener('timeupdate', e => {
+        range.value = e.detail.percentage;
+      });
 
-    async play() {
-      await this.#videoMetadataReady();
+      range.addEventListener('input', e => {
+        videoGroup.setCurrentTime(videoGroup.duration * (range.value / 100));
+      });
 
-      if (this.videos[0].duration === this.videos[0].currentTime) {
-        await this.setCurrentTime(0);
-      }
+      startButton.addEventListener('click', () => {
+        videoGroup.stop();
+      });
 
-      this.playing = true;
-    }
+      endButton.addEventListener('click', () => {
+        videoGroup.setCurrentTime(videoGroup.duration);
+      });
 
-    pause() {
-      this.playing = false;
-    }
-
-    stop() {
-      this.pause();
-      this.setCurrentTime(0);
-    }
-
-    async #nextFrame() {
-      this.videos.forEach(video => video.currentTime = video.currentTime + this.videos[0].duration / 60);
-      await this.#timeUpdated();
-    }
-
-    async setCurrentTime(currentTime) {
-      this.videos.forEach(video => video.currentTime = currentTime);
-      await this.#timeUpdated();
-    }
-  
-    async #timeUpdated() {
-      await Promise.all(this.videos.map(video => {
-        return new Promise(r => video.addEventListener('timeupdate', () => r(null), { once: true }))
-      }));
-
-      this.dispatchEvent(new CustomEvent('timeupdate', { detail: { currentTime: this.currentTime, percentage: (this.currentTime / this.duration) * 100  } }))
-    }
-  }
-
-  const videoGroup = new VideoGroup(videos);
-
-  videoGroup.addEventListener('timeupdate', e => {
-    range.value = e.detail.percentage;
-  });
-
-  range.addEventListener('input', e => {
-    videoGroup.setCurrentTime(videoGroup.duration * (range.value / 100));
-  });
-
-  startButton.addEventListener('click', () => {
-    videoGroup.stop();
-  });
-
-  endButton.addEventListener('click', () => {
-    videoGroup.setCurrentTime(videoGroup.duration);
-  });
-
-  playButton.addEventListener('click', () => {
-    if (videoGroup.playing) {
-      playButton.iconName = 'play';
-      videoGroup.pause();
-    } else {
-      playButton.iconName = 'pause';
-      videoGroup.play();
-    }
-  });
-</script>
+      playButton.addEventListener('click', () => {
+        if (videoGroup.playing) {
+          playButton.iconName = 'play';
+          videoGroup.pause();
+        } else {
+          playButton.iconName = 'pause';
+          videoGroup.play();
+        }
+      });
+    </script>
   `
 };
 
@@ -1198,67 +1235,65 @@ export const LayoutMultiVideo = {
  */
 export const LayoutEditor = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Playground</h2>
-    <nve-button container="flat">Browse</nve-button>
-    <nve-button container="flat">Editor</nve-button>
-    <nve-button container="flat">Elements</nve-button>
-    <nve-icon-button slot="suffix" interaction="emphasis" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Playground</h2>
+        <nve-button container="flat">Browse</nve-button>
+        <nve-button container="flat">Editor</nve-button>
+        <nve-button container="flat">Elements</nve-button>
+        <nve-icon-button slot="suffix" interaction="emphasis" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-toolbar slot="subheader">
-    <nve-icon-button slot="prefix" icon-name="split-vertical"></nve-icon-button>
-    <nve-divider slot="prefix" orientation="vertical"></nve-divider>
-    <h2 slot="prefix" nve-text="heading sm" style="text-wrap: nowrap">Project</h2>
-    <nve-button slot="suffix" interaction="emphasis">Save Project</nve-button>
-    <nve-icon-button slot="suffix" icon-name="download"></nve-icon-button>
-    <nve-divider slot="suffix" orientation="vertical"></nve-divider>
-    <nve-button-group slot="suffix" container="rounded">
-      <nve-icon-button icon-name="code"></nve-icon-button>
-      <nve-icon-button selected icon-name="split-vertical"></nve-icon-button>
-      <nve-icon-button icon-name="split-horizontal"></nve-icon-button>
-      <nve-icon-button icon-name="split-none"></nve-icon-button>
-    </nve-button-group>
-  </nve-toolbar>
+      <nve-toolbar slot="subheader">
+        <nve-icon-button slot="prefix" icon-name="split-vertical"></nve-icon-button>
+        <nve-divider slot="prefix" orientation="vertical"></nve-divider>
+        <h2 slot="prefix" nve-text="heading sm" style="text-wrap: nowrap">Project</h2>
+        <nve-button slot="suffix" interaction="emphasis">Save Project</nve-button>
+        <nve-icon-button slot="suffix" icon-name="download"></nve-icon-button>
+        <nve-divider slot="suffix" orientation="vertical"></nve-divider>
+        <nve-button-group slot="suffix" container="rounded">
+          <nve-icon-button icon-name="code"></nve-icon-button>
+          <nve-icon-button selected icon-name="split-vertical"></nve-icon-button>
+          <nve-icon-button icon-name="split-horizontal"></nve-icon-button>
+          <nve-icon-button icon-name="split-none"></nve-icon-button>
+        </nve-button-group>
+      </nve-toolbar>
 
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-header>
-      Outline
-    </nve-page-panel-header>  
-    <nve-page-panel-content>
-      <nve-tree behavior-expand>
-        <nve-tree-node><a href="#">html</a></nve-tree-node>
-        <nve-tree-node expanded>
-          head
-          <nve-tree-node><a href="#">link</a></nve-tree-node>
-          <nve-tree-node><a href="#">link</a></nve-tree-node>
-          <nve-tree-node><a href="#">link</a></nve-tree-node>
-        </nve-tree-node>
-        <nve-tree-node expanded>
-          body
-          <nve-tree-node><a href="#">nve-badge</a></nve-tree-node>
-        </nve-tree-node>
-      </nve-tree>
-    </nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-header> Outline </nve-page-panel-header>
+        <nve-page-panel-content>
+          <nve-tree behavior-expand>
+            <nve-tree-node><a href="#">html</a></nve-tree-node>
+            <nve-tree-node expanded>
+              head
+              <nve-tree-node><a href="#">link</a></nve-tree-node>
+              <nve-tree-node><a href="#">link</a></nve-tree-node>
+              <nve-tree-node><a href="#">link</a></nve-tree-node>
+            </nve-tree-node>
+            <nve-tree-node expanded>
+              body
+              <nve-tree-node><a href="#">nve-badge</a></nve-tree-node>
+            </nve-tree-node>
+          </nve-tree>
+        </nve-page-panel-content>
+      </nve-page-panel>
 
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-  </main>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+      </main>
 
-  <nve-page-panel id="console-panel" slot="bottom" size="sm">
-    <nve-icon-button commandfor="console-panel" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
-    <nve-page-panel-content>console output</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-page-panel id="console-panel" slot="bottom" size="sm">
+        <nve-icon-button commandfor="console-panel" command="--close" slot="actions" container="inline" icon-name="cancel" aria-label="close"></nve-icon-button>
+        <nve-page-panel-content>console output</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-toolbar slot="footer">
-    <nve-icon-button icon-name="information-circle"></nve-icon-button>
-    <span nve-text="body sm muted">last updated 12 mins ago</span>
-  </nve-toolbar>
-</nve-page>
+      <nve-toolbar slot="footer">
+        <nve-icon-button icon-name="information-circle"></nve-icon-button>
+        <span nve-text="body sm muted">last updated 12 mins ago</span>
+      </nve-toolbar>
+    </nve-page>
   `
 };
 
@@ -1267,26 +1302,26 @@ export const LayoutEditor = {
  */
 export const Resize = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel style="width: 200px" slot="left">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-resize-handle slot="left" min="100" max="400" value="200" step="20" orientation="vertical"></nve-resize-handle>
-</nve-page>
+      <nve-page-panel style="width: 200px" slot="left">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-resize-handle slot="left" min="100" max="400" value="200" step="20" orientation="vertical"></nve-resize-handle>
+    </nve-page>
 
-<script type="module">
-  const handle = document.querySelector('nve-resize-handle');
-  const panel = document.querySelector('nve-page-panel');
-  handle.addEventListener('input', e => panel.style.width = e.target.value + 'px');
-</script>
+    <script type="module">
+      const handle = document.querySelector('nve-resize-handle');
+      const panel = document.querySelector('nve-page-panel');
+      handle.addEventListener('input', e => (panel.style.width = e.target.value + 'px'));
+    </script>
   `
 };
 
@@ -1295,44 +1330,44 @@ export const Resize = {
  */
 export const ResizeMulti = {
   render: () => html`
-<nve-page>
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page>
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <nve-page-panel style="width: 320px" slot="left">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-resize-handle slot="left" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
+      <nve-page-panel style="width: 320px" slot="left">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-resize-handle slot="left" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
 
-  <nve-resize-handle slot="bottom" min="100" max="480" value="320" step="20"></nve-resize-handle>
-  <nve-page-panel style="height: 320px" slot="bottom">
-    <nve-page-panel-content>bottom</nve-page-panel-content>
-  </nve-page-panel>
+      <nve-resize-handle slot="bottom" min="100" max="480" value="320" step="20"></nve-resize-handle>
+      <nve-page-panel style="height: 320px" slot="bottom">
+        <nve-page-panel-content>bottom</nve-page-panel-content>
+      </nve-page-panel>
 
-  <nve-resize-handle slot="right" dir="rtl" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
-  <nve-page-panel style="width: 320px" slot="right">
-    <nve-page-panel-content>right</nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
+      <nve-resize-handle slot="right" dir="rtl" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
+      <nve-page-panel style="width: 320px" slot="right">
+        <nve-page-panel-content>right</nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
 
-<script type="module">
-  const leftHandle = document.querySelector('nve-resize-handle[slot=left]');
-  const leftPanel = document.querySelector('nve-page-panel[slot=left]');
-  leftHandle.addEventListener('input', e => leftPanel.style.width = e.target.value + 'px');
+    <script type="module">
+      const leftHandle = document.querySelector('nve-resize-handle[slot=left]');
+      const leftPanel = document.querySelector('nve-page-panel[slot=left]');
+      leftHandle.addEventListener('input', e => (leftPanel.style.width = e.target.value + 'px'));
 
-  const rightHandle = document.querySelector('nve-resize-handle[slot=right]');
-  const rightPanel = document.querySelector('nve-page-panel[slot=right]');
-  rightHandle.addEventListener('input', e => rightPanel.style.width = e.target.value + 'px');
+      const rightHandle = document.querySelector('nve-resize-handle[slot=right]');
+      const rightPanel = document.querySelector('nve-page-panel[slot=right]');
+      rightHandle.addEventListener('input', e => (rightPanel.style.width = e.target.value + 'px'));
 
-  const bottomHandle = document.querySelector('nve-resize-handle[slot=bottom]');
-  const bottomPanel = document.querySelector('nve-page-panel[slot=bottom]');
-  bottomHandle.addEventListener('input', e => bottomPanel.style.height = e.target.value + 'px');
-</script>
+      const bottomHandle = document.querySelector('nve-resize-handle[slot=bottom]');
+      const bottomPanel = document.querySelector('nve-page-panel[slot=bottom]');
+      bottomHandle.addEventListener('input', e => (bottomPanel.style.height = e.target.value + 'px'));
+    </script>
   `
 };
 
@@ -1341,27 +1376,27 @@ export const ResizeMulti = {
  */
 export const ResizeSnap = {
   render: () => html`
-<nve-page style="--padding: var(--nve-ref-space-lg)">
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
+    <nve-page style="--padding: var(--nve-ref-space-lg)">
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
 
-  <p nve-text="body">Double click the resize handle to snap to the min or max.</p>
+      <p nve-text="body">Double click the resize handle to snap to the min or max.</p>
 
-  <nve-page-panel style="width: 320px" slot="left">
-    <nve-page-panel-content>left</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-resize-handle slot="left" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
-</nve-page>
-<script type="module">
-  const leftHandle = document.querySelector('nve-resize-handle[slot=left]');
-  const leftPanel = document.querySelector('nve-page-panel[slot=left]');
-  leftHandle.addEventListener('input', e => leftPanel.style.width = e.target.value + 'px');
-</script>
+      <nve-page-panel style="width: 320px" slot="left">
+        <nve-page-panel-content>left</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-resize-handle slot="left" orientation="vertical" min="100" max="480" value="320" step="20"></nve-resize-handle>
+    </nve-page>
+    <script type="module">
+      const leftHandle = document.querySelector('nve-resize-handle[slot=left]');
+      const leftPanel = document.querySelector('nve-page-panel[slot=left]');
+      leftHandle.addEventListener('input', e => (leftPanel.style.width = e.target.value + 'px'));
+    </script>
   `
 };
 
@@ -1371,48 +1406,48 @@ export const ResizeSnap = {
  */
 export const MultiSlottedPanel = {
   render: () => html`
-<nve-page id="multi-slotted-panel">
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-    <nve-button selected container="flat">Link 1</nve-button>
-    <nve-button container="flat">Link 2</nve-button>
-    <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
-  </nve-page-header>
-  <nve-page-panel slot="left" size="sm">
-    <nve-page-panel-content>panel 1</nve-page-panel-content>
-  </nve-page-panel>
-  <nve-page-panel slot="left" size="sm" hidden>
-    <nve-page-panel-content>panel 2</nve-page-panel-content>
-  </nve-page-panel>
-  <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
-    <h1 nve-text="heading">main</h1>
-    <p nve-text="body">page content</p>
-    <nve-button>panel 1</nve-button>
-    <nve-button>panel 2</nve-button>
-  </main>
-</nve-page>
-<script type="module">
-  const [panel1, panel2] = Array.from(document.querySelectorAll('#multi-slotted-panel nve-page-panel'));
-  const [button1, button2] = Array.from(document.querySelectorAll('#multi-slotted-panel main nve-button'));
+    <nve-page id="multi-slotted-panel">
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        <nve-button selected container="flat">Link 1</nve-button>
+        <nve-button container="flat">Link 2</nve-button>
+        <nve-icon-button interaction="emphasis" slot="suffix" size="sm">EL</nve-icon-button>
+      </nve-page-header>
+      <nve-page-panel slot="left" size="sm">
+        <nve-page-panel-content>panel 1</nve-page-panel-content>
+      </nve-page-panel>
+      <nve-page-panel slot="left" size="sm" hidden>
+        <nve-page-panel-content>panel 2</nve-page-panel-content>
+      </nve-page-panel>
+      <main nve-layout="column gap:lg pad:lg align:horizontal-stretch">
+        <h1 nve-text="heading">main</h1>
+        <p nve-text="body">page content</p>
+        <nve-button>panel 1</nve-button>
+        <nve-button>panel 2</nve-button>
+      </main>
+    </nve-page>
+    <script type="module">
+      const [panel1, panel2] = Array.from(document.querySelectorAll('#multi-slotted-panel nve-page-panel'));
+      const [button1, button2] = Array.from(document.querySelectorAll('#multi-slotted-panel main nve-button'));
 
-  button1.addEventListener('click', () => {
-    if (panel1.hidden) {
-      panel1.hidden = false;
-      panel2.hidden = true;
-    } else {
-      panel1.hidden = true;
-    }
-  });
+      button1.addEventListener('click', () => {
+        if (panel1.hidden) {
+          panel1.hidden = false;
+          panel2.hidden = true;
+        } else {
+          panel1.hidden = true;
+        }
+      });
 
-  button2.addEventListener('click', () => {
-    if (panel2.hidden) {
-      panel1.hidden = true;
-      panel2.hidden = false;
-    } else {
-      panel2.hidden = true;
-    }
-  });
-</script>
-`
+      button2.addEventListener('click', () => {
+        if (panel2.hidden) {
+          panel1.hidden = true;
+          panel2.hidden = false;
+        } else {
+          panel2.hidden = true;
+        }
+      });
+    </script>
+  `
 };

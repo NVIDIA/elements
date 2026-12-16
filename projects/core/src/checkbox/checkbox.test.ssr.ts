@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Checkbox } from '@nvidia-elements/core/checkbox';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/checkbox/define.js';
 
 describe(Checkbox.metadata.tag, () => {
@@ -14,11 +16,11 @@ describe(Checkbox.metadata.tag, () => {
         <nve-checkbox>
           <label>label</label>
           <input type="checkbox" />
-        </nve-checkbox> 
+        </nve-checkbox>
         <nve-checkbox>
           <label>label</label>
           <input type="checkbox" />
-        </nve-checkbox> 
+        </nve-checkbox>
       </nve-checkbox-group>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);

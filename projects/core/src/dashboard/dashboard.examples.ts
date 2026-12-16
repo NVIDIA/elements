@@ -22,7 +22,10 @@ export default { title: 'Elements/Dashboard', component: 'nve-dashboard' };
  */
 export const Default = {
   render: () => html`
-    <nve-dashboard id="default-dashboard" rearrangeable style="height:600px;--row-size:90px"
+    <nve-dashboard
+      id="default-dashboard"
+      rearrangeable
+      style="height:600px;--row-size:90px"
       value='{"version":1,"grid":{"flow":"vertical","tracks":6},"items":[{"id":"hero-baseline","column":0,"row":0,"columnSpan":3,"rowSpan":2},{"id":"hero-candidate","column":3,"row":0,"columnSpan":3,"rowSpan":2},{"id":"hero-changes","column":0,"row":2,"columnSpan":3,"rowSpan":2},{"id":"hero-evidence","column":3,"row":2,"columnSpan":3,"rowSpan":2},{"id":"hero-notes","column":0,"row":4,"columnSpan":6,"rowSpan":2}]}'>
       <nve-dashboard-panel id="hero-baseline" min-column-span="2" min-row-span="2">
         <nve-dashboard-panel-header>Baseline</nve-dashboard-panel-header>
@@ -212,7 +215,6 @@ export const Flow = {
 /**
  * @summary Compare tracks fitted to the viewport with fixed CSS cell dimensions.
  */
-// eslint-disable-next-line local-typescript/example-template-size -- Keep the complete sizing controls and five-panel content with the required viewport width.
 export const Sizing = {
   render: () => html`
     <div id="sizing-dashboard-example" nve-layout="column gap:md">
@@ -512,49 +514,87 @@ export const Fullscreenable = {
 // eslint-disable-next-line local-typescript/example-template-size -- Keep the complete menu composition readable without compressing its markup.
 export const CustomPanelActions = {
   render: () => html`
-    <nve-dashboard id="actions-dashboard" rearrangeable style="height:600px;--row-size:90px"
+    <nve-dashboard
+      id="actions-dashboard"
+      rearrangeable
+      style="height:600px;--row-size:90px"
       value='{"version":1,"grid":{"flow":"vertical","tracks":6},"items":[{"id":"actions-baseline","column":0,"row":0,"columnSpan":3,"rowSpan":2},{"id":"actions-candidate","column":3,"row":0,"columnSpan":3,"rowSpan":2},{"id":"actions-changes","column":0,"row":2,"columnSpan":3,"rowSpan":2},{"id":"actions-evidence","column":3,"row":2,"columnSpan":3,"rowSpan":2},{"id":"actions-notes","column":0,"row":4,"columnSpan":6,"rowSpan":2}]}'>
-        <nve-dashboard-panel id="actions-baseline" min-column-span="2" min-row-span="2">
-          <nve-dashboard-panel-header>
-            Baseline
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm" aria-label="Baseline actions" value="actions-baseline" popovertarget="dashboard-actions-menu"></nve-icon-button>
-          </nve-dashboard-panel-header>
-          <nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content>
-          <nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer>
-        </nve-dashboard-panel>
-        <nve-dashboard-panel id="actions-candidate" min-column-span="2" min-row-span="2">
-          <nve-dashboard-panel-header>
-            Candidate
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm" aria-label="Candidate actions" value="actions-candidate" popovertarget="dashboard-actions-menu"></nve-icon-button>
-          </nve-dashboard-panel-header>
-          <nve-dashboard-panel-content>Current run</nve-dashboard-panel-content>
-          <nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer>
-        </nve-dashboard-panel>
-        <nve-dashboard-panel id="actions-changes" min-column-span="2" min-row-span="2">
-          <nve-dashboard-panel-header>
-            Changes
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm" aria-label="Changes actions" value="actions-changes" popovertarget="dashboard-actions-menu"></nve-icon-button>
-          </nve-dashboard-panel-header>
-          <nve-dashboard-panel-content>Comparison</nve-dashboard-panel-content>
-        </nve-dashboard-panel>
-        <nve-dashboard-panel id="actions-evidence" min-column-span="2" min-row-span="2">
-          <nve-dashboard-panel-header>
-            Evidence
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm" aria-label="Evidence actions" value="actions-evidence" popovertarget="dashboard-actions-menu"></nve-icon-button>
-          </nve-dashboard-panel-header>
-          <nve-dashboard-panel-content>Test cases</nve-dashboard-panel-content>
-        </nve-dashboard-panel>
-        <nve-dashboard-panel id="actions-notes" min-column-span="2" min-row-span="2">
-          <nve-dashboard-panel-header>
-            Notes
-            <nve-icon-button slot="suffix" icon-name="more-actions" container="flat" size="sm" aria-label="Notes actions" value="actions-notes" popovertarget="dashboard-actions-menu"></nve-icon-button>
-          </nve-dashboard-panel-header>
-          <nve-dashboard-panel-content>
-            <nve-input>
-              <input aria-label="Notes" value="Review findings." />
-            </nve-input>
-          </nve-dashboard-panel-content>
-        </nve-dashboard-panel>
+      <nve-dashboard-panel id="actions-baseline" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
+          Baseline
+          <nve-icon-button
+            slot="suffix"
+            icon-name="more-actions"
+            container="flat"
+            size="sm"
+            aria-label="Baseline actions"
+            value="actions-baseline"
+            popovertarget="dashboard-actions-menu"></nve-icon-button>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content>
+        <nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="actions-candidate" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
+          Candidate
+          <nve-icon-button
+            slot="suffix"
+            icon-name="more-actions"
+            container="flat"
+            size="sm"
+            aria-label="Candidate actions"
+            value="actions-candidate"
+            popovertarget="dashboard-actions-menu"></nve-icon-button>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>Current run</nve-dashboard-panel-content>
+        <nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="actions-changes" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
+          Changes
+          <nve-icon-button
+            slot="suffix"
+            icon-name="more-actions"
+            container="flat"
+            size="sm"
+            aria-label="Changes actions"
+            value="actions-changes"
+            popovertarget="dashboard-actions-menu"></nve-icon-button>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>Comparison</nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="actions-evidence" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
+          Evidence
+          <nve-icon-button
+            slot="suffix"
+            icon-name="more-actions"
+            container="flat"
+            size="sm"
+            aria-label="Evidence actions"
+            value="actions-evidence"
+            popovertarget="dashboard-actions-menu"></nve-icon-button>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>Test cases</nve-dashboard-panel-content>
+      </nve-dashboard-panel>
+      <nve-dashboard-panel id="actions-notes" min-column-span="2" min-row-span="2">
+        <nve-dashboard-panel-header>
+          Notes
+          <nve-icon-button
+            slot="suffix"
+            icon-name="more-actions"
+            container="flat"
+            size="sm"
+            aria-label="Notes actions"
+            value="actions-notes"
+            popovertarget="dashboard-actions-menu"></nve-icon-button>
+        </nve-dashboard-panel-header>
+        <nve-dashboard-panel-content>
+          <nve-input>
+            <input aria-label="Notes" value="Review findings." />
+          </nve-input>
+        </nve-dashboard-panel-content>
+      </nve-dashboard-panel>
       <nve-dropdown-group>
         <nve-dropdown id="dashboard-actions-menu">
           <nve-menu>
@@ -608,11 +648,15 @@ export const CustomPanelActions = {
             trigger.disabled = [...items].every(item => item.disabled);
           }
         }
-        dropdownGroup.addEventListener('beforetoggle', event => {
-          if (event.newState !== 'open') return;
-          if (event.target.id === 'dashboard-actions-menu') panelId = event.source?.value ?? panelId;
-          refresh();
-        }, true);
+        dropdownGroup.addEventListener(
+          'beforetoggle',
+          event => {
+            if (event.newState !== 'open') return;
+            if (event.target.id === 'dashboard-actions-menu') panelId = event.source?.value ?? panelId;
+            refresh();
+          },
+          true
+        );
         dashboard.addEventListener('command-availability-change', refresh);
         dashboard.addEventListener('change', event => {
           if (event.target === dashboard) dropdownGroup.close();
@@ -753,9 +797,15 @@ export const SaveRestore = {
         };
         dashboard.value = initialValue;
         let savedValue = initialValue;
-        save.addEventListener('click', () => { savedValue = dashboard.value; });
-        restore.addEventListener('click', () => { dashboard.animateTo(savedValue); });
-        reset.addEventListener('click', () => { dashboard.animateTo(initialValue); });
+        save.addEventListener('click', () => {
+          savedValue = dashboard.value;
+        });
+        restore.addEventListener('click', () => {
+          dashboard.animateTo(savedValue);
+        });
+        reset.addEventListener('click', () => {
+          dashboard.animateTo(initialValue);
+        });
       </script>
     </div>
   `
@@ -768,17 +818,47 @@ export const SaveRestore = {
 export const Container = {
   render: () => html`
     <div nve-layout="column gap:md">
-      <nve-dashboard container="inset" rearrangeable style="height:260px" value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"inset-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"inset-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
-        <nve-dashboard-panel id="inset-baseline"><nve-dashboard-panel-header>Baseline (inset)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
-        <nve-dashboard-panel id="inset-candidate"><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
+      <nve-dashboard
+        container="inset"
+        rearrangeable
+        style="height:260px"
+        value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"inset-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"inset-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
+        <nve-dashboard-panel id="inset-baseline"
+          ><nve-dashboard-panel-header>Baseline (inset)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="inset-candidate"
+          ><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
       </nve-dashboard>
-      <nve-dashboard container="flat" rearrangeable style="height:260px" value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"flat-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"flat-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
-        <nve-dashboard-panel id="flat-baseline"><nve-dashboard-panel-header>Baseline (flat)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
-        <nve-dashboard-panel id="flat-candidate"><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
+      <nve-dashboard
+        container="flat"
+        rearrangeable
+        style="height:260px"
+        value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"flat-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"flat-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
+        <nve-dashboard-panel id="flat-baseline"
+          ><nve-dashboard-panel-header>Baseline (flat)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="flat-candidate"
+          ><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
       </nve-dashboard>
-      <nve-dashboard container="full" rearrangeable style="height:260px" value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"full-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"full-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
-        <nve-dashboard-panel id="full-baseline"><nve-dashboard-panel-header>Baseline (full)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
-        <nve-dashboard-panel id="full-candidate"><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel>
+      <nve-dashboard
+        container="full"
+        rearrangeable
+        style="height:260px"
+        value='{"version":1,"grid":{"flow":"vertical","tracks":2},"items":[{"id":"full-baseline","column":0,"row":0,"columnSpan":1,"rowSpan":2},{"id":"full-candidate","column":1,"row":0,"columnSpan":1,"rowSpan":2}]}'>
+        <nve-dashboard-panel id="full-baseline"
+          ><nve-dashboard-panel-header>Baseline (full)</nve-dashboard-panel-header><nve-dashboard-panel-content>Reference run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="full-candidate"
+          ><nve-dashboard-panel-header>Candidate</nve-dashboard-panel-header><nve-dashboard-panel-content>Current run</nve-dashboard-panel-content
+          ><nve-dashboard-panel-footer>Complete</nve-dashboard-panel-footer></nve-dashboard-panel
+        >
       </nve-dashboard>
     </div>
   `
@@ -875,7 +955,11 @@ export const Gap = {
         </label>
         <input id="dashboard-gap-range" type="range" min="0" max="24" value="0" />
       </nve-range>
-      <nve-dashboard id="gap-dashboard" container="full" rearrangeable style="height:600px;--row-size:90px;--gap:0px"
+      <nve-dashboard
+        id="gap-dashboard"
+        container="full"
+        rearrangeable
+        style="height:600px;--row-size:90px;--gap:0px"
         value='{"version":1,"grid":{"flow":"vertical","tracks":6},"items":[{"id":"gap-baseline","column":0,"row":0,"columnSpan":3,"rowSpan":2},{"id":"gap-candidate","column":3,"row":0,"columnSpan":3,"rowSpan":2},{"id":"gap-changes","column":0,"row":2,"columnSpan":3,"rowSpan":2},{"id":"gap-evidence","column":3,"row":2,"columnSpan":3,"rowSpan":2},{"id":"gap-notes","column":0,"row":4,"columnSpan":6,"rowSpan":2}]}'>
         <nve-dashboard-panel id="gap-baseline" min-column-span="2" min-row-span="2">
           <nve-dashboard-panel-header>Baseline</nve-dashboard-panel-header>
@@ -972,7 +1056,9 @@ export const RightToLeft = {
           ]
         };
         dashboard.value = initialValue;
-        reset.addEventListener('click', () => { dashboard.animateTo(initialValue); });
+        reset.addEventListener('click', () => {
+          dashboard.animateTo(initialValue);
+        });
       </script>
     </div>
   `

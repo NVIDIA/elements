@@ -6,11 +6,13 @@ import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
-import type { PopoverAlign, PopoverPosition } from '@nvidia-elements/core/internal';
+
+import { Button } from '@nvidia-elements/core/button';
 import { popoverStyles, TypeNativePopoverController } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Button } from '@nvidia-elements/core/button';
+import type { PopoverAlign, PopoverPosition } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
 import '@nvidia-elements/core/button/define.js';
 
 @customElement('type-native-popover-controller-test-element')
@@ -486,8 +488,7 @@ describe('type-popover.controller explicit trigger', () => {
       <type-native-popover-controller-test-element
         .anchor=${'btn'}
         .trigger=${'btn'}
-        hidden
-      ></type-native-popover-controller-test-element>
+        hidden></type-native-popover-controller-test-element>
     `);
     element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -770,7 +771,10 @@ describe('type-popover.controller - legacy popovertarget hint', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-button popovertarget="popover" style="interest-delay-end: 0s">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover" .openDelay=${0} .popoverType=${'hint'}></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .openDelay=${0}
+        .popoverType=${'hint'}></type-native-popover-controller-test-element>
     `);
     element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -859,10 +863,7 @@ describe('type-popover.controller - legacy popovertarget hint', () => {
     fixture = await createFixture(html`
       <nve-button id="hint-one">one</nve-button>
       <nve-button id="hint-two">two</nve-button>
-      <type-native-popover-controller-test-element
-        .trigger=${'hint-one'}
-        .popoverType=${'hint'}
-        hidden>
+      <type-native-popover-controller-test-element .trigger=${'hint-one'} .popoverType=${'hint'} hidden>
       </type-native-popover-controller-test-element>
     `);
     element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
@@ -1006,7 +1007,9 @@ describe('type-popover.controller - interest invoker support', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-button interestfor="popover">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover" .openDelay=${0}></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .openDelay=${0}></type-native-popover-controller-test-element>
     `);
     element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1106,7 +1109,9 @@ describe('type-popover.controller - showPopover source fallback', () => {
   it('should fallback to anchor property when showPopover is called without source', async () => {
     const fixture = await createFixture(html`
       <nve-button id="anchor-btn">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover" .anchor=${'anchor-btn'}></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .anchor=${'anchor-btn'}></type-native-popover-controller-test-element>
     `);
     const element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1125,7 +1130,10 @@ describe('type-popover.controller - showPopover source fallback', () => {
   it('should fallback to trigger property when showPopover is called without source and no anchor', async () => {
     const fixture = await createFixture(html`
       <nve-button id="trigger-btn">trigger</nve-button>
-      <type-native-popover-controller-test-element id="popover" .trigger=${'trigger-btn'} hidden></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .trigger=${'trigger-btn'}
+        hidden></type-native-popover-controller-test-element>
     `);
     const element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1167,7 +1175,9 @@ describe('type-popover.controller - showPopover source fallback', () => {
     const fixture = await createFixture(html`
       <nve-button id="explicit-source">explicit</nve-button>
       <nve-button id="anchor-btn">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover" .anchor=${'anchor-btn'}></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .anchor=${'anchor-btn'}></type-native-popover-controller-test-element>
     `);
     const element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1190,7 +1200,11 @@ describe('type-popover.controller - showPopover source fallback', () => {
     const fixture = await createFixture(html`
       <nve-button id="anchor-btn">anchor</nve-button>
       <nve-button id="trigger-btn">trigger</nve-button>
-      <type-native-popover-controller-test-element id="popover" .anchor=${'anchor-btn'} .trigger=${'trigger-btn'} hidden></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .anchor=${'anchor-btn'}
+        .trigger=${'trigger-btn'}
+        hidden></type-native-popover-controller-test-element>
     `);
     const element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1266,7 +1280,9 @@ describe('type-popover.controller - host visibility observation', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-button popovertarget="popover">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover"><span></span></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element id="popover"
+        ><span></span
+      ></type-native-popover-controller-test-element>
     `);
     const popover = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'
@@ -1355,7 +1371,9 @@ describe('type-popover.controller - interest timeout cleanup on disconnect', () 
   it('should cancel pending interest timeout when element is disconnected', async () => {
     const fixture = await createFixture(html`
       <nve-button interestfor="popover">anchor</nve-button>
-      <type-native-popover-controller-test-element id="popover" .openDelay=${50}></type-native-popover-controller-test-element>
+      <type-native-popover-controller-test-element
+        id="popover"
+        .openDelay=${50}></type-native-popover-controller-test-element>
     `);
     const element = fixture.querySelector<TypeNativePopoverControllerTestElement>(
       'type-native-popover-controller-test-element'

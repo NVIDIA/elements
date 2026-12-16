@@ -4,18 +4,14 @@
 import { html } from 'lit';
 import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { getActiveElement } from '@nvidia-elements/core/internal';
-
-import { WorkspaceEvaluation } from './utils/evaluation.utils.js';
-
 import type { DragHandle } from '@nvidia-elements/core/drag-handle';
 import type { Ghost } from '@nvidia-elements/core/ghost';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { WorkspaceEvaluation } from './utils/evaluation.utils.js';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';
 
@@ -45,7 +41,9 @@ describe('workspace attached and detached dragging', () => {
           <nve-workspace-panel-header>Alpha</nve-workspace-panel-header>
           <input value="retained" />
         </nve-workspace-panel>
-        <nve-workspace-panel id="b"> <nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta</nve-workspace-panel>
+        <nve-workspace-panel id="b">
+          <nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;
@@ -489,12 +487,22 @@ describe('workspace attached and detached dragging', () => {
           ]
         }
       } satisfies WorkspaceLayout;
-      fixture =
-        await createFixture(html`<nve-workspace groupable rearrangeable .value=${initial} style="width:600px;height:220px">
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha<button slot="suffix" style="width:140px">Alpha actions</button></nve-workspace-panel-header><input value="retained"></nve-workspace-panel>
-        <nve-workspace-panel id="companion"><nve-workspace-panel-header>Companion<button slot="suffix">Actions</button></nve-workspace-panel-header>Companion content</nve-workspace-panel>
-        <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel>
-      </nve-workspace>`);
+      fixture = await createFixture(
+        html`<nve-workspace groupable rearrangeable .value=${initial} style="width:600px;height:220px">
+          <nve-workspace-panel id="a"
+            ><nve-workspace-panel-header
+              >Alpha<button slot="suffix" style="width:140px">Alpha actions</button></nve-workspace-panel-header
+            ><input value="retained"
+          /></nve-workspace-panel>
+          <nve-workspace-panel id="companion"
+            ><nve-workspace-panel-header>Companion<button slot="suffix">Actions</button></nve-workspace-panel-header
+            >Companion content</nve-workspace-panel
+          >
+          <nve-workspace-panel id="b"
+            ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel
+          >
+        </nve-workspace>`
+      );
       const workspace = fixture.querySelector<Workspace>('nve-workspace')!;
       await elementIsStable(workspace);
       vi.spyOn(workspace, 'setPointerCapture').mockImplementation(() => {});
@@ -1022,10 +1030,18 @@ describe('workspace grip admission', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-workspace style="width:806px;height:320px" groupable rearrangeable closable resizable .value=${arrangement}>
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained" /></nve-workspace-panel>
-        <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel>
-        <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel>
-        <nve-workspace-panel id="d"><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel
+        >
+        <nve-workspace-panel id="c"
+          ><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel
+        >
+        <nve-workspace-panel id="d"
+          ><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     workspace = fixture.querySelector<Workspace>('nve-workspace')!;

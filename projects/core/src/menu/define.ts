@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/caret.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Menu, MenuGroup, MenuItem } from '@nvidia-elements/core/menu';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Menu);
 define(MenuGroup);

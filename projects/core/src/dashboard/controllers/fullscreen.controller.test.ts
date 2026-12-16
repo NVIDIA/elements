@@ -5,7 +5,6 @@ import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { DashboardFullscreenController } from './fullscreen.controller.js';
 
 class FullscreenTestHost extends LitElement {

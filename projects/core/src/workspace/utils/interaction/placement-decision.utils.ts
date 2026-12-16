@@ -3,8 +3,25 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
+import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
+import { getPanelIds, getSplitSide } from '../model/layout.utils.js';
+import { getTabInsertionIndex, preservesGroupMembership } from '../model/membership.utils.js';
+import { findGroup, projectLayout } from '../model/operations.utils.js';
+import type { WorkspaceDestination } from '../model/operations.utils.js';
+import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
+import { getGroupInsertion } from '../placement/group-insertion.utils.js';
+import { resolvePlacementPlan } from '../placement/planner.utils.js';
+import type { WorkspacePlacementPlanner } from '../placement/planner.utils.js';
+import { findWorkspaceRegion } from '../placement/region.utils.js';
+import { createScopeRectResolver } from '../placement/scope.utils.js';
+import type { WorkspaceScopeRectResolver } from '../placement/scope.utils.js';
+import type { WorkspacePlacementSession } from '../placement/session.utils.js';
+import type { WorkspaceTarget } from '../presentation/groups.utils.js';
 import { getBoundaryPlacementOffers } from './boundary.utils.js';
 import { clipCue, matchesPlacementIntent } from './drag-preview.utils.js';
+import type { WorkspaceDragPreview, WorkspaceDropIntent, WorkspacePlacementAcquisition } from './drag-preview.utils.js';
 import {
   createInsertionOffers,
   findSourcePeerRegionKey,
@@ -12,26 +29,7 @@ import {
   getPlacementOfferIntent,
   placementOwnsChrome
 } from './insertion-offers.utils.js';
-import { getPanelIds, getSplitSide } from '../model/layout.utils.js';
-import { getTabInsertionIndex, preservesGroupMembership } from '../model/membership.utils.js';
-import { findGroup, projectLayout } from '../model/operations.utils.js';
-import { getGroupInsertion } from '../placement/group-insertion.utils.js';
-import { resolvePlacementPlan } from '../placement/planner.utils.js';
-import { findWorkspaceRegion } from '../placement/region.utils.js';
-import { createScopeRectResolver } from '../placement/scope.utils.js';
-
-import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
-import type { WorkspaceDragPreview, WorkspaceDropIntent, WorkspacePlacementAcquisition } from './drag-preview.utils.js';
 import type { WorkspaceInsertionOffer } from './insertion-offers.utils.js';
-import type { WorkspaceDestination } from '../model/operations.utils.js';
-import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
-import type { WorkspacePlacementPlanner } from '../placement/planner.utils.js';
-import type { WorkspaceScopeRectResolver } from '../placement/scope.utils.js';
-import type { WorkspacePlacementSession } from '../placement/session.utils.js';
-import type { WorkspaceTarget } from '../presentation/groups.utils.js';
-import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 interface WorkspacePlacementQuery {
   resolveScopeRect?: WorkspaceScopeRectResolver;

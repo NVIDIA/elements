@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Avatar, AvatarGroup } from '@nvidia-elements/core/avatar';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/avatar/define.js';
 
 describe(AvatarGroup.metadata.tag, () => {
@@ -13,12 +15,12 @@ describe(AvatarGroup.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-avatar-group>
+      <nve-avatar-group>
         <nve-avatar color="red-cardinal">Av</nve-avatar>
         <nve-avatar color="blue-cobalt">AV</nve-avatar>
         <nve-avatar color="green-grass">AV</nve-avatar>
         <nve-avatar>+3</nve-avatar>
-    </nve-avatar-group>
+      </nve-avatar-group>
     `);
     avatarGroup = fixture.querySelector(AvatarGroup.metadata.tag);
     await elementIsStable(avatarGroup);

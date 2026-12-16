@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Divider } from '@nvidia-elements/core/divider';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/divider/define.js';
 
 describe(Divider.metadata.tag, () => {

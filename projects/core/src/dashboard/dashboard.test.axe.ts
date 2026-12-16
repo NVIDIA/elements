@@ -4,10 +4,10 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { Dashboard } from '@nvidia-elements/core/dashboard';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-
-import { Dashboard } from '@nvidia-elements/core/dashboard';
 
 import '@nvidia-elements/core/dashboard/define.js';
 import '@nvidia-elements/core/input/define.js';

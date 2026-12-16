@@ -3,15 +3,17 @@
 
 import { html, LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { FormControlMixin } from '@nvidia-elements/forms/mixins';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
-import { formatStandardNumber, keyNavigationList, typeSSR } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
+import { formatStandardNumber, keyNavigationList, typeSSR } from '@nvidia-elements/core/internal';
 import { Select } from '@nvidia-elements/core/select';
+import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import styles from './pagination.css?inline';
 
 const i18nDefaults = {
@@ -139,47 +141,47 @@ export class Pagination extends FormControlMixin<typeof LitElement, number>(LitE
   }
 
   get #previousButton() {
-    return html`<nve-icon-button part="icon-button previous-icon-button"
+    return html`<nve-icon-button
+      part="icon-button previous-icon-button"
       @click=${() => this.#setValue(this.value! - 1)}
       .disabled=${this.disabled || this.#currentPage <= this.step}
       .ariaLabel=${this.i18n.previous}
       container="inline"
       icon-name="chevron"
-      direction="left"
-    ></nve-icon-button>`;
+      direction="left"></nve-icon-button>`;
   }
 
   get #nextButton() {
-    return html`<nve-icon-button part="icon-button next-icon-button"
+    return html`<nve-icon-button
+      part="icon-button next-icon-button"
       @click=${() => this.#setValue(this.value! + 1)}
       .disabled=${this.disabled || this.#currentPage >= this.items}
       .ariaLabel=${this.i18n.next}
       container="inline"
       icon-name="chevron"
-      direction="right"
-    ></nve-icon-button>`;
+      direction="right"></nve-icon-button>`;
   }
 
   get #startButton() {
-    return html`<nve-icon-button part="icon-button start-icon-button"
+    return html`<nve-icon-button
+      part="icon-button start-icon-button"
       @click=${() => this.#setValue(1)}
       .disabled=${this.disabled || this.#currentPage <= this.step}
       .ariaLabel=${this.i18n.start}
       container="inline"
       icon-name="arrow-stop"
-      direction="left"
-    ></nve-icon-button>`;
+      direction="left"></nve-icon-button>`;
   }
 
   get #endButton() {
-    return html`<nve-icon-button part="icon-button end-icon-button"
+    return html`<nve-icon-button
+      part="icon-button end-icon-button"
       @click=${() => this.#setValue(this.items / this.step)}
       .disabled=${this.disabled || (this.value! - 1) * this.step + this.step >= this.items}
       .ariaLabel=${this.i18n.end}
       container="inline"
       icon-name="arrow-stop"
-      direction="right"
-    ></nve-icon-button>`;
+      direction="right"></nve-icon-button>`;
   }
 
   #resizeObserver: ResizeObserver;
@@ -193,9 +195,8 @@ export class Pagination extends FormControlMixin<typeof LitElement, number>(LitE
               .ariaLabel=${this.i18n.currentPage}
               @change=${(e: Event) => this.#setStep(parseInt((e.target as HTMLSelectElement).value, 10))}
               value=${this.step}
-              .disabled=${this.disabled || this.disableStep}
-            >
-            ${this.stepSizes.map(i => html`<option ?selected=${this.step === i} value=${i}>${i}</option>`)}
+              .disabled=${this.disabled || this.disableStep}>
+              ${this.stepSizes.map(i => html`<option ?selected=${this.step === i} value=${i}>${i}</option>`)}
             </select>
             <div class="select-label">${this.#selectLabel}</div>
           </nve-select>
@@ -208,9 +209,9 @@ export class Pagination extends FormControlMixin<typeof LitElement, number>(LitE
         ${
           this.skippable && this.items
             ? html`
-              ${this.#startButton} ${this.#previousButton} ${this.#select} ${this.#label} ${this.#nextButton}
-              ${this.#endButton}
-            `
+                ${this.#startButton} ${this.#previousButton} ${this.#select} ${this.#label} ${this.#nextButton}
+                ${this.#endButton}
+              `
             : html` ${this.#select} ${this.#label} ${this.#previousButton} ${this.#nextButton} `
         }
       </div>

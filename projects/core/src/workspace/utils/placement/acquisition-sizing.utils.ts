@@ -3,25 +3,23 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout, WorkspaceSplit } from '../../workspace.types.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
+import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import { fitSizes } from '../geometry/partition.utils.js';
 import { getMinimumWorkspaceDimensions } from '../geometry/sizing.utils.js';
+import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import { matchesPlacementIntent } from '../interaction/drag-preview.utils.js';
+import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
 import { getPanelIds } from '../model/layout.utils.js';
 import { samePanelMembership } from '../model/membership.utils.js';
 import { projectLayout } from '../model/operations.utils.js';
 import { rebaseProjectedSplit } from '../model/projection.utils.js';
 import { getGroupInsertion } from './group-insertion.utils.js';
-import { getAllocatedScopeRect } from './scope.utils.js';
-
-import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
-import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
-import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
 import type { GroupInsertion } from './group-insertion.utils.js';
 import type { WorkspacePlacementPlan } from './planner.utils.js';
+import { getAllocatedScopeRect } from './scope.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
-
-import type { WorkspaceLayout, WorkspaceSplit } from '../../workspace.types.js';
 
 interface AcquisitionInput {
   placementSession?: WorkspacePlacementSession;

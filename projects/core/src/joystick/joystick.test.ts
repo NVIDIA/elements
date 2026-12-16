@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Joystick, type JoystickInteractionEnd } from '@nvidia-elements/core/joystick';
-import '@nvidia-elements/core/joystick/define.js';
 import { I18nService } from '@nvidia-elements/foundations/i18n';
+import '@nvidia-elements/core/joystick/define.js';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 describe(Joystick.metadata.tag, () => {
   let fixture: HTMLElement;

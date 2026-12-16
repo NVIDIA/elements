@@ -3,9 +3,12 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
+
 import { FormatTruncate } from '@nvidia-elements/core/format-truncate';
+
+import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
 import '@nvidia-elements/core/format-truncate/define.js';
+
 import { truncateText } from './utils.js';
 
 describe(FormatTruncate.metadata.tag, () => {

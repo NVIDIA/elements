@@ -4,12 +4,11 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { Workspace } from '@nvidia-elements/core/workspace';
+import type { MenuItem } from '@nvidia-elements/core/menu';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-
-import { Workspace } from '@nvidia-elements/core/workspace';
-
-import type { MenuItem } from '@nvidia-elements/core/menu';
 
 import '@nvidia-elements/core/workspace/define.js';
 import '@nvidia-elements/core/dropdown/define.js';

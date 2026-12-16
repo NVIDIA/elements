@@ -5,8 +5,12 @@ import type { PropertyValues } from 'lit';
 import { html, isServer, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
-import type { I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
+import { Checkbox } from '@nvidia-elements/core/checkbox';
+import { Dropdown } from '@nvidia-elements/core/dropdown';
+import { Control } from '@nvidia-elements/core/forms';
+import { Icon } from '@nvidia-elements/core/icon';
+import { inputStyles } from '@nvidia-elements/core/input';
 import {
   createLightDismiss,
   focusElementTimeout,
@@ -14,15 +18,13 @@ import {
   getElementUpdate,
   getPropertyChanges
 } from '@nvidia-elements/core/internal';
+import { Menu, MenuItem } from '@nvidia-elements/core/menu';
+import { Tag } from '@nvidia-elements/core/tag';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
-import { inputStyles } from '@nvidia-elements/core/input';
-import { Menu, MenuItem } from '@nvidia-elements/core/menu';
-import { Dropdown } from '@nvidia-elements/core/dropdown';
-import { Tag } from '@nvidia-elements/core/tag';
-import { Icon } from '@nvidia-elements/core/icon';
-import { Checkbox } from '@nvidia-elements/core/checkbox';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
+import type { I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import styles from './combobox.css?inline';
 
 const comboboxI18nDefaults = {
@@ -185,14 +187,23 @@ export class Combobox extends Control implements ContainerElement {
 
   protected get prefixContent() {
     return this.#select?.multiple && !this.#tagLayoutIsHidden
-      ? html`
-    <div class="tags-label" aria-hidden="true">${this.#select.selectedOptions.length} ${this.i18n.selected}</div>
-    <div class="tags">
-      ${Array.from<HTMLOptionElement>(this.#select.selectedOptions).map(
-        o => html`
-      <nve-tag part="tag" readonly color="gray-slate" closable .value=${o.value} @click=${() => this.#selectValue(o)}>${getDisplayValue(o)}</nve-tag>`
-      )}
-    </div>`
+      ? html` <div class="tags-label" aria-hidden="true"
+            >${this.#select.selectedOptions.length} ${this.i18n.selected}</div
+          >
+          <div class="tags">
+            ${Array.from<HTMLOptionElement>(this.#select.selectedOptions).map(
+              o =>
+                html` <nve-tag
+                  part="tag"
+                  readonly
+                  color="gray-slate"
+                  closable
+                  .value=${o.value}
+                  @click=${() => this.#selectValue(o)}
+                  >${getDisplayValue(o)}</nve-tag
+                >`
+            )}
+          </div>`
       : html`<slot name="prefix-icon"></slot>`;
   }
 
@@ -216,6 +227,8 @@ export class Combobox extends Control implements ContainerElement {
     const visibleOptions = options.filter(o => !o.hidden).filter(o => !(o.value === '' && o.disabled));
     const hasNoResults = visibleOptions.filter(o => !o.disabled).length === 0;
     const showCreateItem = this.#showCreateItem;
+    // Keep the markup compact within the method line limit.
+    // oxfmt-ignore
     return html`
     <nve-dropdown part="dropdown" .popoverType=${'manual'} .modal=${false} @open=${this.#openDropdown} @close=${this.#closeDropdown} hidden .anchor=${this.#input as HTMLElement} position="bottom">
       <nve-menu part="menu" role="listbox" style="--width: 100%; --min-width: fit-content" aria-label=${ifDefined(this.i18n.select)}>
@@ -242,10 +255,22 @@ export class Combobox extends Control implements ContainerElement {
   #getOptionCheckbox(o: HTMLOptionElement) {
     const select = this.#select;
     if (select?.multiple && this.#largeOptionsList) {
-      return html`<input aria-hidden="true" type="checkbox" .checked=${o.selected} .disabled=${o.disabled} .name=${o.selected ? 'check' : undefined} />`;
+      return html`<input
+        aria-hidden="true"
+        type="checkbox"
+        .checked=${o.selected}
+        .disabled=${o.disabled}
+        .name=${o.selected ? 'check' : undefined} />`;
     } else if (select?.multiple) {
       /* eslint-disable @nvidia-elements/lint/no-missing-control-label */
-      return html`<nve-checkbox part="checkbox"><input aria-hidden="true" type="checkbox" .checked=${o.selected} .disabled=${o.disabled} .name=${o.selected ? 'check' : undefined} /></nve-checkbox>`;
+      return html`<nve-checkbox part="checkbox"
+        ><input
+          aria-hidden="true"
+          type="checkbox"
+          .checked=${o.selected}
+          .disabled=${o.disabled}
+          .name=${o.selected ? 'check' : undefined}
+      /></nve-checkbox>`;
     } else if (select) {
       return html`<nve-icon part="icon" name="check" size="sm"></nve-icon>`;
     } else {

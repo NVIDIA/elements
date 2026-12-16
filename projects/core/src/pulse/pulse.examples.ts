@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/pulse/define.js';
 
 export default {
   title: 'Elements/Pulse',
-  component: 'nve-pulse',
+  component: 'nve-pulse'
 };
 
 /**
@@ -17,7 +18,8 @@ export const Default = {
     <div nve-layout="row align:center">
       <nve-pulse aria-label="pulse component"></nve-pulse>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Pulse status variants for different severity levels. Use accent for highlights, warning for caution states, and danger for critical alerts.
@@ -30,7 +32,8 @@ export const Status = {
       <nve-pulse status="warning"></nve-pulse>
       <nve-pulse status="danger"></nve-pulse>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Pulse size variants from extra-small to large. Choose sizes based on context—smaller for inline indicators, larger for prominent status displays.
@@ -44,7 +47,8 @@ export const Size = {
       <nve-pulse size="md"></nve-pulse>
       <nve-pulse size="lg"></nve-pulse>
     </div>
-`};
+  `
+};
 
 /**
  * @summary Pulse used inline with text labels. Ideal for status indicators in lists, tables, or headers to show real-time or live states.
@@ -56,4 +60,4 @@ export const Inline = {
       Live Status
     </div>
   `
-}
+};

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Menu } from '@nvidia-elements/core/menu';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/divider/define.js';
 
@@ -341,9 +343,7 @@ describe(`${Menu.metadata.tag}: scroll event`, () => {
       .map((_, i) => `<nve-menu-item>item ${i + 1}</nve-menu-item>`)
       .join('');
     fixture = await createFixture(html`
-      <nve-menu style="--max-height: 100px">
-        ${document.createRange().createContextualFragment(itemsHtml)}
-      </nve-menu>
+      <nve-menu style="--max-height: 100px"> ${document.createRange().createContextualFragment(itemsHtml)} </nve-menu>
     `);
     element = fixture.querySelector(Menu.metadata.tag);
     await elementIsStable(element);

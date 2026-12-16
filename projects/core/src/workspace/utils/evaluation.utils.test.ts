@@ -4,17 +4,14 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, removeFixture } from '@internals/testing';
 import type { Rect } from '@nvidia-elements/core/internal';
 
-import { getPanelIds } from './model/layout.utils.js';
+import { createFixture, removeFixture } from '@internals/testing';
+import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 import { WorkspaceEvaluation, WorkspaceEvaluationCache } from './evaluation.utils.js';
-
 import type { WorkspacePlacementCatalog } from './evaluation.utils.js';
 import type { WorkspaceDragPreview } from './interaction/drag-preview.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
-
+import { getPanelIds } from './model/layout.utils.js';
 import '../define.js';
 
 const layout: WorkspaceLayout = {

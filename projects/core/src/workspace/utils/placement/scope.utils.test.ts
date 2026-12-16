@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { getPanelMembershipKey } from '../model/membership.utils.js';
 import { createDetachedLayout, projectLayout } from '../model/operations.utils.js';
@@ -13,8 +14,6 @@ import {
   getAllocatedScopeRect,
   getAllocatedScopes
 } from './scope.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 vi.mock('../model/membership.utils.js', { spy: true });
 

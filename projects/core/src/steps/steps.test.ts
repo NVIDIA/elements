@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-import { StepsItem, Steps } from '@nvidia-elements/core/steps';
-import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
+import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+import { StepsItem, Steps } from '@nvidia-elements/core/steps';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/steps/define.js';
 
 describe(Steps.metadata.tag, () => {
@@ -17,10 +19,10 @@ describe(Steps.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-steps>
-      <nve-steps-item></nve-steps-item>
-      <nve-steps-item></nve-steps-item>
-    </nve-steps>
+      <nve-steps>
+        <nve-steps-item></nve-steps-item>
+        <nve-steps-item></nve-steps-item>
+      </nve-steps>
     `);
     parentElement = fixture.querySelector(Steps.metadata.tag);
     childElement = fixture.querySelector(StepsItem.metadata.tag);

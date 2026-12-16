@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { TabsGroup } from '@nvidia-elements/core/tabs';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/tabs/define.js';
 
 describe(TabsGroup.metadata.tag, () => {

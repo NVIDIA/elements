@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { SortButton } from '@nvidia-elements/core/sort-button';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/sort-button/define.js';
 
 describe(SortButton.metadata.tag, () => {

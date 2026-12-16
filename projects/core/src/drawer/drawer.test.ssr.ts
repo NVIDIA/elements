@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Drawer } from '@nvidia-elements/core/drawer';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/drawer/define.js';
 
 describe(Drawer.metadata.tag, () => {

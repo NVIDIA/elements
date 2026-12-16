@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Dropdown } from '@nvidia-elements/core/dropdown';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Dropdown } from '@nvidia-elements/core/dropdown';
 import '@nvidia-elements/core/dropdown/define.js';
 
 describe(Dropdown.metadata.tag, () => {

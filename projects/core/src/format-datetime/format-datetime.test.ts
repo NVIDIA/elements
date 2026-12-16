@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { FormatDatetime } from '@nvidia-elements/core/format-datetime';
 import { LogService } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/format-datetime/define.js';
 
 describe(FormatDatetime.metadata.tag, () => {
@@ -16,7 +18,9 @@ describe(FormatDatetime.metadata.tag, () => {
   beforeEach(async () => {
     originalDocumentLang = document.documentElement.lang;
     fixture = await createFixture(
-      html`<nve-format-datetime locale="en-US" date-style="long" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+      html`<nve-format-datetime locale="en-US" date-style="long" time-zone="UTC"
+        >2023-07-28T04:20:17.434Z</nve-format-datetime
+      >`
     );
     element = fixture.querySelector(FormatDatetime.metadata.tag);
     await elementIsStable(element);
@@ -114,7 +118,15 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" weekday="long" month="short" day="numeric" year="numeric" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime
+          locale="en-US"
+          weekday="long"
+          month="short"
+          day="numeric"
+          year="numeric"
+          time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -132,7 +144,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" month="long" year="numeric" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="en-US" month="long" year="numeric" time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -146,7 +160,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -206,7 +222,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="de-DE" date-style="long" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="de-DE" date-style="long" time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -220,7 +238,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="ja" date-style="long" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="ja" date-style="long" time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -236,7 +256,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" date-style="short" time-style="short" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="en-US" date-style="short" time-style="short" time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -250,7 +272,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC" time-zone-name="short">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC" time-zone-name="short"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -264,7 +288,9 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC" time-zone-name="long">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime locale="en-US" hour="numeric" minute="2-digit" time-zone="UTC" time-zone-name="long"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);
@@ -282,7 +308,12 @@ describe(FormatDatetime.metadata.tag, () => {
           <nve-format-datetime locale="en-US" date-style="long" time-style="long" time-zone="UTC">
             2023-07-28T04:20:17.434Z
           </nve-format-datetime>
-          <nve-format-datetime locale="en-US" date-style="long" time-style="long" time-zone="UTC" time-zone-name="short">
+          <nve-format-datetime
+            locale="en-US"
+            date-style="long"
+            time-style="long"
+            time-zone="UTC"
+            time-zone-name="short">
             2023-07-28T04:20:17.434Z
           </nve-format-datetime>
         </div>
@@ -308,7 +339,16 @@ describe(FormatDatetime.metadata.tag, () => {
       removeFixture(fixture);
 
       fixture = await createFixture(
-        html`<nve-format-datetime locale="en-US" date-style="short" weekday="long" month="long" day="numeric" year="numeric" time-zone="UTC">2023-07-28T04:20:17.434Z</nve-format-datetime>`
+        html`<nve-format-datetime
+          locale="en-US"
+          date-style="short"
+          weekday="long"
+          month="long"
+          day="numeric"
+          year="numeric"
+          time-zone="UTC"
+          >2023-07-28T04:20:17.434Z</nve-format-datetime
+        >`
       );
       element = fixture.querySelector(FormatDatetime.metadata.tag);
       await elementIsStable(element);

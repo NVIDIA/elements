@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { getRegionCornerStyle, shouldEmphasizeReservedDestination } from './preview.utils.js';
-
 import type { WorkspaceDragPreview } from '../interaction/drag-preview.utils.js';
+import { getRegionCornerStyle, shouldEmphasizeReservedDestination } from './preview.utils.js';
 
 const recipient = { x: 0, y: 0, width: 200, height: 120 };
 const regions = [{ key: 'root', node: { type: 'group' as const, panels: ['a'], active: 'a' }, rect: recipient }];

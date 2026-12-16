@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { StarRating } from '@nvidia-elements/core/star-rating';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { StarRating } from '@nvidia-elements/core/star-rating';
 import '@nvidia-elements/core/star-rating/define.js';
 
 describe(StarRating.metadata.tag, () => {

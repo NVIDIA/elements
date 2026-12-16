@@ -4,7 +4,7 @@
 import { html, nothing, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
+
 import {
   keyNavigationGrid,
   stateScroll,
@@ -16,12 +16,14 @@ import {
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { createControllerRegistry } from '@nvidia-elements/foundations/internal/controllers';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { GridPlaceholder } from './placeholder/placeholder.js';
-import { GridHeader } from './header/header.js';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
+
+import { GridCell } from './cell/cell.js';
 import { GridColumn } from './column/column.js';
 import { GridFooter } from './footer/footer.js';
+import { GridHeader } from './header/header.js';
+import { GridPlaceholder } from './placeholder/placeholder.js';
 import { GridRow } from './row/row.js';
-import { GridCell } from './cell/cell.js';
 import styles from './grid.css?inline';
 import globalStyles from './grid.global.css?inline';
 

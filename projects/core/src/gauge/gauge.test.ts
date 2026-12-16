@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { Gauge } from '@nvidia-elements/core/gauge';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/gauge/define.js';
 
 describe(Gauge.metadata.tag, () => {
@@ -21,9 +23,7 @@ describe(Gauge.metadata.tag, () => {
   const disableAnimation = (gauge: Gauge) => gauge.style.setProperty('--_animation-duration', '0s');
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-gauge></nve-gauge>
-    `);
+    fixture = await createFixture(html` <nve-gauge></nve-gauge> `);
     element = fixture.querySelector(Gauge.metadata.tag);
     disableAnimation(element);
     await elementIsStable(element);
@@ -236,9 +236,7 @@ describe(Gauge.metadata.tag, () => {
 
   it('should update progress and the end dot when value changes', async () => {
     removeFixture(fixture);
-    fixture = await createFixture(html`
-      <nve-gauge value="50"></nve-gauge>
-    `);
+    fixture = await createFixture(html` <nve-gauge value="50"></nve-gauge> `);
     element = fixture.querySelector(Gauge.metadata.tag);
     disableAnimation(element);
     await elementIsStable(element);
@@ -354,9 +352,7 @@ describe(Gauge.metadata.tag, () => {
 
   it('should not animate progress on the first render', async () => {
     removeFixture(fixture);
-    fixture = await createFixture(html`
-      <nve-gauge value="80"></nve-gauge>
-    `);
+    fixture = await createFixture(html` <nve-gauge value="80"></nve-gauge> `);
     element = fixture.querySelector(Gauge.metadata.tag);
     await elementIsStable(element);
 

@@ -1,15 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { DashboardLayout } from './dashboard.types.js';
-
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
+import type { DashboardLayout } from './dashboard.types.js';
 import { Dashboard, DashboardPanel, DashboardPanelHeader } from './index.js';
-
 import './define.js';
 
 const value = {

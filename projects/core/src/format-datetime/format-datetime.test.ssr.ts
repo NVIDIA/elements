@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { FormatDatetime } from '@nvidia-elements/core/format-datetime';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/format-datetime/define.js';
 
 describe(FormatDatetime.metadata.tag, () => {

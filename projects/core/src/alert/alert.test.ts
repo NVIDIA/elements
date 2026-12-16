@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Alert } from '@nvidia-elements/core/alert';
-import { IconButton } from '@nvidia-elements/core/icon-button';
 import { Icon } from '@nvidia-elements/core/icon';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/alert/define.js';
 
 describe(Alert.metadata.tag, () => {
@@ -14,9 +16,7 @@ describe(Alert.metadata.tag, () => {
   let alert: Alert;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-alert>default</nve-alert>
-    `);
+    fixture = await createFixture(html` <nve-alert>default</nve-alert> `);
     alert = fixture.querySelector(Alert.metadata.tag);
     await elementIsStable(alert);
   });

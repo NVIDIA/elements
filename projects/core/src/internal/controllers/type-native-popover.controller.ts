@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import { clickOutsideElementBounds } from '../utils/dom.js';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+
+import type { PopoverType } from '../types/index.js';
+import { clickOutsideElementBounds } from '../utils/dom.js';
 import { focusElement } from '../utils/focus.js';
 import { TypeLegacyPopoverController, type LegacyPopoverProperties } from './type-legacy-popover.controller.js';
 import {
@@ -12,7 +15,6 @@ import {
   hasNativePopoverTrigger,
   hasOpenPopover
 } from './type-native-popover.utils.js';
-import type { PopoverType } from '../types/index.js';
 
 export interface NativePopover extends ReactiveElement, LegacyPopoverProperties {
   anchor?: HTMLElement | string;

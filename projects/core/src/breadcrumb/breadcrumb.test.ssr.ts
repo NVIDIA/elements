@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Breadcrumb } from '@nvidia-elements/core/breadcrumb';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/breadcrumb/define.js';
 
 describe(Breadcrumb.metadata.tag, () => {

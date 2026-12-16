@@ -4,9 +4,11 @@
 import type { TemplateResult } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { typeSSR } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { normalizeTruncateString, normalizeTruncateText, truncateText } from './utils.js';
 import styles from './format-truncate.css?inline';
 
@@ -85,7 +87,8 @@ export class FormatTruncate extends LitElement {
       if (this.title !== text) this.title = text;
     } else this.removeAttribute('title');
 
-    return html`<span internal-host aria-hidden="true">${truncatedText}</span><span sizing-host aria-hidden="true">${text}</span><slot @slotchange=${this.#onSlotChange}></slot>`;
+    return html`<span internal-host aria-hidden="true">${truncatedText}</span
+      ><span sizing-host aria-hidden="true">${text}</span><slot @slotchange=${this.#onSlotChange}></slot>`;
   }
 
   get #slottedText(): string {

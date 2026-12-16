@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { WorkspacePanel } from '@nvidia-elements/core/workspace';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/workspace/define.js';
 
 const configuration = {
@@ -29,7 +29,7 @@ describe(WorkspacePanel.metadata.tag, () => {
     fixture = await createFixture(html`
       <nve-workspace-panel>
         <nve-workspace-panel-header>Editor</nve-workspace-panel-header>
-        <input value="Application content">
+        <input value="Application content" />
         <nve-workspace-panel-footer>Status</nve-workspace-panel-footer>
       </nve-workspace-panel>
     `);

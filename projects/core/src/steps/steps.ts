@@ -4,19 +4,21 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import { state } from 'lit/decorators/state.js';
 import { when } from 'lit/directives/when.js';
-import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
-import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import { keyNavigationList, audit } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import stepsItemStyleSheet from './steps-item.css?inline';
 import stepsStyleSheet from './steps.css?inline';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import { ProgressRing } from '@nvidia-elements/core/progress-ring';
 
 /**
  * @element nve-steps-item

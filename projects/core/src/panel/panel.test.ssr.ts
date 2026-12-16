@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Panel } from '@nvidia-elements/core/panel';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/panel/define.js';
 
 /* eslint-disable @nvidia-elements/lint/no-deprecated-tags -- deprecated panel contract test intentionally exercises panel tags. */
@@ -20,7 +22,7 @@ describe(Panel.metadata.tag, () => {
         <nve-panel-content>
           <p nve-text="body">content</p>
         </nve-panel-content>
-      </nve-panel>  
+      </nve-panel>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-panel')).toBe(true);

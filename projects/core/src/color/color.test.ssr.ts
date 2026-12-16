@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Color } from '@nvidia-elements/core/color';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/color/define.js';
 
 describe(Color.metadata.tag, () => {

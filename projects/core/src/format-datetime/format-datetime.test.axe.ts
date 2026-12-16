@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
+import { FormatDatetime } from '@nvidia-elements/core/format-datetime';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { FormatDatetime } from '@nvidia-elements/core/format-datetime';
 import '@nvidia-elements/core/format-datetime/define.js';
 
 describe(FormatDatetime.metadata.tag, () => {

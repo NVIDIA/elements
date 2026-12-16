@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { GridRow } from '@nvidia-elements/core/grid';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 
 describe(GridRow.metadata.tag, () => {
@@ -12,11 +14,7 @@ describe(GridRow.metadata.tag, () => {
   let element: GridRow;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-grid-row>
-
-      </nve-grid-row>
-    `);
+    fixture = await createFixture(html` <nve-grid-row> </nve-grid-row> `);
     element = fixture.querySelector(GridRow.metadata.tag);
     await elementIsStable(element);
   });

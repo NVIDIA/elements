@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ProgressiveFilterChip } from '@nvidia-elements/core/progressive-filter-chip';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/progressive-filter-chip/define.js';
 
 describe(ProgressiveFilterChip.metadata.tag, () => {

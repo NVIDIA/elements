@@ -4,16 +4,18 @@
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { when } from 'lit/directives/when.js';
-import { stateExpanded, TypeExpandableController } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import panelStyleSheet from './panel.css?inline';
-import panelHeaderStyleSheet from './panel-header.css?inline';
+import { stateExpanded, TypeExpandableController } from '@nvidia-elements/core/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import panelContentStyleSheet from './panel-content.css?inline';
 import panelFooterStyleSheet from './panel-footer.css?inline';
+import panelHeaderStyleSheet from './panel-header.css?inline';
+import panelStyleSheet from './panel.css?inline';
 
 const i18nDefaults = {
   close: 'close',
@@ -85,9 +87,7 @@ export class PanelContent extends LitElement {
   };
 
   render() {
-    return html`
-      <slot></slot>
-    `;
+    return html` <slot></slot> `;
   }
 }
 
@@ -210,19 +210,25 @@ export class Panel extends LitElement {
           ${when(
             !this.closable,
             () => html`
-              <nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" .container=${this.expanded ? 'flat' : undefined} icon-name="double-chevron"
+              <nve-icon-button
+                part="icon-button"
+                exportparts="icon:icon-button-icon"
+                .container=${this.expanded ? 'flat' : undefined}
+                icon-name="double-chevron"
                 @click=${() => this.#typeExpandableController.toggle()}
                 .direction=${this.#direction}
                 .expanded=${this.expanded}
-                .ariaLabel=${this.expanded ? this.i18n.close : this.i18n.expand}
-              ></nve-icon-button>
+                .ariaLabel=${this.expanded ? this.i18n.close : this.i18n.expand}></nve-icon-button>
             `,
             () => html`
-              <nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" container="flat" icon-name="cancel"
+              <nve-icon-button
+                part="icon-button"
+                exportparts="icon:icon-button-icon"
+                container="flat"
+                icon-name="cancel"
                 @click=${() => this.#typeExpandableController.close()}
                 .expanded=${this.expanded}
-                .ariaLabel=${this.expanded ? this.i18n.hide : this.i18n.show}
-              ></nve-icon-button>
+                .ariaLabel=${this.expanded ? this.i18n.hide : this.i18n.show}></nve-icon-button>
             `
           )}
         </div>

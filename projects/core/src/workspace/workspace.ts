@@ -7,17 +7,16 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
-import { matchesElementName, type Point, type Rect } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-
 import { DragHandle } from '@nvidia-elements/core/drag-handle';
 import { Ghost } from '@nvidia-elements/core/ghost';
 import { Icon } from '@nvidia-elements/core/icon';
 import { IconButton } from '@nvidia-elements/core/icon-button';
+import { matchesElementName, type Point, type Rect } from '@nvidia-elements/core/internal';
 import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 import { Tabs, TabsItem, TabsItemGroup } from '@nvidia-elements/core/tabs';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
 import { WorkspaceCloseController } from './controllers/workspace-close.controller.js';
 import { WorkspaceCommandController } from './controllers/workspace-command.controller.js';
@@ -25,10 +24,15 @@ import { WorkspaceCompositionController } from './controllers/workspace-composit
 import { WorkspaceFullscreenController } from './controllers/workspace-fullscreen.controller.js';
 import { WorkspaceMeasurementController } from './controllers/workspace-measurement.controller.js';
 import { WorkspaceRearrangeController } from './controllers/workspace-rearrange.controller.js';
+import type { WorkspaceRearrangeCapabilities } from './controllers/workspace-rearrange.controller.js';
 import { WorkspaceResizeController } from './controllers/workspace-resize.controller.js';
 import { WorkspaceRestorationController } from './controllers/workspace-restoration.controller.js';
-
+import { WorkspacePanel } from './panel/panel.js';
 import { WorkspaceEvaluationCache } from './utils/evaluation.utils.js';
+import type { WorkspaceEvaluation, WorkspaceEvaluationDelegate } from './utils/evaluation.utils.js';
+import type { WorkspaceBoundary, WorkspacePlacedRegion } from './utils/geometry/allocation.utils.js';
+import type { WorkspaceDragPreview } from './utils/interaction/drag-preview.utils.js';
+import type { WorkspaceInsertionOffer } from './utils/interaction/insertion-offers.utils.js';
 import { getPanelMembershipKey } from './utils/model/membership.utils.js';
 import {
   findGroup,
@@ -39,6 +43,7 @@ import {
 } from './utils/model/operations.utils.js';
 import { normalizeWorkspaceValue, sameWorkspaceLayout } from './utils/model/value.utils.js';
 import { resolveWorkspacePlacement } from './utils/placement/placement-request.utils.js';
+import type { WorkspacePlacementIntent } from './utils/placement/placement.types.js';
 import { getAdmissiblePlacementLayout } from './utils/placement/preparation.utils.js';
 import {
   focusWorkspacePanel,
@@ -47,27 +52,16 @@ import {
   shouldFocusAfterWorkspaceClose
 } from './utils/presentation/composition.utils.js';
 import { getTabStripGeometry } from './utils/presentation/groups.utils.js';
-import { getRegionCornerStyle, shouldEmphasizeReservedDestination } from './utils/presentation/preview.utils.js';
-
-import { WorkspacePanel } from './panel/panel.js';
-
-import type { WorkspaceRearrangeCapabilities } from './controllers/workspace-rearrange.controller.js';
-import type { WorkspaceEvaluation, WorkspaceEvaluationDelegate } from './utils/evaluation.utils.js';
-import type { WorkspaceBoundary, WorkspacePlacedRegion } from './utils/geometry/allocation.utils.js';
-import type { WorkspaceDragPreview } from './utils/interaction/drag-preview.utils.js';
-import type { WorkspaceInsertionOffer } from './utils/interaction/insertion-offers.utils.js';
-import type { WorkspacePlacementIntent } from './utils/placement/placement.types.js';
 import type { WorkspacePresentedGroup } from './utils/presentation/groups.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from './utils/presentation/measurements.utils.js';
+import { getRegionCornerStyle, shouldEmphasizeReservedDestination } from './utils/presentation/preview.utils.js';
 import type { PreviewBoundary } from './utils/presentation/preview.utils.js';
-
 import type {
   WorkspaceAnimationOptions,
   WorkspaceCloseDetail,
   WorkspaceCommandContext,
   WorkspaceLayout
 } from './workspace.types.js';
-
 import styles from './workspace.css?inline';
 
 const i18nDefaults = {

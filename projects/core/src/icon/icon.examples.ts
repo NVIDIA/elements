@@ -35,7 +35,7 @@ export const Statuses = {
     <nve-icon name="person" status="warning"></nve-icon>
     <nve-icon name="person" status="danger"></nve-icon>
   `
-}
+};
 
 /**
  * @summary Icon size variants to accommodate layout densities, touch targets, and visual hierarchy requirements.
@@ -46,7 +46,7 @@ export const Size = {
     <nve-icon name="person"></nve-icon>
     <nve-icon name="person" size="lg"></nve-icon>
   `
-}
+};
 
 /**
  * @summary Directional icons for navigation, movement, and spatial relationships, providing clear visual cues for user actions.
@@ -68,7 +68,7 @@ export const Direction = {
     <nve-icon name="chevron" direction="left"></nve-icon>
     <nve-icon name="chevron" direction="right"></nve-icon>
   `
-}
+};
 
 /**
  * @summary Icon appearance across light and dark themes, ensuring proper contrast and visibility in different visual environments.
@@ -91,7 +91,7 @@ export const Themes = {
       <nve-icon name="person" status="danger"></nve-icon>
     </div>
   `
-}
+};
 
 /**
  * @summary Register a custom SVG by name so you can reuse it in icons and icon buttons.
@@ -115,7 +115,7 @@ export const Registration = {
       });
     </script>
   `
-}
+};
 
 /**
  * @summary Register NVIDIA GUI Icons from local SVG imports and a CDN URL.
@@ -166,7 +166,7 @@ export const NvidiaIcons = {
       });
     </script>
   `
-}
+};
 
 /**
  * @summary Alias icons to a different name. This supports context-specific names or migrations between icon sets.
@@ -183,4 +183,4 @@ export const Alias = {
     <nve-icon name="paper-clip"></nve-icon>
     <nve-icon name="custom:attached"></nve-icon>
   `
-}
+};

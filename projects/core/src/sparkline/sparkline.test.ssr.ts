@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Sparkline } from '@nvidia-elements/core/sparkline';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/sparkline/define.js';
 
 describe(Sparkline.metadata.tag, () => {

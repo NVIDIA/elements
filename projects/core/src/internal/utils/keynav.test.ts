@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
 import { createLightDismiss } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture } from '@internals/testing';
 describe('createLightDismiss', () => {
   let fixture: HTMLElement;
 

@@ -3,12 +3,14 @@
 
 import { html } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
+
+import { Control } from '@nvidia-elements/core/forms';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { inputStyles } from '@nvidia-elements/core/input';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
-import { inputStyles } from '@nvidia-elements/core/input';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
+
 import styles from './search.css?inline';
 
 /**
@@ -52,6 +54,11 @@ export class Search extends Control implements ContainerElement {
   };
 
   protected get prefixContent() {
-    return html`<nve-icon-button part="icon-button" icon-name="search" container="inline" aria-hidden="true" readonly></nve-icon-button>`;
+    return html`<nve-icon-button
+      part="icon-button"
+      icon-name="search"
+      container="inline"
+      aria-hidden="true"
+      readonly></nve-icon-button>`;
   }
 }

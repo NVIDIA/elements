@@ -3,9 +3,8 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
-import { getCurrentInsertionSeam, partitionPlacementOffers, placementOwnsChrome } from './insertion-offers.utils.js';
-
 import type { WorkspaceDropIntent } from './drag-preview.utils.js';
+import { getCurrentInsertionSeam, partitionPlacementOffers, placementOwnsChrome } from './insertion-offers.utils.js';
 import type { WorkspaceInsertionOffer } from './insertion-offers.utils.js';
 
 type Side = 'left' | 'right' | 'top' | 'bottom';

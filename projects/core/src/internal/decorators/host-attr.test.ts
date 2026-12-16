@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { html, LitElement } from 'lit';
+import { html, LitElement, nothing } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { hostAttr } from '@nvidia-elements/core/internal';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 
 @customElement('host-attr-test-element')
@@ -12,7 +14,7 @@ class HostAttrTestElement extends LitElement {
   @hostAttr() slot = 'test';
 
   render() {
-    return html` `;
+    return nothing;
   }
 }
 

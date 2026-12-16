@@ -5,12 +5,10 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { GridRow } from '@nvidia-elements/core/grid';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { Dashboard, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 import '@nvidia-elements/core/grid/define.js';
 
@@ -61,7 +59,10 @@ describe('dashboard composition', () => {
           <nve-dashboard-panel-header>Notes</nve-dashboard-panel-header>
           <nve-dashboard-panel-content>
             <input aria-label="Notes" value="Original notes" />
-            <select aria-label="Cohort"><option>All cases</option><option>Failed cases</option></select>
+            <select aria-label="Cohort"
+              ><option>All cases</option
+              ><option>Failed cases</option></select
+            >
           </nve-dashboard-panel-content>
           <nve-dashboard-panel-footer>Draft investigation</nve-dashboard-panel-footer>
         </nve-dashboard-panel>

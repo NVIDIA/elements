@@ -4,8 +4,8 @@
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { query } from 'lit/decorators/query.js';
+
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
 import {
   audit,
   clickOutsideElementBounds,
@@ -13,10 +13,12 @@ import {
   popoverStyles,
   TypeNativePopoverController
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
 import { popoverInterest } from '@nvidia-elements/forms/internal';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import { hasOpenPopover } from '../internal/controllers/type-native-popover.utils.js';
 import styles from './dropdown.css?inline';
 
@@ -206,13 +208,13 @@ export class Dropdown extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <slot name="header"></slot>
-      ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${this.hidePopover} icon-name="cancel" container="flat" size="sm" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
-      <slot></slot>
-      <slot name="footer"></slot>
-    </div>
-    ${this.arrow ? html`<div class="arrow"></div>` : ''}
-  `;
+      <div internal-host>
+        <slot name="header"></slot>
+        ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${this.hidePopover} icon-name="cancel" container="flat" size="sm" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
+        <slot></slot>
+        <slot name="footer"></slot>
+      </div>
+      ${this.arrow ? html`<div class="arrow"></div>` : ''}
+    `;
   }
 }

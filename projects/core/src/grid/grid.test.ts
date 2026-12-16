@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import { Grid } from '@nvidia-elements/core/grid';
 import type { VirtualList, VirtualRange } from '@nvidia-elements/foundations/virtual-list';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
@@ -472,12 +474,20 @@ describe(`${Grid.metadata.tag}: windowed rows`, () => {
 
   beforeEach(async () => {
     deferred = false;
-    fixture = await createFixture(html`
-      <nve-grid aria-label="Jobs" stripe>
-        <nve-grid-header aria-rowindex="1"><nve-grid-column>Job</nve-grid-column><nve-grid-column>Status</nve-grid-column><nve-grid-column>Owner</nve-grid-column></nve-grid-header>
-        <nve-virtual-list item-count="10000" item-height="40" item-buffer="0" style="--scroll-height:200px"></nve-virtual-list>
+    fixture = await createFixture(
+      html` <nve-grid aria-label="Jobs" stripe>
+        <nve-grid-header aria-rowindex="1"
+          ><nve-grid-column>Job</nve-grid-column><nve-grid-column>Status</nve-grid-column
+          ><nve-grid-column>Owner</nve-grid-column></nve-grid-header
+        >
+        <nve-virtual-list
+          item-count="10000"
+          item-height="40"
+          item-buffer="0"
+          style="--scroll-height:200px"></nve-virtual-list>
         <nve-grid-footer>10,000 jobs <button type="button">Next</button></nve-grid-footer>
-      </nve-grid>`);
+      </nve-grid>`
+    );
     grid = fixture.querySelector('nve-grid');
     list = fixture.querySelector('nve-virtual-list');
     list.addEventListener('virtual-change', event => {

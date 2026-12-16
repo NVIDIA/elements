@@ -4,7 +4,6 @@
 import type { ReactiveControllerHost } from 'lit';
 
 import type { WorkspacePanel } from '../panel/panel.js';
-
 import type { WorkspaceCommandContext, WorkspaceCommandEvent } from '../workspace.types.js';
 
 interface WorkspaceCommandDelegate {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Week } from '@nvidia-elements/core/week';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/week/define.js';
 
 describe(Week.metadata.tag, () => {

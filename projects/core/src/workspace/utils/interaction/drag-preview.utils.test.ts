@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { clipCue, matchesPlacementIntent } from './drag-preview.utils.js';
-
 import type { WorkspaceDropIntent } from './drag-preview.utils.js';
 
 const rect = { x: 10, y: 20, width: 406, height: 206 };

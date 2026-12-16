@@ -3,9 +3,11 @@
 
 import { LitElement, html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
-import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+
 import { Checkbox } from '@nvidia-elements/core/checkbox';
+import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/checkbox/define.js';
 
 describe(Checkbox.metadata.tag, () => {

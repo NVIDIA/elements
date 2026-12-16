@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { TabsItem, Tabs } from '@nvidia-elements/core/tabs';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { TabsItem, Tabs } from '@nvidia-elements/core/tabs';
 import '@nvidia-elements/core/tabs/define.js';
 
 describe(Tabs.metadata.tag, () => {

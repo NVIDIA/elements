@@ -1,11 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getPanelIds, getSplitSide } from '../model/layout.utils.js';
-import { findGroup, isValidInsertionIndex, projectLayout } from '../model/operations.utils.js';
-
-import type { WorkspacePlacementIntent } from './placement.types.js';
-
 import type {
   WorkspaceLayout,
   WorkspaceNode,
@@ -13,6 +8,9 @@ import type {
   WorkspaceSide,
   WorkspaceSplit
 } from '../../workspace.types.js';
+import { getPanelIds, getSplitSide } from '../model/layout.utils.js';
+import { findGroup, isValidInsertionIndex, projectLayout } from '../model/operations.utils.js';
+import type { WorkspacePlacementIntent } from './placement.types.js';
 
 /** Resolves panel IDs to placement operations without exposing region paths. */
 export function resolveWorkspacePlacement(input: {

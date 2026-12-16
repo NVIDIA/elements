@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, emulateClick, untilEvent } from '@internals/testing';
-import { SortButton } from '@nvidia-elements/core/sort-button';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { SortButton } from '@nvidia-elements/core/sort-button';
+
+import { createFixture, elementIsStable, removeFixture, emulateClick, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/sort-button/define.js';
 
 describe(SortButton.metadata.tag, () => {
@@ -14,9 +16,7 @@ describe(SortButton.metadata.tag, () => {
   let icon: Icon;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-sort-button></nve-sort-button>
-    `);
+    fixture = await createFixture(html` <nve-sort-button></nve-sort-button> `);
     element = fixture.querySelector(SortButton.metadata.tag);
     icon = element.shadowRoot.querySelector(Icon.metadata.tag);
     await elementIsStable(element);

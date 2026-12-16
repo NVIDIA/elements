@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 import {
   closePanel,
   createDetachedLayout,
@@ -15,8 +16,6 @@ import {
   reconcilePanels,
   selectPanel
 } from './operations.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 function group(...panels: string[]): WorkspaceGroup {
   return { type: 'group', panels, active: panels[0] ?? '' };

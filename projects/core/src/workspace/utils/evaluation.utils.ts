@@ -3,20 +3,27 @@
 
 import type { Dimensions, Point, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspacePanel } from '../panel/panel.js';
+import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
+import { sameArrayItems, sameRect } from './comparison.utils.js';
 import { allocateWorkspace } from './geometry/allocation.utils.js';
+import type { WorkspaceBoundary, WorkspacePlacedRegion } from './geometry/allocation.utils.js';
 import {
   getMinimumWorkspaceDimensions,
   getWorkspaceRequirements,
   sameWorkspaceRequirements,
   snapshotWorkspaceRequirements
 } from './geometry/sizing.utils.js';
+import type { WorkspaceRequirements } from './geometry/sizing.utils.js';
 import { clipCue } from './interaction/drag-preview.utils.js';
+import type { WorkspaceDragPreview } from './interaction/drag-preview.utils.js';
 import { getPanelIds } from './model/layout.utils.js';
 import { getPanelMembershipKey } from './model/membership.utils.js';
 import { createDetachedLayout, getFullscreenWorkspaceLayout, projectLayout } from './model/operations.utils.js';
 import { createWorkspaceLayoutProjector, findDeepestProjectionCarrier } from './model/projection.utils.js';
 import { sameWorkspaceNode } from './model/value.utils.js';
 import { createScopeRectResolver, getAllocatedScopes } from './placement/scope.utils.js';
+import type { WorkspaceScopeRectResolver } from './placement/scope.utils.js';
 import {
   createPresentedGroups,
   findTabHeaderTarget,
@@ -25,21 +32,11 @@ import {
   preserveRecipientSelection,
   projectTabMembership
 } from './presentation/groups.utils.js';
-import { sameWorkspaceMeasurementScalars } from './presentation/measurements.utils.js';
-import { preparePreviewBoundaries } from './presentation/preview.utils.js';
-import { sameArrayItems, sameRect } from './comparison.utils.js';
-
-import type { WorkspaceBoundary, WorkspacePlacedRegion } from './geometry/allocation.utils.js';
-import type { WorkspaceRequirements } from './geometry/sizing.utils.js';
-import type { WorkspaceDragPreview } from './interaction/drag-preview.utils.js';
-import type { WorkspaceScopeRectResolver } from './placement/scope.utils.js';
 import type { WorkspacePresentedGroup, WorkspaceTarget } from './presentation/groups.utils.js';
+import { sameWorkspaceMeasurementScalars } from './presentation/measurements.utils.js';
 import type { WorkspaceMeasurements } from './presentation/measurements.utils.js';
+import { preparePreviewBoundaries } from './presentation/preview.utils.js';
 import type { PreviewBoundary } from './presentation/preview.utils.js';
-
-import type { WorkspacePanel } from '../panel/panel.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 
 interface WorkspaceEvaluationInputs {
   panels: WorkspacePanel[];

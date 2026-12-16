@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 import { projectLayout } from './operations.utils.js';
 import {
   createWorkspaceLayoutProjector,
@@ -11,8 +12,6 @@ import {
   sameProjectionShape
 } from './projection.utils.js';
 import { normalizeWorkspaceValue } from './value.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 function group(...panels: string[]): WorkspaceGroup {
   return { type: 'group', panels, active: panels[0] ?? '' };

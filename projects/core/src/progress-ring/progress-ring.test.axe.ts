@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { ProgressRing } from '@nvidia-elements/core/progress-ring';
 import '@nvidia-elements/core/progress-ring/define.js';
 
 describe(ProgressRing.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(ProgressRing.metadata.tag, () => {
   let element: ProgressRing;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-progress-ring aria-label="progress"></nve-progress-ring>
-    `);
+    fixture = await createFixture(html` <nve-progress-ring aria-label="progress"></nve-progress-ring> `);
     element = fixture.querySelector(ProgressRing.metadata.tag);
     await elementIsStable(element);
   });

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { TransitionService } from '@nvidia-elements/core/internal';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Page, PagePanel, PagePanelContent, PagePanelFooter, PagePanelHeader } from '@nvidia-elements/core/page';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Page);
 define(PagePanel);

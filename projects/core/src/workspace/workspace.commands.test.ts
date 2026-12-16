@@ -5,14 +5,10 @@ import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
-
-import type { WorkspaceCommandSource, WorkspacePlacement } from './index.js';
-
 import type { Button } from '../button/button.js';
+import type { WorkspaceCommandSource, WorkspacePlacement } from './index.js';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout, WorkspaceNode } from './workspace.types.js';
-
 import './define.js';
 import '../button/define.js';
 
@@ -819,10 +815,18 @@ describe('workspace placement preserves supplied content', () => {
   async function createWorkspace(value: WorkspaceLayout = arrangement) {
     fixture = await createFixture(html`
       <nve-workspace style="width:806px;height:320px" groupable rearrangeable closable resizable .value=${value}>
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained" /></nve-workspace-panel>
-        <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel>
-        <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel>
-        <nve-workspace-panel id="d"><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel
+        >
+        <nve-workspace-panel id="c"
+          ><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel
+        >
+        <nve-workspace-panel id="d"
+          ><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;

@@ -19,7 +19,11 @@ describe('workspace SSR', () => {
         <nve-workspace-panel id="editor">
           <nve-workspace-panel-header>
             Editor
-            <nve-icon-button slot="suffix" icon-name="more-actions" aria-label="Editor actions" popovertarget="view-actions"></nve-icon-button>
+            <nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              aria-label="Editor actions"
+              popovertarget="view-actions"></nve-icon-button>
           </nve-workspace-panel-header>
           <nve-workspace-panel-content>Preserved content</nve-workspace-panel-content>
         </nve-workspace-panel>

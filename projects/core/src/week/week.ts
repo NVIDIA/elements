@@ -3,13 +3,15 @@
 
 import { html } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { Control } from '@nvidia-elements/core/forms';
 import { IconButton } from '@nvidia-elements/core/icon-button';
 import { inputStyles } from '@nvidia-elements/core/input';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
 import type { I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import styles from './week.css?inline';
 
 const i18nDefaults = {
@@ -56,6 +58,12 @@ export class Week extends Control implements ContainerElement {
   };
 
   protected get suffixContent() {
-    return html`<nve-icon-button exportparts="icon:icon-button-icon" part="icon-button" .ariaLabel=${this.i18n.expand} icon-name="calendar" container="inline" @click=${this.showPicker}></nve-icon-button>`;
+    return html`<nve-icon-button
+      exportparts="icon:icon-button-icon"
+      part="icon-button"
+      .ariaLabel=${this.i18n.expand}
+      icon-name="calendar"
+      container="inline"
+      @click=${this.showPicker}></nve-icon-button>`;
   }
 }

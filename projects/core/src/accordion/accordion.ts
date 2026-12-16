@@ -5,7 +5,8 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
-import type { ContainerElement, Container } from '@nvidia-elements/core/internal';
+
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import {
   stateExpanded,
   TypeExpandableController,
@@ -14,15 +15,16 @@ import {
   hostAttr,
   audit
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import accordionStyleSheet from './accordion.css?inline';
-import accordionHeaderStyleSheet from './accordion-header.css?inline';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ContainerElement, Container } from '@nvidia-elements/core/internal';
+
 import accordionContentStyleSheet from './accordion-content.css?inline';
 import accordionGroupStyleSheet from './accordion-group.css?inline';
+import accordionHeaderStyleSheet from './accordion-header.css?inline';
+import accordionStyleSheet from './accordion.css?inline';
 
 const i18nDefaults = {
   close: 'close',
@@ -92,9 +94,7 @@ export class AccordionContent extends LitElement {
   };
 
   render() {
-    return html`
-      <slot></slot>
-    `;
+    return html` <slot></slot> `;
   }
 }
 
@@ -180,16 +180,17 @@ export class Accordion extends LitElement implements ContainerElement {
   render() {
     return html`
       <div internal-host>
-        <div id="header"
+        <div
+          id="header"
           @click=${(e: Event) => this.#toggle(e.target as HTMLElement)}
           .ariaLabel=${this.expanded ? this.i18n.close : this.i18n.expand}
-          .ariaControls=${'content'}
-          >
+          .ariaControls=${'content'}>
           <slot name="header"></slot>
 
           <slot name="icon-button">
-            <nve-icon-button part="icon-button"
-            exportparts="icon:icon-button-icon"
+            <nve-icon-button
+              part="icon-button"
+              exportparts="icon:icon-button-icon"
               id="internal-trigger"
               container="inline"
               icon-name="caret"
@@ -197,8 +198,7 @@ export class Accordion extends LitElement implements ContainerElement {
               ?disabled=${this.disabled}
               ?pressed=${this.expanded}
               .expanded=${this.expanded}
-              .ariaLabel=${this.expanded ? this.i18n.close : this.i18n.expand}
-            ></nve-icon-button>
+              .ariaLabel=${this.expanded ? this.i18n.close : this.i18n.expand}></nve-icon-button>
           </slot>
         </div>
 

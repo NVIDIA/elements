@@ -4,10 +4,12 @@
 import { html, isServer, LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+
 import { GestureController, type Gesture, type GestureInput, type Size } from '@nvidia-elements/core/internal';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { FormControlMixin } from '@nvidia-elements/forms/mixins';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './joystick.css?inline';
 
 export interface JoystickValue {
@@ -270,10 +272,19 @@ export class Joystick extends FormControlMixin<typeof LitElement, JoystickValue>
       <div internal-host aria-hidden="true">
         <div class="background"></div>
         <div class="travel">
-          <div class="thumb" ?hidden=${!this.value} style=${styleMap({ left: `${(value.x + 1) * 50}%`, top: `${(value.y + 1) * 50}%` })}></div>
+          <div
+            class="thumb"
+            ?hidden=${!this.value}
+            style=${styleMap({ left: `${(value.x + 1) * 50}%`, top: `${(value.y + 1) * 50}%` })}></div>
         </div>
       </div>
-      <span class="announcement" role="status" aria-live=${this.announce === 'off' ? 'off' : 'polite'} aria-atomic="true">${this.#announcement}</span>
+      <span
+        class="announcement"
+        role="status"
+        aria-live=${this.announce === 'off' ? 'off' : 'polite'}
+        aria-atomic="true"
+        >${this.#announcement}</span
+      >
     `;
   }
 

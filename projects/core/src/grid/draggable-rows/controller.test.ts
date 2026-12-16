@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/drag-handle/define.js';
 import '@nvidia-elements/core/grid/define.js';
@@ -11,7 +12,11 @@ it('installs row movement on a mounted grid and reconnects with one listener', a
   const fixture = await createFixture(html`
     <nve-grid aria-label="Jobs" draggable-rows draggable-columns>
       <nve-grid-header><nve-grid-column>Job</nve-grid-column></nve-grid-header>
-      <nve-grid-row><nve-grid-cell><nve-drag-handle aria-label="Move training"></nve-drag-handle>Training</nve-grid-cell></nve-grid-row>
+      <nve-grid-row
+        ><nve-grid-cell
+          ><nve-drag-handle aria-label="Move training"></nve-drag-handle>Training</nve-grid-cell
+        ></nve-grid-row
+      >
     </nve-grid>
   `);
   try {

@@ -4,7 +4,7 @@
 import type { PropertyValues, TemplateResult } from 'lit';
 import { LitElement, html, nothing, isServer } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ControlLayout } from '@nvidia-elements/core/internal';
+
 import {
   associateLabel,
   associateAriaDescribedBy,
@@ -15,9 +15,12 @@ import {
   typeSSR
 } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ControlLayout } from '@nvidia-elements/core/internal';
+
 import type { ControlMessage } from '../control-message/control-message.js';
+import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
 import {
   releaseInputValidation,
   setupControlValidationStates,
@@ -26,9 +29,8 @@ import {
   inputQuery,
   type ControlStateCleanup
 } from '../utils/states.js';
-import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
-import globalStyles from './control.global.css?inline';
 import styles from './control.css?inline';
+import globalStyles from './control.global.css?inline';
 
 interface ResettableControl {
   getAttribute: Element['getAttribute'];
@@ -158,23 +160,23 @@ export class Control extends LitElement {
   render() {
     return this.nveControl !== 'inline'
       ? html`
-      <div internal-host part="_internal-host">
-        <slot name="label" part="_label"></slot>
-        <div input part="_input">
-          ${this.prefixContent}
-          <slot></slot>
-          ${this.suffixContent}
-        </div>
-        <slot name="messages" part="_messages"></slot>
-      </div>
-    `
+          <div internal-host part="_internal-host">
+            <slot name="label" part="_label"></slot>
+            <div input part="_input">
+              ${this.prefixContent}
+              <slot></slot>
+              ${this.suffixContent}
+            </div>
+            <slot name="messages" part="_messages"></slot>
+          </div>
+        `
       : html`
-      <div internal-host part="_internal-host">
-        <div input part="_input"><slot interaction-state></slot></div>
-        <slot name="label" part="_label"></slot>
-        <slot name="messages" part="_messages"></slot>
-      </div>
-    `;
+          <div internal-host part="_internal-host">
+            <div input part="_input"><slot interaction-state></slot></div>
+            <slot name="label" part="_label"></slot>
+            <slot name="messages" part="_messages"></slot>
+          </div>
+        `;
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Badge } from '@nvidia-elements/core/badge';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/badge/define.js';
 
 describe(Badge.metadata.tag, () => {

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 import '@nvidia-elements/core/resize-handle/define.js';
 
 describe(ResizeHandle.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(ResizeHandle.metadata.tag, () => {
   let element: ResizeHandle;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-resize-handle aria-label="resize"></nve-resize-handle>
-    `);
+    fixture = await createFixture(html` <nve-resize-handle aria-label="resize"></nve-resize-handle> `);
     element = fixture.querySelector(ResizeHandle.metadata.tag);
     await elementIsStable(element);
   });

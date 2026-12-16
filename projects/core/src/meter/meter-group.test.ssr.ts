@@ -3,16 +3,19 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
 import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/meter/define.js';
 
 describe('nve-meter-group', () => {
   it('should render declarative shadow roots and preserve consumer semantics', async () => {
-    const result = await ssrRunner.render(html`<nve-meter-group aria-label="Storage" style="width: 200px">
+    const result = await ssrRunner.render(
+      html`<nve-meter-group aria-label="Storage" style="width: 200px">
         <nve-meter aria-label="Apps" value="20" color="blue-cobalt"></nve-meter>
         <nve-meter aria-label="Media" value="30" color="teal-cyan"></nve-meter>
         <nve-meter aria-label="Available" value="0" color="gray-slate"></nve-meter>
-      </nve-meter-group>`);
+      </nve-meter-group>`
+    );
     expect(result).toContain('shadowroot="open"');
     expect(result).toContain('nve-meter-group');
     expect(result).toContain('aria-label="Apps"');
@@ -27,7 +30,12 @@ describe('nve-meter-group', () => {
   it('should size property-bound segments on a nonzero range and preserve consumer styles', async () => {
     const result = await ssrRunner.render(html`
       <nve-meter-group>
-        <nve-meter .min=${-20} .max=${80} .value=${30} style="--accent-color: rebeccapurple" aria-label="Temperature"></nve-meter>
+        <nve-meter
+          .min=${-20}
+          .max=${80}
+          .value=${30}
+          style="--accent-color: rebeccapurple"
+          aria-label="Temperature"></nve-meter>
       </nve-meter-group>
     `);
     const meter = result.match(/<nve-meter\s[^>]*>/)?.[0];

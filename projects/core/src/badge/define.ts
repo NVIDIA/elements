@@ -16,8 +16,8 @@ import '@nvidia-elements/core/icon/icons/circle-dash.js';
 import '@nvidia-elements/core/icon/icons/circle-dot.js';
 import '@nvidia-elements/core/icon/icons/circle-angled-line.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Badge } from '@nvidia-elements/core/badge';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Badge);
 

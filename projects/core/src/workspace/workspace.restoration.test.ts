@@ -4,16 +4,12 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { normalizeWorkspaceValue } from './utils/model/value.utils.js';
-
 import type { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { normalizeWorkspaceValue } from './utils/model/value.utils.js';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 
 const arrangement = (weights: number[], active = 'a'): WorkspaceLayout => ({
@@ -35,12 +31,25 @@ describe('workspace animated restoration', () => {
   let workspace: Workspace;
 
   beforeEach(async () => {
-    fixture =
-      await createFixture(html`<nve-workspace rearrangeable groupable resizable closable .value=${arrangement([1, 1])} style="width:800px;height:320px">
-      <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained"></nve-workspace-panel>
-      <nve-workspace-panel id="companion"><nve-workspace-panel-header>Companion</nve-workspace-panel-header>Companion content</nve-workspace-panel>
-      <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel>
-    </nve-workspace>`);
+    fixture = await createFixture(
+      html`<nve-workspace
+        rearrangeable
+        groupable
+        resizable
+        closable
+        .value=${arrangement([1, 1])}
+        style="width:800px;height:320px">
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="companion"
+          ><nve-workspace-panel-header>Companion</nve-workspace-panel-header>Companion content</nve-workspace-panel
+        >
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel
+        >
+      </nve-workspace>`
+    );
     workspace = fixture.querySelector<Workspace>('nve-workspace')!;
     await elementIsStable(workspace);
     await vi.waitFor(() => expect(workspace.querySelector('#a')!.getBoundingClientRect().width).toBeGreaterThan(300));

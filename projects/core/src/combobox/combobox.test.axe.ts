@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Combobox } from '@nvidia-elements/core/combobox';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Combobox } from '@nvidia-elements/core/combobox';
 import '@nvidia-elements/core/combobox/define.js';
 
 describe(Combobox.metadata.tag, () => {

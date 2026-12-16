@@ -4,18 +4,14 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-
 import { IconButton } from '@nvidia-elements/core/icon-button';
-
 import type { Dropdown } from '@nvidia-elements/core/dropdown';
 import type { DropdownGroup } from '@nvidia-elements/core/dropdown-group';
 import type { MenuItem } from '@nvidia-elements/core/menu';
 
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceCommandSource } from './workspace.types.js';
-
 import './define.js';
 import '../dropdown-group/define.js';
 import '../dropdown/define.js';
@@ -29,18 +25,51 @@ describe('workspace application menus', () => {
 
   async function createWorkspaceMenu() {
     fixture = await createFixture(html`
-      <nve-workspace id="menu-workspace" groupable rearrangeable closable style="width:800px;height:350px"
+      <nve-workspace
+        id="menu-workspace"
+        groupable
+        rearrangeable
+        closable
+        style="width:800px;height:350px"
         value='{"version":1,"closed":[],"root":{"type":"split","axis":"horizontal","weights":[1,1],"children":[{"type":"group","panels":["a"],"active":"a"},{"type":"group","panels":["b"],"active":"b"}]}}'>
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha<nve-icon-button slot="suffix" icon-name="more-actions" container="flat" aria-label="Alpha actions" value="a" popovertarget="shared-actions"></nve-icon-button></nve-workspace-panel-header><input value="retained"></nve-workspace-panel>
-        <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta<nve-icon-button slot="suffix" icon-name="more-actions" container="flat" aria-label="Beta actions" value="b" popovertarget="shared-actions"></nve-icon-button></nve-workspace-panel-header></nve-workspace-panel>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header
+            >Alpha<nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              container="flat"
+              aria-label="Alpha actions"
+              value="a"
+              popovertarget="shared-actions"></nve-icon-button></nve-workspace-panel-header
+          ><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header
+            >Beta<nve-icon-button
+              slot="suffix"
+              icon-name="more-actions"
+              container="flat"
+              aria-label="Beta actions"
+              value="b"
+              popovertarget="shared-actions"></nve-icon-button></nve-workspace-panel-header
+        ></nve-workspace-panel>
         <nve-dropdown-group>
-          <nve-dropdown id="shared-actions"><nve-menu>
-            <nve-menu-item command="--request-close" commandfor="menu-workspace">Close panel</nve-menu-item>
-            <nve-menu-item popovertarget="shared-placement">Move panel</nve-menu-item>
-          </nve-menu></nve-dropdown>
-          <nve-dropdown id="shared-placement" position="right"><nve-menu>
-            <nve-menu-item command="--place" commandfor="menu-workspace" .placement=${{ operation: 'insert', scope: 'workspace', position: 'right' }}>Right edge</nve-menu-item>
-          </nve-menu></nve-dropdown>
+          <nve-dropdown id="shared-actions"
+            ><nve-menu>
+              <nve-menu-item command="--request-close" commandfor="menu-workspace">Close panel</nve-menu-item>
+              <nve-menu-item popovertarget="shared-placement">Move panel</nve-menu-item>
+            </nve-menu></nve-dropdown
+          >
+          <nve-dropdown id="shared-placement" position="right"
+            ><nve-menu>
+              <nve-menu-item
+                command="--place"
+                commandfor="menu-workspace"
+                .placement=${{ operation: 'insert', scope: 'workspace', position: 'right' }}
+                >Right edge</nve-menu-item
+              >
+            </nve-menu></nve-dropdown
+          >
         </nve-dropdown-group>
       </nve-workspace>
     `);
@@ -75,7 +104,11 @@ describe('workspace application menus', () => {
 
   it('leaves header suffixes empty until application controls are supplied', async () => {
     fixture = await createFixture(
-      html`<nve-workspace><nve-workspace-panel id="empty"><nve-workspace-panel-header>Empty</nve-workspace-panel-header></nve-workspace-panel></nve-workspace>`
+      html`<nve-workspace
+        ><nve-workspace-panel id="empty"
+          ><nve-workspace-panel-header>Empty</nve-workspace-panel-header></nve-workspace-panel
+        ></nve-workspace
+      >`
     );
     const workspace = fixture.querySelector('nve-workspace')!;
     await elementIsStable(workspace);

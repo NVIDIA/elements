@@ -1,6 +1,7 @@
 import type { TemplateResult } from 'lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 
 describe('nve-grid: rendering', () => {
@@ -104,43 +105,59 @@ describe('nve-grid: rendering', () => {
 });
 
 function createTextTemplate(rows: number) {
-  return html`
-      <nve-grid aria-label="render regression" style="width:1100px" data-rows=${rows}>
-        <nve-grid-header>${Array.from({ length: 20 }, (_, i) => html`<nve-grid-column>${i}</nve-grid-column>`)}</nve-grid-header>
-        ${Array.from({ length: rows }, () => html`<nve-grid-row>${Array.from({ length: 20 }, (_, i) => html`<nve-grid-cell>${i}</nve-grid-cell>`)}</nve-grid-row>`)}
-      </nve-grid>
-      <script type="module">
-        import '@nvidia-elements/core/grid/define.js';
-        import { elementIsStable } from '@internals/testing';
-        const grid = document.querySelector('nve-grid');
-        const cells = [...grid.querySelectorAll('nve-grid-cell')];
-        if (cells.length !== Number(grid.dataset.rows) * 20) throw new Error('Unexpected grid fixture cell count');
-        window.renderWorkload = {
-          ready: Promise.all([...grid.querySelectorAll('*'), grid].map(elementIsStable)),
-          mutate() { cells.forEach((cell, i) => cell.textContent = 'updated cell ' + i); },
-          async complete() {
-            await elementIsStable(grid);
-            // Header ResizeObserver uses a 100 ms debounce. Include follow-up width updates.
-            await new Promise(resolve => setTimeout(resolve, 200));
-            await elementIsStable(grid);
-            if (!cells.every((cell, i) => cell.textContent === 'updated cell ' + i)) throw new Error('Cell mutation incomplete');
-          }
-        };
-      </script>`;
+  return html` <nve-grid aria-label="render regression" style="width:1100px" data-rows=${rows}>
+      <nve-grid-header
+        >${Array.from({ length: 20 }, (_, i) => html`<nve-grid-column>${i}</nve-grid-column>`)}</nve-grid-header
+      >
+      ${Array.from({ length: rows }, () => html`<nve-grid-row>${Array.from({ length: 20 }, (_, i) => html`<nve-grid-cell>${i}</nve-grid-cell>`)}</nve-grid-row>`)}
+    </nve-grid>
+    <script type="module">
+      import '@nvidia-elements/core/grid/define.js';
+      import { elementIsStable } from '@internals/testing';
+      const grid = document.querySelector('nve-grid');
+      const cells = [...grid.querySelectorAll('nve-grid-cell')];
+      if (cells.length !== Number(grid.dataset.rows) * 20) throw new Error('Unexpected grid fixture cell count');
+      window.renderWorkload = {
+        ready: Promise.all([...grid.querySelectorAll('*'), grid].map(elementIsStable)),
+        mutate() {
+          cells.forEach((cell, i) => (cell.textContent = 'updated cell ' + i));
+        },
+        async complete() {
+          await elementIsStable(grid);
+          // Header ResizeObserver uses a 100 ms debounce. Include follow-up width updates.
+          await new Promise(resolve => setTimeout(resolve, 200));
+          await elementIsStable(grid);
+          if (!cells.every((cell, i) => cell.textContent === 'updated cell ' + i))
+            throw new Error('Cell mutation incomplete');
+        }
+      };
+    </script>`;
 }
 
 function createColumnTemplate(columnCount: number) {
-  return html`
-    <style>
-      #panel { width:960px; max-width:100%; }
-      nve-grid { --scroll-height:360px; }
+  return html` <style>
+      #panel {
+        width: 960px;
+        max-width: 100%;
+      }
+      nve-grid {
+        --scroll-height: 360px;
+      }
       /* Scroll shadows are unrelated to column sizing and positioning. */
-      nve-grid-column, nve-grid-cell { --min-width:80px; transition:none; }
+      nve-grid-column,
+      nve-grid-cell {
+        --min-width: 80px;
+        transition: none;
+      }
     </style>
-    <div id="panel"><nve-grid aria-label="column rendering">
-      <nve-grid-header>${Array.from({ length: columnCount }, (_, i) => html`<nve-grid-column>H${i}</nve-grid-column>`)}</nve-grid-header>
-      ${Array.from({ length: 8 }, (_, row) => html`<nve-grid-row>${Array.from({ length: columnCount }, (_, column) => html`<nve-grid-cell>${row}:${column}</nve-grid-cell>`)}</nve-grid-row>`)}
-    </nve-grid></div>
+    <div id="panel"
+      ><nve-grid aria-label="column rendering">
+        <nve-grid-header
+          >${Array.from({ length: columnCount }, (_, i) => html`<nve-grid-column>H${i}</nve-grid-column>`)}</nve-grid-header
+        >
+        ${Array.from({ length: 8 }, (_, row) => html`<nve-grid-row>${Array.from({ length: columnCount }, (_, column) => html`<nve-grid-cell>${row}:${column}</nve-grid-cell>`)}</nve-grid-row>`)}
+      </nve-grid></div
+    >
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
       import { elementIsStable, waitForAnimationFrames } from '@internals/testing';
@@ -162,18 +179,33 @@ function createColumnTemplate(columnCount: number) {
         const headers = columns.map(column => {
           const rect = column.getBoundingClientRect();
           const style = getComputedStyle(column);
-          return { left:rect.left, right:rect.right, width:rect.width, position:style.position, insetLeft:style.left, insetRight:style.right };
+          return {
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            position: style.position,
+            insetLeft: style.left,
+            insetRight: style.right
+          };
         });
         const mismatches = cells.flatMap((cell, index) => {
           const rect = cell.getBoundingClientRect();
           const header = headers[index % columns.length];
           return Math.abs(rect.left - header.left) > 1 || Math.abs(rect.width - header.width) > 1
-            ? [{ index, left:rect.left, width:rect.width, header }] : [];
+            ? [{ index, left: rect.left, width: rect.width, header }]
+            : [];
         });
         const scrollRect = scroller.getBoundingClientRect();
-        return { headers, mismatches, panelWidth:panel.getBoundingClientRect().width,
-          scrollLeft:scroller.scrollLeft, scrollWidth:scroller.scrollWidth, clientWidth:scroller.clientWidth,
-          viewportLeft:scrollRect.left, viewportRight:scrollRect.left + scroller.clientWidth };
+        return {
+          headers,
+          mismatches,
+          panelWidth: panel.getBoundingClientRect().width,
+          scrollLeft: scroller.scrollLeft,
+          scrollWidth: scroller.scrollWidth,
+          clientWidth: scroller.clientWidth,
+          viewportLeft: scrollRect.left,
+          viewportRight: scrollRect.left + scroller.clientWidth
+        };
       }
       let before;
       window.renderWorkload = {
@@ -184,11 +216,14 @@ function createColumnTemplate(columnCount: number) {
           if (operation === 'fixed-columns') panel.style.width = '480px';
           await settle();
           before = geometry();
-          if (operation === 'fixed-columns' && scroller.scrollWidth <= scroller.clientWidth + 100) throw new Error('Fixed-column fixture must scroll horizontally');
+          if (operation === 'fixed-columns' && scroller.scrollWidth <= scroller.clientWidth + 100)
+            throw new Error('Fixed-column fixture must scroll horizontally');
         },
         async run(operation) {
           if (operation === 'column-widths') {
-            columns.slice(0, columns.length / 2).forEach((column, index) => column.width = (192 + index % 2 * 16) + 'px');
+            columns
+              .slice(0, columns.length / 2)
+              .forEach((column, index) => (column.width = 192 + (index % 2) * 16 + 'px'));
           } else if (operation === 'container-resize') {
             panel.style.width = '720px';
           } else {
@@ -199,7 +234,9 @@ function createColumnTemplate(columnCount: number) {
           }
         },
         settle,
-        observe() { return { before, after:geometry(), widths:columns.map(column => column.width), cellCount:cells.length }; }
+        observe() {
+          return { before, after: geometry(), widths: columns.map(column => column.width), cellCount: cells.length };
+        }
       };
     </script>`;
 }

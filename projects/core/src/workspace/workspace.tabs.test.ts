@@ -5,14 +5,12 @@ import { html } from 'lit';
 import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { Point } from '@nvidia-elements/core/internal';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { WorkspacePanelHeader } from './panel-header/panel-header.js';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';
 
@@ -35,11 +33,20 @@ describe('workspace header semantics', () => {
   let workspace: Workspace;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`<nve-workspace closable style="width:600px;height:250px" .value=${arrangement}>
-      <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header><input value="retained"></nve-workspace-panel>
-      <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel>
-      <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Gamma content</nve-workspace-panel>
-    </nve-workspace>`);
+    fixture = await createFixture(
+      html`<nve-workspace closable style="width:600px;height:250px" .value=${arrangement}>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header
+          ><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel
+        >
+        <nve-workspace-panel id="c"
+          ><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Gamma content</nve-workspace-panel
+        >
+      </nve-workspace>`
+    );
     workspace = fixture.querySelector<Workspace>('nve-workspace')!;
     await elementIsStable(workspace);
   });
@@ -253,11 +260,22 @@ describe('workspace tab overflow and scrolling', () => {
   });
 
   async function createWorkspace() {
-    fixture = await createFixture(html`<nve-workspace style="width:700px;height:300px" .value=${arrangement}>
-      <nve-workspace-panel id="a"><nve-workspace-panel-header><span slot="prefix">★</span>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header><nve-workspace-panel-content><input value="retained"></nve-workspace-panel-content><nve-workspace-panel-footer>Alpha status</nve-workspace-panel-footer></nve-workspace-panel>
-      <nve-workspace-panel id="companion"><nve-workspace-panel-header>Companion<button slot="suffix">Companion action</button></nve-workspace-panel-header><nve-workspace-panel-footer>Companion status</nve-workspace-panel-footer></nve-workspace-panel>
-      <nve-workspace-panel id="b">Bare content</nve-workspace-panel>
-    </nve-workspace>`);
+    fixture = await createFixture(
+      html`<nve-workspace style="width:700px;height:300px" .value=${arrangement}>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header
+            ><span slot="prefix">★</span>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header
+          ><nve-workspace-panel-content><input value="retained" /></nve-workspace-panel-content
+          ><nve-workspace-panel-footer>Alpha status</nve-workspace-panel-footer></nve-workspace-panel
+        >
+        <nve-workspace-panel id="companion"
+          ><nve-workspace-panel-header
+            >Companion<button slot="suffix">Companion action</button></nve-workspace-panel-header
+          ><nve-workspace-panel-footer>Companion status</nve-workspace-panel-footer></nve-workspace-panel
+        >
+        <nve-workspace-panel id="b">Bare content</nve-workspace-panel>
+      </nve-workspace>`
+    );
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;
     await elementIsStable(workspace);
     return workspace;
@@ -584,10 +602,18 @@ describe('workspace tab close and focus', () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <nve-workspace style="width:806px;height:320px" groupable rearrangeable closable resizable .value=${arrangement}>
-        <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained" /></nve-workspace-panel>
-        <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel>
-        <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel>
-        <nve-workspace-panel id="d"><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header>Alpha</nve-workspace-panel-header><input value="retained"
+        /></nve-workspace-panel>
+        <nve-workspace-panel id="b"
+          ><nve-workspace-panel-header>Beta</nve-workspace-panel-header>Content B</nve-workspace-panel
+        >
+        <nve-workspace-panel id="c"
+          ><nve-workspace-panel-header>Gamma</nve-workspace-panel-header>Content C</nve-workspace-panel
+        >
+        <nve-workspace-panel id="d"
+          ><nve-workspace-panel-header>Delta</nve-workspace-panel-header>Content D</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     workspace = fixture.querySelector<Workspace>('nve-workspace')!;
@@ -690,7 +716,9 @@ describe('workspace reserved tab presentation', () => {
         ${['a', 'companion', 'b', 'b2'].map(
           id => html`
             <nve-workspace-panel id=${id}>
-              <nve-workspace-panel-header>${id}${id === 'b2' ? html`<span slot="suffix" style="display:block;width:120px">Recipient actions</span>` : null}</nve-workspace-panel-header>
+              <nve-workspace-panel-header
+                >${id}${id === 'b2' ? html`<span slot="suffix" style="display:block;width:120px">Recipient actions</span>` : null}</nve-workspace-panel-header
+              >
               <input .value=${id} />
             </nve-workspace-panel>
           `

@@ -1,9 +1,10 @@
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { RenderOptions, RenderReport } from '@internals/vite';
+
 import { renderRunner } from '@internals/vite';
 import type { PopoverObservation } from '@internals/testing/render';
+import type { RenderOptions, RenderReport } from '@internals/vite';
 
 describe('nve-tooltip: rendering', () => {
   // getReport owns browser/CDP/server teardown, including failures from validate().
@@ -76,35 +77,51 @@ describe('nve-tooltip: rendering', () => {
 });
 
 function createTemplate(count: number, customDisplay: boolean) {
-  return html`
-    <style>
-      #panel { width:640px; max-width:100%; height:360px; overflow:auto; }
-      .row { display:flex; justify-content:flex-end; }
+  return html` <style>
+      #panel {
+        width: 640px;
+        max-width: 100%;
+        height: 360px;
+        overflow: auto;
+      }
+      .row {
+        display: flex;
+        justify-content: flex-end;
+      }
     </style>
     <button id="parking">Outside tooltip triggers</button>
-    <div id="panel" data-custom-display=${String(customDisplay)}>${Array.from(
-      { length: count },
-      (_, index) => html`
-      <div class="row">
-        <nve-button id=${`trigger-${index}`} interestfor=${`tooltip-${index}`}>Details ${index}</nve-button>
-        <nve-tooltip id=${`tooltip-${index}`} style=${customDisplay ? 'display:flex' : nothing}>Context for item ${index}</nve-tooltip>
-      </div>`
-    )}</div>
+    <div id="panel" data-custom-display=${String(customDisplay)}
+      >${Array.from(
+        { length: count },
+        (_, index) =>
+          html` <div class="row">
+            <nve-button id=${`trigger-${index}`} interestfor=${`tooltip-${index}`}>Details ${index}</nve-button>
+            <nve-tooltip id=${`tooltip-${index}`} style=${customDisplay ? 'display:flex' : nothing}
+              >Context for item ${index}</nve-tooltip
+            >
+          </div>`
+      )}</div
+    >
     <script type="module">
       import '@nvidia-elements/core/button/define.js';
       import '@nvidia-elements/core/tooltip/define.js';
       import { elementIsStable, waitForAnimationFrames } from '@internals/testing';
-      import { observePopover, resizeWithGeometryReads, waitForEvent, waitForLitAnimations } from '@internals/testing/render';
+      import {
+        observePopover,
+        resizeWithGeometryReads,
+        waitForEvent,
+        waitForLitAnimations
+      } from '@internals/testing/render';
       const panel = document.getElementById('panel');
       const customDisplay = panel.dataset.customDisplay === 'true';
       const tooltips = [...document.querySelectorAll('nve-tooltip')];
       const snapshots = [];
-      const opened = { hover:[], focus:[] };
+      const opened = { hover: [], focus: [] };
       let pending;
       let checksum = 0;
       let animationCount = 0;
       function snapshot(label) {
-        snapshots.push({ label, states:tooltips.map(observePopover) });
+        snapshots.push({ label, states: tooltips.map(observePopover) });
       }
       window.renderWorkload = {
         waitForFrames: waitForAnimationFrames,
@@ -113,8 +130,8 @@ function createTemplate(count: number, customDisplay: boolean) {
           await waitForAnimationFrames(2);
           for (const tooltip of tooltips) {
             tooltip.style.setProperty('--nve-ref-animation-duration-200', realMotion ? '0.04s' : '0s');
-            tooltip.style.setProperty('interest-delay-start','10ms');
-            tooltip.style.setProperty('interest-delay-end','0s');
+            tooltip.style.setProperty('interest-delay-start', '10ms');
+            tooltip.style.setProperty('interest-delay-end', '0s');
           }
           snapshot('fresh');
         },
@@ -127,26 +144,35 @@ function createTemplate(count: number, customDisplay: boolean) {
             if (tooltip.matches(':popover-open') !== open) throw new Error(tooltip.id + ': unexpected native state');
             if (open) {
               if (!tooltip.getClientRects().length) throw new Error(tooltip.id + ': open tooltip has no box');
-              if (customDisplay && getComputedStyle(tooltip).display !== 'flex') throw new Error(tooltip.id + ': author flex lost');
+              if (customDisplay && getComputedStyle(tooltip).display !== 'flex')
+                throw new Error(tooltip.id + ': author flex lost');
               opened[input].push(tooltip.id);
             } else snapshot(input + '-dismissed-' + index);
           });
           // Attach a handler while the automation action is still running; wait() propagates the same failure.
           pending.catch(() => {});
         },
-        wait() { return pending; },
+        wait() {
+          return pending;
+        },
         resetPanel() {
-          for (const width of [480,800,640]) {
+          for (const width of [480, 800, 640]) {
             panel.style.width = width + 'px';
             if (Math.abs(panel.getBoundingClientRect().width - width) > 0.5) throw new Error('Panel width clamped');
           }
         },
         resize() {
-          checksum += resizeWithGeometryReads(panel, { widths:[480,800], iterations:120 });
+          checksum += resizeWithGeometryReads(panel, { widths: [480, 800], iterations: 120 });
         },
         observe() {
           snapshot('after-operation');
-          return { snapshots, opened, checksum, animationCount, anchoredTransitions:CSS.supports('container-type','anchored') };
+          return {
+            snapshots,
+            opened,
+            checksum,
+            animationCount,
+            anchoredTransitions: CSS.supports('container-type', 'anchored')
+          };
         }
       };
     </script>`;

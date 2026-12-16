@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Search } from '@nvidia-elements/core/search';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Search } from '@nvidia-elements/core/search';
 import '@nvidia-elements/core/search/define.js';
 
 describe(Search.metadata.tag, () => {

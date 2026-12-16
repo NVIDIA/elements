@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Icon } from '@nvidia-elements/core/icon';
 import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/icon-button/define.js';
 
 describe(IconButton.metadata.tag, () => {

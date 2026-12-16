@@ -3,14 +3,20 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
 import { debounce, onChildListMutation, throttle } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture } from '@internals/testing';
 describe('onChildListMutation', () => {
   let fixture: HTMLElement;
   let list: HTMLUListElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`<ul nve-text="list"><li></li></ul>`);
+    fixture = await createFixture(
+      html`<ul nve-text="list"
+        ><li></li
+      ></ul>`
+    );
     list = fixture.querySelector('ul');
   });
 

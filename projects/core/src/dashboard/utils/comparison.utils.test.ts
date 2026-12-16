@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { sameDashboardLayout, sameDashboardMetrics } from './comparison.utils.js';
+
 import type { DashboardLayout } from '../dashboard.types.js';
+import { sameDashboardLayout, sameDashboardMetrics } from './comparison.utils.js';
 
 const layout = (): DashboardLayout => ({
   version: 1,

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Week } from '@nvidia-elements/core/week';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Week } from '@nvidia-elements/core/week';
 import '@nvidia-elements/core/week/define.js';
 
 describe(Week.metadata.tag, () => {

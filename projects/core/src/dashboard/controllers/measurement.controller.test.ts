@@ -5,13 +5,9 @@ import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { DashboardMeasurementController } from './measurement.controller.js';
-
-import type { DashboardMetrics } from '../utils/geometry.utils.js';
-
 import type { DashboardPanel } from '../panel/panel.js';
-
+import type { DashboardMetrics } from '../utils/geometry.utils.js';
+import { DashboardMeasurementController } from './measurement.controller.js';
 import '../define.js';
 
 const observers: ControlledResizeObserver[] = [];
@@ -47,7 +43,9 @@ class MeasurementTestHost extends LitElement {
   });
 
   render() {
-    return html`<div class="viewport" style="width:600px;height:400px"><slot></slot></div><div class="metric" style="width:140px;height:90px"></div><div class="gap-metric" style="width:12px;height:0"></div>`;
+    return html`<div class="viewport" style="width:600px;height:400px"><slot></slot></div
+      ><div class="metric" style="width:140px;height:90px"></div
+      ><div class="gap-metric" style="width:12px;height:0"></div>`;
   }
 }
 
@@ -91,7 +89,9 @@ describe('dashboard measurement controller', () => {
     vi.stubGlobal('ResizeObserver', ControlledResizeObserver);
 
     fixture = await createFixture(
-      html`<dashboard-measurement-test-host><nve-dashboard-panel id="a"></nve-dashboard-panel><nve-dashboard-panel id="b"></nve-dashboard-panel></dashboard-measurement-test-host>`
+      html`<dashboard-measurement-test-host
+        ><nve-dashboard-panel id="a"></nve-dashboard-panel><nve-dashboard-panel id="b"></nve-dashboard-panel
+      ></dashboard-measurement-test-host>`
     );
 
     host = fixture.querySelector<MeasurementTestHost>(tag)!;

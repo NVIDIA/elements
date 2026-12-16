@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Dropdown } from '@nvidia-elements/core/dropdown';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
 import '@nvidia-elements/core/dropdown/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/menu/define.js';
@@ -16,9 +18,7 @@ describe(Dropdown.metadata.tag, () => {
   let element: Dropdown;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-dropdown>hello</nve-dropdown>
-    `);
+    fixture = await createFixture(html` <nve-dropdown>hello</nve-dropdown> `);
     element = fixture.querySelector(Dropdown.metadata.tag);
     await new Promise(r => requestAnimationFrame(r));
     element.hidePopover();
@@ -261,9 +261,19 @@ describe(`${Dropdown.metadata.tag} interest`, () => {
   beforeEach(async () => {
     fixture = await createFixture(html`
       <button id="outside" style="position: fixed; inset-block-end: 1rem">Outside</button>
-      <button id="native" interestfor="preview" popovertarget="preview" popovertargetaction="show"
-        style="interest-delay: 50ms 200ms">Native actions</button>
-      <nve-button id="elements" interestfor="preview" popovertarget="preview" popovertargetaction="show"
+      <button
+        id="native"
+        interestfor="preview"
+        popovertarget="preview"
+        popovertargetaction="show"
+        style="interest-delay: 50ms 200ms"
+        >Native actions</button
+      >
+      <nve-button
+        id="elements"
+        interestfor="preview"
+        popovertarget="preview"
+        popovertargetaction="show"
         style="interest-delay: 50ms 200ms">
         Elements actions
       </nve-button>

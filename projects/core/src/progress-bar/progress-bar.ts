@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
-import type { SupportStatus } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { property } from 'lit/decorators/property.js';
 import { classMap } from 'lit/directives/class-map.js';
+
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { SupportStatus } from '@nvidia-elements/core/internal';
+
 import styles from './progress-bar.css?inline';
 
 /**
@@ -48,7 +50,11 @@ export class ProgressBar extends LitElement {
     };
 
     return html`
-      <progress internal-host .max=${this.max as number} .value=${this.value === undefined ? (100 as number) : (this.value as number)} class=${classMap(classes)}></progress>
+      <progress
+        internal-host
+        .max=${this.max as number}
+        .value=${this.value === undefined ? (100 as number) : (this.value as number)}
+        class=${classMap(classes)}></progress>
     `;
   }
 }

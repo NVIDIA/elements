@@ -3,24 +3,22 @@
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout } from '../../workspace.types.js';
+import type { WorkspaceEvaluation } from '../evaluation.utils.js';
+import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import { admitsWorkspaceMove } from '../geometry/sizing.utils.js';
+import type { WorkspaceDragOffer, WorkspaceOfferContext } from '../interaction/drag-preview.utils.js';
 import { preservesGroupMembership } from '../model/membership.utils.js';
 import { sameWorkspaceLayout } from '../model/value.utils.js';
-import { resolveSelectedPlacementPlan } from './acquisition-sizing.utils.js';
-import { planWorkspacePlacement } from './planner.utils.js';
-import { sizePreferredSplit } from './split-sizing.utils.js';
 import { getTabCue } from '../presentation/groups.utils.js';
+import type { WorkspaceMeasurements } from '../presentation/measurements.utils.js';
 import { getOfferAllocation, getOfferPresentation } from '../presentation/offers.utils.js';
-
-import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
+import { resolveSelectedPlacementPlan } from './acquisition-sizing.utils.js';
 import type { WorkspacePlacementIntent } from './placement.types.js';
-import type { WorkspaceDragOffer, WorkspaceOfferContext } from '../interaction/drag-preview.utils.js';
+import { planWorkspacePlacement } from './planner.utils.js';
 import type { WorkspacePlacementPlan, WorkspacePlacementPlanner } from './planner.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
-import type { WorkspaceMeasurements } from '../presentation/measurements.utils.js';
-import type { WorkspaceEvaluation } from '../evaluation.utils.js';
-
-import type { WorkspaceLayout } from '../../workspace.types.js';
+import { sizePreferredSplit } from './split-sizing.utils.js';
 
 interface PreparationInput {
   evaluation: WorkspaceEvaluation;

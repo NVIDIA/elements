@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { beforeEach, describe, expect, it, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Sparkline } from '@nvidia-elements/core/sparkline';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/sparkline/define.js';
 
 describe(Sparkline.metadata.tag, () => {

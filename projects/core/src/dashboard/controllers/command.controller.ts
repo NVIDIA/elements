@@ -3,12 +3,10 @@
 
 import { isServer, type ReactiveControllerHost } from 'lit';
 
-import type { DashboardFullscreenController } from './fullscreen.controller.js';
-import type { DashboardArrangementRequest, DashboardCommandEvent } from '../utils/intent.types.js';
-
-import type { DashboardPanel } from '../panel/panel.js';
-
 import type { DashboardCommandContext, DashboardLayout } from '../dashboard.types.js';
+import type { DashboardPanel } from '../panel/panel.js';
+import type { DashboardArrangementRequest, DashboardCommandEvent } from '../utils/intent.types.js';
+import type { DashboardFullscreenController } from './fullscreen.controller.js';
 
 interface DashboardCommandHost extends HTMLElement, ReactiveControllerHost {
   readonly value: DashboardLayout | undefined;

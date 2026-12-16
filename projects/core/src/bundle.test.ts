@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 // eslint-disable-next-line no-restricted-imports -- Verify the emitted bundle rather than the source entrypoint.
 import { Badge, Grid } from '../dist/bundles/index.js';

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/joystick/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/range/define.js';
@@ -45,8 +46,7 @@ export const Opacity = {
             var(--nve-sys-layer-canvas-background) 0% 50%
           )
           center / 2rem 2rem;
-      "
-    >
+      ">
       <nve-joystick aria-label="Movement" opacity></nve-joystick>
     </div>
   `
@@ -173,7 +173,7 @@ export const InputShaping = {
         const magnitude = Math.hypot(value.x, value.y);
         if (magnitude <= deadzone) return { x: 0, y: 0 };
         const strength = ((magnitude - deadzone) / (1 - deadzone)) ** exponent;
-        return { x: value.x / magnitude * strength, y: value.y / magnitude * strength };
+        return { x: (value.x / magnitude) * strength, y: (value.y / magnitude) * strength };
       }
 
       function update() {
@@ -209,9 +209,7 @@ export const Form = {
  * @summary Override joystickPosition through i18n to localize spoken coordinates while keeping built-in position announcements.
  */
 export const AccessibleFeedback = {
-  render: () => html`
-    <nve-joystick aria-label="Movement" i18n='{"joystickPosition":"Horizontal {x}, vertical {y}."}'></nve-joystick>
-  `
+  render: () => html` <nve-joystick aria-label="Movement" i18n='{"joystickPosition":"Horizontal {x}, vertical {y}."}'></nve-joystick> `
 };
 
 /**

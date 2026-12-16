@@ -3,16 +3,18 @@
 
 import { html, isServer, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
 import { state } from 'lit/decorators/state.js';
-import { FormControlMixin } from '@nvidia-elements/forms/mixins';
-import { type IconName, Icon } from '@nvidia-elements/core/icon';
-import { Control } from '@nvidia-elements/core/forms';
+
 import { Divider } from '@nvidia-elements/core/divider';
+import { Control } from '@nvidia-elements/core/forms';
+import { type IconName, Icon } from '@nvidia-elements/core/icon';
 import { Menu, MenuItem } from '@nvidia-elements/core/menu';
 import { Switch } from '@nvidia-elements/core/switch';
+import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './preferences-input.css?inline';
 
 /* eslint-disable jsdoc/no-types */
@@ -125,55 +127,53 @@ export class PreferencesInput extends FormControlMixin<typeof LitElement, Prefer
         <nve-control part="control">
           <label>${this.i18n.colorScheme}</label>
           <nve-menu part="menu" nve-control>
-          ${colorSchemes.map(
-            value => html`
-            <nve-menu-item part="menu-item"
-              .selected=${this.value?.['color-scheme'] === value}
-              .value=${value}
-              @click=${() => this.#setColorScheme(value)}
-            >
-              <nve-icon part="icon" name=${colorSchemesIcons[value]}></nve-icon> ${value}
-            </nve-menu-item>
-            `
-          )}
+            ${colorSchemes.map(
+              value => html`
+                <nve-menu-item
+                  part="menu-item"
+                  .selected=${this.value?.['color-scheme'] === value}
+                  .value=${value}
+                  @click=${() => this.#setColorScheme(value)}>
+                  <nve-icon part="icon" name=${colorSchemesIcons[value]}></nve-icon> ${value}
+                </nve-menu-item>
+              `
+            )}
           </nve-menu>
         </nve-control>
         ${
           this.activePreferences['compact']
             ? html`
-        <nve-divider part="divider"></nve-divider>
-        <nve-control part="control">
-          <label>${this.i18n.scale}</label>
-          <nve-menu part="menu" nve-control>
-          ${scales.map(
-            value => html`
-            <nve-menu-item part="menu-item"
-              .selected=${this.value?.['scale'] === value}
-              .value=${value}
-              @click=${() => this.#setScale(value)}
-            >
-              ${value}
-            </nve-menu-item>
-            `
-          )}
-          </nve-menu>
-        </nve-control>
-          `
+                <nve-divider part="divider"></nve-divider>
+                <nve-control part="control">
+                  <label>${this.i18n.scale}</label>
+                  <nve-menu part="menu" nve-control>
+                    ${scales.map(
+                      value => html`
+                        <nve-menu-item
+                          part="menu-item"
+                          .selected=${this.value?.['scale'] === value}
+                          .value=${value}
+                          @click=${() => this.#setScale(value)}>
+                          ${value}
+                        </nve-menu-item>
+                      `
+                    )}
+                  </nve-menu>
+                </nve-control>
+              `
             : ''
         }
         ${
           this.activePreferences['reduced-motion']
-            ? html`
-        <nve-divider part="divider"></nve-divider>
-        <nve-switch part="switch">
-          <label>${this.i18n.reducedMotion}</label>
-          <input
-            type="checkbox"
-            value="reduced-motion"
-            .checked=${this.value?.['reduced-motion']}
-            @change=${(e: { target: HTMLInputElement }) => this.#setReducedMotion(e.target.checked)}
-          />
-        </nve-switch>`
+            ? html` <nve-divider part="divider"></nve-divider>
+                <nve-switch part="switch">
+                  <label>${this.i18n.reducedMotion}</label>
+                  <input
+                    type="checkbox"
+                    value="reduced-motion"
+                    .checked=${this.value?.['reduced-motion']}
+                    @change=${(e: { target: HTMLInputElement }) => this.#setReducedMotion(e.target.checked)} />
+                </nve-switch>`
             : ''
         }
       </div>

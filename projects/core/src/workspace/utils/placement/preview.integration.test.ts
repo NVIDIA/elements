@@ -5,9 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Dimensions, Point, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { WorkspaceEvaluation } from '../evaluation.utils.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { getMinimumWorkspaceDimensions } from '../geometry/sizing.utils.js';
 import { getBoundaryPlacementOffers } from '../interaction/boundary.utils.js';
+import type {
+  WorkspaceDragPreview,
+  WorkspaceDropIntent,
+  WorkspaceOfferContext
+} from '../interaction/drag-preview.utils.js';
 import { createInsertionOffers, getCurrentInsertionSeam } from '../interaction/insertion-offers.utils.js';
 import { decidePlacement, decidePointerPlacement } from '../interaction/placement-decision.utils.js';
 import { getPanelIds } from '../model/layout.utils.js';
@@ -16,16 +23,6 @@ import { normalizeWorkspaceValue } from '../model/value.utils.js';
 import { getGroupInsertion } from './group-insertion.utils.js';
 import { planWorkspacePlacement } from './planner.utils.js';
 import { evaluatePlacementOffer } from './preparation.utils.js';
-import { WorkspaceEvaluation } from '../evaluation.utils.js';
-
-import type {
-  WorkspaceDragPreview,
-  WorkspaceDropIntent,
-  WorkspaceOfferContext
-} from '../interaction/drag-preview.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
-
 import '../../define.js';
 
 describe('workspace insertion seam acquisition', () => {

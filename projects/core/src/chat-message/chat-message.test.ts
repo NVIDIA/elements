@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { ChatMessage } from '@nvidia-elements/core/chat-message';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/chat-message/define.js';
 
 describe(ChatMessage.metadata.tag, () => {
@@ -13,9 +15,9 @@ describe(ChatMessage.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-chat-message id="chat-message-1">
+      <nve-chat-message id="chat-message-1">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-    </nve-chat-message>
+      </nve-chat-message>
     `);
     element = fixture.querySelector(ChatMessage.metadata.tag);
     await elementIsStable(element);

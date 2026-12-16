@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { WorkspacePanelHeader } from '@nvidia-elements/core/workspace';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/workspace/define.js';
 
 const configuration = {

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test, describe } from 'vitest';
-import { visualRunner } from '@internals/vite';
+
 import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
+
+import { visualRunner } from '@internals/vite';
 
 const catalogImports = [...ICON_NAMES, ...ICON_NAMES_SOLID.map(name => `${name}-solid`)]
   .map(name => `import '@nvidia-elements/core/icon/icons/${name}.js';`)

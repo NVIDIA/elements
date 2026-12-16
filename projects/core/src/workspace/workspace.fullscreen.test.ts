@@ -5,10 +5,8 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
-
 import type { WorkspacePanel } from './panel/panel.js';
 import type { Workspace } from './workspace.js';
-
 import './define.js';
 
 const initial = {
@@ -37,7 +35,16 @@ describe('workspace group fullscreen', () => {
 
   async function createFullscreenWorkspace(fullscreenable = true) {
     fixture = await createFixture(
-      html`<nve-workspace ?fullscreenable=${fullscreenable} groupable rearrangeable resizable closable style="width:700px;height:300px" .value=${initial}>${['a', 'companion', 'b'].map(id => html`<nve-workspace-panel id=${id}><nve-workspace-panel-header>${id}</nve-workspace-panel-header><input .value=${id}></nve-workspace-panel>`)}</nve-workspace>`
+      html`<nve-workspace
+        ?fullscreenable=${fullscreenable}
+        groupable
+        rearrangeable
+        resizable
+        closable
+        style="width:700px;height:300px"
+        .value=${initial}
+        >${['a', 'companion', 'b'].map(id => html`<nve-workspace-panel id=${id}><nve-workspace-panel-header>${id}</nve-workspace-panel-header><input .value=${id} /></nve-workspace-panel>`)}</nve-workspace
+      >`
     );
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;
     await elementIsStable(workspace);

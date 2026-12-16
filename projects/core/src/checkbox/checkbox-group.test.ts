@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { CheckboxGroup } from './checkbox-group.js';
 import './define.js';
@@ -13,7 +14,10 @@ describe('CheckboxGroup', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<nve-checkbox-group><label>Options</label><nve-checkbox><input type="checkbox" aria-label="First" /></nve-checkbox><nve-checkbox><input type="checkbox" aria-label="Second" /></nve-checkbox></nve-checkbox-group>`
+      html`<nve-checkbox-group
+        ><label>Options</label><nve-checkbox><input type="checkbox" aria-label="First" /></nve-checkbox
+        ><nve-checkbox><input type="checkbox" aria-label="Second" /></nve-checkbox
+      ></nve-checkbox-group>`
     );
     const found = fixture.querySelector<CheckboxGroup>('nve-checkbox-group');
     if (!found) throw new Error('Expected control group');

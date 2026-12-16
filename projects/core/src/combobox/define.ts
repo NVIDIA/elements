@@ -9,8 +9,8 @@ import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/tag/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Combobox } from '@nvidia-elements/core/combobox';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Combobox);
 

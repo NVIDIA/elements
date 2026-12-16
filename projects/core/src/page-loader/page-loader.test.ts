@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { assert, describe, expect, it, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import { PageLoader } from '@nvidia-elements/core/page-loader';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/page-loader/define.js';
 
 describe(PageLoader.metadata.tag, () => {
@@ -15,9 +17,7 @@ describe(PageLoader.metadata.tag, () => {
   });
 
   it('should open as an auto popover by default', async () => {
-    fixture = await createFixture(html`
-      <nve-page-loader></nve-page-loader>
-    `);
+    fixture = await createFixture(html` <nve-page-loader></nve-page-loader> `);
     const element = fixture.querySelector(PageLoader.metadata.tag);
     await elementIsStable(element);
 
@@ -39,9 +39,7 @@ describe(PageLoader.metadata.tag, () => {
   });
 
   it('should start closed with hidden and respond to property changes', async () => {
-    fixture = await createFixture(html`
-      <nve-page-loader hidden>Fetching results</nve-page-loader>
-    `);
+    fixture = await createFixture(html` <nve-page-loader hidden>Fetching results</nve-page-loader> `);
     const element = fixture.querySelector(PageLoader.metadata.tag);
     await elementIsStable(element);
 
@@ -84,9 +82,7 @@ describe(PageLoader.metadata.tag, () => {
   });
 
   it('should reopen a visible loader when reattached', async () => {
-    fixture = await createFixture(html`
-      <nve-page-loader></nve-page-loader>
-    `);
+    fixture = await createFixture(html` <nve-page-loader></nve-page-loader> `);
     const element = fixture.querySelector(PageLoader.metadata.tag);
     await elementIsStable(element);
 

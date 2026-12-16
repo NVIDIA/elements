@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
 import { isDashboardCatalogueMutation, isDashboardTitleMutation } from './mutation.utils.js';
-
 import '../define.js';
 
 function recordMutation(target: Node, mutate: () => void): MutationRecord {

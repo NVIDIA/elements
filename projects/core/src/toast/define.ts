@@ -8,8 +8,8 @@ import '@nvidia-elements/core/icon/icons/exclamation-circle.js';
 import '@nvidia-elements/core/icon/icons/cancel.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Toast } from '@nvidia-elements/core/toast';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Toast);
 

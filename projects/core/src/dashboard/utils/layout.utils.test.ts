@@ -3,17 +3,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
-import { findFirstDashboardFit, normalizeDashboardValue, placeDashboard, reconcileDashboard } from './layout.utils.js';
-
-import type { DashboardIntent } from './intent.types.js';
-
 import type {
   DashboardGridPlacement,
   DashboardItem,
   DashboardLayout,
   DashboardSpanConstraints
 } from '../dashboard.types.js';
+import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
+import type { DashboardIntent } from './intent.types.js';
+import { findFirstDashboardFit, normalizeDashboardValue, placeDashboard, reconcileDashboard } from './layout.utils.js';
 
 const limits = (id: string): DashboardSpanConstraints => ({
   id,

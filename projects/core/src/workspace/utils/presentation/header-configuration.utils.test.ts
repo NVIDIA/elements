@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { sameHeaderConfiguration } from './header-configuration.utils.js';
-
 import type { WorkspaceHeaderConfiguration } from './header-configuration.utils.js';
 
 const configuration: WorkspaceHeaderConfiguration = {

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Accordion, AccordionContent, AccordionGroup, AccordionHeader } from '@nvidia-elements/core/accordion';
 import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/accordion/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 
@@ -19,16 +21,16 @@ describe(Accordion.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-accordion-group>
-      <nve-accordion>
-        <nve-accordion-header>heading</nve-accordion-header>
-        <nve-accordion-content>content</nve-accordion-content>
-      </nve-accordion>
-      <nve-accordion>
-        <nve-accordion-header>heading</nve-accordion-header>
-        <nve-accordion-content>content</nve-accordion-content>
-      </nve-accordion>
-    </nve-accordion-group>
+      <nve-accordion-group>
+        <nve-accordion>
+          <nve-accordion-header>heading</nve-accordion-header>
+          <nve-accordion-content>content</nve-accordion-content>
+        </nve-accordion>
+        <nve-accordion>
+          <nve-accordion-header>heading</nve-accordion-header>
+          <nve-accordion-content>content</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>
     `);
     parentElement = fixture.querySelector(AccordionGroup.metadata.tag);
     childElement1 = fixture.querySelectorAll<Accordion>(Accordion.metadata.tag)[0];
@@ -276,15 +278,15 @@ describe(`${Accordion.metadata.tag} - Actions`, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-accordion-group>
-      <nve-accordion>
-        <nve-accordion-header>
-          heading
-          <nve-icon-button container="flat" icon-name="add" size="sm" slot="suffix"></nve-icon-button>
-        </nve-accordion-header>
-        <nve-accordion-content>content</nve-accordion-content>
-      </nve-accordion>
-    </nve-accordion-group>
+      <nve-accordion-group>
+        <nve-accordion>
+          <nve-accordion-header>
+            heading
+            <nve-icon-button container="flat" icon-name="add" size="sm" slot="suffix"></nve-icon-button>
+          </nve-accordion-header>
+          <nve-accordion-content>content</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>
     `);
     element = fixture.querySelector<Accordion>(Accordion.metadata.tag);
     await elementIsStable(element);
@@ -301,16 +303,16 @@ describe(`${Accordion.metadata.tag} - Actions`, () => {
   it('should not align caret icon button to left side for suffix content outside the assigned header', async () => {
     removeFixture(fixture);
     fixture = await createFixture(html`
-    <nve-accordion>
-      <nve-accordion-header>heading</nve-accordion-header>
-      <nve-accordion-content>
-        content
-        <nve-accordion-header>
-          nested heading
-          <span slot="suffix">nested suffix</span>
-        </nve-accordion-header>
-      </nve-accordion-content>
-    </nve-accordion>
+      <nve-accordion>
+        <nve-accordion-header>heading</nve-accordion-header>
+        <nve-accordion-content>
+          content
+          <nve-accordion-header>
+            nested heading
+            <span slot="suffix">nested suffix</span>
+          </nve-accordion-header>
+        </nve-accordion-content>
+      </nve-accordion>
     `);
     element = fixture.querySelector<Accordion>(Accordion.metadata.tag);
     await elementIsStable(element);
@@ -346,7 +348,7 @@ describe(`${Accordion.metadata.tag} - inline interactive`, () => {
     fixture = await createFixture(html`
       <nve-accordion behavior-expand>
         <nve-accordion-header>
-          <span>heading</span> <button>button</button> 
+          <span>heading</span> <button>button</button>
           <nve-icon-button container="flat" icon-name="add" size="sm" slot="suffix"></nve-icon-button>
         </nve-accordion-header>
         <nve-accordion-content>content</nve-accordion-content>

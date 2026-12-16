@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/cancel.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Tag } from '@nvidia-elements/core/tag';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Tag);
 

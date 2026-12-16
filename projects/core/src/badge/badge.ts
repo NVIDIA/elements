@@ -4,8 +4,8 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { Icon } from '@nvidia-elements/core/icon';
-import type { TaskStatus, SupportStatus, Color, Prominence } from '@nvidia-elements/core/internal';
 import {
   statusIcons,
   statusStateStyles,
@@ -13,9 +13,11 @@ import {
   colorStateStyles,
   typeSSR
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { TaskStatus, SupportStatus, Color, Prominence } from '@nvidia-elements/core/internal';
+
 import styles from './badge.css?inline';
 
 /**
@@ -83,7 +85,9 @@ export class Badge extends LitElement {
   render() {
     return html`
       <div internal-host>
-        <slot name="prefix-icon">${this.status ? html`<nve-icon part="_icon" .name=${statusIcons[this.status] ?? ''} .size=${this.#size} aria-hidden="true"></nve-icon>` : nothing}</slot>
+        <slot name="prefix-icon"
+          >${this.status ? html`<nve-icon part="_icon" .name=${statusIcons[this.status] ?? ''} .size=${this.#size} aria-hidden="true"></nve-icon>` : nothing}</slot
+        >
         <slot @slotchange=${this.#slotChange}></slot>
         <slot name="suffix-icon"></slot>
       </div>

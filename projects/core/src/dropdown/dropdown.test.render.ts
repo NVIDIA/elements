@@ -1,6 +1,7 @@
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 import type { PopoverObservation } from '@internals/testing/render';
 
@@ -99,20 +100,30 @@ describe('nve-dropdown: rendering', () => {
 });
 
 function createTemplate(count: number, customDisplay: boolean) {
-  return html`
-    <style>
-      #panel { width:640px; min-width:320px; max-width:100%; height:360px; overflow:auto; }
-      .row { display:flex; justify-content:flex-end; }
+  return html` <style>
+      #panel {
+        width: 640px;
+        min-width: 320px;
+        max-width: 100%;
+        height: 360px;
+        overflow: auto;
+      }
+      .row {
+        display: flex;
+        justify-content: flex-end;
+      }
     </style>
     <div id="panel" data-custom-display=${String(customDisplay)}>
       ${Array.from(
         { length: count },
-        (_, i) => html`
-        <div class="row"><nve-button popovertarget=${`menu-${i}`}>Menu ${i}</nve-button>
-          <nve-dropdown id=${`menu-${i}`} style=${customDisplay ? 'display:flex' : nothing}>
-            <button>First action</button><button>Second action</button><p nve-text="body">Deterministic menu content</p>
-          </nve-dropdown>
-        </div>`
+        (_, i) =>
+          html` <div class="row"
+            ><nve-button popovertarget=${`menu-${i}`}>Menu ${i}</nve-button>
+            <nve-dropdown id=${`menu-${i}`} style=${customDisplay ? 'display:flex' : nothing}>
+              <button>First action</button><button>Second action</button
+              ><p nve-text="body">Deterministic menu content</p>
+            </nve-dropdown>
+          </div>`
       )}
     </div>
     <nve-notification id="inline" container="flat">Inline notification remains in layout</nve-notification>
@@ -121,7 +132,12 @@ function createTemplate(count: number, customDisplay: boolean) {
       import '@nvidia-elements/core/dropdown/define.js';
       import '@nvidia-elements/core/notification/define.js';
       import { elementIsStable, waitForAnimationFrames } from '@internals/testing';
-      import { observePopover, resizeWithGeometryReads, waitForEvent, waitForLitAnimations } from '@internals/testing/render';
+      import {
+        observePopover,
+        resizeWithGeometryReads,
+        waitForEvent,
+        waitForLitAnimations
+      } from '@internals/testing/render';
       const panel = document.getElementById('panel');
       const customDisplay = panel.dataset.customDisplay === 'true';
       const menus = [...document.querySelectorAll('nve-dropdown')];
@@ -136,15 +152,18 @@ function createTemplate(count: number, customDisplay: boolean) {
       }
       async function toggle(menu, source, open) {
         const event = waitForEvent(menu, open ? 'open' : 'close', { label: menu.id + ': native' });
-        if (open) menu.showPopover({ source }); else menu.hidePopover();
+        if (open) menu.showPopover({ source });
+        else menu.hidePopover();
         await event;
         animationCount += await waitForLitAnimations(menu, { label: menu.id + ': ' + (open ? 'open' : 'closed') });
       }
       async function useAll(cycle) {
         for (const [i, menu] of menus.entries()) {
           await toggle(menu, triggers[i], true);
-          if (!menu.matches(':popover-open') || !menu.getClientRects().length) throw new Error(menu.id + ': did not open in cycle ' + cycle);
-          if (customDisplay && getComputedStyle(menu).display !== 'flex') throw new Error(menu.id + ': author flex lost on reopen');
+          if (!menu.matches(':popover-open') || !menu.getClientRects().length)
+            throw new Error(menu.id + ': did not open in cycle ' + cycle);
+          if (customDisplay && getComputedStyle(menu).display !== 'flex')
+            throw new Error(menu.id + ': author flex lost on reopen');
           opened.add(menu.id);
           await toggle(menu, triggers[i], false);
         }
@@ -155,26 +174,30 @@ function createTemplate(count: number, customDisplay: boolean) {
         async prepare(history, cycles, realMotion) {
           await Promise.all([...menus, ...triggers, document.getElementById('inline')].map(elementIsStable));
           await waitForAnimationFrames(2); // Includes the controller's deferred native-trigger setup.
-          for (const menu of menus) menu.style.setProperty('--nve-ref-animation-duration-200', realMotion ? '0.04s' : '0s');
+          for (const menu of menus)
+            menu.style.setProperty('--nve-ref-animation-duration-200', realMotion ? '0.04s' : '0s');
           if (history === 'used') for (let cycle = 0; cycle < cycles; cycle++) await useAll(cycle);
           snapshot('before-resize');
-          for (const width of [480,800,640]) {
+          for (const width of [480, 800, 640]) {
             panel.style.width = width + 'px';
-            if (Math.abs(panel.getBoundingClientRect().width - width) > 0.5) throw new Error('Panel width clamped: ' + width);
+            if (Math.abs(panel.getBoundingClientRect().width - width) > 0.5)
+              throw new Error('Panel width clamped: ' + width);
           }
         },
         resize() {
-          checksum += resizeWithGeometryReads(panel, { widths:[480,800], iterations:120 });
+          checksum += resizeWithGeometryReads(panel, { widths: [480, 800], iterations: 120 });
         },
         observe() {
           snapshot('after-resize');
           const inline = document.getElementById('inline');
           return {
-            snapshots, openedIds:[...opened], checksum, animationCount,
-            anchoredTransitions: CSS.supports('container-type','anchored'),
-            inline: { popover:inline.hasAttribute('popover'), rects:inline.getClientRects().length }
+            snapshots,
+            openedIds: [...opened],
+            checksum,
+            animationCount,
+            anchoredTransitions: CSS.supports('container-type', 'anchored'),
+            inline: { popover: inline.hasAttribute('popover'), rects: inline.getClientRects().length }
           };
-
         }
       };
     </script>`;

@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Badge } from '@nvidia-elements/core/badge';
 import { Icon } from '@nvidia-elements/core/icon';
 import type { TaskStatus } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/badge/define.js';
 
 describe(Badge.metadata.tag, () => {
@@ -14,9 +16,7 @@ describe(Badge.metadata.tag, () => {
   let element: Badge;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-badge>label</nve-badge>
-    `);
+    fixture = await createFixture(html` <nve-badge>label</nve-badge> `);
     element = fixture.querySelector(Badge.metadata.tag);
     await elementIsStable(element);
   });

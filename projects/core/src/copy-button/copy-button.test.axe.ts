@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { CopyButton } from '@nvidia-elements/core/copy-button';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { CopyButton } from '@nvidia-elements/core/copy-button';
 import '@nvidia-elements/core/copy-button/define.js';
 
 describe(CopyButton.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(CopyButton.metadata.tag, () => {
   let element: CopyButton;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-copy-button value="copy button"></nve-copy-button>
-    `);
+    fixture = await createFixture(html` <nve-copy-button value="copy button"></nve-copy-button> `);
     element = fixture.querySelectorAll<CopyButton>(CopyButton.metadata.tag)[0];
     await elementIsStable(element);
   });

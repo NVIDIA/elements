@@ -5,16 +5,11 @@ import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { WorkspaceCompositionController } from './controllers/workspace-composition.controller.js';
-
 import type { WorkspacePanelHeader } from './panel-header/panel-header.js';
 import type { WorkspacePanel } from './panel/panel.js';
-
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 import '@nvidia-elements/core/ghost/define.js';
 
@@ -42,11 +37,22 @@ describe('workspace panel composition', () => {
   });
 
   async function createWorkspace() {
-    fixture = await createFixture(html`<nve-workspace style="width:700px;height:300px" .value=${arrangement}>
-      <nve-workspace-panel id="a"><nve-workspace-panel-header><span slot="prefix">★</span>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header><nve-workspace-panel-content><input value="retained"></nve-workspace-panel-content><nve-workspace-panel-footer>Alpha status</nve-workspace-panel-footer></nve-workspace-panel>
-      <nve-workspace-panel id="companion"><nve-workspace-panel-header>Companion<button slot="suffix">Companion action</button></nve-workspace-panel-header><nve-workspace-panel-footer>Companion status</nve-workspace-panel-footer></nve-workspace-panel>
-      <nve-workspace-panel id="b">Bare content</nve-workspace-panel>
-    </nve-workspace>`);
+    fixture = await createFixture(
+      html`<nve-workspace style="width:700px;height:300px" .value=${arrangement}>
+        <nve-workspace-panel id="a"
+          ><nve-workspace-panel-header
+            ><span slot="prefix">★</span>Alpha<button slot="suffix">Alpha action</button></nve-workspace-panel-header
+          ><nve-workspace-panel-content><input value="retained" /></nve-workspace-panel-content
+          ><nve-workspace-panel-footer>Alpha status</nve-workspace-panel-footer></nve-workspace-panel
+        >
+        <nve-workspace-panel id="companion"
+          ><nve-workspace-panel-header
+            >Companion<button slot="suffix">Companion action</button></nve-workspace-panel-header
+          ><nve-workspace-panel-footer>Companion status</nve-workspace-panel-footer></nve-workspace-panel
+        >
+        <nve-workspace-panel id="b">Bare content</nve-workspace-panel>
+      </nve-workspace>`
+    );
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;
     await elementIsStable(workspace);
     return workspace;
@@ -676,7 +682,9 @@ describe('workspace measured sizing', () => {
           <nve-workspace-panel-header>Alpha</nve-workspace-panel-header>
           <input value="persistent" />
         </nve-workspace-panel>
-        <nve-workspace-panel id="b"> <nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel>
+        <nve-workspace-panel id="b">
+          <nve-workspace-panel-header>Beta</nve-workspace-panel-header>Beta content</nve-workspace-panel
+        >
       </nve-workspace>
     `);
     const workspace = fixture.querySelector<Workspace>('nve-workspace')!;

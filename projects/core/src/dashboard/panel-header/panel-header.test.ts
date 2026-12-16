@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { DashboardPanelHeader } from '../index.js';
-
 import '../define.js';
 
 describe(DashboardPanelHeader.metadata.tag, () => {
@@ -21,7 +19,11 @@ describe(DashboardPanelHeader.metadata.tag, () => {
 
   it('assigns the header slot and preserves application content', async () => {
     fixture = await createFixture(
-      html`<nve-dashboard-panel><nve-dashboard-panel-header><span slot="prefix">Icon</span>Title<button slot="suffix">Action</button></nve-dashboard-panel-header></nve-dashboard-panel>`
+      html`<nve-dashboard-panel
+        ><nve-dashboard-panel-header
+          ><span slot="prefix">Icon</span>Title<button slot="suffix">Action</button></nve-dashboard-panel-header
+        ></nve-dashboard-panel
+      >`
     );
 
     const header = fixture.querySelector('nve-dashboard-panel-header')!;

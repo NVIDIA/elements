@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
-import { Notification, NotificationGroup } from '@nvidia-elements/core/notification';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { Notification, NotificationGroup } from '@nvidia-elements/core/notification';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/notification/define.js';
 
 describe(Notification.metadata.tag, () => {
@@ -14,9 +16,7 @@ describe(Notification.metadata.tag, () => {
   let element: Notification;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-notification>hello</nve-notification>
-    `);
+    fixture = await createFixture(html` <nve-notification>hello</nve-notification> `);
     element = fixture.querySelector(Notification.metadata.tag);
     element.hidePopover();
     await elementIsStable(element);
@@ -136,9 +136,7 @@ describe(`${Notification.metadata.tag} - inline`, () => {
   let element: Notification;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-notification>hello</nve-notification>
-    `);
+    fixture = await createFixture(html` <nve-notification>hello</nve-notification> `);
     element = fixture.querySelector(Notification.metadata.tag);
     await elementIsStable(element);
   });
@@ -205,9 +203,7 @@ describe(`${Notification.metadata.tag} - inline group`, () => {
   let element: NotificationGroup;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-notification-group></nve-notification-group>
-    `);
+    fixture = await createFixture(html` <nve-notification-group></nve-notification-group> `);
     element = fixture.querySelector(NotificationGroup.metadata.tag);
     await elementIsStable(element);
   });
@@ -259,9 +255,7 @@ describe(`${Notification.metadata.tag} - inline close event`, () => {
   let element: Notification;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-notification container="flat" closable>hello</nve-notification>
-    `);
+    fixture = await createFixture(html` <nve-notification container="flat" closable>hello</nve-notification> `);
     element = fixture.querySelector(Notification.metadata.tag);
     await elementIsStable(element);
   });

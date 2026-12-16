@@ -4,7 +4,7 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ControlLayout } from '@nvidia-elements/core/internal';
+
 import {
   associateAriaLabel,
   associateAriaDescribedBy,
@@ -13,14 +13,16 @@ import {
 } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ControlLayout } from '@nvidia-elements/core/internal';
+
 import type { ControlMessage } from '../control-message/control-message.js';
+import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
 import {
   setupControlStatusStates,
   setupControlGroupStates,
   inputQuery,
   type ControlStateCleanup
 } from '../utils/states.js';
-import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
 import styles from './control-group.css?inline';
 
 /**

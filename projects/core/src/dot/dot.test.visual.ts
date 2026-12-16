@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test, describe } from 'vitest';
-import { visualRunner } from '@internals/vite';
+
 import type { Color } from '@nvidia-elements/core/internal';
+
+import { visualRunner } from '@internals/vite';
 
 describe('dot visual', () => {
   for (const theme of ['', 'dark'] as const) {

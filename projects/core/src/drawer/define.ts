@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/cancel.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader } from '@nvidia-elements/core/drawer';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Drawer);
 define(DrawerFooter);

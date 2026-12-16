@@ -3,11 +3,13 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './sort-button.css?inline';
 
 const i18nDefaults = {
@@ -62,7 +64,10 @@ export class SortButton extends ButtonFormControlMixin(LitElement) {
   render() {
     return html`
       <div internal-host focus-within>
-        <nve-icon part="icon" .name=${this.sort === 'descending' ? 'sort-descending' : 'sort-ascending'} aria-hidden="true"></nve-icon>
+        <nve-icon
+          part="icon"
+          .name=${this.sort === 'descending' ? 'sort-descending' : 'sort-ascending'}
+          aria-hidden="true"></nve-icon>
       </div>
     `;
   }

@@ -6,28 +6,24 @@ import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
+import { Ghost } from '@nvidia-elements/core/ghost';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
-import { Ghost } from '@nvidia-elements/core/ghost';
 
 import { DashboardArrangementController } from './controllers/arrangement.controller.js';
 import { DashboardCommandController } from './controllers/command.controller.js';
 import { DashboardCompositionController } from './controllers/composition.controller.js';
 import { DashboardFullscreenController } from './controllers/fullscreen.controller.js';
 import { DashboardInteractionController } from './controllers/interaction.controller.js';
+import type { DashboardPointerPresentation } from './controllers/interaction.controller.js';
 import { DashboardMeasurementController } from './controllers/measurement.controller.js';
+import type { DashboardCommandContext, DashboardGridPlacement, DashboardLayout } from './dashboard.types.js';
+import { sameDashboardLayout } from './utils/comparison.utils.js';
 import { getDashboardCanvasSize, getDashboardPixelPlacement } from './utils/geometry.utils.js';
+import type { DashboardPixelPlacement } from './utils/geometry.utils.js';
 import { createDefaultDashboardLayout, normalizeDashboardValue, reconcileDashboard } from './utils/layout.utils.js';
 import { resolveDashboardTarget } from './utils/movement.utils.js';
-import { sameDashboardLayout } from './utils/comparison.utils.js';
-
-import type { DashboardPointerPresentation } from './controllers/interaction.controller.js';
-import type { DashboardPixelPlacement } from './utils/geometry.utils.js';
-
-import type { DashboardCommandContext, DashboardGridPlacement, DashboardLayout } from './dashboard.types.js';
-
 import styles from './dashboard.css?inline';
 
 const i18nDefaults = {
@@ -555,7 +551,9 @@ export class Dashboard extends LitElement {
 
   #renderGhost(preview: DashboardPixelPlacement | undefined) {
     return preview
-      ? html`<nve-ghost part="ghost" style=${styleMap({ '--_dashboard-inline-start': `${preview.inlineStart}px`, top: `${preview.top}px`, width: `${preview.width}px`, height: `${preview.height}px`, ...this.#composition.ghostCorners })}></nve-ghost>`
+      ? html`<nve-ghost
+          part="ghost"
+          style=${styleMap({ '--_dashboard-inline-start': `${preview.inlineStart}px`, top: `${preview.top}px`, width: `${preview.width}px`, height: `${preview.height}px`, ...this.#composition.ghostCorners })}></nve-ghost>`
       : null;
   }
 
@@ -569,22 +567,14 @@ export class Dashboard extends LitElement {
             class="canvas"
             ?hidden=${!isServer && this.#restoring && !geometry.presented}
             ?data-arranging=${!!this.#pointerPresentation?.preview}
-            style=${styleMap(this.#getCanvasStyle(geometry))}
-          >
+            style=${styleMap(this.#getCanvasStyle(geometry))}>
             <slot @slotchange=${() => this.requestUpdate()}></slot>
             ${this.#renderStartCue()} ${this.#renderGhost(preview)}
           </div>
         </div>
         <div class="metric" aria-hidden="true"></div>
         <div class="gap-metric" aria-hidden="true"></div>
-        <div
-          class="announcement"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          ${this.announcement}
-        </div>
+        <div class="announcement" role="status" aria-live="polite" aria-atomic="true"> ${this.announcement} </div>
       </div>
     `;
   }

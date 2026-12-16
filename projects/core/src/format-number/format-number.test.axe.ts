@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
+import { FormatNumber } from '@nvidia-elements/core/format-number';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { FormatNumber } from '@nvidia-elements/core/format-number';
 import '@nvidia-elements/core/format-number/define.js';
 
 describe(FormatNumber.metadata.tag, () => {

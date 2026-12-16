@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { FormatRelativeTime } from '@nvidia-elements/core/format-relative-time';
 import { LogService } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/format-relative-time/define.js';
 
 const NOW = new Date('2023-07-28T12:00:00.000Z');
@@ -67,7 +69,9 @@ describe(FormatRelativeTime.metadata.tag, () => {
     removeFixture(fixture);
 
     fixture = await createFixture(
-      html`<nve-format-relative-time locale="en-US" date="2023-07-26T12:00:00.000Z">2023-07-27T12:00:00.000Z</nve-format-relative-time>`
+      html`<nve-format-relative-time locale="en-US" date="2023-07-26T12:00:00.000Z"
+        >2023-07-27T12:00:00.000Z</nve-format-relative-time
+      >`
     );
     element = fixture.querySelector(FormatRelativeTime.metadata.tag);
     await elementIsStable(element);

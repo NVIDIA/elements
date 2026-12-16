@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
 import '@nvidia-elements/core/joystick/define.js';

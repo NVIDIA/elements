@@ -3,9 +3,9 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { WorkspaceCommandController } from './workspace-command.controller.js';
-
 import '../define.js';
 
 function createHost() {

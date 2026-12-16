@@ -4,12 +4,15 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture, required, untilEvent } from '@internals/testing';
-import { Tree } from '@nvidia-elements/core/tree';
+
 import { KeyNavigationListController } from '@nvidia-elements/core/internal';
+import { Tree } from '@nvidia-elements/core/tree';
 import { TreeNode } from '@nvidia-elements/core/tree';
+
+import { createFixture, elementIsStable, removeFixture, required, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/tree/define.js';
 import '@nvidia-elements/core/icon/define.js';
+
 import '@nvidia-elements/styles/typography.css';
 
 /* eslint-disable @nvidia-elements/lint/no-missing-slotted-elements */
@@ -701,8 +704,10 @@ describe(`${Tree.metadata.tag} keyboard navigation and dynamic nodes`, () => {
     fixture = await createFixture(html`
       <button id="before">Before tree</button>
       <nve-tree behavior-expand>
-        <nve-tree-node expanded><span>Parent</span>
-          <nve-tree-node expanded><span>Child</span>
+        <nve-tree-node expanded
+          ><span>Parent</span>
+          <nve-tree-node expanded
+            ><span>Child</span>
             <nve-tree-node><span>Grandchild</span></nve-tree-node>
           </nve-tree-node>
         </nve-tree-node>

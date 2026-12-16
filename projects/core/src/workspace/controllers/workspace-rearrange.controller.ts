@@ -12,15 +12,7 @@ import {
   type Rect
 } from '@nvidia-elements/core/internal';
 
-import { decidePlacement, decidePointerPlacement } from '../utils/interaction/placement-decision.utils.js';
-import { getWorkspacePanelSource } from '../utils/model/membership.utils.js';
-import { findGroup } from '../utils/model/operations.utils.js';
-import { createInitialReservation } from '../utils/placement/origin.utils.js';
-import { evaluatePlacementOffer } from '../utils/placement/preparation.utils.js';
-import { WorkspacePlacementSession } from '../utils/placement/session.utils.js';
-import { captureTabScroll, captureWorkspaceFocus } from '../utils/presentation/composition.utils.js';
-import { getInitialDragCue } from '../utils/presentation/groups.utils.js';
-
+import type { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
 import type {
   WorkspaceDragAllocation,
   WorkspaceDragCue,
@@ -29,9 +21,15 @@ import type {
   WorkspaceDropIntent,
   WorkspaceOfferContext
 } from '../utils/interaction/drag-preview.utils.js';
+import { decidePlacement, decidePointerPlacement } from '../utils/interaction/placement-decision.utils.js';
+import { getWorkspacePanelSource } from '../utils/model/membership.utils.js';
+import { findGroup } from '../utils/model/operations.utils.js';
+import { createInitialReservation } from '../utils/placement/origin.utils.js';
+import { evaluatePlacementOffer } from '../utils/placement/preparation.utils.js';
+import { WorkspacePlacementSession } from '../utils/placement/session.utils.js';
+import { captureTabScroll, captureWorkspaceFocus } from '../utils/presentation/composition.utils.js';
+import { getInitialDragCue } from '../utils/presentation/groups.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
-import type { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
-
 import type { WorkspaceLayout } from '../workspace.types.js';
 
 export interface WorkspaceRearrangeCapabilities {

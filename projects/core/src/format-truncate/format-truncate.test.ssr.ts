@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { FormatTruncate } from '@nvidia-elements/core/format-truncate';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/format-truncate/define.js';
 
 describe(FormatTruncate.metadata.tag, () => {

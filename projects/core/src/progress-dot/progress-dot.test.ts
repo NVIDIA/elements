@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { I18nService } from '@nvidia-elements/core/internal';
 import { ProgressDot } from '@nvidia-elements/core/progress-dot';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import reducedMotionStyles from '@nvidia-elements/themes/reduced-motion.css?inline';
 import '@nvidia-elements/core/progress-dot/define.js';
 

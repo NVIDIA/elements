@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Pulse } from '@nvidia-elements/core/pulse';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Pulse);
 

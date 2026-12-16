@@ -4,13 +4,15 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { Size, SupportStatus } from '@nvidia-elements/core/internal';
-import { statusIcons } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { statusIcons } from '@nvidia-elements/core/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Size, SupportStatus } from '@nvidia-elements/core/internal';
+
 import styles from './progress-ring.css?inline';
 
 const i18nDefaults = {
@@ -77,14 +79,21 @@ export class ProgressRing extends LitElement {
       <div internal-host ?indeterminate=${this.value === undefined}>
         <svg viewBox="0 0 16 16" role="presentation">
           <circle cx="8px" cy="8px" r="6.5px" class="background"></circle>
-          <circle cx="8px" cy="8px" r="6.5px" class="progress-ring-circle"
-            stroke-dasharray=${`${((this.value ?? 0) / (this.max ?? 100)) * 44}px 44px`}>
-          </circle>
+          <circle
+            cx="8px"
+            cy="8px"
+            r="6.5px"
+            class="progress-ring-circle"
+            stroke-dasharray=${`${((this.value ?? 0) / (this.max ?? 100)) * 44}px 44px`}></circle>
         </svg>
         <slot>
           ${
             this.status !== 'accent'
-              ? html`<nve-icon part="icon" .name=${this.status ? statusIcons[this.status] : undefined} .status=${this.status} aria-hidden="true"></nve-icon>`
+              ? html`<nve-icon
+                  part="icon"
+                  .name=${this.status ? statusIcons[this.status] : undefined}
+                  .status=${this.status}
+                  aria-hidden="true"></nve-icon>`
               : ''
           }
         </slot>

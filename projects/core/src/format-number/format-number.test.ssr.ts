@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { FormatNumber } from '@nvidia-elements/core/format-number';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/format-number/define.js';
 
 describe(FormatNumber.metadata.tag, () => {

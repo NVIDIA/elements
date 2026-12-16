@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Date } from '@nvidia-elements/core/date';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/date/define.js';
 
 describe(Date.metadata.tag, () => {

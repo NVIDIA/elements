@@ -3,13 +3,15 @@
 
 import { html } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { Size } from '@nvidia-elements/core/internal';
+
+import { Button } from '@nvidia-elements/core/button';
+import { Icon } from '@nvidia-elements/core/icon';
 import { removeEmptySlotWhitespace } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Button } from '@nvidia-elements/core/button';
 import type { IconName } from '@nvidia-elements/core/icon';
-import { Icon } from '@nvidia-elements/core/icon';
+import type { Size } from '@nvidia-elements/core/internal';
+
 import styles from './icon-button.css?inline';
 
 /**
@@ -70,7 +72,13 @@ export class IconButton extends Button {
     return html`
       <div internal-host interaction-state focus-within aria-hidden="true">
         <slot @slotchange=${(e: Event) => removeEmptySlotWhitespace(e.target as HTMLSlotElement)}>
-          <nve-icon .name=${this.iconName} .appearance=${this.appearance} .direction=${this.direction} .size=${this.size} aria-hidden="true" part="icon"></nve-icon>
+          <nve-icon
+            .name=${this.iconName}
+            .appearance=${this.appearance}
+            .direction=${this.direction}
+            .size=${this.size}
+            aria-hidden="true"
+            part="icon"></nve-icon>
         </slot>
       </div>
       <slot name="anchor"></slot>

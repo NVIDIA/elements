@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/badge/define.js';
 import '@nvidia-elements/core/format-bytes/define.js';
 import '@nvidia-elements/core/meter/define.js';
@@ -12,9 +13,7 @@ export default { title: 'Elements/Meter', component: 'nve-meter' };
  * @summary Show storage usage against a known capacity, with an accessible label and units that explain the measurement.
  */
 export const Default = {
-  render: () => html`
-    <nve-meter value="58" max="128" aria-label="Storage used" aria-valuetext="58 GB of 128 GB used"></nve-meter>
-  `
+  render: () => html` <nve-meter value="58" max="128" aria-label="Storage used" aria-valuetext="58 GB of 128 GB used"></nve-meter> `
 };
 
 /**
@@ -50,13 +49,13 @@ export const PartialCapacity = {
  */
 export const Labeled = {
   render: () => html`
-<div nve-layout="column gap:xs">
-  <div nve-layout="row align:space-between">
-    <label id="storage-used-label" for="storage-used" nve-text="label sm">Storage Used</label>
-    <p nve-text="label emphasis sm">80%</p>
-  </div>
-  <nve-meter id="storage-used" aria-labelledby="storage-used-label" status="accent" value="80"></nve-meter>
-</div>
+    <div nve-layout="column gap:xs">
+      <div nve-layout="row align:space-between">
+        <label id="storage-used-label" for="storage-used" nve-text="label sm">Storage Used</label>
+        <p nve-text="label emphasis sm">80%</p>
+      </div>
+      <nve-meter id="storage-used" aria-labelledby="storage-used-label" status="accent" value="80"></nve-meter>
+    </div>
   `
 };
 
@@ -147,7 +146,11 @@ export const Color = {
  */
 export const Customization = {
   render: () => html`
-    <nve-meter value="58" max="128" aria-label="Storage used" aria-valuetext="58 GB of 128 GB used"
+    <nve-meter
+      value="58"
+      max="128"
+      aria-label="Storage used"
+      aria-valuetext="58 GB of 128 GB used"
       style="--height: 8px; --background: lightgray; --accent-color: #76b900;"></nve-meter>
   `
 };
@@ -156,7 +159,5 @@ export const Customization = {
  * @summary Display a temperature on a range that crosses zero. The fill starts at the minimum while the accessible value retains the temperature scale.
  */
 export const NonzeroRange = {
-  render: () => html`
-    <nve-meter min="-20" max="80" value="30" aria-label="Temperature" aria-valuetext="30 degrees Celsius"></nve-meter>
-  `
+  render: () => html` <nve-meter min="-20" max="80" value="30" aria-label="Temperature" aria-valuetext="30 degrees Celsius"></nve-meter> `
 };

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LitElement, html, type PropertyValues } from 'lit';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { property } from 'lit/decorators/property.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './iframe.css?inline';
 
 type ResizeMessage = {
@@ -159,8 +161,7 @@ export class Iframe extends LitElement {
       class=${typeof this.srcdoc === 'string' ? 'document' : ''}
       title=${this.ariaLabel ?? ''}
       sandbox=${this.sandbox}
-      @load=${this.#handleLoad}
-    ></iframe>`;
+      @load=${this.#handleLoad}></iframe>`;
   }
 
   connectedCallback() {

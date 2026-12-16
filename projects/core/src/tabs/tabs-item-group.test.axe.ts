@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
 import '@nvidia-elements/core/tabs/define.js';
@@ -22,7 +23,12 @@ describe('nve-tabs-item-group', () => {
           <nve-tabs-item role="tab" selected aria-controls="experiment-panel" id="experiment-tab">
             <span slot="prefix" aria-hidden="true">●</span>Experiment
           </nve-tabs-item>
-          <nve-icon-button role="button" slot="suffix" icon-name="cancel" size="sm" aria-label="Close experiment"></nve-icon-button>
+          <nve-icon-button
+            role="button"
+            slot="suffix"
+            icon-name="cancel"
+            size="sm"
+            aria-label="Close experiment"></nve-icon-button>
         </nve-tabs-item-group>
         <nve-tabs-item-group>
           <button slot="prefix" type="button" aria-label="Pin comparison" aria-pressed="false">Pin</button>

@@ -3,12 +3,14 @@
 
 import { html } from 'lit';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
-import '@nvidia-elements/core/preferences-input/define.js';
+
 import { type Control } from '@nvidia-elements/core/forms';
 import { type MenuItem } from '@nvidia-elements/core/menu';
+import '@nvidia-elements/core/preferences-input/define.js';
+import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
 import { type Switch } from '@nvidia-elements/core/switch';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 
 describe(`${PreferencesInput.metadata.tag}: style check`, () => {
   let fixture: HTMLElement;

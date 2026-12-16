@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Pagination } from '@nvidia-elements/core/pagination';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Pagination } from '@nvidia-elements/core/pagination';
 import '@nvidia-elements/core/pagination/define.js';
 
 describe(Pagination.metadata.tag, () => {

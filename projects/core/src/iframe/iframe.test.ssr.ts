@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Iframe } from '@nvidia-elements/core/iframe';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/iframe/define.js';
 
 describe(Iframe.metadata.tag, () => {

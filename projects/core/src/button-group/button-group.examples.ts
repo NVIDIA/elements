@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button-group/define.js';
 import '@nvidia-elements/core/divider/define.js';
 
 export default {
   title: 'Elements/Button Group',
-  component: 'nve-button-group',
+  component: 'nve-button-group'
 };
 
 /**
@@ -28,11 +29,11 @@ export const Default = {
  */
 export const SingleSelect = {
   render: () => html`
-  <nve-button-group behavior-select="single">
-    <nve-icon-button pressed container="flat" icon-name="bars-3-bottom-left"></nve-icon-button>
-    <nve-icon-button container="flat" icon-name="bars-3-bottom-right"></nve-icon-button>
-    <nve-icon-button container="flat" icon-name="bars-4"></nve-icon-button>
-  </nve-button-group>
+    <nve-button-group behavior-select="single">
+      <nve-icon-button pressed container="flat" icon-name="bars-3-bottom-left"></nve-icon-button>
+      <nve-icon-button container="flat" icon-name="bars-3-bottom-right"></nve-icon-button>
+      <nve-icon-button container="flat" icon-name="bars-4"></nve-icon-button>
+    </nve-button-group>
   `
 };
 
@@ -99,13 +100,13 @@ export const ActionSplit = {
         <nve-divider orientation="vertical"></nve-divider>
         <nve-icon-button icon-name="caret" size="sm" direction="down"></nve-icon-button>
       </nve-button-group>
-      
+
       <nve-button-group interaction="emphasis">
         <nve-button>button</nve-button>
         <nve-divider orientation="vertical"></nve-divider>
         <nve-icon-button icon-name="caret" size="sm" direction="down"></nve-icon-button>
       </nve-button-group>
-      
+
       <nve-button-group interaction="destructive">
         <nve-button>button</nve-button>
         <nve-divider orientation="vertical"></nve-divider>
@@ -126,14 +127,14 @@ export const ActionSplitRounded = {
         <nve-divider orientation="vertical"></nve-divider>
         <nve-icon-button icon-name="caret" size="sm" direction="down"></nve-icon-button>
       </nve-button-group>
-      
+
       <nve-button-group container="rounded" interaction="emphasis">
         <nve-button>button</nve-button>
         <nve-divider orientation="vertical"></nve-divider>
         <nve-icon-button icon-name="caret" size="sm" direction="down"></nve-icon-button>
       </nve-button-group>
-      
-      <nve-button-group container="rounded"  interaction="destructive">
+
+      <nve-button-group container="rounded" interaction="destructive">
         <nve-button>button</nve-button>
         <nve-divider orientation="vertical"></nve-divider>
         <nve-icon-button icon-name="caret" size="sm" direction="down"></nve-icon-button>

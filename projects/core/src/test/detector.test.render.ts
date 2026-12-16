@@ -1,8 +1,9 @@
-import type { TemplateResult } from 'lit';
-import { html } from 'lit';
 import * as fs from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
+import type { TemplateResult } from 'lit';
+import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 import { VitePlaywrightRunner } from '@internals/vite/runners/playwright.js';
 

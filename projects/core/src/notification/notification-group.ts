@@ -3,9 +3,11 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import { audit, popoverStyles, TypeNativePopoverController } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import styles from './notification-group.css?inline';
 
 /**
@@ -54,9 +56,9 @@ export class NotificationGroup extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <slot @slotchange=${() => this.showPopover()}></slot>
-    </div>
+      <div internal-host>
+        <slot @slotchange=${() => this.showPopover()}></slot>
+      </div>
     `;
   }
 }

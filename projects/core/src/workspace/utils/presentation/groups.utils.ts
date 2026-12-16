@@ -3,17 +3,14 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspacePanel } from '../../panel/panel.js';
+import type { WorkspaceNode } from '../../workspace.types.js';
+import type { WorkspacePlacedGroup } from '../geometry/allocation.utils.js';
 import { clipCue } from '../interaction/drag-preview.utils.js';
+import type { WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
 import { getPanelMembershipKey } from '../model/membership.utils.js';
 import { findGroup } from '../model/operations.utils.js';
-
-import type { WorkspacePlacedGroup } from '../geometry/allocation.utils.js';
-import type { WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
 import type { WorkspaceMeasurements } from './measurements.utils.js';
-
-import type { WorkspacePanel } from '../../panel/panel.js';
-
-import type { WorkspaceNode } from '../../workspace.types.js';
 
 export interface WorkspacePresentedGroup {
   key: string;

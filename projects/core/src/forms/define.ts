@@ -6,8 +6,8 @@ import '@nvidia-elements/core/icon/icons/exclamation-triangle.js';
 import '@nvidia-elements/core/icon/icons/checkmark-circle.js';
 import '@nvidia-elements/core/icon/icons/exclamation-circle.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Control, ControlGroup, ControlMessage } from '@nvidia-elements/core/forms';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Control);
 define(ControlGroup);

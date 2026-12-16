@@ -4,16 +4,27 @@
 import { html, LitElement, css } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
-import type { StateScrollConfig } from '@nvidia-elements/core/internal';
+
 import { stateScroll } from '@nvidia-elements/core/internal';
+import type { StateScrollConfig } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 
 @stateScroll<StateScrollControllerTestElement>()
 @customElement('state-scroll-controller-test-element')
 class StateScrollControllerTestElement extends LitElement {
   declare _internals: ElementInternals;
 
-  static styles = [css`:host { overflow: auto; width: 50px; height: 50px; display: block; }`];
+  static styles = [
+    css`
+      :host {
+        overflow: auto;
+        width: 50px;
+        height: 50px;
+        display: block;
+      }
+    `
+  ];
 
   // defaults
   stateScrollConfig = {

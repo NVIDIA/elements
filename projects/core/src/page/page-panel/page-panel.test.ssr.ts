@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { PagePanel } from '@nvidia-elements/core/page';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/page/define.js';
 
 describe(PagePanel.metadata.tag, () => {

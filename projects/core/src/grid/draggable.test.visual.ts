@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
-import { visualRunner } from '@internals/vite';
+
 import examples from '@nvidia-elements/core/grid/grid.examples.json' with { type: 'json' };
+
+import { visualRunner } from '@internals/vite';
 
 function template(theme = '', sourceState = 'active') {
   return `

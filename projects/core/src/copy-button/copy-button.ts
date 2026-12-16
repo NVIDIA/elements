@@ -4,13 +4,15 @@
 import { html, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { Button } from '@nvidia-elements/core/button';
 import { Icon } from '@nvidia-elements/core/icon';
 import { Toast } from '@nvidia-elements/core/toast';
 import { Tooltip } from '@nvidia-elements/core/tooltip';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './copy-button.css?inline';
 
 const i18nDefaults = {
@@ -80,17 +82,24 @@ export class CopyButton extends Button {
 
   render() {
     return html`
-     <div id="btn" internal-host interaction-state focus-within>
+      <div id="btn" internal-host interaction-state focus-within>
         <slot></slot>
         ${
           this.copied
-            ? html`<nve-icon part="icon" name="check" status="success" .size=${this.size} aria-hidden="true"></nve-icon>`
-            : html`<slot name="icon"><nve-icon part="icon" name="copy" .size=${this.size} aria-hidden="true"></nve-icon></slot>`
+            ? html`<nve-icon
+                part="icon"
+                name="check"
+                status="success"
+                .size=${this.size}
+                aria-hidden="true"></nve-icon>`
+            : html`<slot name="icon"
+                ><nve-icon part="icon" name="copy" .size=${this.size} aria-hidden="true"></nve-icon
+              ></slot>`
         }
-     </div>
-     ${this.showToast ? html`<nve-toast part="toast" @close=${this.#close} status="success" anchor="btn" position="top" close-timeout="1500">${this.i18n.copied}</nve-toast>` : nothing}
-     ${this.showTooltip && !this.showToast ? html`<nve-tooltip part="tooltip" exportparts="arrow:tooltip-arrow" anchor="btn">${this.ariaLabel ?? this.i18n.copy}</nve-tooltip>` : nothing}
-   `;
+      </div>
+      ${this.showToast ? html`<nve-toast part="toast" @close=${this.#close} status="success" anchor="btn" position="top" close-timeout="1500">${this.i18n.copied}</nve-toast>` : nothing}
+      ${this.showTooltip && !this.showToast ? html`<nve-tooltip part="tooltip" exportparts="arrow:tooltip-arrow" anchor="btn">${this.ariaLabel ?? this.i18n.copy}</nve-tooltip>` : nothing}
+    `;
   }
 
   connectedCallback() {

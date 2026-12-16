@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { placePanels } from '../model/operations.utils.js';
 import {
   admitsWorkspaceMove,
   getMinimumWorkspaceDimensions,
@@ -10,11 +12,7 @@ import {
   sameWorkspaceRequirements,
   snapshotWorkspaceRequirements
 } from './sizing.utils.js';
-import { placePanels } from '../model/operations.utils.js';
-
 import type { WorkspaceRequirements } from './sizing.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const group = (...panels: string[]): WorkspaceGroup => ({ type: 'group', panels, active: panels[0] ?? '' });
 const row = (axis: 'horizontal' | 'vertical', ...children: WorkspaceNode[]): WorkspaceNode => ({

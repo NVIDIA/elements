@@ -4,8 +4,9 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
+
 import { audit, AuditController } from '@nvidia-elements/core/internal';
+import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
 import '@nvidia-elements/core/page/define.js';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/dialog/define.js';
@@ -16,6 +17,7 @@ import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/steps/define.js';
 import '@nvidia-elements/core/tree/define.js';
+
 import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import { DOCS_LOG_URL } from '../utils/audit-logs.js';
 
@@ -68,7 +70,7 @@ describe('audit.controller instance tracking', () => {
     globalThis.NVE_ELEMENTS.state.env = 'development';
     console.warn = () => null;
     vi.spyOn(console, 'warn');
-    fixture = await createFixture(html` `);
+    fixture = await createFixture();
   });
 
   afterEach(() => {
@@ -135,7 +137,7 @@ describe('audit.controller count boundaries', () => {
     GlobalStateService.state.env = 'development';
     GlobalStateService.state.audit = {};
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    fixture = await createFixture(html` `);
+    fixture = await createFixture();
   });
 
   afterEach(() => {
@@ -239,10 +241,11 @@ describe('audit.controller slotted validation', () => {
     console.warn = () => null;
     vi.spyOn(console, 'warn');
 
-    fixture = await createFixture(html`
-      <audit-controller-test-element>
+    fixture = await createFixture(
+      html` <audit-controller-test-element>
         <div></div>
-      </audit-controller-test-element>`);
+      </audit-controller-test-element>`
+    );
     element = fixture.querySelector<AuditTestElement>('audit-controller-test-element');
     await elementIsStable(element);
   });
@@ -272,10 +275,11 @@ describe('audit.controller parent validation', () => {
 
     logEvent = untilEvent(document, 'NVE_ELEMENTS_LOG');
 
-    fixture = await createFixture(html`
-      <div>
+    fixture = await createFixture(
+      html` <div>
         <audit-controller-test-parent-element></audit-controller-test-parent-element>
-      </div>`);
+      </div>`
+    );
     element = fixture.querySelector<AuditTestParentElement>('audit-controller-test-parent-element');
     await elementIsStable(element);
   });
@@ -301,7 +305,7 @@ describe('component parent diagnostics', () => {
   beforeEach(async () => {
     GlobalStateService.state.env = 'development';
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    fixture = await createFixture(html` `);
+    fixture = await createFixture();
   });
 
   afterEach(() => {

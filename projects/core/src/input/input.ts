@@ -3,9 +3,11 @@
 
 import type { CSSResult } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { Control } from '@nvidia-elements/core/forms';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
+
 import styles from './input.css?inline';
 
 export const inputStyles = styles;

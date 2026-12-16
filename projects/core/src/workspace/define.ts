@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { define } from '@nvidia-elements/foundations/internal/define';
-
 import {
   Workspace,
   WorkspacePanel,
@@ -10,6 +8,7 @@ import {
   WorkspacePanelFooter,
   WorkspacePanelHeader
 } from '@nvidia-elements/core/workspace';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(WorkspacePanelHeader);
 define(WorkspacePanelContent);

@@ -3,6 +3,14 @@
 
 import { html } from 'lit';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+
+import { Dropdown } from '@nvidia-elements/core/dropdown';
+import { Icon } from '@nvidia-elements/core/icon';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { Menu, MenuItem } from '@nvidia-elements/core/menu';
+import { Select } from '@nvidia-elements/core/select';
+import { Tag } from '@nvidia-elements/core/tag';
+
 import {
   createFixture,
   removeFixture,
@@ -11,12 +19,6 @@ import {
   untilEvent,
   waitForAnimationFrames
 } from '@internals/testing';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import { Select } from '@nvidia-elements/core/select';
-import { Dropdown } from '@nvidia-elements/core/dropdown';
-import { Menu, MenuItem } from '@nvidia-elements/core/menu';
-import { Icon } from '@nvidia-elements/core/icon';
-import { Tag } from '@nvidia-elements/core/tag';
 import '@nvidia-elements/core/select/define.js';
 
 describe(Select.metadata.tag, () => {
@@ -35,7 +37,7 @@ describe(Select.metadata.tag, () => {
             Option 3
             <template>
               Option 3
-              <span>Custom Content</span> 
+              <span>Custom Content</span>
             </template>
           </option>
         </select>

@@ -9,9 +9,7 @@ import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
 import { sameHeaderConfiguration } from '../utils/presentation/header-configuration.utils.js';
-
 import type { WorkspaceHeaderConfiguration } from '../utils/presentation/header-configuration.utils.js';
-
 import styles from './panel-header.css?inline';
 
 /**
@@ -95,18 +93,15 @@ export class WorkspacePanelHeader extends LitElement {
                   name="prefix"
                   ?data-empty=${!isServer && !this.querySelector(':scope > [slot="prefix"]')}
                   @slotchange=${() => this.requestUpdate()}></slot>
-                <span class="title-content"><slot @slotchange=${() => this.requestUpdate()}></slot>${this.#hasTitle() ? null : this.parentElement?.id}</span>
+                <span class="title-content"
+                  ><slot @slotchange=${() => this.requestUpdate()}></slot
+                  >${this.#hasTitle() ? null : this.parentElement?.id}</span
+                >
               </span>
             </div>
           </div>
         </div>
-        ${
-          selected
-            ? html`
-              <div class="separator" style=${`top:${headerHeight}px`} aria-hidden="true"></div>
-            `
-            : null
-        }
+        ${selected ? html` <div class="separator" style=${`top:${headerHeight}px`} aria-hidden="true"></div> ` : null}
         <div
           class="suffix"
           ?data-group-actions=${suffixEnd > 0}

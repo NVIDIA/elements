@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Datetime } from '@nvidia-elements/core/datetime';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/datetime/define.js';
 
 describe(Datetime.metadata.tag, () => {
@@ -13,7 +15,7 @@ describe(Datetime.metadata.tag, () => {
       <nve-datetime>
         <label>label</label>
         <input type="datetime-local" />
-      </nve-datetime>  
+      </nve-datetime>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-datetime')).toBe(true);

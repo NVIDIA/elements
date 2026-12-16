@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { getBoundaryPlacementOffers, getBoundarySide } from './boundary.utils.js';
-
 import type { WorkspaceInsertionOffer } from './insertion-offers.utils.js';
 
 const bounds = { x: 0, y: 0, width: 600, height: 300 };

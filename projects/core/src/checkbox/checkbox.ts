@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { CSSResult } from 'lit';
+
+import { Control } from '@nvidia-elements/core/forms';
 import { audit, hostAttr } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
+
 import styles from './checkbox.css?inline';
 
 /**

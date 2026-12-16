@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { File } from '@nvidia-elements/core/file';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/file/define.js';
 
 describe(File.metadata.tag, () => {
@@ -13,7 +15,7 @@ describe(File.metadata.tag, () => {
       <nve-file>
         <label>label</label>
         <input type="file" />
-      </nve-file>  
+      </nve-file>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-file')).toBe(true);

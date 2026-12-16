@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Page } from '@nvidia-elements/core/page';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/page/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 
@@ -105,7 +107,9 @@ describe(Page.metadata.tag, () => {
         <nve-page-panel slot="left" style="width: 200px;"></nve-page-panel>
         <nve-resize-handle slot="left" orientation="vertical" aria-label="Resize left panel"></nve-resize-handle>
         <main style="height: 300px;">
-          <div id="surface" style="position: relative; height: 100%; background: var(--nve-sys-layer-container-background);"></div>
+          <div
+            id="surface"
+            style="position: relative; height: 100%; background: var(--nve-sys-layer-container-background);"></div>
         </main>
         <nve-resize-handle slot="right" orientation="vertical" aria-label="Resize right panel"></nve-resize-handle>
         <nve-page-panel slot="right" style="width: 200px;"></nve-page-panel>

@@ -3,6 +3,7 @@
 
 import { html, LitElement, nothing } from 'lit';
 import { state } from 'lit/decorators/state.js';
+
 import '@nvidia-elements/core/tree/define.js';
 import '@nvidia-elements/core/checkbox/define.js';
 import '@nvidia-elements/core/input/define.js';
@@ -11,7 +12,7 @@ import '@nvidia-elements/core/progress-ring/define.js';
 
 export default {
   title: 'Elements/Tree',
-  component: 'nve-tree',
+  component: 'nve-tree'
 };
 
 /**
@@ -226,7 +227,7 @@ export const SelectEvent = {
       const selectedDisplay = document.querySelector('#selected-node');
       const historyList = document.querySelector('#selection-history');
       const history = [];
-      tree.addEventListener('select', (e) => {
+      tree.addEventListener('select', e => {
         const node = e.detail;
         const nodeText = node.textContent?.trim().split('\\n')[0] ?? 'Unknown';
         selectedDisplay.textContent = nodeText;
@@ -319,9 +320,7 @@ export const Async = {
         <nve-tree-node expanded>
           node 1-3
           <nve-tree-node>
-            <div nve-layout="row gap:xs">
-              <nve-progress-ring status="accent" size="xs"></nve-progress-ring> loading
-            </div>
+            <div nve-layout="row gap:xs"> <nve-progress-ring status="accent" size="xs"></nve-progress-ring> loading </div>
           </nve-tree-node>
         </nve-tree-node>
       </nve-tree-node>
@@ -352,16 +351,18 @@ export const Async = {
  */
 export const PrefixSuffix = {
   render: () => html`
-<nve-tree behavior-expand behavior-select selectable="single" aria-label="Robot workspace files">
-  <nve-tree-node expanded>
-    <nve-icon name="folder" slot="prefix"></nve-icon> src
-    <nve-tree-node expanded>
-      <nve-icon name="folder" slot="prefix"></nve-icon> navigation
-      <nve-tree-node selected><nve-icon name="code" slot="prefix"></nve-icon> controller.py <nve-dot status="accent" size="sm" slot="suffix"></nve-dot></nve-tree-node>
-      <nve-tree-node><nve-icon name="code" slot="prefix"></nve-icon> planner.py</nve-tree-node>
-    </nve-tree-node>
-  </nve-tree-node>
-</nve-tree>
+    <nve-tree behavior-expand behavior-select selectable="single" aria-label="Robot workspace files">
+      <nve-tree-node expanded>
+        <nve-icon name="folder" slot="prefix"></nve-icon> src
+        <nve-tree-node expanded>
+          <nve-icon name="folder" slot="prefix"></nve-icon> navigation
+          <nve-tree-node selected
+            ><nve-icon name="code" slot="prefix"></nve-icon> controller.py <nve-dot status="accent" size="sm" slot="suffix"></nve-dot
+          ></nve-tree-node>
+          <nve-tree-node><nve-icon name="code" slot="prefix"></nve-icon> planner.py</nve-tree-node>
+        </nve-tree-node>
+      </nve-tree-node>
+    </nve-tree>
   `
 };
 
@@ -381,9 +382,7 @@ export const NodeContent = {
           <a href="." nve-text="link">node link</a>
           <nve-dot status="accent" size="sm" slot="suffix"></nve-dot>
         </nve-tree-node>
-        <nve-tree-node>
-          inline content <nve-dot status="success" size="sm"></nve-dot>
-        </nve-tree-node>
+        <nve-tree-node> inline content <nve-dot status="success" size="sm"></nve-dot> </nve-tree-node>
         <nve-tree-node>
           <div nve-text="body sm muted" nve-layout="pad-bottom:xs">block</div>
           <p nve-text="body sm">content</p>
@@ -467,11 +466,11 @@ export const NodeContent = {
  */
 export const MaxWidth = {
   render: () => html`
-<nve-tree style="max-width: 500px; outline: 1px dashed red;">
-  <nve-tree-node style="outline: 1px dashed blue;">
-    <p nve-text="label truncate">1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890</p>
-  </nve-tree-node>
-</nve-tree>
+    <nve-tree style="max-width: 500px; outline: 1px dashed red;">
+      <nve-tree-node style="outline: 1px dashed blue;">
+        <p nve-text="label truncate">1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890_1234567890</p>
+      </nve-tree-node>
+    </nve-tree>
   `
 };
 
@@ -558,24 +557,24 @@ export const BulkCreation = {
       <nve-tree-node id="root" expandable>Test</nve-tree-node>
     </nve-tree>
     <script type="module">
-    const rootEl = document.querySelector('nve-tree-node#root');
+      const rootEl = document.querySelector('nve-tree-node#root');
 
-    rootEl.addEventListener('open', () => {
-      const fragment = document.createDocumentFragment();
-      for (let i = 0; i < 400; i++) {
-        rootEl.expanded = true;
-        const childEl = document.createElement('nve-tree-node');
-        childEl.innerText = 'Child ' + i;
-        fragment.append(childEl);
-      }
-      rootEl.append(fragment);
-    });
+      rootEl.addEventListener('open', () => {
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < 400; i++) {
+          rootEl.expanded = true;
+          const childEl = document.createElement('nve-tree-node');
+          childEl.innerText = 'Child ' + i;
+          fragment.append(childEl);
+        }
+        rootEl.append(fragment);
+      });
 
-    rootEl.addEventListener('close', () => {
-      rootEl.expanded = false;
-      rootEl.replaceChildren(document.createTextNode('Test'));
-    });
-  </script>
+      rootEl.addEventListener('close', () => {
+        rootEl.expanded = false;
+        rootEl.replaceChildren(document.createTextNode('Test'));
+      });
+    </script>
   `
 };
 
@@ -597,18 +596,18 @@ export class TestDynamicTree extends LitElement {
   @state() nodes = createTree();
 
   render() {
-    return html`
-    <p nve-text="body">total nodes: 10,000</p>
-    <nve-tree border expandable>
-      ${this.nodes.map(node => this.#getNodeList(node))}
-    </nve-tree>`;
+    return html` <p nve-text="body">total nodes: 10,000</p>
+      <nve-tree border expandable> ${this.nodes.map(node => this.#getNodeList(node))} </nve-tree>`;
   }
 
   #getNodeList(node) {
-    return html`<nve-tree-node .expandable=${node.nodes.length} .expanded=${node.expanded} @open=${e => this.#open(e, node)} @close=${e => this.#close(e, node)}>
-      ${node.label} node
-      ${node.expanded ? node.nodes.map(n => html`${this.#getNodeList(n)}`) : nothing}
-    </nve-tree-node>`
+    return html`<nve-tree-node
+      .expandable=${node.nodes.length}
+      .expanded=${node.expanded}
+      @open=${e => this.#open(e, node)}
+      @close=${e => this.#close(e, node)}>
+      ${node.label} node ${node.expanded ? node.nodes.map(n => html`${this.#getNodeList(n)}`) : nothing}
+    </nve-tree-node>`;
   }
 
   #open(e, node) {
@@ -634,8 +633,8 @@ function createTree() {
       j.nodes = createNodeList(10);
       j.nodes.forEach(k => {
         k.nodes = createNodeList(10);
-      })
-    })
+      });
+    });
     return i;
   });
 }
