@@ -25,12 +25,5 @@ export const Default = {
  * @tags test-case
  */
 export const BufferedRanges = {
-  render: () => html`
-    <nve-media-time-range
-      min="0"
-      max="60"
-      value="16"
-      buffered-ranges='[{"start":0,"end":22},{"start":31,"end":48}]'
-    ></nve-media-time-range>
-  `
+  render: () => html` <nve-media-time-range min="0" max="60" value="16" buffered-ranges='[{"start":0,"end":22},{"start":31,"end":48}]'></nve-media-time-range> `
 };

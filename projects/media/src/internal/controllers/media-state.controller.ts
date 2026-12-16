@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
+
 import { getCommandTarget } from '../command-target.js';
 import { getTargetMediaState, isMediaState, mediaStateChange, type MediaState } from '../media-state.js';
 

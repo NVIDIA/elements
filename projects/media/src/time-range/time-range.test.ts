@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import { mediaCommands } from '../internal/media-command.js';
 import { createMediaState, mediaStateChange, type MediaState } from '../internal/media-state.js';
@@ -59,8 +60,7 @@ describe(MediaTimeRange.metadata.tag, () => {
         min="0"
         max="100"
         value="40"
-        buffered-ranges='[{"start":-10,"end":20},{"start":80,"end":120}]'
-      ></nve-media-time-range>
+        buffered-ranges='[{"start":-10,"end":20},{"start":80,"end":120}]'></nve-media-time-range>
     `);
     const bufferedRange = getElement<MediaTimeRange>(bufferedFixture, MediaTimeRange.metadata.tag);
     await elementIsStable(bufferedRange);

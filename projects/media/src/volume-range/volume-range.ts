@@ -5,10 +5,12 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { TypeCommandController } from '@nvidia-elements/forms/internal';
 import { SliderFormControlMixin } from '@nvidia-elements/forms/mixins';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { MediaStateController } from '../internal/controllers/media-state.controller.js';
 import { mediaCommands } from '../internal/media-command.js';
 import type { MediaState } from '../internal/media-state.js';
@@ -92,8 +94,7 @@ export class MediaVolumeRange extends SliderFormControlMixin(LitElement) {
           aria-label=${this.ariaLabel ?? this.i18n.volume}
           aria-readonly=${this.readOnly ? 'true' : nothing}
           @input=${this.#onInput}
-          @change=${this.#onChange}
-        />
+          @change=${this.#onChange} />
       </div>
     `;
   }

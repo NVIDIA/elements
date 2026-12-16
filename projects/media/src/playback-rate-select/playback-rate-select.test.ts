@@ -3,7 +3,9 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { LogService } from '@nvidia-elements/core/internal';
+
 import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import { mediaCommands } from '../internal/media-command.js';
 import { createMediaState, mediaStateChange, type MediaState } from '../internal/media-state.js';
@@ -194,8 +196,7 @@ describe(MediaPlaybackRateSelect.metadata.tag, () => {
         <nve-media-playback-rate-select
           name="rate"
           value="1.5"
-          rates="[0.25, 0.5, 1.5, 2]"
-        ></nve-media-playback-rate-select>
+          rates="[0.25, 0.5, 1.5, 2]"></nve-media-playback-rate-select>
       </form>
     `);
     const form = getElement<HTMLFormElement>(formFixture, 'form');

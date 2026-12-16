@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import { mediaCommands } from '../internal/media-command.js';
 import { createMediaState, mediaStateChange, type MediaState } from '../internal/media-state.js';

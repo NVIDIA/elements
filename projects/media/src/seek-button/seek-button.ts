@@ -4,12 +4,14 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { ButtonFormControlMixin, type ButtonType } from '@nvidia-elements/forms/mixins';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { ButtonFormControlMixin, type ButtonType } from '@nvidia-elements/forms/mixins';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { mediaCommands, type MediaCommand, type MediaSeekAction } from '../internal/media-command.js';
 import mediaButtonStyles from '../internal/media-button.css?inline';
 import styles from './seek-button.css?inline';
