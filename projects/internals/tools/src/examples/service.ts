@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ExamplesService as ExamplesServiceMetadata, type Example } from '@internals/metadata';
 import type { TemplateLintMessage } from '@nvidia-elements/lint/eslint/internals';
-import { service, tool, ToolError, ToolSupport } from '../internal/tools.js';
-import { getContextExamples, renderExampleMarkdown, searchContextExamples } from './utils.js';
-import { markdownDescription } from '../internal/utils.js';
+
+import { ExamplesService as ExamplesServiceMetadata, type Example } from '@internals/metadata';
 import { eslintSchema } from '../internal/schema.js';
+import { service, tool, ToolError, ToolSupport } from '../internal/tools.js';
+import { markdownDescription } from '../internal/utils.js';
+import { getContextExamples, renderExampleMarkdown, searchContextExamples } from './utils.js';
 
 const MAX_RESULT_LIMIT = 3;
 

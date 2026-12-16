@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Linter } from 'eslint';
 import parser from '@typescript-eslint/parser';
+import { Linter } from 'eslint';
+
 import { libraryConfig } from './library.js';
 
 const linter = new Linter();

@@ -1,4 +1,5 @@
 import path, { posix, win32 } from 'node:path';
+
 import { getPackageName } from './utils.js';
 
 /** @type {import('eslint').Rule.RuleModule} */

@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { html, nothing, LitElement } from 'lit';
+
 import { serializeRenderContent } from '../template.js';
 
 test('serializes nested markup, escaped text, attributes, and boolean bindings without hydration markers', async () => {
   const content = html`<section aria-label=${'a "quoted" label'}>
     ${[1, 2].map(value => html`<input value=${value} ?disabled=${value === 2} />`)}
     <p>${'<b>text</b>'}${nothing}</p><!--keep this comment-->
-    <script type="module">globalThis.fixtureText = '<!--lit-part preserve-script-text-->'; globalThis.literal = '__nve_render_binding__';</script>
+    <script type="module">
+      globalThis.fixtureText = '<!--lit-part preserve-script-text-->';
+      globalThis.literal = '__nve_render_binding__';
+    </script>
   </section>`;
   const result = await serializeRenderContent(content);
   assert.match(result, /aria-label="a &quot;quoted&quot; label"/);
@@ -49,7 +53,11 @@ test('rejects Node event/property and script bindings rather than silently losin
   ])
     await assert.rejects(serializeRenderContent(content), /binding cannot run in the browser/);
   await assert.rejects(
-    serializeRenderContent(html`<script type="module">const count = ${2};</script>`),
+    serializeRenderContent(
+      html`<script type="module">
+        const count = ${2};
+      </script>`
+    ),
     /script bindings/
   );
 });

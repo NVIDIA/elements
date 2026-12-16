@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+
 import { elementsSkill, prompts, skills } from './registry.js';
 
 describe('skill registry', () => {

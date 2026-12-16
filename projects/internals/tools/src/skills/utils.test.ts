@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { skills, type Skill } from './registry.js';
 import {
   AGENT_SKILLS_DISCOVERY_SCHEMA,

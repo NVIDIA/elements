@@ -1,5 +1,5 @@
-import { elementIsStable } from '../index.js';
 import { waitForAnimationFrames } from '../frames.js';
+import { elementIsStable } from '../index.js';
 
 export { waitForAnimationFrames } from '../frames.js';
 

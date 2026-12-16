@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import css from '@eslint/css';
+
 import { getClassJSDocTags, getComponentTag, getStaticClassProperty } from './component-jsdoc.js';
 
 const themeOrPrivateProperty = /^--(?:_|nve-(?:ref|sys)-)/u;

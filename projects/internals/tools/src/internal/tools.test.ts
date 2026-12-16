@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import z from 'zod';
+
 import { loadTools, service, tool, jsonSchemaToZod, ToolError, ToolSupport } from './tools.js';
 import type { ToolCli, ToolMethod, ToolOutput, Schema } from './tools.js';
 

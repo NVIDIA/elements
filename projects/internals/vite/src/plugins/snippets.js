@@ -1,6 +1,6 @@
+import { promises as fs } from 'fs';
 import path from 'path';
 import { glob } from 'glob';
-import { promises as fs } from 'fs';
 import { parseFragment, serialize } from 'parse5';
 
 const resolve = rel => path.join(process.cwd(), rel);

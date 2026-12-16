@@ -1,11 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { globSync } from 'glob';
 
+import { transpileDecorators } from '../plugins/decorators.js';
 import { dts } from '../plugins/dts.js';
 import { jsonDynamicImports } from '../plugins/json-dynamic-imports.js';
-import { transpileDecorators } from '../plugins/decorators.js';
 import { markdown } from '../plugins/markdown.js';
 import { getElementsEnv } from './env.js';
 

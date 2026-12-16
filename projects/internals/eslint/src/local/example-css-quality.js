@@ -1,4 +1,4 @@
-import { findHtmlTemplate, hasTag, getTemplateText } from './example-helpers.js';
+import { findHtmlTemplate, hasTag, getTemplateText, stripTemplateIndentation } from './example-helpers.js';
 
 const MAX_CSS_CHARACTER_RATIO = 0.1;
 const INLINE_STYLE_VALUE_PATTERN = /\bstyle\s*=\s*("([^"]*)"|'([^']*)')/gi;
@@ -66,7 +66,7 @@ export default {
         }
 
         const templateText = getTemplateText(template);
-        const templateCharacterLength = templateText.length;
+        const templateCharacterLength = stripTemplateIndentation(templateText).length;
         if (templateCharacterLength === 0) {
           return;
         }

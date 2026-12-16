@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import type { Example } from '@internals/metadata';
+
 import type { TemplateLintMessage } from '@nvidia-elements/lint/eslint/internals';
+
+import type { Example } from '@internals/metadata';
+import { loadTools, type ToolMethod, type ToolOutput } from '../internal/tools.js';
 import { ExamplesService } from './service.js';
 import { getContextExamples } from './utils.js';
-import { loadTools, type ToolMethod, type ToolOutput } from '../internal/tools.js';
 
 describe('ExampleService', () => {
   it('should provide list tool', async () => {

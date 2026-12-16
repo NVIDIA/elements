@@ -1,10 +1,11 @@
-import lighthouse from 'lighthouse';
 import fs from 'fs';
 import { resolve } from 'path';
-import { VitePlaywrightRunner, buildPage } from './playwright.js';
-import { withSoftwareWebGPUChromiumArgs } from './utils.js';
-import { profilePhase } from './profile.js';
+import lighthouse from 'lighthouse';
+
 import { LIGHTHOUSE_WORKERS, MAX_LIGHTHOUSE_WORKERS } from './lighthouse-workers.js';
+import { VitePlaywrightRunner, buildPage } from './playwright.js';
+import { profilePhase } from './profile.js';
+import { withSoftwareWebGPUChromiumArgs } from './utils.js';
 
 const output = process.env.CI ? ['json'] : ['json', 'html'];
 const RUNNER_ID = 'lighthouse';

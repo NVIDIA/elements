@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/badge/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/card/define.js';
@@ -22,9 +23,7 @@ export default {
  * @tags pattern
  */
 export const ShortcutFilled = {
-  render: () => html`
-    <kbd nve-text="code">CMD + C</kbd>
-  `
+  render: () => html` <kbd nve-text="code">CMD + C</kbd> `
 };
 
 /**
@@ -32,9 +31,7 @@ export const ShortcutFilled = {
  * @tags pattern test-case
  */
 export const ShortcutFlat = {
-  render: () => html`
-    <kbd nve-text="code flat">CMD + C</kbd>
-  `
+  render: () => html` <kbd nve-text="code flat">CMD + C</kbd> `
 };
 
 /**
@@ -43,24 +40,18 @@ export const ShortcutFlat = {
  */
 export const ShortcutDropdown = {
   render: () => html`
-  <nve-button popovertarget="code-menu">dropdown</nve-button>
-  <nve-dropdown id="code-menu">
-    <nve-menu>
-      <nve-menu-item>
-        <nve-icon name="edit"></nve-icon> Edit
-      </nve-menu-item>
-      <nve-menu-item>
-        <div nve-layout="row align:space-between full">
-          <span nve-layout="row gap:sm align:vertical-center">
-            <nve-icon name="copy"></nve-icon> Copy
-          </span>
-          <kbd nve-text="code">CMD + C</kbd>
-        </div>
-      </nve-menu-item>
-      <nve-menu-item>
-        <nve-icon name="delete"></nve-icon> Delete
-      </nve-menu-item>
-    </nve-menu>
-  </nve-dropdown>
+    <nve-button popovertarget="code-menu">dropdown</nve-button>
+    <nve-dropdown id="code-menu">
+      <nve-menu>
+        <nve-menu-item> <nve-icon name="edit"></nve-icon> Edit </nve-menu-item>
+        <nve-menu-item>
+          <div nve-layout="row align:space-between full">
+            <span nve-layout="row gap:sm align:vertical-center"> <nve-icon name="copy"></nve-icon> Copy </span>
+            <kbd nve-text="code">CMD + C</kbd>
+          </div>
+        </nve-menu-item>
+        <nve-menu-item> <nve-icon name="delete"></nve-icon> Delete </nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
   `
 };

@@ -1,5 +1,5 @@
-import { hideExpectedTestConsoleMessage } from './console.js';
 import { LIGHTHOUSE_WORKERS } from '../runners/lighthouse-workers.js';
+import { hideExpectedTestConsoleMessage } from './console.js';
 
 /** @type {import('vite').UserConfig} */
 export const libraryLighthouseTestConfig = {

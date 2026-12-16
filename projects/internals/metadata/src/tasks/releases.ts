@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { writeFileSync } from 'node:fs';
+
 import { getReleases } from './releases.utils.ts';
 
 const releases = await getReleases();

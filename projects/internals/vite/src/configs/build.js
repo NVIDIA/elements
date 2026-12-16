@@ -1,15 +1,15 @@
 import fs from 'fs';
-import process from 'process';
 import { resolve } from 'path';
+import process from 'process';
 import { globSync } from 'glob';
 import minifyHTML from 'rollup-plugin-html-literals';
 
-import { generateCustomElementsManifest } from '../plugins/cem.js';
-import { snippets } from '../plugins/snippets.js';
-import { dts } from '../plugins/dts.js';
 import { buildBundle } from '../plugins/bundle.js';
-import { initial } from '../plugins/initial.js';
+import { generateCustomElementsManifest } from '../plugins/cem.js';
+import { dts } from '../plugins/dts.js';
 import { examplesToJSON } from '../plugins/examples.js';
+import { initial } from '../plugins/initial.js';
+import { snippets } from '../plugins/snippets.js';
 import { writeIfChanged } from '../plugins/write-if-changed.js';
 import { getElementsEnv } from './env.js';
 

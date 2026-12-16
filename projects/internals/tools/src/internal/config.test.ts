@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { readNveConfig, saveNveConfig } from './config.js';
 
 vi.mock('node:fs', () => ({

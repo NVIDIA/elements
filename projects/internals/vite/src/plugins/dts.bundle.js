@@ -1,5 +1,5 @@
-import { resolve } from 'path';
 import { writeFileSync, readFileSync } from 'fs';
+import { resolve } from 'path';
 
 const litLibraries = ['lit', 'lit-html', 'lit-element', '@lit/reactive-element'];
 

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+
+import { serializeRenderContent } from '../template.js';
 import { VitePlaywrightRunner, buildPage, VIEWPORT_WIDTH, VIEWPORT_HEIGHT } from './playwright.js';
 import { metricDelta, validateBudgets, exceededBudgets } from './render-metrics.js';
-import { serializeRenderContent } from '../template.js';
 
 // This is a rendering opportunity, not proof of arbitrary asynchronous completion.
 async function frames(page) {

@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { ExamplesService } from './examples/service.js';
 import { ApiService } from './api/service.js';
+import { CliService } from './cli/service.js';
+import { ExamplesService } from './examples/service.js';
+import { loadTools } from './internal/tools.js';
 import { PackagesService } from './packages/service.js';
 import { ProjectService } from './project/service.js';
-import { CliService } from './cli/service.js';
 import { SkillsService } from './skills/service.js';
-import { loadTools } from './internal/tools.js';
 
 export const VERSION = '0.0.0';
 

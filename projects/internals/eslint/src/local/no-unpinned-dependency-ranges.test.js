@@ -1,7 +1,8 @@
-import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RuleTester } from 'eslint';
+import { beforeEach, test } from 'node:test';
 import json from '@eslint/json';
+import { RuleTester } from 'eslint';
+
 import noUnpinnedDependencyRanges from './no-unpinned-dependency-ranges.js';
 
 let tester;

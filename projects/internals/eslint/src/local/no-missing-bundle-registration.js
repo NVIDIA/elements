@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
 import { DEFAULT_IMPORT_PREFIX, getBundleExportPattern, getBundleImportPattern, getPackageName } from './utils.js';
 
 /**

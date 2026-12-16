@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/accordion/define.js';
 import '@nvidia-elements/core/badge/define.js';
 import '@nvidia-elements/core/button/define.js';
@@ -80,7 +81,7 @@ export const KeyValue = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for organizing filterable, collapsible content groups in a panel with search input and expandable accordion sections.
@@ -111,27 +112,21 @@ export const Accordion = {
                 <nve-accordion-header>
                   <h2 nve-text="heading xs medium" slot="prefix">Heading 1</h2>
                 </nve-accordion-header>
-                <nve-accordion-content>
-                  Adjust workspace preferences and project configurations to customize your experience.
-                </nve-accordion-content>
+                <nve-accordion-content> Adjust workspace preferences and project configurations to customize your experience. </nve-accordion-content>
               </nve-accordion>
 
               <nve-accordion>
                 <nve-accordion-header>
                   <h2 nve-text="heading xs medium" slot="prefix">Heading 2</h2>
                 </nve-accordion-header>
-                <nve-accordion-content>
-                  Adjust workspace preferences and project configurations to customize your experience.
-                </nve-accordion-content>
+                <nve-accordion-content> Adjust workspace preferences and project configurations to customize your experience. </nve-accordion-content>
               </nve-accordion>
 
               <nve-accordion>
                 <nve-accordion-header>
                   <h2 nve-text="heading xs medium" slot="prefix">Heading 3</h2>
                 </nve-accordion-header>
-                <nve-accordion-content>
-                  Adjust workspace preferences and project configurations to customize your experience.
-                </nve-accordion-content>
+                <nve-accordion-content> Adjust workspace preferences and project configurations to customize your experience. </nve-accordion-content>
               </nve-accordion>
             </nve-accordion-group>
           </div>
@@ -142,7 +137,7 @@ export const Accordion = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for switching between categorized detail views with tabbed navigation in the panel header.
@@ -211,7 +206,7 @@ export const TabbedHeader = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for notification drawers with stacked alerts, search/filter controls, and bulk action buttons in the footer.
@@ -269,4 +264,4 @@ export const NotificationStack = {
       </main>
     </nve-page>
   `
-}
+};

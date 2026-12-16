@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { after, describe, it, test } from 'node:test';
 import { ESLint, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import { litConfig } from '../configs/lit.js';
 import rule from './require-host-cssprop.js';
 

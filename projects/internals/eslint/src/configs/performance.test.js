@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
+
 import { browserTypescriptConfig, layoutPerformanceConfig, nodeTypescriptConfig, performanceConfig } from '../index.js';
 
 const layoutRules = ['no-layout-read-after-dom-write', 'no-layout-read-in-render'];

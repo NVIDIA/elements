@@ -1,6 +1,7 @@
 import { promises as fsp } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+
 import { createDesignMdContent } from './design-md.js';
 
 const repositoryDesignMdPath = fileURLToPath(new URL('../../../../DESIGN.md', import.meta.url));

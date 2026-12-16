@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { ProjectElement } from '@internals/metadata';
 import { getElementImports, isDebug, wrapText } from './utils.js';
 

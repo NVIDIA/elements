@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+
 import type { Report } from '../internal/types.js';
 
 vi.mock('./health.js', () => ({

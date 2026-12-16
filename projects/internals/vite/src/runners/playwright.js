@@ -1,6 +1,6 @@
 import fs from 'fs';
-import path from 'path';
 import { setTimeout } from 'node:timers/promises';
+import path from 'path';
 import { globSync } from 'glob';
 import { chromium } from 'playwright';
 import { preview, build } from 'vite';

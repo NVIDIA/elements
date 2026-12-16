@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { writeFileSync } from 'node:fs';
+
 import { generateTestSummary } from './tests.utils.ts';
 
 const summary = await generateTestSummary();

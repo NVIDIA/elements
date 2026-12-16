@@ -1,4 +1,5 @@
 import json from '@eslint/json';
+
 import noUnpinnedDependencyRanges from '../local/no-unpinned-dependency-ranges.js';
 import requireHtmlCustomDataContract from '../local/require-html-custom-data-contract.js';
 

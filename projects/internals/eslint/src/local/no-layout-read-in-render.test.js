@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import rule from './no-layout-read-in-render.js';
 
 RuleTester.describe = describe;

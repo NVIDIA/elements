@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import requireComponentMetadata from './require-component-metadata.js';
 
 test('requires metadata for custom elements', () => {

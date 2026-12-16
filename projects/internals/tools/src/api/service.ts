@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { cwd as getCwd } from 'node:process';
+
 import { ApiService as MetadataApiService, type Attribute, type Element } from '@internals/metadata';
+import { service, tool, type Schema, type ToolCli } from '../internal/tools.js';
+import { getElementImports, markdownDescription } from '../internal/utils.js';
 import { getContextAPIs, getContextTokens, searchContextAPIs, type PartialAPIResult } from './utils.js';
 import {
   formatValidationResult,
@@ -13,8 +16,6 @@ import {
   type ValidationLanguage,
   type ValidationResult
 } from './validate.js';
-import { service, tool, type Schema, type ToolCli } from '../internal/tools.js';
-import { getElementImports, markdownDescription } from '../internal/utils.js';
 
 const MAX_RESULT_LIMIT = 3;
 

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
-import { RuleTester } from 'eslint';
 import parser from '@typescript-eslint/parser';
+import { RuleTester } from 'eslint';
+
 import elementDescriptionLength from './element-description-length.js';
 
 const tester = new RuleTester({ languageOptions: { parser } });

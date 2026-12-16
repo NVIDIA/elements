@@ -1,4 +1,5 @@
 import process from 'process';
+
 import { hideExpectedTestConsoleMessage } from './console.js';
 
 /** @type {import('vite').UserConfig} */

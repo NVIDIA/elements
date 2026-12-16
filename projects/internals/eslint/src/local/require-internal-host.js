@@ -1,5 +1,5 @@
-import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
 import { findAttr } from '@html-eslint/eslint-plugin/lib/rules/utils/node.js';
+import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
 
 /**
  * ESLint rule that ensures component `render()` methods wrap content in an element

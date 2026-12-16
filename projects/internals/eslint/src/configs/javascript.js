@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import globals from 'globals';
+
 import noStyleElementCreation from '../local/no-style-element-creation.js';
 
 const source = ['src/**/*.js'];

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ExamplesService, type Example } from '@internals/metadata';
-import { wrapText } from '../internal/utils.js';
 import { distillExamples, isContextExample } from '../distill/examples.js';
+import { wrapText } from '../internal/utils.js';
 
 export function getContextExamples(format: 'markdown' | 'json', examples: Partial<Example>[]) {
   const result = distillExamples(examples);

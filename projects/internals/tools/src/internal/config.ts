@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 const CONFIG_DIR = join(homedir(), '.nve');
 const CONFIG_FILE = join(CONFIG_DIR, 'config.json');

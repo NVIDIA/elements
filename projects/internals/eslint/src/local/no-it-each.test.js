@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { RuleTester } from 'eslint';
+
 import rule from './no-it-each.js';
 
 test('requires individual it() cases', () => {

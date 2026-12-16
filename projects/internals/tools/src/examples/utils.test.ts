@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { ExamplesService, type Example } from '@internals/metadata';
 import { MAX_CONTEXT_CHARS, wrapText } from '../internal/utils.js';
 import { getContextExamples, searchContextExamples, renderExampleMarkdown, condenseTemplate } from './utils.js';

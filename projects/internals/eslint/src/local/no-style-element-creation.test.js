@@ -6,6 +6,7 @@ import { describe, it, test } from 'node:test';
 import { ESLint, RuleTester } from 'eslint';
 import browserGlobals from 'globals';
 import tseslint from 'typescript-eslint';
+
 import { browserJavaScriptConfig, browserTypescriptConfig } from '../index.js';
 import noStyleElementCreation from './no-style-element-creation.js';
 

@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { cwd } from 'node:process';
 import { join, resolve } from 'node:path';
+import { cwd } from 'node:process';
+
+import { jsonReportSchema } from '../internal/schema.js';
 import { tool, service } from '../internal/tools.js';
 import type { Report } from '../internal/types.js';
-import { jsonReportSchema } from '../internal/schema.js';
 import { getHealthReport } from './health.js';
 import { setupAgent } from './setup-agent.js';
+import { setupProject } from './setup.js';
 import { createStarter, startStarter, startersData, type Starter } from './starters.js';
 import { updateProject } from './update.js';
-import { setupProject } from './setup.js';
 
 const starters = Object.keys(startersData).filter(
   starter => startersData[starter as keyof typeof startersData]?.cli

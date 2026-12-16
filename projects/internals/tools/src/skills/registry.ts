@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Schema } from '../internal/tools.js';
-import skillMarkdown from '../../../../../.agents/skills/elements/SKILL.md?inline';
 import artifactContext from '../../../../../.agents/skills/elements/references/artifact.md?inline';
 import doctorContext from '../../../../../.agents/skills/elements/references/doctor.md?inline';
 import integrationContext from '../../../../../.agents/skills/elements/references/integration.md?inline';
 import migrationContext from '../../../../../.agents/skills/elements/references/migration.md?inline';
+import skillMarkdown from '../../../../../.agents/skills/elements/SKILL.md?inline';
+import type { Schema } from '../internal/tools.js';
 
 export interface Skill {
   name: string;

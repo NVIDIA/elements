@@ -3,6 +3,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
 import type { Report } from '../internal/types.js';
 
 const CORE_DEPENDENCIES = ['@nvidia-elements/core', '@nvidia-elements/themes', '@nvidia-elements/styles'];

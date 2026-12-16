@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/alert/define.js';
 import '@nvidia-elements/core/button/define.js';
@@ -32,7 +33,7 @@ export const NoAccess = {
           You don't have permission to view this configuration. Contact your administrator to request access.
         </p>
       </div>
-      <nve-button >Request Access</nve-button>
+      <nve-button>Request Access</nve-button>
     </div>
   `
 };

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type MiniSearch from 'minisearch';
-import type { Example } from '../types.js';
+
 import { createIndex } from '../indexes/examples.js';
+import type { Example } from '../types.js';
 
 export class ExamplesService {
   static #data: Example[] = [];

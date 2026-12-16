@@ -1,6 +1,7 @@
 import { beforeEach, test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import reservedPropertyNames from './reserved-property-names.js';
 
 let tester;

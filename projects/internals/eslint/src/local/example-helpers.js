@@ -82,3 +82,8 @@ export function parseTag(raw, tagName) {
 export function getTemplateText(template) {
   return template.quasi.quasis.map(q => q.value.raw).join('');
 }
+
+/** Remove leading spaces and tabs from each line when measuring template length. */
+export function stripTemplateIndentation(text) {
+  return text.replace(/^[ \t]+/gm, '');
+}

@@ -1,8 +1,9 @@
-import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import css from '@eslint/css';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
-import css from '@eslint/css';
+
 import requireSpdxHeader from './require-spdx-header.js';
 
 const CURRENT_YEAR = new Date().getFullYear();
