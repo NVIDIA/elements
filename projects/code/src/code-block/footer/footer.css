@@ -7,7 +7,6 @@
   --border-top: var(--nve-sys-layer-container-border);
   --min-height: var(--nve-sys-layer-container-min-height);
   --padding: var(--nve-sys-layer-container-padding);
-  display: block;
 }
 
 [internal-host] {
