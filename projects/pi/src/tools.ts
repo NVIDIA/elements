@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ExtensionAPI, ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { tools, type ManagedToolMethod, type ToolOutput } from '@internals/tools';
 import type { TUnsafe } from 'typebox';
+
+import { tools, type ManagedToolMethod, type ToolOutput } from '@internals/tools';
 import { piLogger } from './logging.js';
 import { renderProjectValidationResult, renderValidationResult } from './renderers.js';
 import { createElementsToolResult, getElementsToolError, type ElementsToolDetails } from './results.js';

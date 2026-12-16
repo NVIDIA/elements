@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from 'vitest';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import type { TSchema } from 'typebox';
-import type { ElementsToolDetails } from './results.js';
+import { describe, expect, it } from 'vitest';
+
 import { renderProjectValidationResult, renderValidationResult } from './renderers.js';
+import type { ElementsToolDetails } from './results.js';
 
 type Renderer = NonNullable<ToolDefinition<TSchema, ElementsToolDetails>['renderResult']>;
 type Theme = Parameters<Renderer>[2];

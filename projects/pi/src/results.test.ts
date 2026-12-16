@@ -5,6 +5,7 @@ import { readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { createElementsToolResult, getElementsToolError } from './results.js';
 
 const outputDirectories = new Set<string>();

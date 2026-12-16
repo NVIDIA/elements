@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+
 import { libraryNodeBuildConfig } from '@internals/vite';
 
 export default defineConfig(() => {
