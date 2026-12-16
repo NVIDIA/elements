@@ -3,6 +3,7 @@
 
 import { parser as css } from '@lezer/css';
 import { parser as source } from '@lezer/javascript';
+
 import { parser as html } from './html-parser.js';
 import { createTemplateNesting } from './template-nesting.js';
 

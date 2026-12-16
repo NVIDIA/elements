@@ -4,10 +4,9 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import type { ContainerElement } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
 
-import palette from '../internal/highlight/highlights.css?inline';
 import {
   bracketRanges,
   getBracketPairColoring,
@@ -15,10 +14,11 @@ import {
   type BracketPairColoring
 } from '../internal/highlight/syntax.js';
 import { SyntaxLoadingController } from '../internal/languages/syntax-loading.controller.js';
-import styles from './code-block.css?inline';
-import lines from './line-decorations.css?inline';
 import { decorateLines } from './line-decorations.js';
 import { registerHighlights } from './source-highlights.js';
+import palette from '../internal/highlight/highlights.css?inline';
+import styles from './code-block.css?inline';
+import lines from './line-decorations.css?inline';
 
 const supportsHighlights = () => typeof CSS !== 'undefined' && !!CSS.highlights && typeof Highlight !== 'undefined';
 const textChunkLength = 4_096;
@@ -254,7 +254,10 @@ export class CodeBlock extends LitElement implements ContainerElement {
       <div class="body">
         <div class="source">
           <slot hidden @slotchange=${this.#readSlot}></slot>
-          <pre class=${classes} style=${`--_gutter-width:${gutterWidth}ch`} role="none"><code class=${this.language}>${source}</code>${decorated ? html`<span data-lines aria-hidden="true" inert></span>` : nothing}</pre>
+          <pre
+            class=${classes}
+            style=${`--_gutter-width:${gutterWidth}ch`}
+            role="none"><code class=${this.language}>${source}</code>${decorated ? html`<span data-lines aria-hidden="true" inert></span>` : nothing}</pre>
         </div>
         <slot name="actions"></slot>
       </div>

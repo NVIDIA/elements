@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { CodeTextarea } from '@nvidia-elements/code/code-textarea';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/code/code-textarea/define.js';
 
 describe(CodeTextarea.metadata.tag, () => {
@@ -12,7 +14,8 @@ describe(CodeTextarea.metadata.tag, () => {
     const result = await ssrRunner.render(html`
       <nve-code-textarea>
         <label>label</label>
-        <textarea name="source">  const initial = 42;
+        <textarea name="source">
+  const initial = 42;
 </textarea>
       </nve-code-textarea>
     `);

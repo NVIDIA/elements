@@ -3,11 +3,13 @@
 
 import type { CDPSession } from '@vitest/browser-playwright';
 import { html } from 'lit';
-import { cdp, userEvent } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
+import { cdp, userEvent } from 'vitest/browser';
+
+import { CodeBlock } from '@nvidia-elements/code/code-block';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { CodeBlock } from '@nvidia-elements/code/code-block';
 import '@nvidia-elements/code/code-block/define.js';
 import '@nvidia-elements/code/languages/javascript.js';
 
@@ -19,7 +21,8 @@ describe(CodeBlock.metadata.tag, () => {
         .code=${'const value = "text";\n\n// comment\nconst enabled = true;'}
         .lineNumbers=${true}
         highlight="1-3"
-      ><button slot="actions" type="button">Copy source</button></nve-code-block>
+        ><button slot="actions" type="button">Copy source</button></nve-code-block
+      >
     `);
     try {
       const element = fixture.querySelector('nve-code-block');

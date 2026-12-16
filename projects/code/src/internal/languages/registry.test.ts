@@ -3,6 +3,7 @@
 
 import { parser } from '@lezer/json';
 import { describe, expect, it, vi } from 'vitest';
+
 import { getParser, loadParser, registerLanguageResources, subscribeLanguages } from './registry.js';
 
 describe('language registry', () => {

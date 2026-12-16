@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeAll, describe, expect, it } from 'vitest';
+
 import { loadParser } from '../languages/registry.js';
 import { parseCodeTree } from '../syntax/parse.js';
 import { bracketRanges, parseCode, syntaxRanges } from './syntax.js';

@@ -3,9 +3,12 @@
 
 import { describe, test } from 'vitest';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
-import { elementIsStable } from '@internals/testing';
+
 import { Textarea } from '@nvidia-elements/core/textarea';
+
+import { elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/textarea/define.js';
+
 import { CodeTextarea } from './code-textarea.js';
 import '../languages/json.js';
 import '../languages/markdown.js';

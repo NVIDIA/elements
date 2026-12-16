@@ -3,6 +3,7 @@
 
 import { TreeFragment } from '@lezer/common';
 import { describe, expect, it } from 'vitest';
+
 import { bracketRanges, syntaxRanges } from '../highlight/syntax.js';
 import { parser } from './javascript-parser.js';
 import { parser as markdown } from './markdown-parser.js';

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IterMode, NodeProp, type Parser } from '@lezer/common';
-import { describe, expect, it } from 'vitest';
 import { parser as css } from '@lezer/css';
+import { describe, expect, it } from 'vitest';
+
 import { parser as html } from './html-parser.js';
 import { parser as javascript } from './javascript-parser.js';
 

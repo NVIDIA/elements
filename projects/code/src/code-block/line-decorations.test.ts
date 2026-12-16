@@ -3,9 +3,12 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import type { CodeBlock } from '@nvidia-elements/code/code-block';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/code/code-block/define.js';
+
 import { decorateLines } from './line-decorations.js';
 
 const source = 'const value = "abcdefghijklmnopqrstuvwxyz";\n\n\t// 👩🏽‍💻 é 中文 مرحبا xyz\nconst tail = true;';

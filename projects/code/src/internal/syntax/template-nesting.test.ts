@@ -5,6 +5,7 @@ import { parser as css } from '@lezer/css';
 import { parser as html } from '@lezer/html';
 import { parser as script } from '@lezer/javascript';
 import { describe, expect, it } from 'vitest';
+
 import { syntaxRanges } from '../highlight/syntax.js';
 import { createTemplateNesting } from './template-nesting.js';
 

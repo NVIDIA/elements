@@ -4,6 +4,7 @@
 import { parser as css } from '@lezer/css';
 import { configureNesting, parser as source } from '@lezer/html';
 import { parser as json } from '@lezer/json';
+
 import { parser as javascript } from './javascript-parser.js';
 
 const javascriptTypes = new Set([

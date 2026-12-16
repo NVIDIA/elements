@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { CodeTextarea } from '@nvidia-elements/code/code-textarea';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { CodeTextarea } from '@nvidia-elements/code/code-textarea';
 import '@nvidia-elements/code/code-textarea/define.js';
 import '@nvidia-elements/code/languages/typescript.js';
 

@@ -4,8 +4,10 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import type { CodeTextarea } from '@nvidia-elements/code/code-textarea';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 // eslint-disable-next-line no-restricted-imports -- Exercise emitted syntax downloads without source aliases.
 import '../../../dist/bundles/index.js';
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/code/languages/json.js';
 import '@nvidia-elements/code/languages/markdown.js';
 import '@nvidia-elements/code/languages/typescript.js';

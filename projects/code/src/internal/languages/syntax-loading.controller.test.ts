@@ -6,6 +6,7 @@ import { parser as python } from '@lezer/python';
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { registerLanguageResources, loadParser } from './registry.js';
 import { SyntaxLoadingController } from './syntax-loading.controller.js';

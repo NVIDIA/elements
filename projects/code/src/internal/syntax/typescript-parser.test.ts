@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { syntaxRanges } from '../highlight/syntax.js';
 import { parser } from './typescript-parser.js';
 
