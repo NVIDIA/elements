@@ -3,11 +3,13 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { state } from 'lit/decorators/state.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
+import { state } from 'lit/decorators/state.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type MarkdownIt from 'markdown-it';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './markdown.css?inline';
 
 /** Default configuration for markdown-it parser */

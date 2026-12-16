@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Markdown } from '@nvidia-elements/markdown/markdown';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/markdown/markdown/define.js';
 // Import CSS custom properties data for testing
 import cssVars from '@nvidia-elements/themes/data.css-vars.json';

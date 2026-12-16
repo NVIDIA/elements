@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/markdown/markdown/define.js';
+
 import '@nvidia-elements/markdown/styles/index.css';
 
 /* eslint-disable @nvidia-elements/lint/no-unstyled-typography */
@@ -394,7 +396,7 @@ export const DynamicSource = {
   `
 };
 
-/** 
+/**
  * @summary Full markdown-it feature showcase with all heading levels, horizontal rules, emphasis, blockquotes, and tables
  * @tags test-case
  */
