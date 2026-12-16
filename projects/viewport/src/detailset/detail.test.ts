@@ -4,12 +4,11 @@
 import { html } from 'lit';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { ViewportDetail } from '@nvidia-elements/viewport/detailset';
-
 import type { ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
 import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 import '@nvidia-elements/viewport/detailset/define.js';
 
@@ -20,12 +19,15 @@ describe(ViewportDetail.metadata.tag, () => {
   let content: ViewportDetail;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-viewport style="width:400px;height:300px">
+    fixture = await createFixture(
+      html` <nve-viewport style="width:400px;height:300px">
         <nve-viewport-detailset style="width:240px;height:180px">
-          <nve-viewport-detail><label>Note <input value="Initial" /></label></nve-viewport-detail>
+          <nve-viewport-detail
+            ><label>Note <input value="Initial" /></label
+          ></nve-viewport-detail>
         </nve-viewport-detailset>
-      </nve-viewport>`);
+      </nve-viewport>`
+    );
     const board = fixture.querySelector('nve-viewport-detailset');
     const view = fixture.querySelector('nve-viewport');
     const detail = fixture.querySelector('nve-viewport-detail');

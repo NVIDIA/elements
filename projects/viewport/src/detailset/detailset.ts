@@ -2,20 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
+import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
 
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
+import type { ViewportDetail } from './detail.js';
 import { getAvailableSlots } from './detailset-content.utils.js';
+import type { DetailSlot } from './detailset-content.utils.js';
 import { getDetailLevel, getThresholds } from './detailset-level.utils.js';
 import { DetailSetViewportController } from './detailset-viewport.controller.js';
-
-import type { PropertyValues } from 'lit';
-
-import type { ViewportDetail } from './detail.js';
-import type { DetailSlot } from './detailset-content.utils.js';
-
 import styles from './detailset.css?inline';
 
 /**

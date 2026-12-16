@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
 import { getChildren, getCustomElementRegistry } from '@nvidia-elements/core/internal';
+
 import type { ViewportClientRect } from './viewport-fitting.utils.js';
 
 interface ViewportAutoFitHost extends ReactiveControllerHost, HTMLElement {

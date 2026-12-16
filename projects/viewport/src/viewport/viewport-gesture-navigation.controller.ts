@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
 import {
   GestureController,
   KeyStateController,
@@ -14,8 +15,9 @@ import {
   type WheelGestureInput
 } from '@nvidia-elements/core/internal';
 import { isInteractiveElement } from '@nvidia-elements/foundations/internal/a11y';
-import type { ViewportPanBehavior, ViewportPoint, ViewportTransform } from './viewport.types.js';
+
 import { anchoredTransform, contentPointFromViewport } from './viewport-projection.utils.js';
+import type { ViewportPanBehavior, ViewportPoint, ViewportTransform } from './viewport.types.js';
 
 interface PointerPanSession {
   readonly button: number;

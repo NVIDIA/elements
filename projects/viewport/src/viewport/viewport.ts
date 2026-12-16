@@ -5,11 +5,12 @@ import { html, LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { query } from 'lit/decorators/query.js';
 import { styleMap } from 'lit/directives/style-map.js';
+
 import { audit, finiteOr, nonnegativeFiniteOr, positiveFiniteOr } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import type { ViewportTarget } from '../internal/viewport.types.js';
-import styles from './viewport.css?inline';
 import { ViewportAnimationController } from './viewport-animation.controller.js';
 import { ViewportAutoFitController } from './viewport-autofit.controller.js';
 import {
@@ -21,6 +22,7 @@ import {
 import { ViewportGestureNavigationController } from './viewport-gesture-navigation.controller.js';
 import { ViewportNavigationController } from './viewport-navigation.controller.js';
 import type { ViewportZoomAction } from './viewport-navigation.types.js';
+import { centeredScaleTransform, contentPointFromViewport } from './viewport-projection.utils.js';
 import type {
   ViewportAnimationOptions,
   ViewportPanBehavior,
@@ -29,7 +31,7 @@ import type {
   ViewportRevealOptions,
   ViewportTransform
 } from './viewport.types.js';
-import { centeredScaleTransform, contentPointFromViewport } from './viewport-projection.utils.js';
+import styles from './viewport.css?inline';
 
 const DEFAULT_MIN_SCALE = 0.05;
 const DEFAULT_MAX_SCALE = 20;
@@ -308,8 +310,7 @@ export class Viewport extends LitElement implements ViewportTarget {
       <div internal-host focusable>
         <div
           class="plane"
-          style=${styleMap({ transform: `scale(${this.#scale}) translate(${-this.#x}px, ${-this.#y}px)` })}
-        >
+          style=${styleMap({ transform: `scale(${this.#scale}) translate(${-this.#x}px, ${-this.#y}px)` })}>
           <slot name="background"></slot>
           <slot @slotchange=${this.#autoFitController.contentChanged}></slot>
         </div>

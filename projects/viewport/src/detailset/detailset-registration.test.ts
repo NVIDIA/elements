@@ -3,9 +3,9 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
-
 import { define } from '@nvidia-elements/foundations/internal/define';
+
+import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
 
 describe('detailset registration', () => {
   let fixture: HTMLElement;

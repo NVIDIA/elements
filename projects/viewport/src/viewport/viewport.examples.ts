@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/alert/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/button-group/define.js';
@@ -34,16 +35,28 @@ export const Default = {
         width="900"
         height="600"
         viewBox="0 0 900 600"
-        style="position: absolute; left: 0; top: 0"
-      >
+        style="position: absolute; left: 0; top: 0">
         <circle cx="200" cy="400" r="100" fill="var(--nve-ref-color-green-jade-600)"></circle>
         <rect x="350" y="100" width="200" height="200" rx="50" fill="var(--nve-ref-color-blue-cobalt-600)"></rect>
         <path d="M 700 290 L 810 400 L 700 510 L 590 400 Z" fill="var(--nve-ref-color-purple-lavender-600)"></path>
-        <rect x="1" y="1" width="898" height="598" rx="24" fill="none" stroke="var(--nve-ref-border-color-emphasis)" stroke-width="2" stroke-dasharray="32 20" vector-effect="non-scaling-stroke"></rect>
+        <rect
+          x="1"
+          y="1"
+          width="898"
+          height="598"
+          rx="24"
+          fill="none"
+          stroke="var(--nve-ref-border-color-emphasis)"
+          stroke-width="2"
+          stroke-dasharray="32 20"
+          vector-effect="non-scaling-stroke"></rect>
       </svg>
 
       <nve-viewport-minimap></nve-viewport-minimap>
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position: absolute; inset-block-start: var(--nve-ref-space-md); inset-inline-start: var(--nve-ref-space-md); width: fit-content">
         <nve-button commandfor="viewport-default" command="--zoom-in" aria-label="Zoom in">+</nve-button>
         <nve-viewport-zoom-range commandfor="viewport-default" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
@@ -52,7 +65,6 @@ export const Default = {
     </nve-viewport>
   `
 };
-
 
 /**
  * @summary Place native and Elements controls inside a viewport without losing their standard interactions.
@@ -84,43 +96,31 @@ export const PanWithSpace = {
   render: () => html`
     <style>
       #viewport-space-pan-card {
-        cursor: var(--drag-cursor, auto);
-      }
+        cursor: auto;
 
-      #viewport-space-pan-card:hover {
-        --drag-cursor: grab;
-      }
+        &:hover {
+          cursor: grab;
+        }
 
-      #viewport-space-pan-card[data-dragging] {
-        --background: var(--nve-sys-layer-overlay-background);
-        --box-shadow: var(--nve-ref-shadow-300);
-        --drag-cursor: grabbing;
+        &[data-dragging] {
+          --background: var(--nve-sys-layer-overlay-background);
+          --box-shadow: var(--nve-ref-shadow-300);
+          cursor: grabbing;
+        }
       }
     </style>
 
     <div nve-layout="column align:horizontal-stretch" style="height: 420px">
       <nve-alert-group status="accent">
         <nve-alert>
-          <p nve-text="body sm medium">
-            Pan the viewport with <kbd nve-text="code">Space</kbd>, or using the middle mouse button.
-          </p>
+          <p nve-text="body sm medium"> Pan the viewport with <kbd nve-text="code">Space</kbd>, or using the middle mouse button. </p>
         </nve-alert>
       </nve-alert-group>
 
-      <nve-viewport
-        id="viewport-space-pan-demo"
-        behavior-pan="space"
-        behavior-zoom
-        style="flex: 1; --min-height: 0"
-      >
+      <nve-viewport id="viewport-space-pan-demo" behavior-pan="space" behavior-zoom style="flex: 1; --min-height: 0">
         <nve-viewport-gridlines step="20"></nve-viewport-gridlines>
 
-        <nve-card
-          id="viewport-space-pan-card"
-          data-draggable-card
-          data-card-drag-handle
-          style="position: absolute; left: 290px; top: 120px; width: 300px"
-        >
+        <nve-card id="viewport-space-pan-card" data-draggable-card data-card-drag-handle style="position: absolute; left: 290px; top: 120px; width: 300px">
           <nve-card-header>
             <h2 nve-text="heading sm bold">Drag this card</h2>
           </nve-card-header>
@@ -150,11 +150,7 @@ export const PanWithSpace = {
         };
 
         handle.addEventListener('pointerdown', event => {
-          if (
-            (event.pointerType !== 'mouse' && event.pointerType !== 'pen') ||
-            event.button !== 0 ||
-            event.defaultPrevented
-          ) {
+          if ((event.pointerType !== 'mouse' && event.pointerType !== 'pen') || event.button !== 0 || event.defaultPrevented) {
             return;
           }
 
@@ -197,7 +193,12 @@ export const Commands = {
         <nve-button commandfor="viewport-command-demo" command="--zoom-out" aria-label="Zoom out">−</nve-button>
         <nve-viewport-zoom-range commandfor="viewport-command-demo" aria-label="Viewport zoom" style="flex: 1; min-width: 0"></nve-viewport-zoom-range>
         <nve-button commandfor="viewport-command-demo" command="--zoom-in" aria-label="Zoom in">+</nve-button>
-        <nve-icon-button slot="suffix" icon-name="maximize" commandfor="viewport-command-demo" command="--zoom-to-fit" aria-label="Fit content"></nve-icon-button>
+        <nve-icon-button
+          slot="suffix"
+          icon-name="maximize"
+          commandfor="viewport-command-demo"
+          command="--zoom-to-fit"
+          aria-label="Fit content"></nve-icon-button>
       </nve-toolbar>
 
       <nve-viewport
@@ -208,8 +209,7 @@ export const Commands = {
         behavior-zoom
         min-scale="0.25"
         max-scale="4"
-        style="width: 100%; height: 100%; --min-height: 0"
-      >
+        style="width: 100%; height: 100%; --min-height: 0">
         <nve-viewport-gridlines></nve-viewport-gridlines>
 
         <svg
@@ -218,12 +218,21 @@ export const Commands = {
           width="900"
           height="600"
           viewBox="0 0 900 600"
-          style="position: absolute; left: 0; top: 0"
-        >
+          style="position: absolute; left: 0; top: 0">
           <circle cx="200" cy="400" r="100" fill="var(--nve-ref-color-green-jade-600)"></circle>
           <rect x="350" y="100" width="200" height="200" rx="50" fill="var(--nve-ref-color-blue-cobalt-600)"></rect>
           <path d="M 700 290 L 810 400 L 700 510 L 590 400 Z" fill="var(--nve-ref-color-purple-lavender-600)"></path>
-          <rect x="1" y="1" width="898" height="598" rx="24" fill="none" stroke="var(--nve-ref-border-color-emphasis)" stroke-width="2" stroke-dasharray="32 20" vector-effect="non-scaling-stroke"></rect>
+          <rect
+            x="1"
+            y="1"
+            width="898"
+            height="598"
+            rx="24"
+            fill="none"
+            stroke="var(--nve-ref-border-color-emphasis)"
+            stroke-width="2"
+            stroke-dasharray="32 20"
+            vector-effect="non-scaling-stroke"></rect>
         </svg>
       </nve-viewport>
 
@@ -271,19 +280,12 @@ export const ProgrammaticNavigation = {
       <nve-viewport id="viewport-reveal-demo" autofit fit-inset="24" style="flex: 1; --min-height: 0">
         <nve-viewport-gridlines step="40"></nve-viewport-gridlines>
 
-        <svg
-          aria-hidden="true"
-          width="500"
-          height="320"
-          viewBox="0 0 500 320"
-          style="position: absolute; left: 380px; top: 144px"
-        >
+        <svg aria-hidden="true" width="500" height="320" viewBox="0 0 500 320" style="position: absolute; left: 380px; top: 144px">
           <path
             d="M 0 0 C 50 0 50 160 100 160 M 400 160 C 450 160 450 320 500 320"
             fill="none"
             stroke="var(--nve-ref-border-color-emphasis)"
-            stroke-width="4"
-          ></path>
+            stroke-width="4"></path>
         </svg>
 
         <nve-card id="viewport-region-ingest" style="position: absolute; left: 80px; top: 80px; width: 320px">
@@ -330,8 +332,6 @@ export const ProgrammaticNavigation = {
   `
 };
 
-
-
 /**
  * @summary Place custom content in the background slot to provide a spatial reference without affecting content fitting.
  */
@@ -344,11 +344,15 @@ export const Background = {
         width="20480"
         height="20480"
         viewBox="-10240 -10240 20480 20480"
-        style="position: absolute; left: -10240px; top: -10240px"
-      >
+        style="position: absolute; left: -10240px; top: -10240px">
         <defs>
           <pattern id="viewport-background-triangles" width="200" height="200" patternUnits="userSpaceOnUse">
-            <path d="M 0 0 H 200 V 200 M 0 0 L 200 200 M 0 200 L 200 0" fill="none" stroke="var(--nve-ref-border-color-muted)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+            <path
+              d="M 0 0 H 200 V 200 M 0 0 L 200 200 M 0 200 L 200 0"
+              fill="none"
+              stroke="var(--nve-ref-border-color-muted)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"></path>
           </pattern>
         </defs>
         <rect x="-10240" y="-10240" width="20480" height="20480" fill="url(#viewport-background-triangles)"></rect>
@@ -360,12 +364,21 @@ export const Background = {
         width="900"
         height="600"
         viewBox="0 0 900 600"
-        style="position: absolute; left: 0; top: 0"
-      >
+        style="position: absolute; left: 0; top: 0">
         <circle cx="200" cy="400" r="100" fill="var(--nve-ref-color-green-jade-600)"></circle>
         <rect x="350" y="100" width="200" height="200" rx="50" fill="var(--nve-ref-color-blue-cobalt-600)"></rect>
         <path d="M 700 290 L 810 400 L 700 510 L 590 400 Z" fill="var(--nve-ref-color-purple-lavender-600)"></path>
-        <rect x="1" y="1" width="898" height="598" rx="24" fill="none" stroke="var(--nve-ref-border-color-emphasis)" stroke-width="2" stroke-dasharray="32 20" vector-effect="non-scaling-stroke"></rect>
+        <rect
+          x="1"
+          y="1"
+          width="898"
+          height="598"
+          rx="24"
+          fill="none"
+          stroke="var(--nve-ref-border-color-emphasis)"
+          stroke-width="2"
+          stroke-dasharray="32 20"
+          vector-effect="non-scaling-stroke"></rect>
       </svg>
     </nve-viewport>
   `

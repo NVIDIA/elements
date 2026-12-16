@@ -4,9 +4,10 @@
 import { html, LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { ViewportAccessoryMixin } from './viewport-accessory.js';
 import type { ViewportTarget, ViewportTransform, ViewportRect } from '../viewport.types.js';
+import { ViewportAccessoryMixin } from './viewport-accessory.js';
 
 class ViewportAccessoryTestTarget extends LitElement implements ViewportTarget {
   @property({ type: Number }) scale = 1;

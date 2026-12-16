@@ -3,14 +3,13 @@
 
 import { html } from 'lit';
 import { describe, expect, test } from 'vitest';
-
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 
 import { ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
-
-import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import type { ViewportDetail } from '@nvidia-elements/viewport/detailset';
 import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 
 import '@nvidia-elements/viewport/detailset/define.js';
 

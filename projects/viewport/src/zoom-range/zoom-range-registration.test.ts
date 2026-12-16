@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 
 describe('zoom range registration', () => {

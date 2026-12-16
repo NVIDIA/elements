@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
 import { ViewportGridlines } from '@nvidia-elements/viewport/gridlines';
+import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { selectGridlineInterval } from './gridlines.utils.js';
 import '@nvidia-elements/viewport/viewport/define.js';
 import '@nvidia-elements/viewport/gridlines/define.js';

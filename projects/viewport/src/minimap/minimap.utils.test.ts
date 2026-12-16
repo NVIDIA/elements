@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { createViewportMinimapProjection, hasPositiveFiniteRect, projectViewportMinimapRect } from './minimap.utils.js';
 
 describe('viewport minimap projection', () => {

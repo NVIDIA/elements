@@ -5,12 +5,11 @@ import { html } from 'lit';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { createFixture, elementIsStable, removeFixture, untilEvent, waitForAnimationFrames } from '@internals/testing';
-
 import { ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
-
 import type { ViewportDetail } from '@nvidia-elements/viewport/detailset';
 import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent, waitForAnimationFrames } from '@internals/testing';
 
 import '@nvidia-elements/viewport/detailset/define.js';
 
@@ -21,10 +20,12 @@ describe(ViewportDetailSet.metadata.tag, () => {
   let content: ViewportDetail;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-viewport style="width:400px;height:300px">
+    fixture = await createFixture(
+      html` <nve-viewport style="width:400px;height:300px">
         <nve-viewport-detailset style="width:200px;height:120px">
-          <nve-viewport-detail><label>Note <input value="Initial" /></label></nve-viewport-detail>
+          <nve-viewport-detail
+            ><label>Note <input value="Initial" /></label
+          ></nve-viewport-detail>
 
           <p slot="reduced" nve-text="body">Reduced</p>
 
@@ -32,7 +33,8 @@ describe(ViewportDetailSet.metadata.tag, () => {
             <rect width="180" height="100"></rect>
           </svg>
         </nve-viewport-detailset>
-      </nve-viewport>`);
+      </nve-viewport>`
+    );
     const element = fixture.querySelector('nve-viewport-detailset');
     const view = fixture.querySelector('nve-viewport');
     const detail = fixture.querySelector('nve-viewport-detail');

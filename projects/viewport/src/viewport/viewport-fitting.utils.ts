@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { finiteOr, nonnegativeFiniteOr, positiveFiniteOr } from '@nvidia-elements/core/internal';
+
 import type { ViewportRect, ViewportTransform } from './viewport.types.js';
 
 export interface ViewportClientRect {

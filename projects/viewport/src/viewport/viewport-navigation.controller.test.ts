@@ -3,10 +3,11 @@
 
 import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { ViewportNavigationController } from './viewport-navigation.controller.js';
-import type { ViewportPanBehavior, ViewportTransform } from './viewport.types.js';
 import type { ViewportZoomAction } from './viewport-navigation.types.js';
+import type { ViewportPanBehavior, ViewportTransform } from './viewport.types.js';
 
 class ViewportNavigationControllerTestHost extends HTMLElement {
   readonly #controllers = new Set<ReactiveController>();

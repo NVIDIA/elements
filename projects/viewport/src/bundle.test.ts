@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import type { Viewport as ViewportElement } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 // eslint-disable-next-line no-restricted-imports -- Verify the emitted bundle rather than the source entrypoint.
 import { Viewport, ViewportGridlines, ViewportMinimap, ViewportZoomRange } from '../dist/bundles/index.js';
 

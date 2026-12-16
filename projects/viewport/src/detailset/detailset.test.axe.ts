@@ -4,10 +4,10 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { ViewportDetail, ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-
-import { ViewportDetail, ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
 
 import '@nvidia-elements/viewport/viewport/define.js';
 import '@nvidia-elements/viewport/detailset/define.js';

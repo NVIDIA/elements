@@ -3,6 +3,7 @@
 
 import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { ViewportAnimationController, type ViewportAnimationDelegate } from './viewport-animation.controller.js';
 import type { ViewportTransform } from './viewport.types.js';

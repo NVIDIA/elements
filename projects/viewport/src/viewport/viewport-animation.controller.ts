@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
 import { finiteOr, nonnegativeFiniteOr } from '@nvidia-elements/core/internal';
+
 import type { ViewportAnimationOptions, ViewportPoint, ViewportTransform } from './viewport.types.js';
 
 interface ViewportAnimation {

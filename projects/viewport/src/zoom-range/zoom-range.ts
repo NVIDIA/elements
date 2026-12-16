@@ -4,10 +4,12 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import { TypeCommandController } from '@nvidia-elements/forms/internal';
 import { SliderFormControlMixin } from '@nvidia-elements/forms/mixins';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { ViewportAccessoryMixin } from '../internal/mixins/viewport-accessory.js';
 import type { ViewportTarget } from '../internal/viewport.types.js';
 import styles from './zoom-range.css?inline';
@@ -66,15 +68,23 @@ export class ViewportZoomRange extends ViewportAccessoryMixin(SliderFormControlM
 
   render() {
     return html`<div internal-host>
-      <input type="range" min="0" max="1" step="any"
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="any"
         .value=${String(this.#progress)}
         ?disabled=${this.disabled || this.readOnly || this.viewportDisabled || this.min === this.max}
         aria-label=${this.ariaLabel ?? this.i18n.scale ?? nothing}
-        aria-valuemin=${this.min} aria-valuemax=${this.max} aria-valuenow=${this.scale}
+        aria-valuemin=${this.min}
+        aria-valuemax=${this.max}
+        aria-valuenow=${this.scale}
         aria-valuetext=${`${Number((this.scale * 100).toPrecision(4)).toLocaleString()}%`}
         aria-orientation=${this.orientation}
         aria-readonly=${this.readOnly ? 'true' : nothing}
-        @input=${this.#onInput} @change=${this.#onChange} @keydown=${this.#onKeyDown} />
+        @input=${this.#onInput}
+        @change=${this.#onChange}
+        @keydown=${this.#onKeyDown} />
     </div>`;
   }
 

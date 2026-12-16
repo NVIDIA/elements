@@ -3,6 +3,7 @@
 
 import { html, LitElement, nothing, svg } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+
 import {
   GestureController,
   hostAttr,
@@ -15,15 +16,16 @@ import {
 } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import styles from './minimap.css?inline';
+
+import { ViewportAccessoryMixin } from '../internal/mixins/viewport-accessory.js';
+import type { ViewportTarget, ViewportPoint, ViewportRect, ViewportTransform } from '../internal/viewport.types.js';
 import {
   createViewportMinimapProjection,
   projectViewportMinimapRect,
   unprojectViewportMinimapPoint,
   type ViewportMinimapProjection
 } from './minimap.utils.js';
-import type { ViewportTarget, ViewportPoint, ViewportRect, ViewportTransform } from '../internal/viewport.types.js';
-import { ViewportAccessoryMixin } from '../internal/mixins/viewport-accessory.js';
+import styles from './minimap.css?inline';
 
 const DRAG_THRESHOLD = 3;
 
@@ -206,9 +208,7 @@ export class ViewportMinimap extends ViewportAccessoryMixin(LitElement) {
       viewport && projection ? projectViewportMinimapRect(viewport.getVisibleRect(), projection) : undefined;
     return html`
       <div internal-host class="surface">
-        ${this.#renderBackground()}
-        ${this.#renderPreview(projection)}
-        ${this.#renderForeground(projection, visible)}
+        ${this.#renderBackground()} ${this.#renderPreview(projection)} ${this.#renderForeground(projection, visible)}
       </div>
     `;
   }
@@ -226,8 +226,7 @@ export class ViewportMinimap extends ViewportAccessoryMixin(LitElement) {
         transform: projection
           ? `translate(${projection.offsetX}px, ${projection.offsetY}px) scale(${projection.scale})`
           : 'none'
-      })}
-    >
+      })}>
       <slot name="preview" @slotchange=${this.#handleSlotChange}></slot>
     </div>`;
   }
@@ -238,10 +237,8 @@ export class ViewportMinimap extends ViewportAccessoryMixin(LitElement) {
       aria-hidden="true"
       focusable="false"
       viewBox="0 0 ${this.clientWidth} ${this.clientHeight}"
-      preserveAspectRatio="none"
-    >
-      ${this.#renderAutomaticItems(projection)}
-      ${this.#renderVisibleRegion(visible)}
+      preserveAspectRatio="none">
+      ${this.#renderAutomaticItems(projection)} ${this.#renderVisibleRegion(visible)}
     </svg>`;
   }
 

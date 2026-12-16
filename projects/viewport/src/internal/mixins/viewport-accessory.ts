@@ -3,6 +3,7 @@
 
 import type { LitElement, PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import type { ViewportAccessory, ViewportTarget } from '../viewport.types.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

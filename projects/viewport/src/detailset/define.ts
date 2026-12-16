@@ -3,7 +3,6 @@
 
 import { define } from '@nvidia-elements/foundations/internal/define';
 import { ViewportDetail, ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
-
 import '@nvidia-elements/viewport/viewport/define.js';
 
 define(ViewportDetailSet);
