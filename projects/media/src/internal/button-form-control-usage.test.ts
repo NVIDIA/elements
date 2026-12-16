@@ -3,16 +3,18 @@
 
 import { html, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import type { ButtonFormControlMixinInstance } from '@nvidia-elements/forms/mixins';
-import { createMediaState } from './media-state.js';
-import { MediaPipButton } from '../pip-button/pip-button.js';
-import '../pip-button/define.js';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { MediaFullscreenButton } from '../fullscreen-button/fullscreen-button.js';
 import { MediaLoopButton } from '../loop-button/loop-button.js';
+import '../pip-button/define.js';
 import { MediaMuteButton } from '../mute-button/mute-button.js';
 import { MediaPauseButton } from '../pause-button/pause-button.js';
+import { MediaPipButton } from '../pip-button/pip-button.js';
 import { MediaSeekButton } from '../seek-button/seek-button.js';
+import { createMediaState } from './media-state.js';
 import '../fullscreen-button/define.js';
 import '../loop-button/define.js';
 import '../mute-button/define.js';
@@ -33,34 +35,56 @@ const usages: ButtonUsage[] = [
   {
     tag: MediaPipButton.metadata.tag,
     template: html`<nve-media-pip-button commandfor="target"></nve-media-pip-button>`,
-    submitTemplate: html`<nve-media-pip-button type="submit" name="button-name" value="button-value" commandfor="target"></nve-media-pip-button>`
+    submitTemplate: html`<nve-media-pip-button
+      type="submit"
+      name="button-name"
+      value="button-value"
+      commandfor="target"></nve-media-pip-button>`
   },
   {
     tag: MediaFullscreenButton.metadata.tag,
     template: html`<nve-media-fullscreen-button commandfor="target"></nve-media-fullscreen-button>`,
-    submitTemplate: html`<nve-media-fullscreen-button type="submit" name="button-name" value="button-value" commandfor="target"></nve-media-fullscreen-button>`
+    submitTemplate: html`<nve-media-fullscreen-button
+      type="submit"
+      name="button-name"
+      value="button-value"
+      commandfor="target"></nve-media-fullscreen-button>`
   },
   {
     tag: MediaLoopButton.metadata.tag,
     template: html`<nve-media-loop-button commandfor="target"></nve-media-loop-button>`,
-    submitTemplate: html`<nve-media-loop-button type="submit" name="button-name" value="button-value" commandfor="target"></nve-media-loop-button>`
+    submitTemplate: html`<nve-media-loop-button
+      type="submit"
+      name="button-name"
+      value="button-value"
+      commandfor="target"></nve-media-loop-button>`
   },
   {
     tag: MediaMuteButton.metadata.tag,
     checkbox: true,
     template: html`<nve-media-mute-button commandfor="target"></nve-media-mute-button>`,
-    submitTemplate: html`<nve-media-mute-button checked name="button-name" value="button-value"></nve-media-mute-button>`
+    submitTemplate: html`<nve-media-mute-button
+      checked
+      name="button-name"
+      value="button-value"></nve-media-mute-button>`
   },
   {
     tag: MediaPauseButton.metadata.tag,
     checkbox: true,
     template: html`<nve-media-pause-button commandfor="target"></nve-media-pause-button>`,
-    submitTemplate: html`<nve-media-pause-button checked name="button-name" value="button-value"></nve-media-pause-button>`
+    submitTemplate: html`<nve-media-pause-button
+      checked
+      name="button-name"
+      value="button-value"></nve-media-pause-button>`
   },
   {
     tag: MediaSeekButton.metadata.tag,
     template: html`<nve-media-seek-button commandfor="target"></nve-media-seek-button>`,
-    submitTemplate: html`<nve-media-seek-button type="submit" name="button-name" value="button-value" commandfor="target"></nve-media-seek-button>`
+    submitTemplate: html`<nve-media-seek-button
+      type="submit"
+      name="button-name"
+      value="button-value"
+      commandfor="target"></nve-media-seek-button>`
   }
 ];
 
@@ -179,9 +203,7 @@ describe('ButtonFormControlMixin media usage', () => {
 
   async function createSubmitButton({ submitTemplate, tag }: ButtonUsage) {
     fixture = await createFixture(html`
-      <form>
-        ${submitTemplate}
-      </form>
+      <form> ${submitTemplate} </form>
       <div id="target" .mediaState=${createMediaState({ pipAvailable: true })}></div>
     `);
     const button = getElement<ButtonElement>(fixture, tag);

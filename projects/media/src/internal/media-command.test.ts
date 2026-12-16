@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { isMediaCommand, mediaCommands } from './media-command.js';
 
 describe('isMediaCommand', () => {

@@ -5,11 +5,13 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+
 import { LogService } from '@nvidia-elements/core/internal';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
 import { TypeCommandController } from '@nvidia-elements/forms/internal';
 import { SelectFormControlMixin } from '@nvidia-elements/forms/mixins';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { MediaStateController } from '../internal/controllers/media-state.controller.js';
 import { mediaCommands } from '../internal/media-command.js';
 import type { MediaState } from '../internal/media-state.js';
@@ -85,8 +87,7 @@ export class MediaPlaybackRateSelect extends SelectFormControlMixin(LitElement) 
           aria-label=${this.#label}
           aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
           @input=${this.#onInput}
-          @change=${this.#onChange}
-        >
+          @change=${this.#onChange}>
           ${getRateOptions(this.rates).map(
             rate => html`<option value=${rate}>${formatI18n(this.i18n.playbackRateOption, 'rate', rate)}</option>`
           )}

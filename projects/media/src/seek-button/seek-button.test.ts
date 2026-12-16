@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import { mediaCommands } from '../internal/media-command.js';
 import { MediaSeekButton } from './seek-button.js';

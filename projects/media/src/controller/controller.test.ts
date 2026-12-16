@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import {
   mediaCommands,
@@ -318,14 +319,12 @@ describe(MediaController.metadata.tag, () => {
           id="backward"
           commandfor="seek-controller"
           action="backward"
-          value="10"
-        ></nve-media-seek-button>
+          value="10"></nve-media-seek-button>
         <nve-media-seek-button
           id="forward"
           commandfor="seek-controller"
           action="forward"
-          value="7"
-        ></nve-media-seek-button>
+          value="7"></nve-media-seek-button>
       </nve-media-controller>
     `);
     controller = getElement(fixture, MediaController.metadata.tag);
@@ -353,8 +352,7 @@ describe(MediaController.metadata.tag, () => {
           commandfor="pause-controller"
           name="paused"
           value="true"
-          checked
-        ></nve-media-pause-button>
+          checked></nve-media-pause-button>
       </nve-media-controller>
     `);
     controller = getElement(fixture, MediaController.metadata.tag);

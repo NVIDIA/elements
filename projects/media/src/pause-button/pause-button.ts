@@ -4,11 +4,13 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { Icon } from '@nvidia-elements/core/icon';
 import { ButtonFormControlMixin, CheckboxFormControlMixin } from '@nvidia-elements/forms/mixins';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { Icon } from '@nvidia-elements/core/icon';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { MediaStateController } from '../internal/controllers/media-state.controller.js';
 import { mediaCommands } from '../internal/media-command.js';
 import type { MediaState } from '../internal/media-state.js';

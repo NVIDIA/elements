@@ -5,6 +5,7 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { createMediaState, mediaStateChange, type MediaState } from '../media-state.js';
 import { MediaStateController } from './media-state.controller.js';

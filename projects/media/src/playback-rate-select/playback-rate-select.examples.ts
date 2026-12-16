@@ -20,8 +20,7 @@ export const Default = {
         commandfor="playback-rate-example"
         name="playbackRate"
         value="1"
-        rates="[0.5, 1, 1.5, 2]"
-      ></nve-media-playback-rate-select>
+        rates="[0.5, 1, 1.5, 2]"></nve-media-playback-rate-select>
     </nve-media-controller>
   `
 };
@@ -31,7 +30,5 @@ export const Default = {
  * @tags test-case
  */
 export const Disabled = {
-  render: () => html`
-    <nve-media-playback-rate-select aria-label="disabled playback rate" disabled></nve-media-playback-rate-select>
-  `
+  render: () => html` <nve-media-playback-rate-select aria-label="disabled playback rate" disabled></nve-media-playback-rate-select> `
 };

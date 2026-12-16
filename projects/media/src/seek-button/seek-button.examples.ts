@@ -15,11 +15,7 @@ export const Default = {
   render: () => html`
     <nve-media-controller id="seek-example" style="max-width: 300px">
       <video src="/static/video/particle.mp4" playsinline></video>
-      <div
-        role="toolbar"
-        aria-label="seek controls"
-        nve-layout="row gap:xs"
-      >
+      <div role="toolbar" aria-label="seek controls" nve-layout="row gap:xs">
         <nve-media-seek-button commandfor="seek-example" action="start"></nve-media-seek-button>
         <nve-media-seek-button commandfor="seek-example" action="backward" value="10"></nve-media-seek-button>
         <nve-media-seek-button commandfor="seek-example" action="forward" value="10"></nve-media-seek-button>

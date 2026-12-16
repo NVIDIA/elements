@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
 import { MediaPauseButton } from './pause-button.js';

@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
 import { ssrRunner } from '@internals/vite';
 import { MediaPlaybackRateSelect } from './playback-rate-select.js';
 import './define.js';
