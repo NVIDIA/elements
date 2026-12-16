@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Linter } from 'eslint';
 import { CSSLanguage } from '@eslint/css';
-import noUnexpectedCssVariable from '../rules/no-unexpected-css-variable.js';
-import noUnexpectedCssValue from '../rules/no-unexpected-css-value.js';
-import noUnknownCssVariable from '../rules/no-unknown-css-variable.js';
-import noDeprecatedCssVariable from '../rules/no-deprecated-css-variable.js';
-import noDeprecatedCssImports from '../rules/no-deprecated-css-imports.js';
+import type { Linter } from 'eslint';
+
 import noCustomBackgroundGradients from '../rules/no-custom-background-gradients.js';
+import noDeprecatedCssImports from '../rules/no-deprecated-css-imports.js';
+import noDeprecatedCssVariable from '../rules/no-deprecated-css-variable.js';
 import noDisplayOverride from '../rules/no-display-override.js';
+import noUnexpectedCssValue from '../rules/no-unexpected-css-value.js';
+import noUnexpectedCssVariable from '../rules/no-unexpected-css-variable.js';
+import noUnknownCssVariable from '../rules/no-unknown-css-variable.js';
 import { elementsIgnorePatterns } from './ignores.js';
 
 const source = ['src/**/*.css'];

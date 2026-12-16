@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it } from 'vitest';
-import { RuleTester } from 'eslint';
 import json from '@eslint/json';
+import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
+import { beforeEach, describe, expect, it } from 'vitest';
+
 import noDeprecatedPackages, { DEPRECATED_PACKAGES } from './no-deprecated-packages.js';
 
 const rule = noDeprecatedPackages as unknown as JSRuleDefinition;

@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Linter } from 'eslint';
-import { elementsHtmlConfig } from './configs/html.js';
+
 import { elementsCssConfig } from './configs/css.js';
-import { elementsJsonConfig } from './configs/json.js';
+import { elementsHtmlConfig } from './configs/html.js';
 import { elementsGlobalIgnoresConfig } from './configs/ignores.js';
+import { elementsJsonConfig } from './configs/json.js';
 
 export const VERSION = '0.0.0';
 

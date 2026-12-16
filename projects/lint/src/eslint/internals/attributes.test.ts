@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect } from 'vitest';
+
 import { recommendedNveTextValue, recommendedNveLayoutValue } from './attributes.js';
 
 describe('recommendedNveTextValues', () => {

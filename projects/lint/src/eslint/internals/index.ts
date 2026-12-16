@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ESLint, type Linter } from 'eslint';
+
 import { elementsHtmlConfig } from '../configs/html.js';
 
 /** @private Internal APIs, not supported for external use */

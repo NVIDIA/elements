@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import htmlParser from '@html-eslint/parser';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import htmlParser from '@html-eslint/parser';
+import { describe, it, expect, beforeEach } from 'vitest';
+
 import noComplexPopovers from './no-complex-popovers.js';
 
 const rule = noComplexPopovers as unknown as JSRuleDefinition;

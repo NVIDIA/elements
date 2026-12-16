@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import css from '@eslint/css';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import css from '@eslint/css';
+import { beforeEach, describe, expect, it } from 'vitest';
+
 import noCustomBackgroundGradients from './no-custom-background-gradients.js';
 
 const rule = noCustomBackgroundGradients as unknown as JSRuleDefinition;

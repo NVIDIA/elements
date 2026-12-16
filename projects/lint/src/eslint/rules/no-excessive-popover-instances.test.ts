@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { assert, beforeEach, describe, expect, it } from 'vitest';
-import { Linter, RuleTester, type JSRuleDefinition } from 'eslint';
 import htmlParser from '@html-eslint/parser';
+import { Linter, RuleTester, type JSRuleDefinition } from 'eslint';
+import { assert, beforeEach, describe, expect, it } from 'vitest';
+
 import { nodeTypescriptConfig } from '@internals/eslint';
 import { elementsHtmlConfig } from '../configs/html.js';
 import noExcessivePopoverInstances from './no-excessive-popover-instances.js';

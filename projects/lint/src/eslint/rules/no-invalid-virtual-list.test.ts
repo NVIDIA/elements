@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from 'vitest';
-import { RuleTester } from 'eslint';
 import htmlParser from '@html-eslint/parser';
-import rule from './no-invalid-virtual-list.js';
+import { RuleTester } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
 import { elementsHtmlConfig } from '../configs/html.js';
+import rule from './no-invalid-virtual-list.js';
 
 describe('no-invalid-virtual-list', () => {
   it('registers a recommended rule', () => {

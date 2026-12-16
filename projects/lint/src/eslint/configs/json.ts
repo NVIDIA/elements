@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Linter } from 'eslint';
 import json from '@eslint/json';
-import noUnexpectedLibraryDependencies from '../rules/no-unexpected-library-dependencies.js';
+import type { Linter } from 'eslint';
+
 import noDeprecatedPackages from '../rules/no-deprecated-packages.js';
+import noUnexpectedLibraryDependencies from '../rules/no-unexpected-library-dependencies.js';
 import { elementsIgnorePatterns } from './ignores.js';
 
 const source = ['package.json'];

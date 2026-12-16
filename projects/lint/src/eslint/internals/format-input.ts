@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { findAttr } from '@html-eslint/eslint-plugin/lib/rules/utils/node.js';
-import { VALUE_BINDINGS } from './attributes.js';
+
 import type { HtmlTagNode } from '../rule-types.js';
+import { VALUE_BINDINGS } from './attributes.js';
 
 function hasDynamicInput(node: HtmlTagNode, attribute: string): boolean {
   const property = attribute.replaceAll('-', '');

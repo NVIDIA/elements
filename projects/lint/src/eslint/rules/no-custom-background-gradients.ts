@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Rule } from 'eslint';
-import { defineRuleDocumentation } from '../rule-documentation.js';
 import { CSSLanguage } from '@eslint/css';
+import type { Rule } from 'eslint';
+
+import { defineRuleDocumentation } from '../rule-documentation.js';
 import type { CssDeclarationNode, CssValueChild } from '../rule-types.js';
 
 const BACKGROUND_PROPERTIES = new Set(['background', 'background-image', '--background']);

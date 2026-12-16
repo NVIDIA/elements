@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { afterEach, assert, describe, expect, it } from 'vitest';
+
 import { elementsHtmlConfig, elementsRecommended, VERSION } from './index.js';
 
 describe('VERSION', () => {
