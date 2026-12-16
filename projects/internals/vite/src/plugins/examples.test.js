@@ -3,7 +3,6 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-
 import { parseFragment } from 'parse5';
 
 import { examplesToJSON } from './examples.js';

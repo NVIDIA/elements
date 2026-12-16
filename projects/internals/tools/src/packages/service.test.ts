@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
 import type { Schema, ToolMethod } from '../internal/tools.js';
 import { PackagesService } from './service.js';
 

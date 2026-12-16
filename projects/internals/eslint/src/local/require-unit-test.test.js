@@ -3,10 +3,11 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { RuleTester, Linter } from 'eslint';
 import parser from '@typescript-eslint/parser';
-import requireUnitTest from './require-unit-test.js';
+import { RuleTester, Linter } from 'eslint';
+
 import { browserTypescriptConfig, nodeTypescriptConfig } from '../configs/typescript.js';
+import requireUnitTest from './require-unit-test.js';
 
 test('requires sibling unit tests for TypeScript implementations', t => {
   const directory = mkdtempSync(join(tmpdir(), 'nve-unit-test-rule-'));

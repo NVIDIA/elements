@@ -1,4 +1,5 @@
 import { TestRunner } from 'vitest';
+
 import { visualRunner } from './visual.js';
 
 /** Keeps one browser per worker and closes it after the worker's files finish. */

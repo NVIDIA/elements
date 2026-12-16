@@ -1,5 +1,5 @@
-import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
 import { findAttr } from '@html-eslint/eslint-plugin/lib/rules/utils/node.js';
+import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
 
 /**
  * A ESLint rule that ensures encapsulated `nve-*` elements are exposed as CSS parts in lit templates.

@@ -3,6 +3,7 @@
 
 import { existsSync } from 'node:fs';
 import { readFileSync } from 'node:fs';
+
 import type { ProjectTestSummary, CoverageResult } from '../types.js';
 import type { ProjectsTestSummary } from '../utils/reports.js';
 

@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
-import process from 'process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'process';
 import { playwright } from '@vitest/browser-playwright';
+
 import { hideExpectedTestConsoleMessage } from './console.js';
 
 const watch = process.argv.findIndex(i => i === '--watch') !== -1;

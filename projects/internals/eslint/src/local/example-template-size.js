@@ -1,4 +1,4 @@
-import { findHtmlTemplate, hasTag } from './example-helpers.js';
+import { findHtmlTemplate, hasTag, stripTemplateIndentation } from './example-helpers.js';
 
 const defaultMaxChars = 4000; // ~1000 tokens
 const patternMaxChars = 10_000; // ~2500 tokens
@@ -53,7 +53,8 @@ export default {
 
         const hasPatternTag = hasTag(context, node, 'pattern');
         const max = isPatternFile || hasPatternTag ? patternMaxChars : defaultMaxChars;
-        const length = template.quasi.range[1] - template.quasi.range[0] - 2;
+        const source = context.sourceCode.getText(template.quasi).slice(1, -1);
+        const length = stripTemplateIndentation(source).length;
 
         if (length > max) {
           context.report({

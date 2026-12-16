@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import noHotPathBufferAllocation from './no-hot-path-buffer-allocation.js';
 
 let tester;

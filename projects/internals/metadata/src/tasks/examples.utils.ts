@@ -3,6 +3,7 @@
 
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
 import type { Example } from '../types.js';
 
 export function getExamples(): Example[] {

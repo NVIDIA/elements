@@ -4,6 +4,9 @@
 import type * as Fs from 'node:fs';
 import { existsSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import type { CoverageResult } from '../types.js';
+import type { ProjectsTestSummary } from '../utils/reports.js';
 import {
   generateTestSummary,
   getCoverageResults,
@@ -11,8 +14,6 @@ import {
   normalizePath,
   normalizeTestResults
 } from './tests.utils.js';
-import type { CoverageResult } from '../types.js';
-import type { ProjectsTestSummary } from '../utils/reports.js';
 
 vi.mock('node:fs', async importOriginal => {
   const original = await importOriginal<typeof Fs>();

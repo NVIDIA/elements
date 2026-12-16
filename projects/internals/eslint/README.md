@@ -100,8 +100,8 @@ Applied on top of the TypeScript ruleset for example files.
 
 - **`example-metadata`**. Validates JSDoc on exported examples. `@summary` must exist, stay at or under 400 characters, avoid links and placeholder phrasing, avoid visual-language descriptors, and `@tags` must match allowed UX-guidance tags.
 - **`example-naming`**. Example export names must use `PascalCase`, stay at or under 6 words, and avoid the component name prefix and blocklisted words like `Example` or `TestCase`.
-- **`example-template-size`**. Template string length cap: 4,000 characters for components, 10,000 for patterns.
-- **`example-css-quality`**. Inline CSS in example templates must stay under about 10% of template length (excluding sizing declarations) so the examples stay consumable by AI agents.
+- **`example-template-size`**. Limits examples to 4,000 characters for components and 10,000 for patterns. The count skips leading spaces and tabs on each line.
+- **`example-css-quality`**. Caps custom CSS at 10% of the template length after removing leading spaces and tabs from each line. The CSS count excludes sizing declarations.
 - **`example-approved-domains`**. External URLs in example templates must resolve to approved domains (`nvidia.com`, `github.com`) or stay relative.
 
 ### Browser JavaScript and TypeScript rules

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { UserConfig } from 'vite';
 import type { TemplateResult } from 'lit';
 import type { CDPSession, Page, ViewportSize } from 'playwright';
+import type { UserConfig } from 'vite';
 
 export declare const libraryBuildConfig: UserConfig;
 export declare const libraryNodeBuildConfig: UserConfig;

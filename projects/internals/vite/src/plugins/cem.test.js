@@ -1,14 +1,14 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { create, ts } from '@custom-elements-manifest/analyzer';
 import { generateJsxTypes } from 'custom-element-jsx-integration';
 import { generateVuejsTypes } from 'custom-element-vuejs-integration';
 import { Project } from 'ts-morph';
-import { getCustomDataOutputs } from './cem.js';
+
 import cemConfig, {
   addUniqueMember,
   attributeTypesPlugin,
@@ -27,6 +27,7 @@ import cemConfig, {
   shouldUseStandardDescription,
   typesMatch
 } from './cem.config.mjs';
+import { getCustomDataOutputs } from './cem.js';
 
 const packageDirectory = '/package';
 

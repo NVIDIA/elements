@@ -1,12 +1,13 @@
-import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { after, test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
-import rule from './no-internal-external-imports.js';
+
 import { browserTypescriptConfig, nodeTypescriptConfig } from '../configs/typescript.js';
+import rule from './no-internal-external-imports.js';
 
 const root = mkdtempSync(join(tmpdir(), 'internal-imports-'));
 mkdirSync(join(root, 'src/internal/utils'), { recursive: true });

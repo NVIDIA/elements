@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, promises as fsp, writeFileSync } from 'node:fs';
 import nodePath from 'node:path';
 import { strToU8, zipSync } from 'fflate';
+
 import { skills, type Skill } from './registry.js';
 
 export const AGENT_SKILLS_DISCOVERY_SCHEMA = 'https://schemas.agentskills.io/discovery/0.2.0/schema.json' as const;

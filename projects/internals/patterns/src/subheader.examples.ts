@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/badge/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/button-group/define.js';
@@ -59,7 +60,7 @@ export const StandardHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for main page subheaders with tabbed navigation below the title. Uses custom padding to align tabs flush with panel edges.
@@ -108,7 +109,7 @@ export const TabsHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Main page subheader with key-value metadata row stacked below the title. Ideal for displaying session details, status badges, and entity relationships.
@@ -174,7 +175,7 @@ export const StackedMetadataHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for main page subheaders with metadata columns inline beside the title. Uses vertical divider to separate metadata from action buttons.
@@ -244,7 +245,7 @@ export const InlineMetadataHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for feature-rich main page subheaders combining back navigation, inline metadata, divider, and tabbed navigation at max complexity.
@@ -324,7 +325,7 @@ export const InlineKitchenSinkHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Feature-rich main page subheader with back navigation, stacked metadata row, and tabbed navigation. Alternative to inline layout for data-heavy contexts.
@@ -400,7 +401,7 @@ export const StackedKitchenSinkHeaderMainPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Detail page subheader with back arrow navigation, multi-level breadcrumb, and minimal action buttons. Use for drilling into specific records.
@@ -446,7 +447,7 @@ export const StandardHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Detail page subheader with back navigation and tabbed content sections. Ideal for entity detail views organized by data category.
@@ -499,7 +500,7 @@ export const TabsHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for detail page subheaders with a stacked metadata row showing entity attributes as key-value pairs horizontally below the title.
@@ -568,7 +569,7 @@ export const StackedMetadataHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for detail page subheaders with inline metadata columns beside the title. Uses vertical divider to visually separate metadata from action buttons.
@@ -641,7 +642,7 @@ export const InlineMetadataHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for comprehensive detail page subheaders with inline metadata, divider, and tabs. Ideal for complex entity views needing max feature density.
@@ -721,7 +722,7 @@ export const InlineKitchenSinkHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Use for comprehensive detail page subheaders with stacked metadata row and tabs. Stack the metadata when it needs its own row.
@@ -797,7 +798,7 @@ export const StackedKitchenSinkHeaderDetailPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Viewer page subheader with centered zoom/layout controls and grouped action buttons. Ideal for media viewers, document previews, and split-pane layouts.
@@ -853,7 +854,7 @@ export const StandardHeaderViewerPage = {
       </main>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Editor-style toolbar subheader with tool groups, content tile and action buttons. Use for canvas editors and creative tools.
@@ -904,4 +905,4 @@ export const StandardHeaderToolbarPage = {
       </main>
     </nve-page>
   `
-}
+};

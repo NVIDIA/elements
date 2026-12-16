@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import noGpuUploadInLoop from './no-gpu-upload-in-loop.js';
 
 let tester;

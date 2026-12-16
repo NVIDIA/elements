@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { basename, dirname, join, parse, resolve } from 'node:path';
+import { existsSync, unlinkSync, writeFileSync, cpSync, createWriteStream, rmSync, readFileSync } from 'fs';
+import { readFile, writeFile } from 'fs/promises';
 import { execFile, execFileSync } from 'node:child_process';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { fileURLToPath } from 'node:url';
-
-import { readFile, writeFile } from 'fs/promises';
-import { existsSync, unlinkSync, writeFileSync, cpSync, createWriteStream, rmSync, readFileSync } from 'fs';
-import { readWorkspaceManifest } from '@pnpm/workspace.read-manifest';
 import { getCatalogsFromWorkspaceManifest } from '@pnpm/catalogs.config';
 import { createExportableManifest } from '@pnpm/exportable-manifest';
 import { readProjectManifestOnly } from '@pnpm/read-project-manifest';
+import { readWorkspaceManifest } from '@pnpm/workspace.read-manifest';
 import AdmZip from 'adm-zip';
+
 import { isCommandAvailable, getNPMClient } from '../internal/node.js';
 import type { Report } from '../internal/types.js';
 import { writeAllAgentConfigs } from './setup-agent.js';

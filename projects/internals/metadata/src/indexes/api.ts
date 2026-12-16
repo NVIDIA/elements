@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import MiniSearch from 'minisearch';
+
 import type { Attribute, Element } from '../types.js';
 import { stopWords } from './utils.js';
 

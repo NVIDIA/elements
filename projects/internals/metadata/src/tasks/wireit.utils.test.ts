@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { generateGraphData } from './wireit.utils.js';
+
 import type { WireitGraph } from '../types.js';
+import { generateGraphData } from './wireit.utils.js';
 
 const missingPackageDep = '../../../../../../../../upkeep-missing-wireit-pkg:build';
 

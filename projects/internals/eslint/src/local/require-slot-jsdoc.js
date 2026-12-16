@@ -1,5 +1,6 @@
 import { findAttr } from '@html-eslint/eslint-plugin/lib/rules/utils/node.js';
 import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
+
 import { hasAutoAssignedSlot } from './auto-assigned-slots.js';
 import { getClassJSDocTags, getComponentTag } from './component-jsdoc.js';
 import { findEnclosingClass } from './utils.js';

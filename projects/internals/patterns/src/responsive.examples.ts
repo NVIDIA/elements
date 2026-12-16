@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/toolbar/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
@@ -38,10 +39,10 @@ export const CollapsibleTabs = {
       }
 
       @container (max-width: 350px) {
-        .demo-section nve-tabs-item:nth-child(n+4):not(:last-child) {
+        .demo-section nve-tabs-item:nth-child(n + 4):not(:last-child) {
           display: none;
         }
-        
+
         .demo-section nve-tabs-item:last-child {
           display: block;
         }
@@ -89,16 +90,16 @@ export const CollapsibleToolbar = {
         margin-bottom: 24px;
       }
 
-      .demo-section [slot="suffix"]:last-child {
+      .demo-section [slot='suffix']:last-child {
         display: none;
       }
 
       @container (max-width: 450px) {
-        .demo-section [slot="suffix"]:nth-child(n+3):not(:last-child) {
+        .demo-section [slot='suffix']:nth-child(n + 3):not(:last-child) {
           display: none;
         }
 
-        .demo-section [slot="suffix"]:last-child {
+        .demo-section [slot='suffix']:last-child {
           display: block;
         }
       }
@@ -109,28 +110,23 @@ export const CollapsibleToolbar = {
         <nve-search>
           <input type="search" placeholder="Search..." aria-label="search" />
         </nve-search>
-        
-        <nve-button container="flat" slot="suffix">
-          <nve-icon name="filter"></nve-icon> Filter
-        </nve-button>
-        <nve-button container="flat" slot="suffix">
-          <nve-icon name="sort-ascending"></nve-icon> Sort
-        </nve-button>
-        <nve-button container="flat" slot="suffix">
-          <nve-icon name="download"></nve-icon> Export
-        </nve-button>
+
+        <nve-button container="flat" slot="suffix"> <nve-icon name="filter"></nve-icon> Filter </nve-button>
+        <nve-button container="flat" slot="suffix"> <nve-icon name="sort-ascending"></nve-icon> Sort </nve-button>
+        <nve-button container="flat" slot="suffix"> <nve-icon name="download"></nve-icon> Export </nve-button>
         <nve-icon-button container="flat" slot="suffix" icon-name="gear" aria-label="Settings"></nve-icon-button>
-        <nve-icon-button container="flat" slot="suffix" icon-name="more-actions" aria-label="More actions" popovertarget="toolbar-more-actions"></nve-icon-button>
+        <nve-icon-button
+          container="flat"
+          slot="suffix"
+          icon-name="more-actions"
+          aria-label="More actions"
+          popovertarget="toolbar-more-actions"></nve-icon-button>
       </nve-toolbar>
 
       <nve-dropdown id="toolbar-more-actions">
         <nve-menu>
-          <nve-menu-item>
-            <nve-icon name="download"></nve-icon> Export
-          </nve-menu-item>
-          <nve-menu-item>
-            <nve-icon name="gear"></nve-icon> Settings
-          </nve-menu-item>
+          <nve-menu-item> <nve-icon name="download"></nve-icon> Export </nve-menu-item>
+          <nve-menu-item> <nve-icon name="gear"></nve-icon> Settings </nve-menu-item>
         </nve-menu>
       </nve-dropdown>
     </div>

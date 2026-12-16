@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/card/define.js';
@@ -18,25 +19,25 @@ export default {
  */
 export const DataGridRetry = {
   render: () => html`
-<nve-grid style="min-height: 400px">
-  <nve-grid-header>
-    <nve-grid-column></nve-grid-column>
-  </nve-grid-header>
-  <nve-grid-placeholder>
-    <div nve-layout="column gap:lg align:center">
-      <nve-icon name="search" size="lg"></nve-icon>
-      <h2 nve-text="heading lg">No Results Found</h2>
-      <p nve-text="body">Try adjusting filter settings or try again later.</p>
-      <div nve-layout="row gap:xs align:center">
-        <nve-button container="flat">Clear Filters</nve-button>
-        <nve-button>Retry Query</nve-button>
-      </div>
-    </div>
-  </nve-grid-placeholder>
-  <nve-grid-footer>
-    <time nve-text="body sm muted" datetime="2026-01-28T12:00:00Z">Last updated: 15 minutes ago</time>
-  </nve-grid-footer>
-</nve-grid>
+    <nve-grid style="min-height: 400px">
+      <nve-grid-header>
+        <nve-grid-column></nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-placeholder>
+        <div nve-layout="column gap:lg align:center">
+          <nve-icon name="search" size="lg"></nve-icon>
+          <h2 nve-text="heading lg">No Results Found</h2>
+          <p nve-text="body">Try adjusting filter settings or try again later.</p>
+          <div nve-layout="row gap:xs align:center">
+            <nve-button container="flat">Clear Filters</nve-button>
+            <nve-button>Retry Query</nve-button>
+          </div>
+        </div>
+      </nve-grid-placeholder>
+      <nve-grid-footer>
+        <time nve-text="body sm muted" datetime="2026-01-28T12:00:00Z">Last updated: 15 minutes ago</time>
+      </nve-grid-footer>
+    </nve-grid>
   `
 };
 
@@ -49,7 +50,9 @@ export const EmptyData = {
     <div nve-layout="column gap:lg pad:lg align:center">
       <nve-icon name="exclamation-triangle" size="xl"></nve-icon>
       <h2 nve-text="heading lg">No Devices Found</h2>
-      <p nve-text="body muted center" style="max-width: 400px">Your fleet is empty. Add your first autonomous robot or vehicle to start monitoring and managing operations.</p>
+      <p nve-text="body muted center" style="max-width: 400px"
+        >Your fleet is empty. Add your first autonomous robot or vehicle to start monitoring and managing operations.</p
+      >
       <nve-button>Add Device</nve-button>
     </div>
   `

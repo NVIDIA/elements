@@ -3,6 +3,7 @@
 
 import MiniSearch from 'minisearch';
 import { describe, expect, it, vi } from 'vitest';
+
 import { ApiService } from './api.service.js';
 
 describe('ApiService', () => {

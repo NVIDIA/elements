@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readFileSync, existsSync } from 'node:fs';
+
 import type { Package, Project } from '../types.js';
 
 function getPackageFile(basePath: string): Package {

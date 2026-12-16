@@ -3,6 +3,7 @@
 
 import { EventEmitter } from 'node:events';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import { performUpgrade, upgradeCommands } from './utils.js';
 
 vi.mock('node:child_process', () => ({

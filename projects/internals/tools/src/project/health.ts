@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { publint as publintFn } from 'publint';
+
 import { ProjectsService } from '@internals/metadata';
 import { type ElementVersions, getLatestPublishedVersions, getPublishedProjects } from '../api/utils.js';
-import type { ReportCheck, Report, PackageData } from '../internal/types.js';
 import { findExecutablesOnPath, getPackageJson } from '../internal/node.js';
+import type { ReportCheck, Report, PackageData } from '../internal/types.js';
 
 export async function getHealthReport(cwd: string, type: 'application' | 'library') {
   const packageJson = getPackageJson(cwd);

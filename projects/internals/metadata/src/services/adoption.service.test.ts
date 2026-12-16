@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { AdoptionService } from './adoption.service.js';
 
 describe('AdoptionService', () => {

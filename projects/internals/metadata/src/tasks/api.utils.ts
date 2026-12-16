@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { resolve } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { type InterfaceDeclaration, type JSDocStructure, type OptionalKind, Project, SyntaxKind } from 'ts-morph';
+
 import type {
   CustomElementsManifest,
   CustomElementManifest,

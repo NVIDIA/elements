@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type MiniSearch from 'minisearch';
-import type { Attribute, Element, ProjectTypes, Token } from '../types.js';
+
 import { createApiIndex, type ApiSearchDocument } from '../indexes/api.js';
+import type { Attribute, Element, ProjectTypes, Token } from '../types.js';
 
 type ApiData = {
   created: string;

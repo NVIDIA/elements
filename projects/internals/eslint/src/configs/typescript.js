@@ -1,25 +1,26 @@
 import { existsSync } from 'node:fs';
-import globals from 'globals';
-import tseslint from 'typescript-eslint';
 import importPlugin from 'eslint-plugin-import';
 import jsdoc from 'eslint-plugin-jsdoc';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
 import deadCode from '../local/dead-code.js';
-import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
-import noInternalExternalImports from '../local/no-internal-external-imports.js';
-import noStyleElementCreation from '../local/no-style-element-creation.js';
-import noItEach from '../local/no-it-each.js';
-import noJsdocImplementationValues from '../local/no-jsdoc-implementation-values.js';
+import exampleApprovedDomains from '../local/example-approved-domains.js';
+import exampleCssQuality from '../local/example-css-quality.js';
 import exampleMetadata from '../local/example-metadata.js';
 import exampleNaming from '../local/example-naming.js';
 import exampleTemplateSize from '../local/example-template-size.js';
-import exampleCssQuality from '../local/example-css-quality.js';
-import exampleApprovedDomains from '../local/example-approved-domains.js';
-import requireFixtureCleanup from '../local/require-fixture-cleanup.js';
+import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
+import noInternalExternalImports from '../local/no-internal-external-imports.js';
+import noItEach from '../local/no-it-each.js';
+import noJsdocImplementationValues from '../local/no-jsdoc-implementation-values.js';
+import noStyleElementCreation from '../local/no-style-element-creation.js';
 import requireElementStable from '../local/require-element-stable.js';
+import requireFixtureCleanup from '../local/require-fixture-cleanup.js';
 import requireListenerCleanup from '../local/require-listener-cleanup.js';
 import requireObserverCleanup from '../local/require-observer-cleanup.js';
-import requireTimerCleanup from '../local/require-timer-cleanup.js';
 import requireSpdxHeader from '../local/require-spdx-header.js';
+import requireTimerCleanup from '../local/require-timer-cleanup.js';
 import requireUnitTest from '../local/require-unit-test.js';
 import { layoutPerformanceConfig } from './performance.js';
 

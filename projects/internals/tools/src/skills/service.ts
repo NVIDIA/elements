@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import nodePath from 'node:path';
+
 import { service, tool, ToolSupport } from '../internal/tools.js';
 import { elementsSkill } from './registry.js';
 import { writeSkillDirectory } from './utils.js';

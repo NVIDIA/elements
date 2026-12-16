@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { walk } from './utils.js';
 
 const DEFAULT_MINIMUM_CONSUMERS = 2;

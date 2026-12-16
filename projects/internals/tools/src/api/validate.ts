@@ -6,6 +6,7 @@ import { basename, extname, isAbsolute, relative, resolve } from 'node:path';
 import { ESLint, type Linter } from 'eslint';
 import fastGlob from 'fast-glob';
 import ignore from 'ignore';
+
 import { elementsHtmlConfig, elementsJsonConfig } from '@nvidia-elements/lint/eslint';
 
 export type ValidationLanguage = 'html' | 'json';

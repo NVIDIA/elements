@@ -1,7 +1,8 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ESLint, RuleTester } from 'eslint';
+import { test } from 'node:test';
 import parser from '@typescript-eslint/parser';
+import { ESLint, RuleTester } from 'eslint';
+
 import { browserTypescriptConfig, nodeTypescriptConfig } from '../configs/typescript.js';
 import rule from './no-jsdoc-implementation-values.js';
 

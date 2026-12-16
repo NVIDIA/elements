@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { updatePackageJson, updateProject } from './update.js';
-import type { ElementVersions } from '../api/utils.js';
 import type fs from 'node:fs';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import type { ElementVersions } from '../api/utils.js';
+import { updatePackageJson, updateProject } from './update.js';
 
 vi.mock('node:fs', async importOriginal => {
   const actual = await importOriginal<typeof fs>();

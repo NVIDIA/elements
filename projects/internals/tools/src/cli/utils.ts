@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawn, execSync } from 'node:child_process';
+
 import type { Report } from '../internal/types.js';
 
 declare const __ELEMENTS_PAGES_BASE_URL__: string;

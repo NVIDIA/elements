@@ -1,5 +1,5 @@
-import { extname, resolve } from 'path';
 import { writeFileSync, mkdirSync } from 'fs';
+import { extname, resolve } from 'path';
 
 const cache = {};
 

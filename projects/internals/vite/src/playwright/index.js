@@ -1,8 +1,9 @@
 import { exec } from 'node:child_process';
 import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
 import { resolve } from 'path';
 import * as lockFile from 'proper-lockfile';
-import { performance } from 'node:perf_hooks';
+
 import { recordPhase } from '../runners/profile.js';
 
 /**

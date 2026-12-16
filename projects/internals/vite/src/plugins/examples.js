@@ -1,12 +1,13 @@
-import { html } from 'lit';
+import { createHash } from 'crypto';
+import { readFile, writeFile, mkdir } from 'fs/promises';
+import path from 'path';
 import { render } from '@lit-labs/ssr';
 import { collectResult } from '@lit-labs/ssr/lib/render-result.js';
-import { readFile, writeFile, mkdir } from 'fs/promises';
-import { createHash } from 'crypto';
-import path from 'path';
-import { Project, SyntaxKind } from 'ts-morph';
+import { html } from 'lit';
 import { format } from 'oxfmt';
 import { parseFragment } from 'parse5';
+import { Project, SyntaxKind } from 'ts-morph';
+
 import { stripLitMarkers } from '../template.js';
 
 const project = new Project();

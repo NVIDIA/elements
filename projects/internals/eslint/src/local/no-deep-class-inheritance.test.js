@@ -1,7 +1,8 @@
-import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
 import { RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
+
 import noDeepClassInheritance from './no-deep-class-inheritance.js';
 
 let tester;

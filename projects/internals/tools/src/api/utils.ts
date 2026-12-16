@@ -3,7 +3,6 @@
 
 import { ApiService, type Attribute, type Element, type Token, type ProjectTypes } from '@internals/metadata';
 import { type Project } from '@internals/metadata';
-import { wrapText } from '../internal/utils.js';
 import {
   distillElements,
   distillAttributes,
@@ -12,6 +11,7 @@ import {
   distillSearchResult,
   type PartialAPIResult
 } from '../distill/apis.js';
+import { wrapText } from '../internal/utils.js';
 
 export type { PartialAPIResult } from '../distill/apis.js';
 

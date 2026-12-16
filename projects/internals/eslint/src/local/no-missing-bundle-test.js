@@ -1,7 +1,8 @@
-import htmlParser from '@html-eslint/parser';
-import { parse } from '@typescript-eslint/parser';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import htmlParser from '@html-eslint/parser';
+import { parse } from '@typescript-eslint/parser';
+
 import { DEFAULT_IMPORT_PREFIX, getBundleImportPattern, getPackageName } from './utils.js';
 
 function visitAst(node, visitor, visited = new WeakSet()) {

@@ -1,6 +1,7 @@
 import fs from 'fs';
-import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
+import { PNG } from 'pngjs';
+
 import { VitePlaywrightRunner, buildPage, VIEWPORT_WIDTH, VIEWPORT_HEIGHT } from './playwright.js';
 import { withSoftwareWebGPUChromiumArgs } from './utils.js';
 

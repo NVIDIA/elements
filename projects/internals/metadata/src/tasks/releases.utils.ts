@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execSync } from 'node:child_process';
+
 import type { Release } from '../types.ts';
 
 export function parseVersion(version: string): { major: number; minor: number; patch: number } | null {

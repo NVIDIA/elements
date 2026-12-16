@@ -3,10 +3,11 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
 import { getNPMClient } from '../internal/node.js';
 import type { Report } from '../internal/types.js';
-import { claudeProjectSettings } from './starters.js';
 import { elementsSkill, writeSkillDirectorySync } from '../skills/index.js';
+import { claudeProjectSettings } from './starters.js';
 
 type IDE = 'cursor' | 'claude-code' | 'codex' | 'all';
 

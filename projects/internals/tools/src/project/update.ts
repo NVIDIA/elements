@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
 import { ProjectsService } from '@internals/metadata';
 import { type ElementVersions, getLatestPublishedVersions } from '../api/utils.js';
 import { getNPMClient, getPackageJson } from '../internal/node.js';

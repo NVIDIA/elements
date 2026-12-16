@@ -1,6 +1,7 @@
-import minifyHTML from 'rollup-plugin-html-literals';
 import { resolve } from 'path';
+import minifyHTML from 'rollup-plugin-html-literals';
 import { visualizer } from 'rollup-plugin-visualizer';
+
 import { dtsBundle } from '../plugins/dts.bundle.js';
 
 /**

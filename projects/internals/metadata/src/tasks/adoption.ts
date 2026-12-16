@@ -3,6 +3,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
 import { getAdoptionData } from './adoption.utils.ts';
 
 const adoption = await getAdoptionData();

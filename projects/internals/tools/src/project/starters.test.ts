@@ -9,8 +9,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { readWorkspaceManifest } from '@pnpm/workspace.read-manifest';
 import AdmZip from 'adm-zip';
-import type * as internalNode from '../internal/node.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type * as internalNode from '../internal/node.js';
+import { getPackageJson } from '../internal/node.js';
 import {
   archiveStarter,
   startersData,
@@ -27,7 +29,6 @@ import {
   removeWireitScripts,
   startStarter
 } from './starters.js';
-import { getPackageJson } from '../internal/node.js';
 
 vi.mock('node:child_process', async importOriginal => {
   const actual = await importOriginal<typeof childProcess>();

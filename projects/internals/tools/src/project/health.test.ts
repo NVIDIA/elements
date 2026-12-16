@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { Project } from '@internals/metadata';
 import type { Result } from 'publint';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+
+import type { Project } from '@internals/metadata';
+import type { ElementVersions } from '../api/utils.js';
+import { findExecutablesOnPath } from '../internal/node.js';
+import type { PackageData } from '../internal/types.js';
 import {
   checkCliInstallations,
   checkDependencies,
@@ -14,9 +18,6 @@ import {
   getVersionNum,
   getVersionStatus
 } from './health.js';
-import type { ElementVersions } from '../api/utils.js';
-import type { PackageData } from '../internal/types.js';
-import { findExecutablesOnPath } from '../internal/node.js';
 
 // Mock the publint module
 vi.mock('publint', () => ({
