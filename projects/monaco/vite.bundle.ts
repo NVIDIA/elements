@@ -1,5 +1,6 @@
 import { resolve } from 'path';
 import { Plugin, defineConfig } from 'vite';
+
 import { libraryBundleConfig } from '@internals/vite';
 
 /**

@@ -4,14 +4,14 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 
-import type * as monaco from '@nvidia-elements/monaco';
 import { MonacoEditor } from '@nvidia-elements/monaco/editor';
 import { loadEditorStyles } from '@nvidia-elements/monaco/monaco.js';
-
 import { MonacoProblems, ProblemSeverity } from '@nvidia-elements/monaco/problems';
+import type * as monaco from '@nvidia-elements/monaco';
 import type { Problem, ProblemCode } from '@nvidia-elements/monaco/problems';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 
 import '@nvidia-elements/monaco/problems/define.js';
 
@@ -253,9 +253,7 @@ describe('nve-monaco-problems', () => {
   let dispatchEventSpy: Mock<(event: Event) => boolean>;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-monaco-problems></nve-monaco-problems>
-    `);
+    fixture = await createFixture(html` <nve-monaco-problems></nve-monaco-problems> `);
     element = fixture.querySelector(MonacoProblems.metadata.tag) as MonacoProblems;
 
     await untilEvent(element, 'ready');

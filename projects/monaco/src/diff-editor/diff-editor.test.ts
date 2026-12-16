@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { html } from 'lit';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 
-import type * as monaco from '@nvidia-elements/monaco';
 import { MonacoDiffEditor } from '@nvidia-elements/monaco/diff-editor';
+import type * as monaco from '@nvidia-elements/monaco';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/monaco/diff-editor/define.js';
 
 const originalValue = `type Package = {
@@ -64,9 +65,7 @@ describe('nve-monaco-diff-editor', () => {
   let modified: monaco.editor.ITextModel;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-monaco-diff-editor></nve-monaco-diff-editor>
-    `);
+    fixture = await createFixture(html` <nve-monaco-diff-editor></nve-monaco-diff-editor> `);
     element = fixture.querySelector(MonacoDiffEditor.metadata.tag) as MonacoDiffEditor;
 
     await untilEvent(element, 'ready');

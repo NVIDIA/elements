@@ -7,7 +7,6 @@ import * as monaco from '@nvidia-elements/monaco';
 
 import { ProblemSeverity } from '../types/index.js';
 import type { Problem } from '../types/index.js';
-
 import {
   toHoveredLineDecorations,
   toProblemsFormat,

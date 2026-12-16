@@ -8,7 +8,6 @@ import type * as monaco from '@nvidia-elements/monaco';
 import type { Monaco } from '@nvidia-elements/monaco';
 
 import { MonacoDiffEditor } from '../diff-editor/diff-editor.js';
-
 import { BaseMonacoInput } from '../internal/base/input.js';
 import type { SuggestedLanguages } from '../internal/base/input.js';
 

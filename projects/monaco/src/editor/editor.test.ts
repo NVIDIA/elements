@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { html } from 'lit';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 
-import type * as monaco from '@nvidia-elements/monaco';
 import { MonacoEditor } from '@nvidia-elements/monaco/editor';
+import type * as monaco from '@nvidia-elements/monaco';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/monaco/editor/define.js';
 
 const value = `type Package = {
@@ -39,9 +40,7 @@ describe('nve-monaco-editor', () => {
   let model: monaco.editor.ITextModel;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-monaco-editor></nve-monaco-editor>
-    `);
+    fixture = await createFixture(html` <nve-monaco-editor></nve-monaco-editor> `);
     element = fixture.querySelector(MonacoEditor.metadata.tag) as MonacoEditor;
 
     await untilEvent(element, 'ready');

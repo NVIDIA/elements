@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { ProblemSeverity } from '../types/index.js';
 import type { Problem } from '../types/index.js';
 import { equalsProblem, equalsProblems } from './problem-utils.js';

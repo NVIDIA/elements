@@ -7,7 +7,6 @@ import type * as monaco from '@nvidia-elements/monaco';
 import type { Monaco } from '@nvidia-elements/monaco';
 
 import { MonacoEditor } from '../editor/editor.js';
-
 import { BaseMonacoInput } from '../internal/base/input.js';
 
 /**

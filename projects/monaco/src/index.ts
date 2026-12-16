@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import * as monaco from './vendor/monaco-editor/editor/editor.main.js';
-
 import { createMonacoEnvironment } from './environment.js';
+import * as monaco from './vendor/monaco-editor/editor/editor.main.js';
 
 (globalThis as Record<string, unknown>).MonacoEnvironment ??= createMonacoEnvironment();
 

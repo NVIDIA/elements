@@ -7,13 +7,11 @@ import { property } from 'lit/decorators.js';
 
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import type * as monaco from '@nvidia-elements/monaco';
 import type { Monaco } from '@nvidia-elements/monaco';
 
-import { updateThemeForColorScheme } from '../../themes/index.js';
 import { loadEditorStyles, loadMonaco } from '../../monaco.js';
-
+import { updateThemeForColorScheme } from '../../themes/index.js';
 import styles from './editor.css?inline';
 
 /**

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
-import { MonacoInput } from '@nvidia-elements/monaco/input';
+
 import { MonacoEditor } from '@nvidia-elements/monaco/editor';
+import { MonacoInput } from '@nvidia-elements/monaco/input';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 
 import '@nvidia-elements/monaco/input/define.js';
 
@@ -14,9 +16,7 @@ describe('nve-monaco-input', () => {
   let element: MonacoInput;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-monaco-input value="initial value"></nve-monaco-input>
-    `);
+    fixture = await createFixture(html` <nve-monaco-input value="initial value"></nve-monaco-input> `);
     element = fixture.querySelector(MonacoInput.metadata.tag) as MonacoInput;
 
     await untilEvent(element, 'ready');
