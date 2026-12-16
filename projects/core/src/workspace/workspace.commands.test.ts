@@ -89,6 +89,68 @@ describe('workspace invoker commands', () => {
     return workspace.shadowRoot!.querySelector<T>(selector)!;
   }
 
+  describe('panel command availability', () => {
+    it('uses panel identity and command source inputs without mutating the arrangement', async () => {
+      const { workspace, button, changed } = await createWorkspace();
+      const panel = workspace.querySelector('nve-workspace-panel')!;
+      const original = workspace.value;
+      const ordinaryButton: Button = button;
+      expect(panel.isCommandAvailable('--request-close', ordinaryButton)).toBe(false);
+      const placement: WorkspacePlacement = { operation: 'split', target: 'b', position: 'left' };
+      const query = vi.spyOn(workspace, 'isCommandAvailable');
+      button.value = 'missing';
+      button.placement = placement;
+      button.disabled = true;
+
+      expect(panel.isCommandAvailable('--place', button)).toBe(false);
+      expect(query).toHaveBeenLastCalledWith('--place', { value: panel.id, placement });
+      workspace.rearrangeable = true;
+      expect(panel.isCommandAvailable('--place', button)).toBe(true);
+      expect(workspace.value).toEqual(original);
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('notifies the panel after owner eligibility changes without duplicating the owner event', async () => {
+      const { workspace } = await createWorkspace();
+      const panel = workspace.querySelector('nve-workspace-panel')!;
+      const answers: boolean[] = [];
+      const ownerChanged = vi.fn();
+      panel.addEventListener('command-availability-change', () => {
+        answers.push(panel.isCommandAvailable('--request-close'));
+      });
+      workspace.addEventListener('command-availability-change', ownerChanged);
+
+      workspace.closable = true;
+      await elementIsStable(workspace);
+      expect(answers).toContain(true);
+      expect(ownerChanged).toHaveBeenCalledOnce();
+      expect(panel.isCommandAvailable('--unknown')).toBe(false);
+    });
+
+    it('invalidates on removal and only delegates through its current direct owner', async () => {
+      const { workspace } = await createWorkspace();
+      workspace.closable = true;
+      await elementIsStable(workspace);
+      const panel = workspace.querySelector('nve-workspace-panel')!;
+      const answers: boolean[] = [];
+      panel.addEventListener('command-availability-change', () => {
+        answers.push(panel.isCommandAvailable('--request-close'));
+      });
+
+      panel.remove();
+      expect(answers).toContain(false);
+      expect(panel.isCommandAvailable('--request-close')).toBe(false);
+      const wrapper = document.createElement('div');
+      workspace.append(wrapper);
+      wrapper.append(panel);
+      expect(panel.isCommandAvailable('--request-close')).toBe(false);
+      workspace.append(panel);
+      await elementIsStable(workspace);
+      expect(panel.isCommandAvailable('--request-close')).toBe(true);
+      expect(answers.at(-1)).toBe(true);
+    });
+  });
+
   describe('command targeting', () => {
     it('captures native nonbubbling direct-panel commands and leaves focus on the invoker', async () => {
       const { workspace, button, changed } = await createWorkspace();

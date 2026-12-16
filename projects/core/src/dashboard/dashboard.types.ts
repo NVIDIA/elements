@@ -32,9 +32,16 @@ export interface DashboardSpanConstraints {
   readonly maxRowSpan: number;
 }
 
-export interface DashboardCommandContext {
-  /** Panel ID when a command targets the containing dashboard. */
-  readonly value?: string;
+/** Inputs shared by panel command queries and command sources. */
+export interface DashboardPanelCommandContext {
+  /** Accepts the command source's value. Panel queries use their own identity instead. */
+  readonly value?: string | null;
   /** Integer grid placement for --place; --move-to-start uses only its bounded-axis coordinate. */
   readonly placement?: DashboardGridPlacement;
+}
+
+/** Command source inputs when addressing a dashboard rather than a panel. */
+export interface DashboardCommandContext extends DashboardPanelCommandContext {
+  /** Panel ID, matching the invoking control's value. */
+  readonly value?: string | null;
 }

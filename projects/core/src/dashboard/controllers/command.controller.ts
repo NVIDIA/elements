@@ -61,11 +61,14 @@ export class DashboardCommandController {
     if (!this.#dirty || !this.#host.isConnected) return;
 
     this.#dirty = false;
+    for (const panel of this.#delegate.getPanels()) {
+      panel._notifyCommandAvailability();
+    }
     this.#host.dispatchEvent(new Event('command-availability-change', { bubbles: true, composed: true }));
   }
 
   isCommandAvailable(command: string, context: DashboardCommandContext = {}): boolean {
-    if (!context.value) return false;
+    if (!context.value || !this.#delegate.getPanels().some(panel => panel.id === context.value)) return false;
 
     const fullscreen = this.#getFullscreenCommandAvailability(command, context.value);
     if (fullscreen !== undefined) return fullscreen;

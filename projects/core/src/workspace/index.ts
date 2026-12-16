@@ -13,6 +13,7 @@ export * from './panel-footer/panel-footer.js';
 export type {
   WorkspaceAnimationOptions,
   WorkspaceCloseDetail,
+  WorkspacePanelCommandContext,
   WorkspaceCommandContext,
   WorkspaceCommandSource,
   WorkspaceGroup,

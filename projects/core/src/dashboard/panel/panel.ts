@@ -12,7 +12,7 @@ import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { DragHandle } from '@nvidia-elements/core/drag-handle';
 import { IconButton } from '@nvidia-elements/core/icon-button';
 
-import type { DashboardSpanConstraints } from '../dashboard.types.js';
+import type { DashboardPanelCommandContext, DashboardSpanConstraints } from '../dashboard.types.js';
 
 import styles from './panel.css?inline';
 
@@ -48,6 +48,7 @@ interface DashboardPanelPresentation {
  * @command --decrease-width - Decrease width by one cell, subject to panel constraints and the containing dashboard capabilities.
  * @command --increase-height - Increase height by one cell, subject to panel constraints and the containing dashboard capabilities.
  * @command --decrease-height - Decrease height by one cell, subject to panel constraints and the containing dashboard capabilities.
+ * @event command-availability-change - This panel's command availability may have changed. Does not bubble.
  * @slot - Application content in the scrolling body. Content, data, and native hidden state remain application owned.
  * @slot header - Required panel header with a title and optional application controls.
  * @slot footer - Optional status and actions outside the body.
@@ -93,12 +94,33 @@ export class DashboardPanel extends LitElement {
 
   @state() private presentation?: DashboardPanelPresentation;
 
+  /** Reports eligibility for this panel using the same additional inputs as the command source. Returns false without a connected owning dashboard. */
+  isCommandAvailable(command: string, context: DashboardPanelCommandContext = {}): boolean {
+    const owner = this.parentElement;
+    if (
+      !this.isConnected ||
+      owner?.localName !== 'nve-dashboard' ||
+      !('isCommandAvailable' in owner) ||
+      typeof owner.isCommandAvailable !== 'function'
+    ) {
+      return false;
+    }
+
+    return owner.isCommandAvailable(command, { placement: context.placement, value: this.id }) === true;
+  }
+
+  /** @internal */
+  _notifyCommandAvailability() {
+    this.dispatchEvent(new Event('command-availability-change'));
+  }
+
   /** @internal */
   declare _internals: ElementInternals;
 
   connectedCallback() {
     super.connectedCallback();
     attachInternals(this);
+    this._notifyCommandAvailability();
     this._internals.role = 'region';
   }
 
@@ -111,6 +133,7 @@ export class DashboardPanel extends LitElement {
     this._internals.states.delete('fullscreen');
     this._internals.states.delete('fullscreen-excluded');
     super.disconnectedCallback();
+    this._notifyCommandAvailability();
   }
 
   #controlFocusOut = (event: FocusEvent) => {

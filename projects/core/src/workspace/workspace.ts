@@ -348,7 +348,7 @@ export class Workspace extends LitElement {
     this.#restorationController.animateTo(next, options);
   }
 
-  /** Reports eligibility for the panel identified by `context.value` in the current arrangement. Listeners can still cancel close requests. Native fullscreen remains subject to browser permission. */
+  /** Reports eligibility using command source inputs. `context.value` identifies the supplied panel; `context.placement` supplies placement inputs. Query a panel directly to use its identity. Listeners can still cancel close requests. Native fullscreen remains subject to browser permission. */
   isCommandAvailable(command: string, context?: WorkspaceCommandContext): boolean {
     return this.#commandController.isCommandAvailable(command, context);
   }

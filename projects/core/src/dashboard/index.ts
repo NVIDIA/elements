@@ -13,5 +13,6 @@ export type {
   DashboardLayout,
   DashboardItem,
   DashboardGridPlacement,
+  DashboardPanelCommandContext,
   DashboardCommandContext
 } from './dashboard.types.js';

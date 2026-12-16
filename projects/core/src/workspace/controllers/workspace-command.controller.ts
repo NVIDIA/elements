@@ -81,6 +81,9 @@ export class WorkspaceCommandController {
   flushAvailability() {
     if (!this.#availabilityInvalid || !this.#host.isConnected) return;
     this.#availabilityInvalid = false;
+    for (const panel of this.#delegate.getPanels()) {
+      panel._notifyCommandAvailability();
+    }
     this.#host.dispatchEvent(new Event('command-availability-change', { bubbles: true, composed: true }));
   }
 

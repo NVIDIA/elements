@@ -47,10 +47,17 @@ export interface WorkspaceCloseDetail {
   readonly panel: WorkspacePanel;
 }
 
-/** Identifies a supplied panel and optional placement without requiring an invoker element. */
-export interface WorkspaceCommandContext {
-  value?: string | null;
-  placement?: WorkspacePlacement;
+/** Inputs shared by panel command queries and command sources. */
+export interface WorkspacePanelCommandContext {
+  /** Accepts the command source's value. Panel queries use their own identity instead. */
+  readonly value?: string | null;
+  readonly placement?: WorkspacePlacement;
+}
+
+/** Command source inputs when addressing a workspace rather than a panel. */
+export interface WorkspaceCommandContext extends WorkspacePanelCommandContext {
+  /** ID of a supplied panel, matching the invoking control's value. */
+  readonly value?: string | null;
 }
 
 export interface WorkspaceCommandSource extends HTMLElement, WorkspaceCommandContext {

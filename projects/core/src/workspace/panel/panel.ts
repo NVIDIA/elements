@@ -12,6 +12,8 @@ import type { WorkspaceHeaderConfiguration } from '../utils/presentation/header-
 
 import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
 
+import type { WorkspacePanelCommandContext } from '../workspace.types.js';
+
 import styles from './panel.css?inline';
 
 /**
@@ -29,6 +31,7 @@ import styles from './panel.css?inline';
  * @command --close - Close the target panel immediately when its workspace is closable. Skips `close-request`.
  * @command --select - Activate an open supplied panel without reopening a closed panel.
  * @command --place - Apply the invoker's typed placement request when rearrangeable; membership changes also require groupable.
+ * @event command-availability-change - This panel's command availability may have changed. Does not bubble.
  * @slot - Application content.
  * @slot header - Title and controls.
  * @slot footer - Status and actions.
@@ -56,12 +59,38 @@ export class WorkspacePanel extends LitElement {
 
   @state() private headerHeight = 0;
 
+  /** Reports eligibility for this panel using the same additional inputs as the command source. Returns false without a connected owning workspace. */
+  isCommandAvailable(command: string, context: WorkspacePanelCommandContext = {}): boolean {
+    const owner = this.parentElement;
+    if (
+      !this.isConnected ||
+      owner?.localName !== 'nve-workspace' ||
+      !('isCommandAvailable' in owner) ||
+      typeof owner.isCommandAvailable !== 'function'
+    ) {
+      return false;
+    }
+
+    return owner.isCommandAvailable(command, { placement: context.placement, value: this.id }) === true;
+  }
+
+  /** @internal */
+  _notifyCommandAvailability() {
+    this.dispatchEvent(new Event('command-availability-change'));
+  }
+
   /** @internal */
   declare _internals: ElementInternals;
 
   connectedCallback() {
     super.connectedCallback();
     attachInternals(this);
+    this._notifyCommandAvailability();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._notifyCommandAvailability();
   }
 
   render() {

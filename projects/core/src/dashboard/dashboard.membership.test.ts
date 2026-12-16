@@ -88,6 +88,66 @@ describe('dashboard live membership', () => {
     return { x, y, width, height };
   }
 
+  it('queries panel availability using its own identity and the source placement without mutating layout', async () => {
+    const dashboard = await createDashboard();
+    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const original = dashboard.value;
+    const ordinaryButton = document.createElement('nve-button');
+    expect(panel.isCommandAvailable('--move-down', ordinaryButton)).toBe(true);
+    const source = Object.assign(document.createElement('button'), {
+      value: 'missing',
+      disabled: true,
+      placement: { column: 0, row: 8, columnSpan: 4, rowSpan: 2 }
+    });
+    const query = vi.spyOn(dashboard, 'isCommandAvailable');
+    const change = vi.fn();
+    dashboard.addEventListener('change', change);
+
+    expect(panel.isCommandAvailable('--place', source)).toBe(true);
+    expect(query).toHaveBeenLastCalledWith('--place', { value: panel.id, placement: source.placement });
+    expect(dashboard.value).toEqual(original);
+    expect(change).not.toHaveBeenCalled();
+    expect(panel.isCommandAvailable('--unknown')).toBe(false);
+  });
+
+  it('notifies panel availability after permission changes without duplicating the dashboard event', async () => {
+    const dashboard = await createDashboard();
+    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const answers: boolean[] = [];
+    const ownerChanged = vi.fn();
+    panel.addEventListener('command-availability-change', () => {
+      answers.push(panel.isCommandAvailable('--move-down'));
+    });
+    dashboard.addEventListener('command-availability-change', ownerChanged);
+
+    dashboard.rearrangeable = false;
+    await stable(dashboard);
+    expect(answers).toContain(false);
+    expect(ownerChanged).toHaveBeenCalledOnce();
+  });
+
+  it('invalidates a removed panel and rejects a panel nested inside application content', async () => {
+    const dashboard = await createDashboard();
+    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const answers: boolean[] = [];
+    panel.addEventListener('command-availability-change', () => {
+      answers.push(panel.isCommandAvailable('--move-down'));
+    });
+
+    expect(panel.isCommandAvailable('--move-down')).toBe(true);
+    panel.remove();
+    expect(answers).toContain(false);
+    expect(panel.isCommandAvailable('--move-down')).toBe(false);
+    const wrapper = document.createElement('div');
+    dashboard.append(wrapper);
+    wrapper.append(panel);
+    expect(panel.isCommandAvailable('--move-down')).toBe(false);
+    dashboard.append(panel);
+    await stable(dashboard);
+    expect(panel.isCommandAvailable('--move-down')).toBe(true);
+    expect(answers.at(-1)).toBe(true);
+  });
+
   it('places a newly inserted panel before the first rendering update', async () => {
     fixture = await createFixture(html`<div></div>`);
     const dashboard = document.createElement('nve-dashboard');

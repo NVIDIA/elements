@@ -353,7 +353,7 @@ export class Dashboard extends LitElement {
     return this.#arrangement.place(id, placement);
   }
 
-  /** Queries arrangement and fullscreen commands using a panel ID. A placement supplies the full grid placement for --place, or the desired bounded-axis coordinate for --move-to-start. Availability compares the complete normalized proposal with the current arrangement. Directional movement derives from grid placement and panel permissions without requiring rendered controls. Native fullscreen admission remains subject to browser permission. */
+  /** Reports eligibility using command source inputs. `context.value` identifies the supplied panel. Query a panel directly to use its identity. A placement supplies the full grid placement for --place, or the desired bounded-axis coordinate for --move-to-start. Availability compares the complete normalized proposal with the current arrangement. Directional movement derives from grid placement and panel permissions without requiring rendered controls. Native fullscreen admission remains subject to browser permission. */
   isCommandAvailable(command: string, context: DashboardCommandContext = {}): boolean {
     return this.#commands.isCommandAvailable(command, context);
   }
