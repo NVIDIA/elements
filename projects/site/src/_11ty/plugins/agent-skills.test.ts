@@ -1,8 +1,9 @@
 import { promises as fsp } from 'node:fs';
 import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
-import { AGENT_SKILLS_DISCOVERY_SCHEMA } from '@internals/tools/skills';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AGENT_SKILLS_DISCOVERY_SCHEMA } from '@internals/tools/skills';
 import { agentSkillsPlugin } from './agent-skills.js';
 
 const temporaryDirectories: string[] = [];

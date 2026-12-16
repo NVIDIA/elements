@@ -5,7 +5,33 @@ import { EleventyRenderPlugin, HtmlBasePlugin, IdAttributePlugin } from '@11ty/e
 import EleventyPluginVite from '@11ty/eleventy-plugin-vite';
 import litPlugin from '@lit-labs/eleventy-plugin-lit';
 
+import { ApiService } from '@internals/metadata';
 import { BASE_URL } from './src/_11ty/layouts/metadata.js';
+import markdown from './src/_11ty/libraries/markdown.js';
+import { agentSkillsPlugin } from './src/_11ty/plugins/agent-skills.js';
+import { designMdPlugin } from './src/_11ty/plugins/design-md.js';
+import { llmsTxtPlugin } from './src/_11ty/plugins/llms-txt.js';
+import { searchPlugin } from './src/_11ty/plugins/search.js';
+import { sitemapPlugin } from './src/_11ty/plugins/sitemap-xml.js';
+import { updatesFeedPlugin } from './src/_11ty/plugins/updates-feed.js';
+import { apiShortcode } from './src/_11ty/shortcodes/api.js';
+import { renderArtifactoryUsageShortcode } from './src/_11ty/shortcodes/artifactory-usage.js';
+import { exampleDocShortcode } from './src/_11ty/shortcodes/example-doc.js';
+import { exampleGroupShortcode } from './src/_11ty/shortcodes/example-group.js';
+import { exampleShortcode, exampleTagsShortcode } from './src/_11ty/shortcodes/example.js';
+import {
+  installShortcode,
+  doDontShortcode,
+  beforeAfterShortcode,
+  splitShortcode
+} from './src/_11ty/shortcodes/index.js';
+import { svgLogoShortcode, svgLogosShortcode } from './src/_11ty/shortcodes/svg-logo.js';
+import { tokensShortcode } from './src/_11ty/shortcodes/tokens.js';
+import { anchorGeneratorTransform } from './src/_11ty/transforms/anchor-generator.js';
+import { elementLoaderTransform } from './src/_11ty/transforms/element-loader.js';
+import { envReplaceTransform } from './src/_11ty/transforms/env-replace.js';
+import { htmlMinifyTransform } from './src/_11ty/transforms/html-minify.js';
+import { siteUrlsTransform } from './src/_11ty/transforms/site-urls.js';
 import {
   ELEMENTS_PAGES_BASE_URL,
   ELEMENTS_REPO_BASE_URL,
@@ -14,40 +40,14 @@ import {
   ELEMENTS_ESM_CDN_BASE_URL,
   ELEMENTS_ASSETS_CDN_BASE_URL
 } from './src/_11ty/utils/env.js';
-import { searchPlugin } from './src/_11ty/plugins/search.js';
-import { agentSkillsPlugin } from './src/_11ty/plugins/agent-skills.js';
-import { designMdPlugin } from './src/_11ty/plugins/design-md.js';
-import { llmsTxtPlugin } from './src/_11ty/plugins/llms-txt.js';
-import { sitemapPlugin } from './src/_11ty/plugins/sitemap-xml.js';
-import { updatesFeedPlugin } from './src/_11ty/plugins/updates-feed.js';
-import { elementLoaderTransform } from './src/_11ty/transforms/element-loader.js';
-import { anchorGeneratorTransform } from './src/_11ty/transforms/anchor-generator.js';
-import { siteUrlsTransform } from './src/_11ty/transforms/site-urls.js';
-import { htmlMinifyTransform } from './src/_11ty/transforms/html-minify.js';
-import { envReplaceTransform } from './src/_11ty/transforms/env-replace.js';
-import {
-  installShortcode,
-  doDontShortcode,
-  beforeAfterShortcode,
-  splitShortcode
-} from './src/_11ty/shortcodes/index.js';
-import { exampleShortcode, exampleTagsShortcode } from './src/_11ty/shortcodes/example.js';
-import { exampleDocShortcode } from './src/_11ty/shortcodes/example-doc.js';
-import { exampleGroupShortcode } from './src/_11ty/shortcodes/example-group.js';
-import { apiShortcode } from './src/_11ty/shortcodes/api.js';
+import { ELEMENTS_SITE_ORIGIN } from './src/_11ty/utils/site-url.js';
+import { ESM_PACKAGE_VERSIONS } from './src/_11ty/utils/version.js';
 import {
   renderInstallShortcode,
   renderInstallArtifactoryShortcode,
   renderInstallCLIShortcode,
   renderIntegrationShortcode
 } from './src/docs/integrations/shortcodes.js';
-import { renderArtifactoryUsageShortcode } from './src/_11ty/shortcodes/artifactory-usage.js';
-import { svgLogoShortcode, svgLogosShortcode } from './src/_11ty/shortcodes/svg-logo.js';
-import { tokensShortcode } from './src/_11ty/shortcodes/tokens.js';
-import markdown from './src/_11ty/libraries/markdown.js';
-import { ApiService } from '@internals/metadata';
-import { ELEMENTS_SITE_ORIGIN } from './src/_11ty/utils/site-url.js';
-import { ESM_PACKAGE_VERSIONS } from './src/_11ty/utils/version.js';
 import { lintRules } from './src/docs/lint/rules.js';
 
 const apis = await ApiService.getData();

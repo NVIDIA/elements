@@ -1,8 +1,9 @@
 import markdownIt from 'markdown-it';
+
 import { siteData } from '../../index.11tydata.js';
+import { apiShortcode } from './api.js';
 import { exampleShortcode } from './example.js';
 import { exampleTagsShortcode } from './example.js';
-import { apiShortcode } from './api.js';
 
 const { elements, examples } = siteData;
 

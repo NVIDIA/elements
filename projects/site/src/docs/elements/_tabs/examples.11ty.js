@@ -1,8 +1,9 @@
 // @ts-check
 
 import markdownIt from 'markdown-it';
-import { siteData } from '../../../index.11tydata.js';
+
 import { exampleDocShortcode } from '../../../_11ty/shortcodes/example-doc.js';
+import { siteData } from '../../../index.11tydata.js';
 
 const { examples, elements } = siteData;
 

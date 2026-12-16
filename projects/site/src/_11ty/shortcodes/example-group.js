@@ -1,5 +1,5 @@
-import { exampleShortcode } from './example.js';
 import { siteData } from '../../index.11tydata.js';
+import { exampleShortcode } from './example.js';
 
 const { examples } = siteData;
 

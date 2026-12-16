@@ -1,7 +1,7 @@
 // @ts-check
 
-import markdown from '../libraries/markdown.js';
 import { siteData } from '../../index.11tydata.js';
+import markdown from '../libraries/markdown.js';
 
 const { elements } = siteData;
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+
 import { data as api } from './api.11ty.js';
 import { data as examples } from './examples.11ty.js';
 

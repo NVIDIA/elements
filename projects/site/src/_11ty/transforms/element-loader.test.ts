@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { elementLoaderTransform, getStaticImports } from './element-loader.js';
 
 describe('element loader static imports', () => {

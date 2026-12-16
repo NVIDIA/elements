@@ -36,7 +36,8 @@
   --nve-ref-shadow-200: 0 2px 2px rgb(0 0 0 / 0.06), 0 4px 4px rgb(0 0 0 / 0.05), 0 8px 8px rgb(0 0 0 / 0.04);
   --nve-ref-shadow-300: 0 4px 4px rgb(0 0 0 / 0.05), 0 8px 8px rgb(0 0 0 / 0.04), 0 16px 16px rgb(0 0 0 / 0.03);
   --nve-ref-shadow-400: 0 6px 6px rgb(0 0 0 / 0.05), 0 12px 12px rgb(0 0 0 / 0.04), 0 24px 24px rgb(0 0 0 / 0.03);
-  --nve-ref-shadow-500: 0 8px 8px rgb(0 0 0 / 0.04), 0 16px 16px rgb(0 0 0 / 0.03), 0 32px 32px rgb(0 0 0 / 0.02),
+  --nve-ref-shadow-500:
+    0 8px 8px rgb(0 0 0 / 0.04), 0 16px 16px rgb(0 0 0 / 0.03), 0 32px 32px rgb(0 0 0 / 0.02),
     0 48px 48px rgb(0 0 0 / 0.01);
 
   /* layers */
@@ -47,21 +48,31 @@
   --nve-sys-layer-popover-background: var(--nve-ref-color-white);
 
   /* layer accent backgrounds */
-  --nve-sys-layer-shell-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-shell-background),
-      var(--nve-ref-color-scheme-inverse) 5.3%);
-  --nve-sys-layer-canvas-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-canvas-background),
-      var(--nve-ref-color-scheme-inverse) 5.3%);
-  --nve-sys-layer-container-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-container-background),
-      var(--nve-ref-color-scheme-inverse) 2.3%);
-  --nve-sys-layer-overlay-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-overlay-background),
-      var(--nve-ref-color-scheme-inverse) 5.3%);
-  --nve-sys-layer-popover-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-overlay-background),
-      var(--nve-ref-color-scheme-inverse) 5.3%);
+  --nve-sys-layer-shell-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-shell-background),
+    var(--nve-ref-color-scheme-inverse) 5.3%
+  );
+  --nve-sys-layer-canvas-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-canvas-background),
+    var(--nve-ref-color-scheme-inverse) 5.3%
+  );
+  --nve-sys-layer-container-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-container-background),
+    var(--nve-ref-color-scheme-inverse) 2.3%
+  );
+  --nve-sys-layer-overlay-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-overlay-background),
+    var(--nve-ref-color-scheme-inverse) 5.3%
+  );
+  --nve-sys-layer-popover-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-overlay-background),
+    var(--nve-ref-color-scheme-inverse) 5.3%
+  );
 
   /* text on layers */
   --nve-sys-layer-popover-color: var(--nve-sys-text-color);
@@ -71,12 +82,16 @@
   --nve-sys-accent-secondary-background: var(--nve-ref-color-brand-green-1000);
 
   /* Highlights */
-  --nve-sys-interaction-highlighted-muted-background: color-mix(in oklch,
-      var(--nve-ref-color-scheme-inverse) 5%,
-      transparent);
-  --nve-sys-interaction-highlighted-background: color-mix(in oklch,
-      var(--nve-sys-accent-primary-background) 30%,
-      transparent);
+  --nve-sys-interaction-highlighted-muted-background: color-mix(
+    in oklch,
+    var(--nve-ref-color-scheme-inverse) 5%,
+    transparent
+  );
+  --nve-sys-interaction-highlighted-background: color-mix(
+    in oklch,
+    var(--nve-sys-accent-primary-background) 30%,
+    transparent
+  );
 
   /* Text */
   --nve-sys-text-emphasis-color: var(--nve-ref-color-neutral-1200);
@@ -87,9 +102,11 @@
 
   /* Links */
   --nve-sys-text-link-emphasis-color: var(--nve-sys-accent-primary-background);
-  --nve-sys-text-link-hover-color: color-mix(in oklch,
-      var(--nve-ref-brand-color) 70%,
-      var(--nve-ref-color-scheme-inverse) 30%);
+  --nve-sys-text-link-hover-color: color-mix(
+    in oklch,
+    var(--nve-ref-brand-color) 70%,
+    var(--nve-ref-color-scheme-inverse) 30%
+  );
 
   /* Borders */
   --nve-ref-border-color-emphasis: color-mix(in oklch, var(--nve-ref-color-scheme-inverse) 20%, transparent);
@@ -157,7 +174,6 @@
 }
 
 @container style(--nve-config-theme-classic: true) {
-
   /*
    * Reset margins semantic headings that lineheight and layout issues. Semantic HTML introduces line height issues
    * this will be fixed in a follow up MR when we fix markdown rendering styles.
@@ -171,7 +187,6 @@
   nve-toggletip,
   nve-tooltip,
   nve-alert-group {
-
     h1,
     h2,
     h3,
@@ -215,7 +230,7 @@
     --padding: var(--nve-ref-size-100) var(--nve-ref-size-200);
   }
 
-  nve-alert-group>nve-alert::part(icon) {
+  nve-alert-group > nve-alert::part(icon) {
     --icon-color: var(--nve-ref-color-black) !important;
   }
 
@@ -227,11 +242,11 @@
     --color: var(--nve-ref-color-white);
   }
 
-  nve-alert-group[prominence='emphasis'][status='accent']>nve-alert {
+  nve-alert-group[prominence='emphasis'][status='accent'] > nve-alert {
     --color: var(--nve-ref-color-white);
   }
 
-  nve-alert-group[prominence='emphasis'][status='accent']>nve-alert::part(icon) {
+  nve-alert-group[prominence='emphasis'][status='accent'] > nve-alert::part(icon) {
     --icon-color: var(--nve-ref-color-white) !important;
   }
 
@@ -300,11 +315,11 @@
     --gap: var(--nve-ref-space-none);
   }
 
-  nve-breadcrumb>nve-button {
+  nve-breadcrumb > nve-button {
     --font-weight: var(--nve-ref-font-weight-regular);
   }
 
-  nve-breadcrumb> :last-child {
+  nve-breadcrumb > :last-child {
     --item-color: var(--nve-sys-text-emphasis-color);
     --item-active-font-weight: var(--nve-ref-font-weight-bold);
   }
@@ -363,7 +378,7 @@
     --height: 48px;
   }
 
-  nve-button-group>nve-button {
+  nve-button-group > nve-button {
     --border-radius: var(--nve-ref-border-radius-xs);
     --padding: var(--nve-ref-size-300);
   }
@@ -373,7 +388,6 @@
   }
 
   nve-button-group:state(split) {
-
     & nve-button,
     & nve-icon-button {
       --border-radius: var(--nve-ref-border-radius-none);
@@ -427,7 +441,7 @@
   }
 
   nve-code-block,
-nve-codeblock {
+  nve-codeblock {
     --border-radius: var(--nve-ref-border-radius-sm);
   }
 
@@ -511,7 +525,7 @@ nve-codeblock {
     --padding: var(--nve-ref-size-600);
   }
 
-  nve-dialog-header>h3 {
+  nve-dialog-header > h3 {
     font-weight: var(--nve-ref-font-weight-bold);
     font-size: var(--nve-ref-font-size-400);
     color: var(--nve-sys-text-emphasis-color);
@@ -631,9 +645,11 @@ nve-codeblock {
   }
 
   nve-icon-button:not([container], [interaction]):hover {
-    --background: color-mix(in oklch,
-        var(--nve-ref-color-scheme-inverse),
-        var(--nve-ref-color-scheme-base) var(--nve-sys-interaction-state-ratio-hover));
+    --background: color-mix(
+      in oklch,
+      var(--nve-ref-color-scheme-inverse),
+      var(--nve-ref-color-scheme-base) var(--nve-sys-interaction-state-ratio-hover)
+    );
   }
 
   nve-icon-button[pressed]:not([container], [interaction]) {
@@ -687,7 +703,7 @@ nve-codeblock {
     --padding: var(--nve-ref-size-200) var(--nve-ref-size-400);
   }
 
-  nve-page-header>[slot='prefix'] {
+  nve-page-header > [slot='prefix'] {
     font-size: var(--nve-ref-font-size-200);
     font-weight: var(--nve-ref-font-weight-bold);
   }
@@ -744,17 +760,17 @@ nve-codeblock {
     --height: var(--nve-ref-size-1000);
   }
 
-  nve-progressive-filter-chip>[nve-control] {
+  nve-progressive-filter-chip > [nve-control] {
     --border: none !important;
   }
 
-  nve-progressive-filter-chip>nve-input {
+  nve-progressive-filter-chip > nve-input {
     --border-radius: var(--nve-ref-border-radius-none);
     --border: none;
     border-right: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color);
   }
 
-  nve-progressive-filter-chip>nve-select {
+  nve-progressive-filter-chip > nve-select {
     --border-radius: var(--nve-ref-border-radius-none);
     --border: none;
     border-right: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color);
@@ -876,7 +892,8 @@ nve-codeblock {
   }
 
   nve-tabs-item:not([selected]):hover {
-    border-bottom: var(--nve-ref-border-width-md) solid color-mix(in oklch, var(--nve-ref-color-scheme-inverse) 20%, transparent);
+    border-bottom: var(--nve-ref-border-width-md) solid
+      color-mix(in oklch, var(--nve-ref-color-scheme-inverse) 20%, transparent);
   }
 
   nve-tabs[vertical] nve-tabs-item {
@@ -985,18 +1002,26 @@ nve-codeblock {
   --nve-sys-layer-popover-background: var(--nve-ref-color-neutral-500);
 
   /* layer accent backgrounds */
-  --nve-sys-layer-canvas-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-canvas-background),
-      var(--nve-ref-color-scheme-inverse) 5.1%);
-  --nve-sys-layer-container-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-container-background),
-      var(--nve-ref-color-scheme-inverse) 5.1%);
-  --nve-sys-layer-overlay-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-overlay-background),
-      var(--nve-ref-color-scheme-inverse) 5.1%);
-  --nve-sys-layer-popover-accent-background: color-mix(in oklch,
-      var(--nve-sys-layer-overlay-background),
-      var(--nve-ref-color-scheme-inverse) 5.1%);
+  --nve-sys-layer-canvas-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-canvas-background),
+    var(--nve-ref-color-scheme-inverse) 5.1%
+  );
+  --nve-sys-layer-container-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-container-background),
+    var(--nve-ref-color-scheme-inverse) 5.1%
+  );
+  --nve-sys-layer-overlay-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-overlay-background),
+    var(--nve-ref-color-scheme-inverse) 5.1%
+  );
+  --nve-sys-layer-popover-accent-background: color-mix(
+    in oklch,
+    var(--nve-sys-layer-overlay-background),
+    var(--nve-ref-color-scheme-inverse) 5.1%
+  );
 
   /* text on layers */
   --nve-sys-layer-popover-color: var(--nve-sys-text-color);
@@ -1006,12 +1031,16 @@ nve-codeblock {
   --nve-sys-accent-secondary-background: var(--nve-ref-color-brand-green-1000);
 
   /* Highlights */
-  --nve-sys-interaction-highlighted-muted-background: color-mix(in oklch,
-      var(--nve-ref-color-scheme-inverse) 5%,
-      transparent);
-  --nve-sys-interaction-highlighted-background: color-mix(in srgb,
-      var(--nve-sys-accent-primary-background) 30%,
-      transparent);
+  --nve-sys-interaction-highlighted-muted-background: color-mix(
+    in oklch,
+    var(--nve-ref-color-scheme-inverse) 5%,
+    transparent
+  );
+  --nve-sys-interaction-highlighted-background: color-mix(
+    in srgb,
+    var(--nve-sys-accent-primary-background) 30%,
+    transparent
+  );
 
   /* Text */
   --nve-sys-text-emphasis-color: var(--nve-ref-color-neutral-1200);
@@ -1022,9 +1051,11 @@ nve-codeblock {
 
   /* Links */
   --nve-sys-text-link-emphasis-color: var(--nve-sys-accent-primary-background);
-  --nve-sys-text-link-hover-color: color-mix(in oklch,
-      var(--nve-sys-accent-primary-background) 70%,
-      var(--nve-ref-color-scheme-inverse) 30%);
+  --nve-sys-text-link-hover-color: color-mix(
+    in oklch,
+    var(--nve-sys-accent-primary-background) 70%,
+    var(--nve-ref-color-scheme-inverse) 30%
+  );
 
   /* Borders */
   --nve-ref-border-color-emphasis: color-mix(in oklch, var(--nve-ref-color-scheme-inverse) 20%, transparent);
@@ -1091,7 +1122,7 @@ nve-codeblock {
 }
 
 @container style(--nve-config-theme-classic-dark: true) {
-  nve-alert-group>nve-alert::part(icon) {
+  nve-alert-group > nve-alert::part(icon) {
     --icon-color: inherit !important;
   }
 
@@ -1099,7 +1130,7 @@ nve-codeblock {
     --color: var(--nve-ref-color-white);
   }
 
-  nve-alert-group[prominence='emphasis'][status='danger']>nve-alert {
+  nve-alert-group[prominence='emphasis'][status='danger'] > nve-alert {
     --color: var(--nve-ref-color-white);
     --icon-color: var(--nve-ref-color-white);
   }
@@ -1108,7 +1139,7 @@ nve-codeblock {
     --color: var(--nve-ref-color-black);
   }
 
-  nve-alert-group[prominence='emphasis'][status='success']>nve-alert {
+  nve-alert-group[prominence='emphasis'][status='success'] > nve-alert {
     --color: var(--nve-ref-color-black);
   }
 
@@ -1122,7 +1153,7 @@ nve-codeblock {
     --nve-sys-contrast-mute-ratio: 25%;
   }
 
-  nve-alert-group:not([prominence='emphasis'])[status='danger']>nve-alert {
+  nve-alert-group:not([prominence='emphasis'])[status='danger'] > nve-alert {
     --color: var(--nve-sys-support-danger-emphasis-color);
   }
 
@@ -1135,9 +1166,11 @@ nve-codeblock {
   }
 
   nve-button:not([container], [interaction]):hover {
-    --background: color-mix(in oklch,
-        var(--nve-ref-color-scheme-inverse),
-        var(--nve-ref-color-scheme-base) var(--nve-sys-interaction-state-ratio-hover));
+    --background: color-mix(
+      in oklch,
+      var(--nve-ref-color-scheme-inverse),
+      var(--nve-ref-color-scheme-base) var(--nve-sys-interaction-state-ratio-hover)
+    );
   }
 
   nve-dialog {
@@ -1148,7 +1181,7 @@ nve-codeblock {
     --nve-sys-contrast-mute-ratio: 10%;
   }
 
-  nve-menu-item[status='danger']:hover>nve-icon {
+  nve-menu-item[status='danger']:hover > nve-icon {
     --color: var(--nve-sys-support-danger-color) !important;
   }
 }

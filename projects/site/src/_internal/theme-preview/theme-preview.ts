@@ -70,10 +70,10 @@ export class ThemePreview extends LitElement {
           transform-origin: 0 0;
           padding: var(--nve-ref-space-xxl) var(--nve-ref-space-lg);
 
-          .box{
-          --border-radius:var(--nve-ref-border-radius-sm);
-        --box-shadow:none;
-      }
+          .box {
+            --border-radius: var(--nve-ref-border-radius-sm);
+            --box-shadow: none;
+          }
 
           .bento-box-row {
             display: flex;
@@ -90,7 +90,7 @@ export class ThemePreview extends LitElement {
             display: flex;
             flex-direction: column;
             gap: var(--nve-ref-space-md);
-            align-items:stretch;
+            align-items: stretch;
           }
           nve-button,
           nve-button-group {

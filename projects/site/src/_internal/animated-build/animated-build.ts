@@ -28,10 +28,10 @@ export class AnimatedBuild extends LitElement {
     }
 
     #hero-scene {
-      transform: scale(0.80) rotateX(0deg) rotateY(-30deg) rotateZ(0deg) translateX(-7%);
+      transform: scale(0.8) rotateX(0deg) rotateY(-30deg) rotateZ(0deg) translateX(-7%);
       transform-origin: center;
     }
-    
+
     #hero-scene-wrapper,
     #hero-scene,
     #page-wrapper,
@@ -82,7 +82,9 @@ export class AnimatedBuild extends LitElement {
       background: rgba(24, 26, 32, 0.11);
       border-radius: 16px;
       padding: 8px;
-      box-shadow: inset 0 1px 1px 0 rgba(72, 78, 88, 0.2), inset 0 24px 48px 0 rgba(40, 46, 54, 0.02);
+      box-shadow:
+        inset 0 1px 1px 0 rgba(72, 78, 88, 0.2),
+        inset 0 24px 48px 0 rgba(40, 46, 54, 0.02);
     }
 
     .layer {
@@ -107,7 +109,7 @@ export class AnimatedBuild extends LitElement {
     }
 
     /* When the reset is triggered, immediately reset all layers */
-    #hero-scene-wrapper[data-reset="true"] .layer {
+    #hero-scene-wrapper[data-reset='true'] .layer {
       animation: none;
       opacity: 0;
       transform: scale(0);
@@ -243,17 +245,27 @@ export class AnimatedBuild extends LitElement {
               <nve-page-panel slot="header" class="layer" style="--delay: 2.7s">
                 <nve-page-panel-content>
                   <div class="layer" style="--delay: 3.5s">
-                    <img style="width: 1280px; height: 74px;" src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/header.svg" alt="example of a header component" />
+                    <img
+                      style="width: 1280px; height: 74px;"
+                      src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/header.svg"
+                      alt="example of a header component" />
                   </div>
                 </nve-page-panel-content>
               </nve-page-panel>
 
               <main class="layer" style="--delay: 1.7s">
-                <img loading="lazy" style="width: 913px; height: 300px;" src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/voxels-avif.avif" alt="example of a voxel viewer"  />
+                <img
+                  loading="lazy"
+                  style="width: 913px; height: 300px;"
+                  src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/voxels-avif.avif"
+                  alt="example of a voxel viewer" />
 
                 <nve-card class="layer" style="--delay: 4s">
                   <nve-card-content>
-                    <img style="width: 100px; height: 136px;" src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/splash/hero/car-avif.avif" alt="example of a camera rig" />
+                    <img
+                      style="width: 100px; height: 136px;"
+                      src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/splash/hero/car-avif.avif"
+                      alt="example of a camera rig" />
                   </nve-card-content>
                 </nve-card>
               </main>
@@ -261,7 +273,10 @@ export class AnimatedBuild extends LitElement {
               <nve-page-panel slot="right-aside" class="layer" style="--delay: 2.7s">
                 <nve-page-panel-content>
                   <div class="layer" style="--delay: 3.5s">
-                    <img style="width: 366px; height: 598px;" src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/panel.svg" alt="example of a panel component" />
+                    <img
+                      style="width: 366px; height: 598px;"
+                      src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/panel.svg"
+                      alt="example of a panel component" />
                   </div>
                 </nve-page-panel-content>
               </nve-page-panel>
@@ -269,7 +284,10 @@ export class AnimatedBuild extends LitElement {
               <nve-page-panel slot="subfooter" class="layer" style="--delay: 2.7s">
                 <nve-page-panel-content>
                   <div class="layer" style="--delay: 3.5s">
-                    <img style="width: 914px; height: 296px;" src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/timeline.svg" alt="example of a timeline component" />
+                    <img
+                      style="width: 914px; height: 296px;"
+                      src="${__ELEMENTS_ASSETS_CDN_BASE_URL__}/assets/elements/hero/timeline.svg"
+                      alt="example of a timeline component" />
                   </div>
                 </nve-page-panel-content>
               </nve-page-panel>

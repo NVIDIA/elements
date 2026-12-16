@@ -2,11 +2,11 @@
 
 import markdown from 'markdown-it';
 import markdownItLink from 'markdown-it-link-attributes';
-import { ESM_ELEMENTS_VERSION } from '../utils/version.js';
-import { siteData } from '../../index.11tydata.js';
 
+import { siteData } from '../../index.11tydata.js';
 import { svgLogoShortcode } from '../shortcodes/svg-logo.js';
 import { ELEMENTS_REPO_BASE_URL } from '../utils/env.js';
+import { ESM_ELEMENTS_VERSION } from '../utils/version.js';
 
 const { elements, tests } = siteData;
 

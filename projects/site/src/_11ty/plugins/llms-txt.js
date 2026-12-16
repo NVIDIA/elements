@@ -1,12 +1,13 @@
 import { promises as fsp } from 'node:fs';
 import nodePath from 'node:path';
 import markdownIt from 'markdown-it';
+
 import { ApiService } from '@internals/tools/api';
 import { ExamplesService } from '@internals/tools/examples';
 import { skills } from '@internals/tools/skills';
-import { DEPLOYED_SITE_URL, getSiteUrl } from '../utils/site-url.js';
 import { siteUrlsTransform } from '../transforms/site-urls.js';
 import { getPublicOutputPath } from '../utils/public-output.js';
+import { DEPLOYED_SITE_URL, getSiteUrl } from '../utils/site-url.js';
 
 const BASE = DEPLOYED_SITE_URL;
 const DEFAULT_PUBLIC_OUTPUT_PATH = './.11ty-vite/public';

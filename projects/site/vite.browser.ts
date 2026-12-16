@@ -1,4 +1,5 @@
 import { mergeConfig } from 'vitest/config';
+
 import { libraryTestConfig } from '@internals/vite/configs/test.js';
 
 export default mergeConfig(libraryTestConfig, {

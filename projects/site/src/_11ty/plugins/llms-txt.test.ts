@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLlmsTxtContent, llmsTxtPlugin } from './llms-txt.js';
+
 import { getPublicOutputPath } from '../utils/public-output.js';
+import { createLlmsTxtContent, llmsTxtPlugin } from './llms-txt.js';
 
 async function importLlmsTxt() {
   vi.resetModules();

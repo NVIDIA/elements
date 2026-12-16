@@ -1,12 +1,13 @@
 /* eslint-env node */
 /* global process */
 
-import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { renderBaseHead, renderDocsNav, renderBasePageHeader } from './common.js';
-import { elementSummary, elementStatus, elementDescription } from '../templates/api.js';
+import { join } from 'node:path';
+
 import { exampleShortcode } from '../shortcodes/example.js';
+import { elementSummary, elementStatus, elementDescription } from '../templates/api.js';
 import { ELEMENTS_PAGES_BASE_URL } from '../utils/env.js';
+import { renderBaseHead, renderDocsNav, renderBasePageHeader } from './common.js';
 
 // Base URL for the documentation site
 export const BASE_URL = join('/', process.env.PAGES_BASE_URL ?? '', '/');

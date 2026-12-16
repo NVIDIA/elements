@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { css, html, LitElement } from 'lit';
-import { state } from 'lit/decorators/state.js';
-import { customElement } from 'lit/decorators/custom-element.js';
-import { getThemeTokens } from '@nvidia-elements/core';
-import Chart from 'chart.js/auto';
 import type { ChartTypeRegistry } from 'chart.js';
+import Chart from 'chart.js/auto';
+import { css, html, LitElement } from 'lit';
+import { customElement } from 'lit/decorators/custom-element.js';
+import { state } from 'lit/decorators/state.js';
 
+import { getThemeTokens } from '@nvidia-elements/core';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/select/define.js';
 
@@ -223,7 +223,11 @@ export class VisualizationDemo extends LitElement {
         <nve-card-content>
           <div class="chart-content">
             <nve-select>
-              <select id="chart-type" @change=${this.#handleChartTypeChange} .value=${this.chartType} aria-label="chart type">
+              <select
+                id="chart-type"
+                @change=${this.#handleChartTypeChange}
+                .value=${this.chartType}
+                aria-label="chart type">
                 <option value="line">line</option>
                 <option value="bar">bar</option>
                 <option value="bubble">bubble</option>

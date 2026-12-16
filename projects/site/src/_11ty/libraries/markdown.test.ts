@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getElementImports } from '@internals/tools';
 import markdown from './markdown.js';
 

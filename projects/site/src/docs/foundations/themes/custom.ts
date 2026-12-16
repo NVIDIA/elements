@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement, unsafeCSS, css } from 'lit';
-import { state } from 'lit/decorators/state.js';
 import { customElement } from 'lit/decorators/custom-element.js';
+import { state } from 'lit/decorators/state.js';
 
 /* eslint-disable no-inline-css/no-restricted-imports */
 import layout from '@nvidia-elements/styles/layout.css?inline';
@@ -80,14 +80,14 @@ export class ThemeGeneratorDemo extends LitElement {
 
         ${this.#renderThemeOptions()}
 
-        <main nve-layout="column gap:lg pad:lg full align:horizontal-stretch">
-          ${this.#renderPreview()}
-        </main>
+        <main nve-layout="column gap:lg pad:lg full align:horizontal-stretch"> ${this.#renderPreview()} </main>
       </nve-page>
     `;
   }
 
   #renderThemeOptions() {
+    // Keep the markup compact within the method line limit.
+    // oxfmt-ignore
     return html`
       <nve-page-panel slot="left" expanded size="sm">
         <nve-page-panel-header>

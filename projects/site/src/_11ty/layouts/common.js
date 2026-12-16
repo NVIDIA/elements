@@ -1,8 +1,8 @@
 /* eslint-env node */
 /* global process */
 
-import { ELEMENTS_REPO_BASE_URL } from '../utils/env.js';
 import { UPDATE_FEEDS } from '../plugins/updates-feed.js';
+import { ELEMENTS_REPO_BASE_URL } from '../utils/env.js';
 import { DEPLOYED_SITE_URL, getSiteUrl } from '../utils/site-url.js';
 import {
   AUTHOR_CREDENTIALS,

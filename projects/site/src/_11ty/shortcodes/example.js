@@ -1,7 +1,8 @@
 import markdownIt from 'markdown-it';
 import { parseFragment } from 'parse5';
-import markdown from '../libraries/markdown.js';
+
 import { siteData } from '../../index.11tydata.js';
+import markdown from '../libraries/markdown.js';
 import { ELEMENTS_REPO_BASE_URL } from '../utils/env.js';
 import { getSiteUrl } from '../utils/site-url.js';
 import { replaceTextRanges } from '../utils/string.js';

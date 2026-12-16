@@ -1,9 +1,11 @@
 // @ts-check
 
+import { parse } from 'parse5';
+
+import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
+
 import { ApiService } from '@internals/metadata';
 import { getElementImports } from '@internals/tools';
-import { parse } from 'parse5';
-import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
 
 const apis = await ApiService.getData();
 

@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { compareVersions } from 'compare-versions';
 import { Chart } from 'chart.js/auto';
+import { compareVersions } from 'compare-versions';
+
 import { getThemeTokens } from '@nvidia-elements/core';
-import { ReleasesService, TestsService, ApiService } from '@internals/metadata';
 import type { Dashboard, DashboardLayout } from '@nvidia-elements/core/dashboard';
+
+import { ReleasesService, TestsService, ApiService } from '@internals/metadata';
 import { getWeeklyReleaseMilestones, getWeeklyReleaseTypeDistribution } from './release-data.js';
 
 const dashboard = globalThis.document?.querySelector<Dashboard>('#metrics-dashboard');

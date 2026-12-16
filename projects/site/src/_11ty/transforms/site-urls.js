@@ -2,7 +2,6 @@
 /* global process */
 
 import { parse, parseFragment } from 'parse5';
-import { replaceTextRanges } from '../utils/string.js';
 
 import {
   BASE_URL,
@@ -12,6 +11,7 @@ import {
   getSiteHref,
   getSiteUrl
 } from '../utils/site-url.js';
+import { replaceTextRanges } from '../utils/string.js';
 
 const URL_ATTRIBUTES = new Set(['href', 'src']);
 const SKIPPED_CHILD_TAGS = new Set(['script', 'style', 'template']);

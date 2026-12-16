@@ -27,24 +27,25 @@ export class StarrySky extends LitElement {
       width: 100%;
       height: 100%;
       background: linear-gradient(
-    180deg,
-    color-mix(in oklch, black 40%, var(--nve-sys-layer-container-background)),
-    color-mix(in oklch, black 60%, var(--nve-sys-layer-canvas-background))
-  );
+        180deg,
+        color-mix(in oklch, black 40%, var(--nve-sys-layer-container-background)),
+        color-mix(in oklch, black 60%, var(--nve-sys-layer-canvas-background))
+      );
     }
 
     .starry-background::before {
-      content: "";
+      content: '';
       position: absolute;
       top: 0;
       left: 50%;
       width: 120vw;
       height: 120vh;
- background: radial-gradient(
-    circle at top,
-    color-mix(in oklch, rgba(50, 50, 60, 0.3), var(--nve-sys-layer-container-background) 30%),
-    transparent 70%
-  );      transform: translateX(-50%);
+      background: radial-gradient(
+        circle at top,
+        color-mix(in oklch, rgba(50, 50, 60, 0.3), var(--nve-sys-layer-container-background) 30%),
+        transparent 70%
+      );
+      transform: translateX(-50%);
       pointer-events: none;
     }
 
@@ -62,9 +63,15 @@ export class StarrySky extends LitElement {
     }
 
     @keyframes flickerAnimation {
-      0%   { opacity:1; }
-      50%  { opacity:0; }
-      100% { opacity:1; }
+      0% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
     }
   `;
 

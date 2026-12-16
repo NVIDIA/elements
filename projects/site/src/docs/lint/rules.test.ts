@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { resolvePageMeta } from '../../_11ty/layouts/metadata.js';
 import { createLintRules, lintRules } from './rules.js';
 import { data, renderRulePage } from './rules/index.11ty.js';

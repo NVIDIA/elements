@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement, nothing } from 'lit';
-import { property } from 'lit/decorators/property.js';
 import { customElement } from 'lit/decorators/custom-element.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/resize-handle/define.js';
 import '@nvidia-elements/code/code-block/define.js';
 import '@nvidia-elements/code/languages/html.js';
+
 import styles from './canvas.css?inline';
 
 function convertToJsxElement(source: string): string {
@@ -85,22 +87,33 @@ export class Canvas extends LitElement {
       <div internal-host>
         <div role="figure" aria-label="example preview" class="resizer" style="--preview-width: ${this.previewWidth}px">
           <slot @slotchange=${() => this.requestUpdate()}></slot>
-          <nve-resize-handle 
-            class="preview-resize-handle" 
-            orientation="vertical" 
-            min="${this.min}" 
-            max="${this.maxPreviewWidth}" 
-            value="${this.previewWidth}" 
+          <nve-resize-handle
+            class="preview-resize-handle"
+            orientation="vertical"
+            min="${this.min}"
+            max="${this.maxPreviewWidth}"
+            value="${this.previewWidth}"
             step="1"
             @input=${this.#handleResize}>
           </nve-resize-handle>
         </div>
         <div class="code" .hidden=${!this.showSource}>
           ${source ? html`<nve-code-block language="html" .code=${this.formattedSource}></nve-code-block>` : nothing}
-          <nve-copy-button container="flat" @click=${this.#handleCopyClick} behavior-copy .value=${this.formattedSource} aria-label="copy"></nve-copy-button>
+          <nve-copy-button
+            container="flat"
+            @click=${this.#handleCopyClick}
+            behavior-copy
+            .value=${this.formattedSource}
+            aria-label="copy"></nve-copy-button>
         </div>
         <div class="toolbar">
-          <nve-button aria-label="example source" class="source-button" container="flat" @click=${this.#handleSourceClick}>Source <nve-icon name="caret" size="sm" .direction=${this.showSource ? 'up' : 'down'}></nve-icon></nve-button>
+          <nve-button
+            aria-label="example source"
+            class="source-button"
+            container="flat"
+            @click=${this.#handleSourceClick}
+            >Source <nve-icon name="caret" size="sm" .direction=${this.showSource ? 'up' : 'down'}></nve-icon
+          ></nve-button>
           <slot name="suffix"></slot>
         </div>
       </div>

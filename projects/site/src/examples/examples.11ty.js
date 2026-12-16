@@ -1,5 +1,5 @@
-import { siteData } from '../index.11tydata.js';
 import { ELEMENTS_PAGES_BASE_URL } from '../_11ty/utils/env.js';
+import { siteData } from '../index.11tydata.js';
 
 export const data = {
   title: 'Examples',

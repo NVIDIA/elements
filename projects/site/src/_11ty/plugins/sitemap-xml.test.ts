@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { lintRules } from '../../docs/lint/rules.js';
 import { isSitemapPageUrl, renderSitemap, sitemapPlugin } from './sitemap-xml.js';
 

@@ -1,5 +1,6 @@
 import { promises as fsp } from 'node:fs';
 import nodePath from 'node:path';
+
 import { getPublicOutputPath } from '../utils/public-output.js';
 
 const DESIGN_MD_SOURCE_PATH = '../internals/design/dist/DESIGN.md';

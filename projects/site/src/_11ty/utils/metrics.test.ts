@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getPackageCount, getPatternCount, getTotalTests } from './metrics.js';
 
 describe('getPackageCount', () => {
