@@ -1,3 +1,9 @@
+## [2.5.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.1...@nvidia-elements/code-v2.5.2) (2026-12-16)
+
+### Bug Fixes
+
+* **code:** allow graceful repeated language registration ([fde0e4e](https://github.com/NVIDIA/elements/commit/fde0e4e6ebb6cb65fb111211582e5fb3ba755b1e))
+
 ## [2.5.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.0...@nvidia-elements/code-v2.5.1) (2026-12-16)
 
 ### Features
