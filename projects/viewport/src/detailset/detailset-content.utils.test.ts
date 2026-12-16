@@ -5,7 +5,6 @@ import { html } from 'lit';
 import { assert, describe, expect, it } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
 import { getAvailableSlots, providesSlotContent } from './detailset-content.utils.js';
 
 describe('detailset content utils', () => {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ViewportMinimap } from '@nvidia-elements/viewport/minimap';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/viewport/viewport/define.js';
 import '@nvidia-elements/viewport/minimap/define.js';
 

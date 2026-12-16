@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
 
-import { ssrRunner } from '@internals/vite';
-
 import { ViewportDetailSet } from '@nvidia-elements/viewport/detailset';
+
+import { ssrRunner } from '@internals/vite';
 
 import '@nvidia-elements/viewport/detailset/define.js';
 
@@ -15,7 +15,9 @@ describe(ViewportDetailSet.metadata.tag, () => {
     const result = await ssrRunner.render(html`
       <nve-viewport-detailset container="flat" style="width: 480px; height: 320px">
         <nve-viewport-detail>
-          <article id="full-content"><h2 nve-text="heading sm">Full report</h2><p nve-text="body">Report details.</p></article>
+          <article id="full-content"
+            ><h2 nve-text="heading sm">Full report</h2><p nve-text="body">Report details.</p></article
+          >
         </nve-viewport-detail>
         <article slot="reduced"><h2 nve-text="heading sm">Report summary</h2></article>
         <svg slot="overview" role="img" aria-label="Report outline" viewBox="0 0 480 320"></svg>
@@ -29,7 +31,7 @@ describe(ViewportDetailSet.metadata.tag, () => {
     expect(result).toMatch(/<slot\s*>/);
     expect(result).toContain('slot name="reduced"');
     expect(result).toContain('slot name="overview"');
-    expect(result).toContain('<article id="full-content">');
+    expect(result).toMatch(/<article\s+id="full-content"\s*>/);
     expect(result).toContain('Full report');
     expect(result).toContain('Report summary');
     expect(result).toContain('Report outline');

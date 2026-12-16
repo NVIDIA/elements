@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
 import { ViewportZoomRange } from '@nvidia-elements/viewport/zoom-range';
+import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import './define.js';
 
 describe(ViewportZoomRange.metadata.tag, () => {
@@ -25,7 +27,12 @@ describe(ViewportZoomRange.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-      <nve-viewport id="zoom-target" behavior-pan behavior-zoom min-scale="0.25" max-scale="4"
+      <nve-viewport
+        id="zoom-target"
+        behavior-pan
+        behavior-zoom
+        min-scale="0.25"
+        max-scale="4"
         style="width: 400px; height: 300px"></nve-viewport>
       <nve-viewport-zoom-range commandfor="zoom-target" aria-label="Zoom"></nve-viewport-zoom-range>
     `);

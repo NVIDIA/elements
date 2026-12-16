@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent, waitForAnimationFrames } from '@internals/testing';
+
 import { Viewport, type ViewportTransform } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent, waitForAnimationFrames } from '@internals/testing';
 import '@nvidia-elements/viewport/viewport/define.js';
 
 describe(Viewport.metadata.tag, () => {

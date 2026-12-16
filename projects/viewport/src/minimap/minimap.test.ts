@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { Viewport } from '@nvidia-elements/viewport/viewport';
+
 import { ViewportMinimap } from '@nvidia-elements/viewport/minimap';
+import { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/viewport/viewport/define.js';
 import '@nvidia-elements/viewport/minimap/define.js';
 

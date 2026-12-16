@@ -3,6 +3,7 @@
 
 import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { ViewportAutoFitController } from './viewport-autofit.controller.js';
 import type { ViewportClientRect } from './viewport-fitting.utils.js';

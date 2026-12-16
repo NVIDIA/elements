@@ -4,11 +4,10 @@
 import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
-
-import { DetailSetViewportController } from './detailset-viewport.controller.js';
-
 import type { Viewport } from '@nvidia-elements/viewport/viewport';
+
+import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
+import { DetailSetViewportController } from './detailset-viewport.controller.js';
 
 import '@nvidia-elements/viewport/viewport/define.js';
 
@@ -25,7 +24,9 @@ describe('detailset viewport association', () => {
   beforeEach(async () => {
     changed.mockClear();
     fixture = await createFixture(
-      html`<nve-viewport style="width:400px;height:300px"><test-detailset-viewport style="display:block;width:100px;height:100px"></test-detailset-viewport></nve-viewport>`
+      html`<nve-viewport style="width:400px;height:300px"
+        ><test-detailset-viewport style="display:block;width:100px;height:100px"></test-detailset-viewport
+      ></nve-viewport>`
     );
     const view = fixture.querySelector('nve-viewport');
     const element = fixture.querySelector('test-detailset-viewport');

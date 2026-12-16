@@ -6,7 +6,6 @@ import { html, LitElement } from 'lit';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
 import type { DetailLevel, ViewportDetailSet } from './detailset.js';
-
 import styles from './detail.css?inline';
 
 interface DetailState {

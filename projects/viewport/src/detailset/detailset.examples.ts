@@ -74,7 +74,10 @@ export const Default = {
         </svg>
       </nve-viewport-detailset>
 
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position:absolute;inset-block-start:var(--nve-ref-space-md);inset-inline-start:var(--nve-ref-space-md);width:fit-content">
         <nve-viewport-zoom-range commandfor="detailset-default" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
       </nve-toolbar>
@@ -145,7 +148,10 @@ export const Thresholds = {
         </svg>
       </nve-viewport-detailset>
 
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position:absolute;inset-block-start:var(--nve-ref-space-md);inset-inline-start:var(--nve-ref-space-md);width:fit-content">
         <nve-viewport-zoom-range commandfor="detailset-thresholds" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
       </nve-toolbar>
@@ -165,10 +171,22 @@ export const ApplicationRendering = {
         <nve-viewport-detail id="topology-detail">
           <svg id="topology" data-detail="overview" width="640" height="400" role="img" aria-label="Training topology" fill="var(--nve-sys-text-color)">
             <style>
-              #topology[data-detail='overview'] .clusters { stroke-width: 8; }
-              #topology[data-detail='full'] .clusters { fill: url(#ct-core); }
-              #topology[data-detail='overview'] .labels { display: none; }
-              #topology:not([data-detail='full']) .workers { display: none; }
+              #topology {
+                &[data-detail='overview'] {
+                  .clusters {
+                    stroke-width: 8;
+                  }
+                  .labels {
+                    display: none;
+                  }
+                }
+                &[data-detail='full'] .clusters {
+                  fill: url(#ct-core);
+                }
+                &:not([data-detail='full']) .workers {
+                  display: none;
+                }
+              }
             </style>
             <defs>
               <radialGradient id="ct-core">
@@ -190,18 +208,27 @@ export const ApplicationRendering = {
             <text x="320" y="64" text-anchor="middle" font-size="36">Training Topology</text>
             <path d="M110 200H530" stroke="var(--nve-ref-border-color-emphasis)" stroke-width="3"></path>
             <g class="workers">
-              <use href="#ct-workers" x="110" y="200"></use><use href="#ct-workers" x="320" y="200"></use><use href="#ct-workers" x="530" y="200"></use>
+              <use href="#ct-workers" x="110" y="200"></use>
+              <use href="#ct-workers" x="320" y="200"></use>
+              <use href="#ct-workers" x="530" y="200"></use>
             </g>
             <g class="clusters" fill="var(--nve-ref-color-green-jade-600)" stroke-width="4">
-              <use href="#ct-cluster" x="110" y="200"></use><use href="#ct-cluster" x="320" y="200"></use><use href="#ct-cluster" x="530" y="200"></use>
+              <use href="#ct-cluster" x="110" y="200"></use>
+              <use href="#ct-cluster" x="320" y="200"></use>
+              <use href="#ct-cluster" x="530" y="200"></use>
             </g>
             <g text-anchor="middle" class="labels" font-size="24">
-              <text x="110" y="344">Ingest</text><text x="320" y="344">Train</text><text x="530" y="344">Evaluate</text>
+              <text x="110" y="344">Ingest</text>
+              <text x="320" y="344">Train</text>
+              <text x="530" y="344">Evaluate</text>
             </g>
           </svg>
         </nve-viewport-detail>
       </nve-viewport-detailset>
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position:absolute;inset-block-start:var(--nve-ref-space-md);inset-inline-start:var(--nve-ref-space-md);width:fit-content">
         <nve-viewport-zoom-range commandfor="detailset-application" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
       </nve-toolbar>
@@ -244,7 +271,11 @@ export const Eligibility = {
             <canvas width="640" height="400" role="img" aria-label="Training throughput"></canvas>
           </nve-viewport-detail>
         </nve-viewport-detailset>
-        <nve-toolbar slot="overlay" orientation="vertical" aria-label="Zoom controls" style="position:absolute;inset:var(--nve-ref-space-md) auto auto var(--nve-ref-space-md);width:fit-content">
+        <nve-toolbar
+          slot="overlay"
+          orientation="vertical"
+          aria-label="Zoom controls"
+          style="position:absolute;inset:var(--nve-ref-space-md) auto auto var(--nve-ref-space-md);width:fit-content">
           <nve-viewport-zoom-range commandfor="signal-viewport" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
         </nve-toolbar>
       </nve-viewport>
@@ -275,7 +306,7 @@ export const Eligibility = {
         context.lineWidth = 2;
         context.beginPath();
         for (let x = 0; x <= 576; x += 4) {
-          const y = 200 - Math.sin(x / 144 * Math.PI * 2 + phase) * 33;
+          const y = 200 - Math.sin((x / 144) * Math.PI * 2 + phase) * 33;
           context.lineTo(x + 32, y);
         }
         context.stroke();
@@ -326,7 +357,10 @@ export const EligibilityGrid = {
       </nve-toolbar>
       <nve-viewport id="signal-grid-viewport" fit-inset="24" behavior-pan behavior-zoom style="height:520px">
         <nve-viewport-gridlines></nve-viewport-gridlines>
-        <nve-toolbar slot="overlay" orientation="vertical" aria-label="Zoom controls"
+        <nve-toolbar
+          slot="overlay"
+          orientation="vertical"
+          aria-label="Zoom controls"
           style="position:absolute;inset:var(--nve-ref-space-md) auto auto var(--nve-ref-space-md);width:fit-content">
           <nve-viewport-zoom-range commandfor="signal-grid-viewport" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
         </nve-toolbar>
@@ -356,7 +390,7 @@ export const EligibilityGrid = {
         context.strokeStyle = signalColor;
         context.beginPath();
         for (let x = 0; x <= 208; x += 4) {
-          const y = 98 - Math.sin(x / 208 * Math.PI * 6 + time / 500 + index / 5) * 24;
+          const y = 98 - Math.sin((x / 208) * Math.PI * 6 + time / 500 + index / 5) * 24;
           context.lineTo(x + 16, y);
         }
         context.stroke();
@@ -379,7 +413,7 @@ export const EligibilityGrid = {
       }
 
       for (let index = 0; index < monitorCount; index++) {
-        const x = index % gridSize * 264;
+        const x = (index % gridSize) * 264;
         const y = Math.floor(index / gridSize) * 184;
         const detailSet = document.createElement('nve-viewport-detailset');
         detailSet.overviewThreshold = 0.4;
@@ -471,22 +505,28 @@ export const InteractiveContent = {
       <nve-viewport-detailset overview-threshold="0.35" style="width:640px;height:400px">
         <svg slot="overview" width="640" height="400" role="img" aria-label="Inference service icon">
           <text x="32" y="58" font-size="36" fill="currentColor">Inference Service</text>
-          <rect x="232" y="128" width="176" height="176" rx="32" fill="none"
-            stroke="var(--nve-ref-color-green-jade-800)" stroke-width="8"></rect>
-          <path d="M176 216H264L292 168L332 264L360 216H464" fill="none"
-            stroke="var(--nve-ref-color-green-jade-600)" stroke-width="10"></path>
+          <rect x="232" y="128" width="176" height="176" rx="32" fill="none" stroke="var(--nve-ref-color-green-jade-800)" stroke-width="8"></rect>
+          <path d="M176 216H264L292 168L332 264L360 216H464" fill="none" stroke="var(--nve-ref-color-green-jade-600)" stroke-width="10"></path>
         </svg>
 
         <svg slot="reduced" width="640" height="400" role="img" aria-label="Healthy inference service summary" fill="currentColor">
           <text x="32" y="58" font-size="36">Inference Service</text>
           <g font-size="14" fill="var(--nve-sys-text-muted-color)">
-            <text x="32" y="96">p95 latency</text><text x="232" y="96">Replicas</text><text x="432" y="96">Requests / sec</text>
+            <text x="32" y="96">p95 latency</text>
+            <text x="232" y="96">Replicas</text>
+            <text x="432" y="96">Requests / sec</text>
           </g>
           <g font-size="24">
-            <text x="32" y="122">42 ms</text><text x="232" y="122">3</text><text x="432" y="122">864</text>
+            <text x="32" y="122">42 ms</text>
+            <text x="232" y="122">3</text>
+            <text x="432" y="122">864</text>
           </g>
-          <path d="M0 52L72 40L144 46L216 20L288 30L360 16L432 26L504 8L576 18"
-            transform="translate(32 149)" fill="none" stroke="var(--nve-ref-color-green-jade-800)" stroke-width="3"></path>
+          <path
+            d="M0 52L72 40L144 46L216 20L288 30L360 16L432 26L504 8L576 18"
+            transform="translate(32 149)"
+            fill="none"
+            stroke="var(--nve-ref-color-green-jade-800)"
+            stroke-width="3"></path>
         </svg>
 
         <form nve-layout="column full pad:xl align:space-between">
@@ -502,8 +542,11 @@ export const InteractiveContent = {
           </dl>
 
           <svg width="576" height="80" role="img" aria-label="Service latency">
-            <path d="M0 52L72 40L144 46L216 20L288 30L360 16L432 26L504 8L576 18"
-              fill="none" stroke="var(--nve-ref-color-green-jade-800)" stroke-width="3"></path>
+            <path
+              d="M0 52L72 40L144 46L216 20L288 30L360 16L432 26L504 8L576 18"
+              fill="none"
+              stroke="var(--nve-ref-color-green-jade-800)"
+              stroke-width="3"></path>
           </svg>
 
           <div nve-layout="row gap:md">
@@ -524,7 +567,10 @@ export const InteractiveContent = {
         </form>
       </nve-viewport-detailset>
 
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position:absolute;inset-block-start:var(--nve-ref-space-md);inset-inline-start:var(--nve-ref-space-md);width:fit-content">
         <nve-viewport-zoom-range commandfor="detailset-interactive" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
       </nve-toolbar>
@@ -582,7 +628,10 @@ export const InteractiveServices = {
         </div>
       </nve-viewport-detailset>
 
-      <nve-toolbar slot="overlay" orientation="vertical" aria-label="Viewport zoom controls"
+      <nve-toolbar
+        slot="overlay"
+        orientation="vertical"
+        aria-label="Viewport zoom controls"
         style="position:absolute;inset-block-start:var(--nve-ref-space-md);inset-inline-start:var(--nve-ref-space-md);width:fit-content">
         <nve-viewport-zoom-range commandfor="interactive-services" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
       </nve-toolbar>

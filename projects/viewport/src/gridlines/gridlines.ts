@@ -4,12 +4,14 @@
 import { html, LitElement, nothing, svg, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { styleMap } from 'lit/directives/style-map.js';
+
 import { finiteOr, hostAttr, positiveFiniteOr } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import styles from './gridlines.css?inline';
-import { createGridlineCoverage, gridlineCoverageNeedsUpdate, selectGridlineInterval } from './gridlines.utils.js';
+
 import { ViewportAccessoryMixin } from '../internal/mixins/viewport-accessory.js';
 import type { ViewportTarget, ViewportRect } from '../internal/viewport.types.js';
+import { createGridlineCoverage, gridlineCoverageNeedsUpdate, selectGridlineInterval } from './gridlines.utils.js';
+import styles from './gridlines.css?inline';
 
 const DEFAULT_STEP = 10;
 const DEFAULT_TARGET_SPACING = 64;
@@ -158,8 +160,7 @@ export class ViewportGridlines extends ViewportAccessoryMixin(LitElement) {
         focusable="false"
         preserveAspectRatio="none"
         style=${styleMap(coverageStyles(coverage))}
-        viewBox="${coverage.x} ${coverage.y} ${coverage.width} ${coverage.height}"
-      >
+        viewBox="${coverage.x} ${coverage.y} ${coverage.width} ${coverage.height}">
         <defs>
           <pattern
             data-gridline-pattern
@@ -168,8 +169,7 @@ export class ViewportGridlines extends ViewportAccessoryMixin(LitElement) {
             y=${this.#originY - (centered ? interval / 2 : 0)}
             width=${interval}
             height=${interval}
-            patternUnits="userSpaceOnUse"
-          >
+            patternUnits="userSpaceOnUse">
             ${this.#renderPattern(interval)}
           </pattern>
         </defs>
@@ -178,8 +178,7 @@ export class ViewportGridlines extends ViewportAccessoryMixin(LitElement) {
           y=${coverage.y}
           width=${coverage.width}
           height=${coverage.height}
-          fill="url(#gridlines)"
-        ></rect>
+          fill="url(#gridlines)"></rect>
       </svg>
     `;
   }

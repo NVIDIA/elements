@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
 import {
   isImmediateRootActiveElement,
   KeyNavigationSpatialController,
   type SpatialKeyCommand
 } from '@nvidia-elements/core/internal';
-import type { ViewportTransform } from './viewport.types.js';
+
 import type { ViewportZoomAction } from './viewport-navigation.types.js';
+import type { ViewportTransform } from './viewport.types.js';
 
 const KEYBOARD_PAN_STEP = 20;
 const KEYBOARD_PAN_LARGE_STEP = 100;

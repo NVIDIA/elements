@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { anchoredTransform, centeredScaleTransform, contentPointFromViewport } from './viewport-projection.utils.js';
 
 describe('contentPointFromViewport', () => {
