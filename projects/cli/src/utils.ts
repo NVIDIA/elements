@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { select, input, confirm, editor } from '@inquirer/prompts';
-import { isDebug, MAX_CONTEXT_TOKENS, type ManagedToolMethod, type Report } from '@internals/tools';
-import ora, { type Ora } from 'ora';
 import { marked } from 'marked';
 import { markedTerminal } from 'marked-terminal';
+import ora, { type Ora } from 'ora';
+
+import { isDebug, MAX_CONTEXT_TOKENS, type ManagedToolMethod, type Report } from '@internals/tools';
 
 export const banner = `"░██████████ ░██                                                     ░██               \\n░██         ░██                                                     ░██               \\n░██         ░██  ░███████  ░█████████████   ░███████  ░████████  ░████████  ░███████  \\n░█████████  ░██ ░██    ░██ ░██   ░██   ░██ ░██    ░██ ░██    ░██    ░██    ░██        \\n░██         ░██ ░█████████ ░██   ░██   ░██ ░█████████ ░██    ░██    ░██     ░███████  \\n░██         ░██ ░██        ░██   ░██   ░██ ░██        ░██    ░██    ░██           ░██ \\n░██████████ ░██  ░███████  ░██   ░██   ░██  ░███████  ░██    ░██     ░████  ░███████"`;
 

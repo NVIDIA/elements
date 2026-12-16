@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
-import { createHash } from 'node:crypto';
 import { basename, dirname, resolve } from 'node:path';
+import semanticRelease from 'semantic-release';
 import { build as viteBuild, defineConfig, mergeConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+
 import { libraryNodeBuildConfig } from '@internals/vite';
-import semanticRelease from 'semantic-release';
 
 const NODE_BUILT_IN_MODULES = builtinModules.flatMap(m => (m.startsWith('_') ? [] : [m, `node:${m}`]));
 const MCP_UI_SOURCE_DIR = resolve(import.meta.dirname, 'src/mcp/ui');

@@ -4,8 +4,9 @@
 /* istanbul ignore file -- @preserve */
 import { McpServer, type ServerContext, type ToolAnnotations } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { tools, prompts, jsonSchemaToZod, ToolSupport } from '@internals/tools';
 import z from 'zod';
+
+import { tools, prompts, jsonSchemaToZod, ToolSupport } from '@internals/tools';
 import { MCP_UI_MIME_TYPE, uiResources } from './ui/index.js';
 
 const VERSION = '0.0.0';
