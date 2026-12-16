@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Markdown } from '@nvidia-elements/markdown/markdown';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/markdown/markdown/define.js';
 
 describe(Markdown.metadata.tag, () => {

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Markdown } from '@nvidia-elements/markdown/markdown';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Markdown } from '@nvidia-elements/markdown/markdown';
 import '@nvidia-elements/markdown/markdown/define.js';
 
 describe(Markdown.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(Markdown.metadata.tag, () => {
   let element: Markdown;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-markdown></nve-markdown>
-    `);
+    fixture = await createFixture(html` <nve-markdown></nve-markdown> `);
     const fixtureElement = fixture.querySelector(Markdown.metadata.tag) as Markdown;
     element = fixtureElement;
     await elementIsStable(element);
