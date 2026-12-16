@@ -2,6 +2,7 @@ import { EleventyRenderPlugin } from '@11ty/eleventy';
 import syntaxHighlight from '@11ty/eleventy-plugin-syntaxhighlight';
 import EleventyPluginVite from '@11ty/eleventy-plugin-vite';
 import markdownIt from 'markdown-it';
+
 import { BASE_URL, viteOptions } from './vite.config.js';
 
 export default function (eleventyConfig) {

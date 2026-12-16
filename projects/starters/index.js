@@ -1,6 +1,7 @@
 import { readdirSync } from 'fs';
-import { archiveStarter } from '@internals/tools/project';
 import { cwd } from 'process';
+
+import { archiveStarter } from '@internals/tools/project';
 
 /**
  * Export starters

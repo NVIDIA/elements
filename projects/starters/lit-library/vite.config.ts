@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve as resolvePath } from 'node:path';
 import process from 'node:process';
-import { defineConfig } from 'vite';
-import minifyHTML from 'rollup-plugin-html-literals';
 import { globSync } from 'glob';
+import minifyHTML from 'rollup-plugin-html-literals';
+import { defineConfig } from 'vite';
 
 const getAbsolutePath = (file: string) => resolvePath(process.cwd(), file);
 const require = createRequire(import.meta.url);
