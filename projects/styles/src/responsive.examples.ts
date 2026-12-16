@@ -3,6 +3,7 @@
 
 /* eslint-disable guard-for-in */
 import { html } from 'lit';
+
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/logo/define.js';
 import '@nvidia-elements/core/page/define.js';
@@ -20,7 +21,7 @@ export const GapResponsive = {
       <nve-card></nve-card>
     </section>
   `
-}
+};
 
 export const PadResponsive = {
   render: () => html`
@@ -28,7 +29,7 @@ export const PadResponsive = {
       <nve-card nve-layout="full"></nve-card>
     </section>
   `
-}
+};
 
 export const HideResponsive = {
   render: () => html`
@@ -53,7 +54,7 @@ export const HideResponsive = {
       <nve-logo size="lg" color="green-mint" nve-display="&sm|show">13</nve-logo>
     </section>
   `
-}
+};
 
 export const FlexDirectionResponsive = {
   render: () => html`
@@ -65,7 +66,7 @@ export const FlexDirectionResponsive = {
       <nve-logo size="lg" color="green-mint">5</nve-logo>
     </section>
   `
-}
+};
 
 export const FlexDirectionReverse = {
   render: () => html`
@@ -81,7 +82,7 @@ export const FlexDirectionReverse = {
       <nve-logo class="large" color="green-mint">B</nve-logo>
     </section>
   `
-}
+};
 
 export const ResponsiveGrid = {
   render: () => html`
@@ -96,10 +97,10 @@ export const ResponsiveGrid = {
       <nve-card></nve-card>
     </section>
   `
-}
+};
 
 export const ResponsiveGridItems = {
-  render: () => html`        
+  render: () => html`
     <section nve-layout="grid gap:md">
       <span nve-layout="&sm|span:4 &md|span:6 &lg|span:8"><nve-card></nve-card></span>
       <span nve-layout="&sm|span:8 &md|span:6 &lg|span:4"><nve-card></nve-card></span>
@@ -107,7 +108,7 @@ export const ResponsiveGridItems = {
       <span nve-layout="&sm|span:4 &md|span:6 &lg|span:8"><nve-card></nve-card></span>
     </section>
   `
-}
+};
 
 // Responsive Layout - Viewport (@media query based)
 export const ViewportGapResponsive = {
@@ -118,7 +119,7 @@ export const ViewportGapResponsive = {
       <nve-card></nve-card>
     </section>
   `
-}
+};
 
 export const ViewportPadResponsive = {
   render: () => html`
@@ -126,7 +127,7 @@ export const ViewportPadResponsive = {
       <nve-card nve-layout="full"></nve-card>
     </section>
   `
-}
+};
 
 export const ViewportHideResponsive = {
   render: () => html`
@@ -150,7 +151,7 @@ export const ViewportHideResponsive = {
       <nve-logo size="lg" color="purple-violet" nve-display="@sm|show">13</nve-logo>
     </section>
   `
-}
+};
 
 export const ViewportFlexDirectionResponsive = {
   render: () => html`
@@ -162,7 +163,7 @@ export const ViewportFlexDirectionResponsive = {
       <nve-logo size="lg" color="purple-violet">5</nve-logo>
     </section>
   `
-}
+};
 
 export const ViewportFlexDirectionReverse = {
   render: () => html`
@@ -178,7 +179,7 @@ export const ViewportFlexDirectionReverse = {
       <nve-logo class="large" color="purple-violet">B</nve-logo>
     </section>
   `
-}
+};
 
 export const ViewportResponsiveGrid = {
   render: () => html`
@@ -193,10 +194,10 @@ export const ViewportResponsiveGrid = {
       <nve-card></nve-card>
     </section>
   `
-}
+};
 
 export const ViewportResponsiveGridItems = {
-  render: () => html`        
+  render: () => html`
     <section nve-layout="grid gap:md">
       <span nve-layout="@sm|span:4 @md|span:6 @lg|span:8"><nve-card></nve-card></span>
       <span nve-layout="@sm|span:8 @md|span:6 @lg|span:4"><nve-card></nve-card></span>
@@ -204,10 +205,10 @@ export const ViewportResponsiveGridItems = {
       <span nve-layout="@sm|span:4 @md|span:6 @lg|span:8"><nve-card></nve-card></span>
     </section>
   `
-}
+};
 
 export const ResponsiveCombined = {
-  render: () => html`        
+  render: () => html`
     <nve-page>
       <main nve-layout="column gap:lg pad:xs @lg|pad:xxl">
         <section nve-layout="grid gap:md span-items:12 @sm|span-items:6 @lg|span-items:4">
@@ -260,7 +261,7 @@ export const ResponsiveCombined = {
               <p nve-text="body">This card demonstrates combining container and viewport queries.</p>
             </nve-card-content>
           </nve-card>
-          
+
           <nve-card nve-display="@sm|hide">
             <nve-card-header>
               <h3 nve-text="heading lg">Responsive Card Example</h3>
@@ -274,4 +275,4 @@ export const ResponsiveCombined = {
       </main>
     </nve-page>
   `
-}
+};

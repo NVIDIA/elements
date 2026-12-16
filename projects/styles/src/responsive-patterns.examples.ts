@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/toolbar/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
@@ -71,35 +72,29 @@ export const ResponsiveToolbar = {
         <nve-search>
           <input type="search" placeholder="Search..." aria-label="Search" />
         </nve-search>
-        
-        <nve-button container="flat" slot="suffix">
-          <nve-icon name="filter"></nve-icon> Filter
-        </nve-button>
 
-        <nve-button container="flat" slot="suffix" nve-display="&md|hide">
-          <nve-icon name="sort-ascending"></nve-icon> Sort
-        </nve-button>
+        <nve-button container="flat" slot="suffix"> <nve-icon name="filter"></nve-icon> Filter </nve-button>
 
-        <nve-button container="flat" slot="suffix" nve-display="&md|hide">
-          <nve-icon name="download"></nve-icon> Export
-        </nve-button>
+        <nve-button container="flat" slot="suffix" nve-display="&md|hide"> <nve-icon name="sort-ascending"></nve-icon> Sort </nve-button>
+
+        <nve-button container="flat" slot="suffix" nve-display="&md|hide"> <nve-icon name="download"></nve-icon> Export </nve-button>
 
         <nve-icon-button container="flat" slot="suffix" icon-name="gear" aria-label="Settings" nve-display="&md|hide"></nve-icon-button>
 
-        <nve-icon-button container="flat" slot="suffix" icon-name="more-actions" aria-label="More actions" popovertarget="toolbar-more-actions" nve-display="&md|show"></nve-icon-button>
+        <nve-icon-button
+          container="flat"
+          slot="suffix"
+          icon-name="more-actions"
+          aria-label="More actions"
+          popovertarget="toolbar-more-actions"
+          nve-display="&md|show"></nve-icon-button>
       </nve-toolbar>
 
       <nve-dropdown id="toolbar-more-actions">
         <nve-menu>
-          <nve-menu-item>
-            <nve-icon name="sort-ascending"></nve-icon> Sort
-          </nve-menu-item>
-          <nve-menu-item>
-            <nve-icon name="download"></nve-icon> Export
-          </nve-menu-item>
-          <nve-menu-item>
-            <nve-icon name="gear"></nve-icon> Settings
-          </nve-menu-item>
+          <nve-menu-item> <nve-icon name="sort-ascending"></nve-icon> Sort </nve-menu-item>
+          <nve-menu-item> <nve-icon name="download"></nve-icon> Export </nve-menu-item>
+          <nve-menu-item> <nve-icon name="gear"></nve-icon> Settings </nve-menu-item>
         </nve-menu>
       </nve-dropdown>
     </div>
@@ -120,7 +115,7 @@ export const ResponsiveNavigation = {
         padding: 12px;
         margin-bottom: 24px;
       }
-      
+
       .nav-header {
         display: flex;
         align-items: center;
@@ -132,12 +127,7 @@ export const ResponsiveNavigation = {
     <div class="demo-section">
       <div class="nav-header">
         <h3 nve-text="heading">My Application</h3>
-        <nve-icon-button 
-          icon-name="bars-3" 
-          aria-label="Menu" 
-          popovertarget="mobile-menu"
-          nve-display="@lg|hide"
-        ></nve-icon-button>
+        <nve-icon-button icon-name="bars-3" aria-label="Menu" popovertarget="mobile-menu" nve-display="@lg|hide"></nve-icon-button>
       </div>
 
       <nav nve-display="@lg|hide">
