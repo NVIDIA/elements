@@ -374,8 +374,8 @@ catalogs:
       specifier: ^1.8.3
       version: 1.8.3
     '@lezer/python':
-      specifier: ^1.1.21
-      version: 1.1.21
+      specifier: ^1.1.22
+      version: 1.1.22
     '@lezer/xml':
       specifier: ^1.0.6
       version: 1.0.6
@@ -638,7 +638,7 @@ importers:
         version: 1.8.3
       '@lezer/python':
         specifier: catalog:publish
-        version: 1.1.21
+        version: 1.1.22
       '@lezer/xml':
         specifier: catalog:publish
         version: 1.0.6
@@ -4818,8 +4818,8 @@ packages:
   '@lezer/markdown@1.8.3':
     resolution: {integrity: sha512-rI5BN6IpWmigtUPwvWvFck8/nptMhyYshEKCnyponMu8B+lBlt1d9rMbwHm4ejS+wd1fwd6P7hgAWZirfZ1lYg==}
 
-  '@lezer/python@1.1.21':
-    resolution: {integrity: sha512-plTUN2ZkLUjY9Eu+JYZzDueCbw+lFzfe99pkS3cg0mXSsPuiQUxFowwUybDJW1vFdsFKkHnWlThaZi0abXkK+g==}
+  '@lezer/python@1.1.22':
+    resolution: {integrity: sha512-GWrnkZE2KAHPIcuMXiWlYsqR8yMj/1Nb2zQCeA4KpdmQWoJLPnXAVHRL2sZlJVCsgEfgAuyQF/n2hVmPyn7zEw==}
 
   '@lezer/xml@1.0.6':
     resolution: {integrity: sha512-CdDwirL0OEaStFue/66ZmFSeppuL6Dwjlk8qk153mSQwiSH/Dlri4GNymrNWnUmPl2Um7QfV1FO9KFUyX3Twww==}
@@ -16760,7 +16760,7 @@ snapshots:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
 
-  '@lezer/python@1.1.21':
+  '@lezer/python@1.1.22':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
