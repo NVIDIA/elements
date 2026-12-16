@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import css from '@eslint/css';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import css from '@eslint/css';
+import { describe, it, expect, beforeEach } from 'vitest';
+
 import noUnexpectedCssVariable from './no-unexpected-css-variable.js';
 
 describe('noUnexpectedCssVariable', () => {

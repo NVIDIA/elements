@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { VALUE_BINDINGS } from './attributes.js';
 import { elements } from '../internals/metadata.js';
 import type { HtmlAttribute, HtmlTagNode } from '../rule-types.js';
+import { VALUE_BINDINGS } from './attributes.js';
 
 export type SlotAssignment =
   | { kind: 'default'; attribute?: HtmlAttribute }

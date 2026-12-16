@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Rule } from 'eslint';
-import { defineRuleDocumentation } from '../rule-documentation.js';
+
 import { selectorTargetsNveElement, selectorsForRule } from '../internals/css.js';
+import { defineRuleDocumentation } from '../rule-documentation.js';
 import type { CssDeclarationNode, CssRuleNode } from '../rule-types.js';
 
 const rule = {

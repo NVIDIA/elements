@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it } from 'vitest';
-import { RuleTester, type Rule } from 'eslint';
-import htmlParser from '@html-eslint/parser';
 import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
+import htmlParser from '@html-eslint/parser';
+import { RuleTester, type Rule } from 'eslint';
+import { describe, it } from 'vitest';
+
 import type { HtmlTagNode } from '../rule-types.js';
 import { checkFormatLocale, reportFormatOption } from './format-options.js';
 

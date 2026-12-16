@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import htmlParser from '@html-eslint/parser';
 import { Linter, RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import htmlParser from '@html-eslint/parser';
+import { beforeEach, describe, expect, it } from 'vitest';
+
 import { elementsHtmlConfig } from '../configs/html.js';
 import { SLOTTED_ELEMENT_CONTRACTS } from '../internals/slotted-elements.js';
 import noInvalidSlottedElements from './no-invalid-slotted-elements.js';

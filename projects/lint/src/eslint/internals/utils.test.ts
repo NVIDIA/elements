@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, it, expect } from 'vitest';
+
 import { hasTemplateSyntax, parseSelector, hasMatchingChild, type HtmlNode, isNVElement } from './utils.js';
 
 describe('hasTemplateSyntax', () => {

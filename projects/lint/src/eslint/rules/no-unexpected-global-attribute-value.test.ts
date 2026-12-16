@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import html from '@html-eslint/eslint-plugin';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import html from '@html-eslint/eslint-plugin';
-import noUnexpectedGlobalAttributeValue from './no-unexpected-global-attribute-value.js';
+import { describe, it, expect, beforeEach } from 'vitest';
+
 import {
   DISTILLED_NVE_DISPLAY_VALUES,
   DISTILLED_NVE_LAYOUT_VALUES,
   DISTILLED_NVE_TEXT_VALUES
 } from '../internals/attributes.js';
+import noUnexpectedGlobalAttributeValue from './no-unexpected-global-attribute-value.js';
 
 const rule = noUnexpectedGlobalAttributeValue as unknown as JSRuleDefinition;
 

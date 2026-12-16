@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import htmlParser from '@html-eslint/parser';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import htmlParser from '@html-eslint/parser';
+import { beforeEach, describe, expect, it } from 'vitest';
+
 import noExcessivePrimaryActions from './no-excessive-primary-actions.js';
 
 const rule = noExcessivePrimaryActions as unknown as JSRuleDefinition;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assert, describe, it, expect } from 'vitest';
+
 import { lintTemplate } from './index.js';
 
 describe('lintPlaygroundTemplate', () => {

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { selectorTargetsNveElement, selectorsForRule } from './css.js';
+
 import type { CssRuleNode, CssSelectorChild, CssSelectorNode } from '../rule-types.js';
+import { selectorTargetsNveElement, selectorsForRule } from './css.js';
 
 function typeSelector(name: string): CssSelectorChild {
   return { type: 'TypeSelector', name };

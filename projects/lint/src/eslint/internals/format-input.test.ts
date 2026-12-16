@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import type { HtmlTagNode } from '../rule-types.js';
 import { getLiteralFormatAttribute, getLiteralFormatInput } from './format-input.js';
 

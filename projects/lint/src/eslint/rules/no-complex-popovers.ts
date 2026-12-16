@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Rule } from 'eslint';
-import { defineRuleDocumentation } from '../rule-documentation.js';
 import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
+import type { Rule } from 'eslint';
+
 import { hasTemplateSyntax, type HtmlNode } from '../internals/utils.js';
+import { defineRuleDocumentation } from '../rule-documentation.js';
 import type { HtmlTagNode } from '../rule-types.js';
 
 const POPOVER_MAX_NODES: Record<string, number> = {

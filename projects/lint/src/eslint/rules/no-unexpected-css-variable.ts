@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Rule } from 'eslint';
-import { defineRuleDocumentation } from '../rule-documentation.js';
+
 import { theme } from '@nvidia-elements/themes';
+
+import { defineRuleDocumentation } from '../rule-documentation.js';
 import type { CssDeclarationNode, CssValueChild } from '../rule-types.js';
 
 const spaceTokens = Object.entries(theme)

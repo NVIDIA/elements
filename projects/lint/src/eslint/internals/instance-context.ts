@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Linter, type Rule, type SourceCode } from 'eslint';
+
 import type { HtmlTagNode } from '../rule-types.js';
 
 const scriptSources = new WeakMap<SourceCode, SourceCode | null>();

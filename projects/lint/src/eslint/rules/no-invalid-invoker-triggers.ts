@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Rule } from 'eslint';
-import { defineRuleDocumentation } from '../rule-documentation.js';
-import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
 import { findAttr } from '@html-eslint/eslint-plugin/lib/rules/utils/node.js';
-import { isNVElement } from '../internals/utils.js';
+import { createVisitors } from '@html-eslint/eslint-plugin/lib/rules/utils/visitors.js';
+import type { Rule } from 'eslint';
+
 import { BUTTON_TYPE_ELEMENTS } from '../internals/button-elements.js';
+import { isNVElement } from '../internals/utils.js';
+import { defineRuleDocumentation } from '../rule-documentation.js';
 import type { HtmlTagNode } from '../rule-types.js';
 
 /**

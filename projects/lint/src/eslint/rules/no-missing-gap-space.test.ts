@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import html from '@html-eslint/eslint-plugin';
 import { RuleTester } from 'eslint';
 import type { JSRuleDefinition } from 'eslint';
-import html from '@html-eslint/eslint-plugin';
+import { describe, it, expect, beforeEach } from 'vitest';
+
 import noMissingGapSpace from './no-missing-gap-space.js';
 
 const rule = noMissingGapSpace as unknown as JSRuleDefinition;

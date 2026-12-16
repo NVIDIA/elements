@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Rule } from 'eslint';
+
 import type { HtmlTagNode } from '../rule-types.js';
 import { getLiteralFormatAttribute } from './format-input.js';
 

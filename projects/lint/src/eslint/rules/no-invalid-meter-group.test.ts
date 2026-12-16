@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it } from 'vitest';
-import { Linter, RuleTester } from 'eslint';
 import htmlParser from '@html-eslint/parser';
-import rule from './no-invalid-meter-group.js';
+import { Linter, RuleTester } from 'eslint';
+import { beforeEach, describe, expect, it } from 'vitest';
+
 import { elementsHtmlConfig } from '../configs/html.js';
+import rule from './no-invalid-meter-group.js';
 
 const group = (children: string) => `<nve-meter-group>${children}</nve-meter-group>`;
 const meter = (attributes = '') => `<nve-meter ${attributes}></nve-meter>`;

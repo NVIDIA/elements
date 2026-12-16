@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, it } from 'vitest';
 import { Linter, type Linter as LinterTypes, type Rule } from 'eslint';
+import { afterEach, describe, expect, it } from 'vitest';
+
 import { elementsCssConfig } from './configs/css.js';
 import { elementsHtmlConfig } from './configs/html.js';
 import { elementsJsonConfig } from './configs/json.js';
-import { DEPRECATED_ATTRIBUTE_VALUES } from './rules/no-deprecated-global-attribute-value.js';
 import type { LintRuleDocumentation, LintRuleExampleLanguage } from './rule-documentation.js';
+import { DEPRECATED_ATTRIBUTE_VALUES } from './rules/no-deprecated-global-attribute-value.js';
 
 const PLUGIN_NAME = '@nvidia-elements/lint';
 
