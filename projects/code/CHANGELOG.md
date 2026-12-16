@@ -1,3 +1,17 @@
+## [2.5.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.0...@nvidia-elements/code-v2.5.1) (2026-12-16)
+
+### Features
+
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+
+### Bug Fixes
+
+* **code:** update @lezer/python to 1.1.22 ([08600a9](https://github.com/NVIDIA/elements/commit/08600a96cb89e0ea6a92e47b0877de5e1653a00c))
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+* **core:** improve popover semantics ([b15cf31](https://github.com/NVIDIA/elements/commit/b15cf31cc50d5c09af7b0b629a14e8c3a4dcd466))
+* **forms:** improve command and invoker event behavior ([747bfd4](https://github.com/NVIDIA/elements/commit/747bfd4b01ddf81d3965741abaa19346eb83545f))
+
 ## [2.5.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.4.9...@nvidia-elements/code-v2.5.0) (2026-12-15)
 
 ### Features
