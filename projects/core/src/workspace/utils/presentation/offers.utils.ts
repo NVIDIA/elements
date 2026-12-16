@@ -3,13 +3,12 @@
 
 import type { Point, Rect } from '@nvidia-elements/core/internal';
 
-import { clipCue } from '../interaction/drag-preview.utils.js';
-import { getAffectedSplitScope } from '../placement/scope.utils.js';
-
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
+import { clipCue } from '../interaction/drag-preview.utils.js';
 import type { WorkspaceDragAllocation } from '../interaction/drag-preview.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
 import type { WorkspacePlacementPlan } from '../placement/planner.utils.js';
+import { getAffectedSplitScope } from '../placement/scope.utils.js';
 
 type WorkspaceSeamSide = 'left' | 'right' | 'top' | 'bottom';
 

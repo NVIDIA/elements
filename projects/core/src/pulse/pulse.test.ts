@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { Pulse } from '@nvidia-elements/core/pulse';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/pulse/define.js';
 
 describe(Pulse.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(Pulse.metadata.tag, () => {
   let element: Pulse;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-pulse></nve-pulse>
-    `);
+    fixture = await createFixture(html` <nve-pulse></nve-pulse> `);
     element = fixture.querySelector(Pulse.metadata.tag);
     await elementIsStable(element);
   });

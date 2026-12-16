@@ -1,20 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { DashboardLayout } from './dashboard.types.js';
-
 import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { normalizeDashboardValue } from './utils/layout.utils.js';
-
 import { Dashboard } from './dashboard.js';
-
+import type { DashboardLayout } from './dashboard.types.js';
 import type { DashboardPanel } from './panel/panel.js';
-
+import { normalizeDashboardValue } from './utils/layout.utils.js';
 import './define.js';
 import '@nvidia-elements/core/button/define.js';
 
@@ -39,11 +34,17 @@ describe(Dashboard.metadata.tag, () => {
   });
 
   async function createDashboard() {
-    fixture =
-      await createFixture(html`<nve-dashboard autosettle .value=${initial} rearrangeable style="width:608px;height:300px;--gap:8px">
-      <nve-dashboard-panel id="a"><nve-dashboard-panel-header>First<button slot="suffix">Action</button></nve-dashboard-panel-header><input value="unsaved" /></nve-dashboard-panel>
-      <nve-dashboard-panel id="b"><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Content</nve-dashboard-panel>
-    </nve-dashboard>`);
+    fixture = await createFixture(
+      html`<nve-dashboard autosettle .value=${initial} rearrangeable style="width:608px;height:300px;--gap:8px">
+        <nve-dashboard-panel id="a"
+          ><nve-dashboard-panel-header>First<button slot="suffix">Action</button></nve-dashboard-panel-header
+          ><input value="unsaved"
+        /></nve-dashboard-panel>
+        <nve-dashboard-panel id="b"
+          ><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Content</nve-dashboard-panel
+        >
+      </nve-dashboard>`
+    );
 
     const dashboard = fixture.querySelector('nve-dashboard')!;
 
@@ -202,8 +203,12 @@ describe(Dashboard.metadata.tag, () => {
     fixture = await createFixture(html`
       <div style="display:none">
         <nve-dashboard rearrangeable .value=${initial}>
-          <nve-dashboard-panel id="a"><nve-dashboard-panel-header>First</nve-dashboard-panel-header></nve-dashboard-panel>
-          <nve-dashboard-panel id="b"><nve-dashboard-panel-header>Second</nve-dashboard-panel-header></nve-dashboard-panel>
+          <nve-dashboard-panel id="a"
+            ><nve-dashboard-panel-header>First</nve-dashboard-panel-header></nve-dashboard-panel
+          >
+          <nve-dashboard-panel id="b"
+            ><nve-dashboard-panel-header>Second</nve-dashboard-panel-header></nve-dashboard-panel
+          >
         </nve-dashboard>
       </div>
     `);

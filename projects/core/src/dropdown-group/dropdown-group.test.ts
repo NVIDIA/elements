@@ -4,11 +4,13 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
-import type { Button } from '@nvidia-elements/core/button';
-import type { MenuItem } from '@nvidia-elements/core/menu';
+
 import { Dropdown } from '@nvidia-elements/core/dropdown';
 import { DropdownGroup } from '@nvidia-elements/core/dropdown-group';
+import type { Button } from '@nvidia-elements/core/button';
+import type { MenuItem } from '@nvidia-elements/core/menu';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/dropdown-group/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
 import '@nvidia-elements/core/button/define.js';

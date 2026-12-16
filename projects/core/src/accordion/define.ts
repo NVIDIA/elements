@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/caret.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Accordion, AccordionHeader, AccordionContent, AccordionGroup } from '@nvidia-elements/core/accordion';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Accordion);
 define(AccordionHeader);

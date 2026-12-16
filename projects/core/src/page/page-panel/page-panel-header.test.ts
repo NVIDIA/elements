@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { PagePanelHeader } from '@nvidia-elements/core/page';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/page/define.js';
 
 describe(PagePanelHeader.metadata.tag, () => {

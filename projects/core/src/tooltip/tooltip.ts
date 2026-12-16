@@ -4,7 +4,7 @@
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { query } from 'lit/decorators/query.js';
-import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import {
   audit,
   excessiveInstanceLimit,
@@ -13,6 +13,8 @@ import {
 } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverPosition, PopoverType } from '@nvidia-elements/core/internal';
+
 import styles from './tooltip.css?inline';
 
 /**
@@ -103,10 +105,10 @@ export class Tooltip extends LitElement {
   /* eslint-disable local/no-invalid-css-parts */
   render() {
     return html`
-    <div internal-host>
-      <slot></slot>
-    </div>
-    <div part="arrow" class="arrow"></div>
+      <div internal-host>
+        <slot></slot>
+      </div>
+      <div part="arrow" class="arrow"></div>
     `;
   }
 

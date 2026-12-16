@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/sparkline/define.js';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/range/define.js';
 
 export default {
   title: 'Elements/Sparkline',
-  component: 'nve-sparkline',
+  component: 'nve-sparkline'
 };
 
 /**
@@ -60,24 +61,12 @@ export const InlineWithText = {
   render: () => html`
     <div nve-layout="column gap:lg">
       <p nve-text="body loose">
-        This week's lane keeping safety score trend 
-        <nve-sparkline
-          mark="area"
-          status="success"
-          data="[86, 87, 86, 88, 89, 90, 92, 93]"
-          aria-label="lane keeping safety score trend"></nve-sparkline>
-        shows a steady rise after an early dip, with decreasing interventions per shift: 
-        <nve-sparkline
-          mark="column"
-          status="accent"
-          data="[16, 14, 15, 13, 12, 11, 10]"
-          aria-label="lane keeping interventions per shift"></nve-sparkline>, 
-        and predominantly successful route outcomes: 
-        <nve-sparkline
-          mark="winloss"
-          status="success"
-          data="[1, 1, -1, 1, 0, 1, 1]"
-          aria-label="lane keeping route outcomes"></nve-sparkline>.
+        This week's lane keeping safety score trend
+        <nve-sparkline mark="area" status="success" data="[86, 87, 86, 88, 89, 90, 92, 93]" aria-label="lane keeping safety score trend"></nve-sparkline>
+        shows a steady rise after an early dip, with decreasing interventions per shift:
+        <nve-sparkline mark="column" status="accent" data="[16, 14, 15, 13, 12, 11, 10]" aria-label="lane keeping interventions per shift"></nve-sparkline>, and
+        predominantly successful route outcomes:
+        <nve-sparkline mark="winloss" status="success" data="[1, 1, -1, 1, 0, 1, 1]" aria-label="lane keeping route outcomes"></nve-sparkline>.
       </p>
     </div>
   `
@@ -118,11 +107,7 @@ export const DataGrid = {
             size="md"></nve-sparkline>
         </nve-grid-cell>
         <nve-grid-cell>
-          <nve-sparkline
-            aria-label="Lane Keeping route outcomes"
-            mark="winloss"
-            data="[1, 1, 1, 0, 1, 0, 1, 1]"
-            size="md"></nve-sparkline>
+          <nve-sparkline aria-label="Lane Keeping route outcomes" mark="winloss" data="[1, 1, 1, 0, 1, 0, 1, 1]" size="md"></nve-sparkline>
         </nve-grid-cell>
       </nve-grid-row>
       <nve-grid-row>
@@ -148,11 +133,7 @@ export const DataGrid = {
             size="md"></nve-sparkline>
         </nve-grid-cell>
         <nve-grid-cell>
-          <nve-sparkline
-            aria-label="Object Detection route outcomes"
-            mark="winloss"
-            data="[1, 0, -1, 1, 0, -1, 0, 1]"
-            size="md"></nve-sparkline>
+          <nve-sparkline aria-label="Object Detection route outcomes" mark="winloss" data="[1, 0, -1, 1, 0, -1, 0, 1]" size="md"></nve-sparkline>
         </nve-grid-cell>
       </nve-grid-row>
       <nve-grid-row>
@@ -178,11 +159,7 @@ export const DataGrid = {
             size="md"></nve-sparkline>
         </nve-grid-cell>
         <nve-grid-cell>
-          <nve-sparkline
-            aria-label="Path Planning route outcomes"
-            mark="winloss"
-            data="[1, -1, 0, -1, -1, -1, 0, -1]"
-            size="md"></nve-sparkline>
+          <nve-sparkline aria-label="Path Planning route outcomes" mark="winloss" data="[1, -1, 0, -1, -1, -1, 0, -1]" size="md"></nve-sparkline>
         </nve-grid-cell>
       </nve-grid-row>
     </nve-grid>
@@ -342,7 +319,6 @@ export const CustomStyling = {
         --line-color: var(--nve-ref-color-blue-cobalt-1100);
         --gradient-max-color: color-mix(in oklab, var(--nve-ref-color-blue-cobalt-1100) 45%, transparent);
         --gradient-min-color: color-mix(in oklab, var(--nve-ref-color-blue-cobalt-1100), transparent 90%);
-      "
-    ></nve-sparkline>
+      "></nve-sparkline>
   `
 };

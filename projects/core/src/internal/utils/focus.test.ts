@@ -3,7 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, emulateClick, removeFixture } from '@internals/testing';
+
 import {
   focusElement,
   focusElementTimeout,
@@ -15,6 +15,8 @@ import {
   onListboxActivate,
   setActiveKeyListItem
 } from '@nvidia-elements/core/internal';
+
+import { createFixture, emulateClick, removeFixture } from '@internals/testing';
 
 describe('isFocusable', () => {
   let fixture: HTMLElement;

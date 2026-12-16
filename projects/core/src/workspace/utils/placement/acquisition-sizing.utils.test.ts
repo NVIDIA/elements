@@ -3,17 +3,15 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { getMinimumWorkspaceDimensions } from '../geometry/sizing.utils.js';
-import { findGroup, projectLayout } from '../model/operations.utils.js';
-import { fitAcquiredPlacement, resolveSelectedPlacementPlan } from './acquisition-sizing.utils.js';
-import { planWorkspacePlacement } from './planner.utils.js';
-
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../interaction/drag-preview.utils.js';
+import { findGroup, projectLayout } from '../model/operations.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { fitAcquiredPlacement, resolveSelectedPlacementPlan } from './acquisition-sizing.utils.js';
+import { planWorkspacePlacement } from './planner.utils.js';
 
 const makeGroup = (...panels: string[]): WorkspaceNode => ({ type: 'group', panels, active: panels.at(-1)! });
 

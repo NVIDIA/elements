@@ -3,9 +3,11 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
-import type { Interaction, Size } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Interaction, Size } from '@nvidia-elements/core/internal';
+
 import styles from './button.css?inline';
 
 /**

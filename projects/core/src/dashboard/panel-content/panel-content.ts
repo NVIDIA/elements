@@ -24,8 +24,6 @@ export class DashboardPanelContent extends LitElement {
   static readonly metadata = { tag: 'nve-dashboard-panel-content', version: '0.0.0', parents: ['nve-dashboard-panel'] };
 
   render() {
-    return html`
-      <div internal-host><slot></slot></div>
-    `;
+    return html` <div internal-host><slot></slot></div> `;
   }
 }

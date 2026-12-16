@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Grid, GridColumn, GridHeader } from '@nvidia-elements/core/grid';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 
 describe(GridHeader.metadata.tag, () => {

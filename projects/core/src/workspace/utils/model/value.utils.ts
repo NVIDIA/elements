@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeLayout } from './layout.utils.js';
-import { sameArrayItems } from '../comparison.utils.js';
-
 import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import { sameArrayItems } from '../comparison.utils.js';
+import { normalizeLayout } from './layout.utils.js';
 
 export function normalizeWorkspaceValue(data: unknown): WorkspaceLayout | undefined {
   if (data === undefined) return undefined;

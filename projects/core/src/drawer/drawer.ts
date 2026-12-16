@@ -3,7 +3,8 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { PopoverType, Size } from '@nvidia-elements/core/internal';
+
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import {
   createGhostElement,
   popoverStyles,
@@ -11,9 +12,10 @@ import {
   typeSSR
 } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverType, Size } from '@nvidia-elements/core/internal';
+
 import styles from './drawer.css?inline';
 
 const i18nDefaults = {
@@ -125,18 +127,25 @@ export class Drawer extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <div class="header">
-        <nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" .hidden=${!this.closable} @click=${this.hidePopover} icon-name="cancel" .ariaLabel=${this.i18n.close} container="flat"></nve-icon-button>
-        <slot name="header"></slot>
+      <div internal-host>
+        <div class="header">
+          <nve-icon-button
+            part="icon-button"
+            exportparts="icon:icon-button-icon"
+            .hidden=${!this.closable}
+            @click=${this.hidePopover}
+            icon-name="cancel"
+            .ariaLabel=${this.i18n.close}
+            container="flat"></nve-icon-button>
+          <slot name="header"></slot>
+        </div>
+        <div class="content">
+          <slot></slot>
+        </div>
+        <div>
+          <slot name="footer"></slot>
+        </div>
       </div>
-      <div class="content">
-        <slot></slot>
-      </div>
-      <div>
-        <slot name="footer"></slot>
-      </div>
-    </div>
     `;
   }
 

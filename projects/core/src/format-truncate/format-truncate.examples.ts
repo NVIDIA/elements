@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/format-truncate/define.js';
 
 export default {
@@ -63,7 +64,6 @@ export const Strategy = {
   `
 };
 
-
 /**
  * @summary Truncate applies inline to adjacent text nodes.
  * @tags test-case
@@ -85,9 +85,15 @@ export const Inline = {
 export const Headings = {
   render: () => html`
     <div nve-layout="column gap:sm">
-      <h2 nve-text="heading lg" style="width: 100%; max-width: 16rem"><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2>
-      <h2 nve-text="heading" style="width: 100%; max-width: 16rem"><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2>
-      <h2 nve-text="heading sm" style="width: 100%; max-width: 16rem"><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2>
+      <h2 nve-text="heading lg" style="width: 100%; max-width: 16rem"
+        ><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2
+      >
+      <h2 nve-text="heading" style="width: 100%; max-width: 16rem"
+        ><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2
+      >
+      <h2 nve-text="heading sm" style="width: 100%; max-width: 16rem"
+        ><nve-format-truncate position="center">training-pipeline-2026-08-05-production</nve-format-truncate></h2
+      >
     </div>
   `
 };

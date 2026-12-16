@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, removeFixture } from '@internals/testing';
 import type { Rect } from '@nvidia-elements/core/internal';
 
+import { createFixture, removeFixture } from '@internals/testing';
+import type { WorkspacePanel } from '../../panel/panel.js';
+import type { WorkspaceGroup, WorkspaceNode } from '../../workspace.types.js';
 import {
   createPresentedGroups,
   createTabStripIdentityResolver,
@@ -16,13 +18,7 @@ import {
   preserveRecipientSelection,
   projectTabMembership
 } from './groups.utils.js';
-
 import type { WorkspacePresentedGroup } from './groups.utils.js';
-
-import type { WorkspacePanel } from '../../panel/panel.js';
-
-import type { WorkspaceGroup, WorkspaceNode } from '../../workspace.types.js';
-
 import '../../define.js';
 
 const root: WorkspaceNode = {

@@ -5,15 +5,13 @@ import { html, isServer, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
 
+import { DragHandle } from '@nvidia-elements/core/drag-handle';
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
-import { DragHandle } from '@nvidia-elements/core/drag-handle';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-
 import type { DashboardSpanConstraints } from '../dashboard.types.js';
-
 import styles from './panel.css?inline';
 
 interface DashboardPanelPresentation {
@@ -192,12 +190,17 @@ export class DashboardPanel extends LitElement {
 
     const selected = control === 'exit';
 
-    return html`<div class="fullscreen-action"><nve-icon-button
-      part="fullscreen-button" icon-name=${selected ? 'minimize' : 'maximize'}
-      container="flat" size="sm" command="--toggle-fullscreen"
-      .commandForElement=${this} .disabled=${control === 'unavailable'}
-      aria-label=${this.presentation?.labels[selected ? 'exitFullscreen' : 'enterFullscreen']}
-    ></nve-icon-button></div>`;
+    return html`<div class="fullscreen-action"
+      ><nve-icon-button
+        part="fullscreen-button"
+        icon-name=${selected ? 'minimize' : 'maximize'}
+        container="flat"
+        size="sm"
+        command="--toggle-fullscreen"
+        .commandForElement=${this}
+        .disabled=${control === 'unavailable'}
+        aria-label=${this.presentation?.labels[selected ? 'exitFullscreen' : 'enterFullscreen']}></nve-icon-button
+    ></div>`;
   }
 
   /** @internal */
@@ -215,11 +218,27 @@ export class DashboardPanel extends LitElement {
   #renderResizeEdges(resizable: boolean) {
     return resizable
       ? html`
-        <div class="resize-edge left" data-dashboard-action="resize" data-dashboard-edge="left" aria-hidden="true"></div>
-        <div class="resize-edge right" data-dashboard-action="resize" data-dashboard-edge="right" aria-hidden="true"></div>
-        <div class="resize-edge top" data-dashboard-action="resize" data-dashboard-edge="top" aria-hidden="true"></div>
-        <div class="resize-edge bottom" data-dashboard-action="resize" data-dashboard-edge="bottom" aria-hidden="true"></div>
-      `
+          <div
+            class="resize-edge left"
+            data-dashboard-action="resize"
+            data-dashboard-edge="left"
+            aria-hidden="true"></div>
+          <div
+            class="resize-edge right"
+            data-dashboard-action="resize"
+            data-dashboard-edge="right"
+            aria-hidden="true"></div>
+          <div
+            class="resize-edge top"
+            data-dashboard-action="resize"
+            data-dashboard-edge="top"
+            aria-hidden="true"></div>
+          <div
+            class="resize-edge bottom"
+            data-dashboard-action="resize"
+            data-dashboard-edge="bottom"
+            aria-hidden="true"></div>
+        `
       : null;
   }
 
@@ -236,7 +255,14 @@ export class DashboardPanel extends LitElement {
       <div internal-host ?hidden=${!placed} ?inert=${!placed}>
         <div class="header">
           <div class="grip move-grip" ?inert=${!movable}>
-            <nve-drag-handle data-dashboard-action="move" @focusout=${this.#controlFocusOut} part="drag-handle" draggable="false" nofocus .pressed=${presentation?.mode === 'move'} aria-label=${labels.move}></nve-drag-handle>
+            <nve-drag-handle
+              data-dashboard-action="move"
+              @focusout=${this.#controlFocusOut}
+              part="drag-handle"
+              draggable="false"
+              nofocus
+              .pressed=${presentation?.mode === 'move'}
+              aria-label=${labels.move}></nve-drag-handle>
           </div>
           <span class="control-divider move-divider" aria-hidden="true" ?inert=${!movable}></span>
           <slot name="header"></slot>
@@ -247,7 +273,18 @@ export class DashboardPanel extends LitElement {
           <slot name="footer" @slotchange=${() => this.requestUpdate()}></slot>
           <span class="control-divider resize-divider" aria-hidden="true" ?inert=${!resizable}></span>
           <div class="grip resize-grip" ?inert=${!resizable}>
-            <nve-icon-button type="button" data-dashboard-action="resize" @focusout=${this.#controlFocusOut} class="resize" part="resize-button" icon-name="arrow-both" container="flat" size="sm" nofocus .pressed=${presentation?.mode === 'resize'} aria-label=${labels.resize}></nve-icon-button>
+            <nve-icon-button
+              type="button"
+              data-dashboard-action="resize"
+              @focusout=${this.#controlFocusOut}
+              class="resize"
+              part="resize-button"
+              icon-name="arrow-both"
+              container="flat"
+              size="sm"
+              nofocus
+              .pressed=${presentation?.mode === 'resize'}
+              aria-label=${labels.resize}></nve-icon-button>
           </div>
         </div>
       </div>

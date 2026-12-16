@@ -1,6 +1,7 @@
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 
 describe('nve-combobox: rendering', () => {
@@ -89,17 +90,27 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
   const initialSelection = operation === 'select-tags' ? 1 : selectedCount;
   const options = Array.from(
     { length: optionCount },
-    (_, index) => html`
-    <option value=${`option-${index}`} ?selected=${!filtering && index < initialSelection}>${filtering && index < 2 ? 'match' : 'Option'} ${index}</option>`
+    (_, index) =>
+      html` <option value=${`option-${index}`} ?selected=${!filtering && index < initialSelection}
+        >${filtering && index < 2 ? 'match' : 'Option'} ${index}</option
+      >`
   );
-  return html`
-    <style>
-      #panel { width:960px; max-width:100%; }
+  return html` <style>
+      #panel {
+        width: 960px;
+        max-width: 100%;
+      }
     </style>
     <div id="panel" data-operation=${operation} data-selected-count=${selectedCount}>
       <nve-combobox tag-layout=${operation === 'wrap' ? 'wrap' : operation === 'show-tags' ? 'hidden' : nothing}>
         <label>Options</label><input type="search" />
-        ${filtering ? html`<datalist>${options}</datalist>` : html`<select multiple>${options}</select>`}
+        ${
+          filtering
+            ? html`<datalist>${options}</datalist>`
+            : html`<select multiple
+                >${options}</select
+              >`
+        }
       </nve-combobox>
     </div>
     <script type="module">
@@ -120,7 +131,11 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
         // This bounds this workload's follow-up rendering; it does not prove arbitrary asynchronous work has finished.
         for (let round = 0; round < 2; round++) {
           await elementIsStable(combobox);
-          await Promise.all([...combobox.shadowRoot.querySelectorAll('*')].filter(element => 'updateComplete' in element).map(elementIsStable));
+          await Promise.all(
+            [...combobox.shadowRoot.querySelectorAll('*')]
+              .filter(element => 'updateComplete' in element)
+              .map(elementIsStable)
+          );
           await waitForAnimationFrames(2);
         }
       }
@@ -131,21 +146,30 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
         const fieldRect = field.getBoundingClientRect();
         const tagRects = [...root.querySelectorAll('nve-tag')].map(tag => {
           const rect = tag.getBoundingClientRect();
-          return { left:rect.left, right:rect.right, top:rect.top, bottom:rect.bottom };
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
         });
         return {
-          panelWidth:panel.getBoundingClientRect().width, fieldHeight:fieldRect.height,
-          fieldLeft:fieldRect.left, fieldRight:fieldRect.right, fieldTop:fieldRect.top, fieldBottom:fieldRect.bottom,
-          overflow:combobox.matches(':state(multiple-overflow)'), selected:options.filter(option => option.selected).map(option => option.value),
-          tagRects, tagsOpacity:tags ? getComputedStyle(tags).opacity : null,
-          tagsPosition:tags ? getComputedStyle(tags).position : null, tagsWrap:tags ? getComputedStyle(tags).flexWrap : null,
-          labelDisplay:label ? getComputedStyle(label).display : null, labelText:label?.textContent.trim(),
-          visibleOptions:options.filter(option => !option.hidden).map(option => option.value),
-          menuOptions:[...root.querySelectorAll('nve-menu-item')].map(item => item.option),
-          checkboxComponents:root.querySelectorAll('nve-checkbox').length,
-          nativeMenuCheckboxes:root.querySelectorAll('nve-menu-item > input[type="checkbox"]').length,
-          highlightedCharacters:root.querySelectorAll('nve-menu-item span[role="presentation"] span').length,
-          inputValue:input.value, dropdown:observePopover(dropdown)
+          panelWidth: panel.getBoundingClientRect().width,
+          fieldHeight: fieldRect.height,
+          fieldLeft: fieldRect.left,
+          fieldRight: fieldRect.right,
+          fieldTop: fieldRect.top,
+          fieldBottom: fieldRect.bottom,
+          overflow: combobox.matches(':state(multiple-overflow)'),
+          selected: options.filter(option => option.selected).map(option => option.value),
+          tagRects,
+          tagsOpacity: tags ? getComputedStyle(tags).opacity : null,
+          tagsPosition: tags ? getComputedStyle(tags).position : null,
+          tagsWrap: tags ? getComputedStyle(tags).flexWrap : null,
+          labelDisplay: label ? getComputedStyle(label).display : null,
+          labelText: label?.textContent.trim(),
+          visibleOptions: options.filter(option => !option.hidden).map(option => option.value),
+          menuOptions: [...root.querySelectorAll('nve-menu-item')].map(item => item.option),
+          checkboxComponents: root.querySelectorAll('nve-checkbox').length,
+          nativeMenuCheckboxes: root.querySelectorAll('nve-menu-item > input[type="checkbox"]').length,
+          highlightedCharacters: root.querySelectorAll('nve-menu-item span[role="presentation"] span').length,
+          inputValue: input.value,
+          dropdown: observePopover(dropdown)
         };
       }
       window.renderWorkload = {
@@ -153,20 +177,23 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
           await elementIsStable(combobox);
           root = combobox.shadowRoot;
           dropdown = root.querySelector('nve-dropdown');
-          dropdown.style.setProperty('--animation-duration','0s');
+          dropdown.style.setProperty('--animation-duration', '0s');
           if (operation === 'select-tags') panel.style.width = '240px';
           await settle();
         },
-        start() { before = state(); },
+        start() {
+          before = state();
+        },
         async run() {
           if (operation === 'filter') {
             input.value = 'match';
-            input.dispatchEvent(new InputEvent('input', { bubbles:true }));
+            input.dispatchEvent(new InputEvent('input', { bubbles: true }));
           } else if (operation === 'select-tags') {
-            options.slice(1, selectedCount).forEach(option => option.selected = true);
+            options.slice(1, selectedCount).forEach(option => (option.selected = true));
           } else {
             if (operation === 'reconnect') {
-              combobox.remove(); panel.append(combobox);
+              combobox.remove();
+              panel.append(combobox);
               await settle();
             } else if (operation === 'show-tags') {
               combobox.tagLayout = 'wrap';
@@ -176,7 +203,9 @@ function createTemplate(optionCount: number, selectedCount: number, operation: s
           }
         },
         settle,
-        observe() { return { before, after:state(), errors }; }
+        observe() {
+          return { before, after: state(), errors };
+        }
       };
     </script>`;
 }

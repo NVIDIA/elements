@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { formatFileSize } from '@nvidia-elements/core/internal';
-import type { Dropzone } from './dropzone';
 import type { ValidatorResult } from '@nvidia-elements/forms';
+
+import type { Dropzone } from './dropzone';
 
 export function getFileTypeSpecifiers(acceptTypes: string) {
   const types = acceptTypes.split(',').map((value: string) => {

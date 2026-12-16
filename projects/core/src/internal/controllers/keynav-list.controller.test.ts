@@ -4,9 +4,11 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
-import { elementIsStable, createFixture, removeFixture, emulateClick } from '@internals/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { KeyNavigationListController, keyNavigationList } from '@nvidia-elements/core/internal';
+
+import { elementIsStable, createFixture, removeFixture, emulateClick } from '@internals/testing';
 
 @customElement('keynav-list-test-element')
 class KeynavListControllerTestElement extends LitElement {

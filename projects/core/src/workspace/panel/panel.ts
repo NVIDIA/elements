@@ -8,10 +8,8 @@ import { state } from 'lit/decorators/state.js';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
-import type { WorkspaceHeaderConfiguration } from '../utils/presentation/header-configuration.utils.js';
-
 import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
-
+import type { WorkspaceHeaderConfiguration } from '../utils/presentation/header-configuration.utils.js';
 import styles from './panel.css?inline';
 
 /**

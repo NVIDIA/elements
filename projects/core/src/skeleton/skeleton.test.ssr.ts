@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Skeleton } from '@nvidia-elements/core/skeleton';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/skeleton/define.js';
 
 describe(Skeleton.metadata.tag, () => {
@@ -37,9 +39,7 @@ describe(Skeleton.metadata.tag, () => {
   });
 
   it('should pass ssr check with slotted content', async () => {
-    const result = await ssrRunner.render(html`
-      <nve-skeleton>Loading content...</nve-skeleton>
-    `);
+    const result = await ssrRunner.render(html` <nve-skeleton>Loading content...</nve-skeleton> `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-skeleton')).toBe(true);
     expect(result.includes('Loading content...')).toBe(true);

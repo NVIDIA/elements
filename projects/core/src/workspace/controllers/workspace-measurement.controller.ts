@@ -3,16 +3,14 @@
 
 import type { ReactiveControllerHost } from 'lit';
 
+import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
+import type { WorkspacePanel } from '../panel/panel.js';
 import { sameWorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
-
 import type {
   WorkspaceMeasurementChange,
   WorkspaceMeasurements,
   WorkspacePanelMeasurements
 } from '../utils/presentation/measurements.utils.js';
-
-import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
-import type { WorkspacePanel } from '../panel/panel.js';
 
 interface WorkspaceMeasurementDelegate {
   readonly getPanels: () => WorkspacePanel[];

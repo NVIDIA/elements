@@ -4,8 +4,10 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Grid } from '@nvidia-elements/core/grid';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 
 const columnCount = 20;
@@ -37,10 +39,10 @@ describe(`${Grid.metadata.tag}: mutation handling`, () => {
               ${Array.from(
                 { length: rowCount },
                 () => html`
-                <nve-grid-row>
-                  ${Array.from({ length: columnCount }, (_, column) => html`<nve-grid-cell>${column}</nve-grid-cell>`)}
-                </nve-grid-row>
-              `
+                  <nve-grid-row>
+                    ${Array.from({ length: columnCount }, (_, column) => html`<nve-grid-cell>${column}</nve-grid-cell>`)}
+                  </nve-grid-row>
+                `
               )}
             </nve-grid>
           `);

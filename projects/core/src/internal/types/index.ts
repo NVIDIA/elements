@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { TemplateResult } from 'lit';
-import type { IconName } from './icons.js';
+
 import type { I18nStrings } from '@nvidia-elements/foundations/internal/i18n';
+
+import type { IconName } from './icons.js';
 
 /** @public */
 export type Color =

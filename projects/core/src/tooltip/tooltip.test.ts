@@ -3,6 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+
+import { Button } from '@nvidia-elements/core/button';
+import { Tooltip } from '@nvidia-elements/core/tooltip';
+import type { Dropdown } from '@nvidia-elements/core/dropdown';
+
 import {
   createFixture,
   removeFixture,
@@ -11,9 +16,6 @@ import {
   emulateMouseEnter,
   untilEvent
 } from '@internals/testing';
-import { Tooltip } from '@nvidia-elements/core/tooltip';
-import { Button } from '@nvidia-elements/core/button';
-import type { Dropdown } from '@nvidia-elements/core/dropdown';
 import '@nvidia-elements/core/tooltip/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/dropdown/define.js';

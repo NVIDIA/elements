@@ -6,9 +6,7 @@ import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardItem, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 
 const items: DashboardItem[] = [
@@ -40,11 +38,17 @@ describe('dashboard logical grid placement', () => {
   async function createDashboard(flow: 'vertical' | 'horizontal' = 'vertical') {
     const value: DashboardLayout = { version: 1, grid: { flow, tracks: 6 }, items };
 
-    fixture = await createFixture(html`<div dir="rtl">
-      <nve-dashboard rearrangeable sizing="fixed" .value=${value} style="width:520px;height:320px;--column-size:80px;--row-size:64px;--gap:8px;--animation-duration:0ms">
-        ${items.map(item => html`<nve-dashboard-panel id=${item.id} min-column-span="1" max-column-span="4"><nve-dashboard-panel-header>${item.id}</nve-dashboard-panel-header><input aria-label=${item.id} value="Draft" /></nve-dashboard-panel>`)}
-      </nve-dashboard>
-    </div>`);
+    fixture = await createFixture(
+      html`<div dir="rtl">
+        <nve-dashboard
+          rearrangeable
+          sizing="fixed"
+          .value=${value}
+          style="width:520px;height:320px;--column-size:80px;--row-size:64px;--gap:8px;--animation-duration:0ms">
+          ${items.map(item => html`<nve-dashboard-panel id=${item.id} min-column-span="1" max-column-span="4"><nve-dashboard-panel-header>${item.id}</nve-dashboard-panel-header><input aria-label=${item.id} value="Draft" /></nve-dashboard-panel>`)}
+        </nve-dashboard>
+      </div>`
+    );
 
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
 

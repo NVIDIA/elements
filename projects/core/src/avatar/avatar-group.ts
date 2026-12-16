@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LitElement, html } from 'lit';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './avatar-group.css?inline';
 
 /**
@@ -28,10 +30,10 @@ export class AvatarGroup extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
+      <div internal-host>
         <slot></slot>
-    </div>
-  `;
+      </div>
+    `;
   }
 
   connectedCallback() {

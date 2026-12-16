@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Gauge } from '@nvidia-elements/core/gauge';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/gauge/define.js';
 
 describe(Gauge.metadata.tag, () => {

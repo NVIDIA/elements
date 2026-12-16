@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
+import { FormatRelativeTime } from '@nvidia-elements/core/format-relative-time';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { FormatRelativeTime } from '@nvidia-elements/core/format-relative-time';
 import '@nvidia-elements/core/format-relative-time/define.js';
 
 describe(FormatRelativeTime.metadata.tag, () => {

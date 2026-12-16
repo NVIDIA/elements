@@ -30,8 +30,6 @@ export class WorkspacePanelFooter extends LitElement {
   @hostAttr() slot = 'footer';
 
   render() {
-    return html`
-      <div internal-host><slot></slot></div>
-    `;
+    return html` <div internal-host><slot></slot></div> `;
   }
 }

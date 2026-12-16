@@ -4,11 +4,13 @@
 import { LitElement, html } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Combobox } from '@nvidia-elements/core/combobox';
-import { Menu, MenuItem } from '@nvidia-elements/core/menu';
 import { Dropdown } from '@nvidia-elements/core/dropdown';
+import { Menu, MenuItem } from '@nvidia-elements/core/menu';
 import { Tag } from '@nvidia-elements/core/tag';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/combobox/define.js';
 
 describe(Combobox.metadata.tag, () => {
@@ -1348,9 +1350,7 @@ describe(`${Combobox.metadata.tag}: character matching`, () => {
       <nve-combobox>
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -1379,9 +1379,7 @@ describe(`${Combobox.metadata.tag}: character matching`, () => {
       <nve-combobox>
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -2784,9 +2782,7 @@ describe(`${Combobox.metadata.tag}: scroll event`, () => {
       <nve-combobox style="--scroll-height: 100px">
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -2820,9 +2816,7 @@ describe(`${Combobox.metadata.tag}: scroll event`, () => {
       <nve-combobox style="--scroll-height: 100px">
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -2855,9 +2849,7 @@ describe(`${Combobox.metadata.tag}: scroll event`, () => {
       <nve-combobox style="--scroll-height: 100px">
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -2921,9 +2913,7 @@ describe(`${Combobox.metadata.tag}: scroll event`, () => {
       <nve-combobox style="--scroll-height: 100px">
         <label>combobox</label>
         <input type="search" />
-        <datalist>
-          ${document.createRange().createContextualFragment(optionsHtml)}
-        </datalist>
+        <datalist> ${document.createRange().createContextualFragment(optionsHtml)} </datalist>
       </nve-combobox>
     `);
     element = fixture.querySelector(Combobox.metadata.tag);
@@ -3321,7 +3311,8 @@ describe(`${Combobox.metadata.tag}: initially hidden tags`, () => {
       <nve-combobox tag-layout="hidden" style="--width: 120px">
         <label>Options</label><input type="search" />
         <select multiple>
-          <option selected>Option A</option><option selected>Option B</option>
+          <option selected>Option A</option
+          ><option selected>Option B</option>
         </select>
       </nve-combobox>
     `);

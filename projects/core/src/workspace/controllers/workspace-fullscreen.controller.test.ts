@@ -5,7 +5,6 @@ import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
 import { WorkspaceFullscreenController } from './workspace-fullscreen.controller.js';
 
 function createHost() {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('tabs item group visual', () => {

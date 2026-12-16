@@ -5,10 +5,12 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import type { Size, SupportStatus } from '@nvidia-elements/core/internal';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Size, SupportStatus } from '@nvidia-elements/core/internal';
+
 import styles from './gauge.css?inline';
 
 const GAUGE_GEOMETRY = {
@@ -126,6 +128,8 @@ export class Gauge extends LitElement {
     const showFill = thumb === 'fill';
     const showDot = progress > 0 && (thumb === 'fill' || thumb === 'dot');
 
+    // Keep the markup compact within the method line limit.
+    // oxfmt-ignore
     return html`
       <div internal-host>
         <svg viewBox=${geometry.viewBox} role="presentation" aria-hidden="true">

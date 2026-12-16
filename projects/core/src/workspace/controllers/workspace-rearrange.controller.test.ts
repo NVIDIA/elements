@@ -5,21 +5,18 @@ import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
+import { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
+import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../utils/interaction/drag-preview.utils.js';
 import { decidePointerPlacement } from '../utils/interaction/placement-decision.utils.js';
 import { evaluatePlacementOffer } from '../utils/placement/preparation.utils.js';
 import { getInitialDragCue } from '../utils/presentation/groups.utils.js';
-import { WorkspaceEvaluation } from '../utils/evaluation.utils.js';
-
-import type { WorkspaceDragPreview, WorkspaceDropIntent } from '../utils/interaction/drag-preview.utils.js';
 import type { WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
 
 vi.mock('../utils/interaction/placement-decision.utils.js', { spy: true });
 vi.mock('../utils/placement/preparation.utils.js', { spy: true });
 vi.mock('../utils/presentation/groups.utils.js', { spy: true });
-import { WorkspaceRearrangeController } from './workspace-rearrange.controller.js';
-
 import type { WorkspaceLayout } from '../workspace.types.js';
+import { WorkspaceRearrangeController } from './workspace-rearrange.controller.js';
 
 class RearrangeTestHost extends HTMLElement {
   rearrangeable = true;

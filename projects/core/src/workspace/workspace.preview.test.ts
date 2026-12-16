@@ -5,14 +5,10 @@ import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { getPanelMembershipKey } from './utils/model/membership.utils.js';
 import { preparePreviewBoundaries } from './utils/presentation/preview.utils.js';
-
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout } from './workspace.types.js';
-
 import './define.js';
 
 vi.mock('./utils/presentation/preview.utils.js', { spy: true });
@@ -64,9 +60,13 @@ describe('workspace previews', () => {
     fixture = await createFixture(html`
       <nve-workspace groupable rearrangeable .value=${arrangement(singleGroup)} style="width:900px;height:300px">
         <nve-workspace-panel id="a"><nve-workspace-panel-header>Alpha</nve-workspace-panel-header></nve-workspace-panel>
-        <nve-workspace-panel id="a2"><nve-workspace-panel-header>Second alpha</nve-workspace-panel-header><input value="retained" /></nve-workspace-panel>
+        <nve-workspace-panel id="a2"
+          ><nve-workspace-panel-header>Second alpha</nve-workspace-panel-header><input value="retained"
+        /></nve-workspace-panel>
         <nve-workspace-panel id="b"><nve-workspace-panel-header>Beta</nve-workspace-panel-header></nve-workspace-panel>
-        <nve-workspace-panel id="b2"><nve-workspace-panel-header>Second beta</nve-workspace-panel-header></nve-workspace-panel>
+        <nve-workspace-panel id="b2"
+          ><nve-workspace-panel-header>Second beta</nve-workspace-panel-header></nve-workspace-panel
+        >
         <nve-workspace-panel id="c"><nve-workspace-panel-header>Gamma</nve-workspace-panel-header></nve-workspace-panel>
       </nve-workspace>
     `);

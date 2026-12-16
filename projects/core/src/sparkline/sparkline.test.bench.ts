@@ -3,6 +3,7 @@
 
 import type { BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
+
 import { toLinePath, toPlotPoints } from './sparkline.utils.js';
 
 const values = Array.from({ length: 10_000 }, (_, index) => Math.sin(index / 10) * 100);

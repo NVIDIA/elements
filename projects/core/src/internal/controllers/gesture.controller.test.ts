@@ -3,7 +3,7 @@
 
 import { html, type ReactiveController } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
 import {
   GestureController,
   type Gesture,
@@ -12,6 +12,8 @@ import {
   type PinchStartDecision,
   type PinchStart
 } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture } from '@internals/testing';
 
 class GestureControllerTestHost extends HTMLElement {
   readonly #controllers = new Set<ReactiveController>();

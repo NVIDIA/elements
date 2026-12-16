@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Color } from '@nvidia-elements/core/color';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Color } from '@nvidia-elements/core/color';
 import '@nvidia-elements/core/color/define.js';
 
 describe(Color.metadata.tag, () => {

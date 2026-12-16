@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import type { LegacyDecoratorTarget } from '../types/index.js';
+
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
+
 import { LogService } from '../services/log.service.js';
-import { auditParentElement } from '../utils/audit.js';
+import type { LegacyDecoratorTarget } from '../types/index.js';
 import {
   getExcessiveInstanceLimitWarning,
   getInvalidParentWarning,
   getMultiplePageWarning
 } from '../utils/audit-logs.js';
+import { auditParentElement } from '../utils/audit.js';
 
 export const excessiveInstanceLimit = 50;
 

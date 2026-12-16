@@ -3,10 +3,12 @@
 
 import type { ReactiveController } from 'lit';
 import { html, LitElement } from 'lit';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Meter } from './meter.js';
+
 import { getMeterRange } from './meter-range.js';
+import { Meter } from './meter.js';
 import styles from './meter-group.css?inline';
 
 /**

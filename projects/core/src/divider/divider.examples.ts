@@ -2,22 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/divider/define.js';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 
 export default {
   title: 'Elements/Divider',
-  component: 'nve-divider',
+  component: 'nve-divider'
 };
 
 /**
  * @summary Basic horizontal divider for separating content sections with a subtle line.
  */
 export const Default = {
-  render: () => html`
-    <nve-divider></nve-divider>
-  `
+  render: () => html` <nve-divider></nve-divider> `
 };
 
 /**
@@ -25,9 +24,7 @@ export const Default = {
  * @tags test-case
  */
 export const Emphasis = {
-  render: () => html`
-    <nve-divider style="--color: var(--nve-ref-border-color-emphasis)"></nve-divider>
-  `
+  render: () => html` <nve-divider style="--color: var(--nve-ref-border-color-emphasis)"></nve-divider> `
 };
 
 /**
@@ -35,9 +32,7 @@ export const Emphasis = {
  * @tags test-case
  */
 export const Muted = {
-  render: () => html`
-    <nve-divider style="--color: var(--nve-ref-border-color-muted)"></nve-divider>
-  `
+  render: () => html` <nve-divider style="--color: var(--nve-ref-border-color-muted)"></nve-divider> `
 };
 
 /**
@@ -59,6 +54,7 @@ export const Vertical = {
  */
 export const Rounded = {
   render: () => html`
-    <nve-divider style="--size: var(--nve-ref-border-width-xl); --border-radius: var(--nve-ref-border-radius-xs); --color: var(--nve-sys-accent-secondary-background);"></nve-divider>
+    <nve-divider
+      style="--size: var(--nve-ref-border-width-xl); --border-radius: var(--nve-ref-border-radius-xs); --color: var(--nve-sys-accent-secondary-background);"></nve-divider>
   `
 };

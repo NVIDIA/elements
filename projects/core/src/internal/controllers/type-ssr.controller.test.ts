@@ -3,6 +3,7 @@
 
 import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { TypeSSRController } from './type-ssr.controller.js';
 

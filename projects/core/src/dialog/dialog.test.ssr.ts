@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Dialog } from '@nvidia-elements/core/dialog';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/dialog/define.js';
 
 describe(Dialog.metadata.tag, () => {
@@ -19,7 +21,7 @@ describe(Dialog.metadata.tag, () => {
         <nve-dialog-footer>
           <p nve-text="body">footer</p>
         </nve-dialog-footer>
-      </nve-dialog>  
+      </nve-dialog>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-dialog')).toBe(true);

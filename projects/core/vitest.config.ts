@@ -1,6 +1,7 @@
 import { resolve } from 'path';
-import { mergeConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
+import { mergeConfig } from 'vitest/config';
+
 import { libraryTestConfig } from '@internals/vite/configs/test.js';
 
 export default mergeConfig(libraryTestConfig, {

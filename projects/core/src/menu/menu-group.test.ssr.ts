@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { MenuGroup } from '@nvidia-elements/core/menu';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/menu/define.js';
 
 describe(MenuGroup.metadata.tag, () => {

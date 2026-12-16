@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Input } from '@nvidia-elements/core/input';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Input } from '@nvidia-elements/core/input';
 import '@nvidia-elements/core/input/define.js';
 
 describe(Input.metadata.tag, () => {

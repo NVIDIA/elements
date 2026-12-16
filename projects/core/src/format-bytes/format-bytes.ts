@@ -3,8 +3,10 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { typeSSR } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './format-bytes.css?inline';
 
 export type FormatBytesDisplay = 'decimal' | 'binary';
@@ -191,7 +193,9 @@ export class FormatBytes extends LitElement {
   }
 
   render() {
-    return html`<data internal-host value=${this.#rawValue}>${this.#formattedBytes}<slot @slotchange=${this.#onSlotChange} hidden></slot></data>`;
+    return html`<data internal-host value=${this.#rawValue}
+      >${this.#formattedBytes}<slot @slotchange=${this.#onSlotChange} hidden></slot
+    ></data>`;
   }
 
   #onSlotChange() {

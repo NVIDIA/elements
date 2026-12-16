@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Tree } from '@nvidia-elements/core/tree';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Tree } from '@nvidia-elements/core/tree';
 import '@nvidia-elements/core/tree/define.js';
 
 const axeOptions = {
@@ -25,7 +27,9 @@ describe(Tree.metadata.tag, () => {
       <nve-tree>
         <nve-tree-node expanded>
           node 1
-          <nve-tree-node><span>node 1-1 <a href="#nested-link">Related link</a></span></nve-tree-node>
+          <nve-tree-node
+            ><span>node 1-1 <a href="#nested-link">Related link</a></span></nve-tree-node
+          >
           <nve-tree-node>node 1-2</nve-tree-node>
         </nve-tree-node>
         <nve-tree-node>

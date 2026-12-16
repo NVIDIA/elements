@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/cancel.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Dropdown, DropdownHeader, DropdownFooter } from '@nvidia-elements/core/dropdown';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Dropdown);
 define(DropdownFooter);

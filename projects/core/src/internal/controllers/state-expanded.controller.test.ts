@@ -5,8 +5,10 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { StateExpandedController, stateExpanded } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 
 @stateExpanded<StateExpandedControllerTestElement>()
 @customElement('state-expanded-controller-test-element')

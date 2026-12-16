@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Alert } from '@nvidia-elements/core/alert';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/alert/define.js';
 
 describe(Alert.metadata.tag, () => {

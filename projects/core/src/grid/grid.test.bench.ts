@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Grid } from '@nvidia-elements/core/grid';
 import { getFlattenedDOMTree, getNextKeyGridItem, KeynavCode } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 
 const columnCount = 20;

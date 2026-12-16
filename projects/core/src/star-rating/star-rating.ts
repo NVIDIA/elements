@@ -4,11 +4,13 @@
 import { html } from 'lit';
 import type { PropertyValues } from 'lit';
 import { state } from 'lit/decorators/state.js';
+
+import { Control } from '@nvidia-elements/core/forms';
+import { Icon } from '@nvidia-elements/core/icon';
 import { getElementUpdate } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
-import { Icon } from '@nvidia-elements/core/icon';
+
 import styles from './star-rating.css?inline';
 
 /**
@@ -71,23 +73,23 @@ export class StarRating extends Control {
 
   protected get prefixContent() {
     return html`
-    <div aria-hidden="true" class="stars" @mouseleave=${() => (this.active = 0)}>
-      ${new Array(this.max).fill('').map((_, i) => {
-        const starValue = i + 1;
-        const currentValue = this.active || this.value;
-        const diff = currentValue - i;
+      <div aria-hidden="true" class="stars" @mouseleave=${() => (this.active = 0)}>
+        ${new Array(this.max).fill('').map((_, i) => {
+          const starValue = i + 1;
+          const currentValue = this.active || this.value;
+          const diff = currentValue - i;
 
-        const iconName = diff >= 1 ? 'star' : diff >= 0.5 ? 'star-half' : 'star-stroke';
+          const iconName = diff >= 1 ? 'star' : diff >= 0.5 ? 'star-half' : 'star-stroke';
 
-        return html`
-        <nve-icon part="icon"
-          @click=${() => this.#setValue(this.#getStepValue(i, starValue))}
-          @mousemove=${(e: MouseEvent) => this.#handleMouseMove(e, i, starValue)}
-          name=${iconName}
-        ></nve-icon>
-      `;
-      })}
-    </div>
+          return html`
+            <nve-icon
+              part="icon"
+              @click=${() => this.#setValue(this.#getStepValue(i, starValue))}
+              @mousemove=${(e: MouseEvent) => this.#handleMouseMove(e, i, starValue)}
+              name=${iconName}></nve-icon>
+          `;
+        })}
+      </div>
     `;
   }
 

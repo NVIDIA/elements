@@ -3,8 +3,10 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { typeSSR } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './format-number.css?inline';
 
 export type FormatNumberStyle = 'decimal' | 'currency' | 'percent' | 'unit';
@@ -183,7 +185,9 @@ export class FormatNumber extends LitElement {
   }
 
   render() {
-    return html`<data internal-host value=${this.#rawValue}>${this.#formattedNumber}<slot @slotchange=${this.#onSlotChange} hidden></slot></data>`;
+    return html`<data internal-host value=${this.#rawValue}
+      >${this.#formattedNumber}<slot @slotchange=${this.#onSlotChange} hidden></slot
+    ></data>`;
   }
 
   #onSlotChange() {

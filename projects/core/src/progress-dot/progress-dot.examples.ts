@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/progress-dot/define.js';
 
 export default {
@@ -66,8 +67,7 @@ export const CustomStyles = {
   render: () => html`
     <nve-progress-dot
       aria-label="Loading results"
-      style="--color: var(--nve-sys-support-accent-color); --width: var(--nve-ref-size-1000); --height: var(--nve-ref-size-600); --animation-duration: 2s"
-    ></nve-progress-dot>
+      style="--color: var(--nve-sys-support-accent-color); --width: var(--nve-ref-size-1000); --height: var(--nve-ref-size-600); --animation-duration: 2s"></nve-progress-dot>
   `
 };
 
@@ -76,7 +76,5 @@ export const CustomStyles = {
  * @tags test-case
  */
 export const Static = {
-  render: () => html`
-    <nve-progress-dot aria-label="Loading results" style="--animation-duration: 0s"></nve-progress-dot>
-  `
+  render: () => html` <nve-progress-dot aria-label="Loading results" style="--animation-duration: 0s"></nve-progress-dot> `
 };

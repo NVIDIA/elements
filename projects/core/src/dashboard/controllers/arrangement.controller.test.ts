@@ -5,13 +5,9 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
-import { DashboardArrangementController } from './arrangement.controller.js';
-
-import type { DashboardPanel } from '../panel/panel.js';
-
 import type { DashboardLayout } from '../dashboard.types.js';
-
+import type { DashboardPanel } from '../panel/panel.js';
+import { DashboardArrangementController } from './arrangement.controller.js';
 import '../define.js';
 
 const initial: DashboardLayout = {

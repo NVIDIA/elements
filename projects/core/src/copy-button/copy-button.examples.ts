@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/copy-button/define.js';
 import '@nvidia-elements/core/tooltip/define.js';
 import '@nvidia-elements/core/button/define.js';
@@ -9,27 +10,23 @@ import '@nvidia-elements/core/progress-ring/define.js';
 
 export default {
   title: 'Elements/Copy Button',
-  component: 'nve-copy-button',
+  component: 'nve-copy-button'
 };
 
 /**
  * @summary Standard copy button for copying text to the clipboard on click.
  */
 export const Default = {
-  render: () => html`
-    <nve-copy-button value="hello" aria-label="copy value" behavior-copy></nve-copy-button>
-  `
-}
+  render: () => html` <nve-copy-button value="hello" aria-label="copy value" behavior-copy></nve-copy-button> `
+};
 
 /**
  * @summary Copy button in disabled state. Useful for showing when copying is not available or when the user doesn't have permission to copy.
  * @tags test-case
  */
 export const Disabled = {
-  render: () => html`
-    <nve-copy-button disabled value="hello"></nve-copy-button>
-  `
-}
+  render: () => html` <nve-copy-button disabled value="hello"></nve-copy-button> `
+};
 
 /**
  * @summary Copy buttons with flat container styling, showing both enabled and disabled states. Ideal for inline usage where minimal visual impact matters.
@@ -40,16 +37,14 @@ export const Flat = {
     <nve-copy-button container="flat" value="hello"></nve-copy-button>
     <nve-copy-button container="flat" disabled value="hello"></nve-copy-button>
   `
-}
+};
 
 /**
  * @summary Copy button with behavior-copy attribute that automatically handles the copy functionality. Simplifies implementation by providing built-in copy behavior.
  */
 export const BehaviorCopy = {
-  render: () => html`
-    <nve-copy-button value="hello" behavior-copy></nve-copy-button>
-  `
-}
+  render: () => html` <nve-copy-button value="hello" behavior-copy></nve-copy-button> `
+};
 
 /**
  * @summary Copy buttons in different sizes (small, default, large). Useful for adapting to different UI contexts and design requirements.
@@ -61,7 +56,7 @@ export const Size = {
     <nve-copy-button></nve-copy-button>
     <nve-copy-button size="lg"></nve-copy-button>
   `
-}
+};
 
 /**
  * @summary Copy button integrated with text content, showing how to copy truncated values like commit hashes. Perfect for code snippets, IDs, or other long text that users copy while viewing a shortened version.
@@ -70,10 +65,14 @@ export const Hint = {
   render: () => html`
     <h2 nve-text="body lg" nve-layout="row align:vertical-center">
       2d628479c...
-      <nve-copy-button container="flat" value="2d628479cf2db27cbdebbfe41a42f1c9e07c46a8" aria-label="2d628479cf2db27cbdebbfe41a42f1c9e07c46a8" behavior-copy></nve-copy-button>
+      <nve-copy-button
+        container="flat"
+        value="2d628479cf2db27cbdebbfe41a42f1c9e07c46a8"
+        aria-label="2d628479cf2db27cbdebbfe41a42f1c9e07c46a8"
+        behavior-copy></nve-copy-button>
     </h2>
   `
-}
+};
 
 /**
  * @summary Copy button with custom icon in the icon slot. Customizes the button appearance while maintaining copy functionality. Useful for context-specific icons like git branches, URLs, or other specialized content.
@@ -84,7 +83,7 @@ export const Icon = {
       <nve-icon name="branch" slot="icon"></nve-icon>
     </nve-copy-button>
   `
-}
+};
 
 /**
  * @summary Advanced pattern for handling long-running copy to clipboard operations.
@@ -108,7 +107,7 @@ export const AsyncCopy = {
       });
     </script>
   `
-}
+};
 
 /**
  * @summary Popover position override in a copy button.
@@ -125,6 +124,11 @@ export const TooltipPositionOverride = {
         }
       }
     </style>
-    <nve-copy-button class="override-position-example" value="hello" aria-label="copy value" behavior-copy style="position: absolute; top: 12px; right: 12px;"></nve-copy-button>
+    <nve-copy-button
+      class="override-position-example"
+      value="hello"
+      aria-label="copy value"
+      behavior-copy
+      style="position: absolute; top: 12px; right: 12px;"></nve-copy-button>
   `
-}
+};

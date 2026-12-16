@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Toast } from '@nvidia-elements/core/toast';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Toast } from '@nvidia-elements/core/toast';
 import '@nvidia-elements/core/toast/define.js';
 
 describe(Toast.metadata.tag, () => {

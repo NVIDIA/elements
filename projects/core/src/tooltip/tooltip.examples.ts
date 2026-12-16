@@ -3,9 +3,10 @@
 
 import type { PropertyValues } from 'lit';
 import { html, css, LitElement } from 'lit';
-import type { Ref} from 'lit/directives/ref.js';
-import { ref, createRef } from 'lit/directives/ref.js';
 import { customElement } from 'lit/decorators/custom-element.js';
+import type { Ref } from 'lit/directives/ref.js';
+import { ref, createRef } from 'lit/directives/ref.js';
+
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/tooltip/define.js';
 import '@nvidia-elements/core/toast/define.js';
@@ -32,8 +33,8 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-tooltip id="tooltip">hello there</nve-tooltip>
-<nve-button interestfor="tooltip">button</nve-button>
+    <nve-tooltip id="tooltip">hello there</nve-tooltip>
+    <nve-button interestfor="tooltip">button</nve-button>
   `
 };
 
@@ -43,8 +44,8 @@ export const Default = {
  */
 export const Visual = {
   render: () => html`
-<nve-tooltip anchor="btn">hello there</nve-tooltip>
-<nve-button id="btn">button</nve-button>
+    <nve-tooltip anchor="btn">hello there</nve-tooltip>
+    <nve-button id="btn">button</nve-button>
   `
 };
 
@@ -54,11 +55,11 @@ export const Visual = {
  */
 export const Position = {
   render: () => html`
-<nve-tooltip anchor="btn" position="top">top</nve-tooltip>
-<nve-tooltip anchor="btn" position="right">right</nve-tooltip>
-<nve-tooltip anchor="btn" position="bottom">bottom</nve-tooltip>
-<nve-tooltip anchor="btn" position="left">left</nve-tooltip>
-<nve-button id="btn">button</nve-button>
+    <nve-tooltip anchor="btn" position="top">top</nve-tooltip>
+    <nve-tooltip anchor="btn" position="right">right</nve-tooltip>
+    <nve-tooltip anchor="btn" position="bottom">bottom</nve-tooltip>
+    <nve-tooltip anchor="btn" position="left">left</nve-tooltip>
+    <nve-button id="btn">button</nve-button>
   `
 };
 
@@ -68,23 +69,23 @@ export const Position = {
  */
 export const Alignment = {
   render: () => html`
-<nve-tooltip anchor="card" position="top" alignment="start">top start</nve-tooltip>
-<nve-tooltip anchor="card" position="top">top center</nve-tooltip>
-<nve-tooltip anchor="card" position="top" alignment="end">top end</nve-tooltip>
+    <nve-tooltip anchor="card" position="top" alignment="start">top start</nve-tooltip>
+    <nve-tooltip anchor="card" position="top">top center</nve-tooltip>
+    <nve-tooltip anchor="card" position="top" alignment="end">top end</nve-tooltip>
 
-<nve-tooltip anchor="card" position="right" alignment="start">right start</nve-tooltip>
-<nve-tooltip anchor="card" position="right">right center</nve-tooltip>
-<nve-tooltip anchor="card" position="right" alignment="end">right end</nve-tooltip>
+    <nve-tooltip anchor="card" position="right" alignment="start">right start</nve-tooltip>
+    <nve-tooltip anchor="card" position="right">right center</nve-tooltip>
+    <nve-tooltip anchor="card" position="right" alignment="end">right end</nve-tooltip>
 
-<nve-tooltip anchor="card" position="bottom" alignment="start">bottom start</nve-tooltip>
-<nve-tooltip anchor="card" position="bottom">bottom center</nve-tooltip>
-<nve-tooltip anchor="card" position="bottom" alignment="end">bottom end</nve-tooltip>
+    <nve-tooltip anchor="card" position="bottom" alignment="start">bottom start</nve-tooltip>
+    <nve-tooltip anchor="card" position="bottom">bottom center</nve-tooltip>
+    <nve-tooltip anchor="card" position="bottom" alignment="end">bottom end</nve-tooltip>
 
-<nve-tooltip anchor="card" position="left" alignment="start">left start</nve-tooltip>
-<nve-tooltip anchor="card" position="left">left center</nve-tooltip>
-<nve-tooltip anchor="card" position="left" alignment="end">left end</nve-tooltip>
+    <nve-tooltip anchor="card" position="left" alignment="start">left start</nve-tooltip>
+    <nve-tooltip anchor="card" position="left">left center</nve-tooltip>
+    <nve-tooltip anchor="card" position="left" alignment="end">left end</nve-tooltip>
 
-<nve-card id="card" style="width: 400px; height: 200px;"></nve-card>
+    <nve-card id="card" style="width: 400px; height: 200px;"></nve-card>
   `
 };
 
@@ -93,15 +94,15 @@ export const Alignment = {
  */
 export const Events = {
   render: () => html`
-<nve-tooltip id="tooltip">hello there</nve-tooltip>
-<nve-button interestfor="tooltip">button</nve-button>
-<script type="module">
-  const tooltip = document.querySelector('nve-tooltip');
-  tooltip.addEventListener('beforetoggle', () => console.log('beforetoggle'));
-  tooltip.addEventListener('toggle', () => console.log('toggle'));
-  tooltip.addEventListener('close', () => console.log('close'));
-  tooltip.addEventListener('open', () => console.log('open'));
-</script>
+    <nve-tooltip id="tooltip">hello there</nve-tooltip>
+    <nve-button interestfor="tooltip">button</nve-button>
+    <script type="module">
+      const tooltip = document.querySelector('nve-tooltip');
+      tooltip.addEventListener('beforetoggle', () => console.log('beforetoggle'));
+      tooltip.addEventListener('toggle', () => console.log('toggle'));
+      tooltip.addEventListener('close', () => console.log('close'));
+      tooltip.addEventListener('open', () => console.log('open'));
+    </script>
   `
 };
 
@@ -110,11 +111,11 @@ export const Events = {
  */
 export const Content = {
   render: () => html`
-<nve-tooltip anchor="btn" position="bottom">
-  <h3 nve-text="label">Title</h3>
-  <p nve-text="body">some text content</p>
-</nve-tooltip>
-<nve-button id="btn">button</nve-button>
+    <nve-tooltip anchor="btn" position="bottom">
+      <h3 nve-text="label">Title</h3>
+      <p nve-text="body">some text content</p>
+    </nve-tooltip>
+    <nve-button id="btn">button</nve-button>
   `
 };
 
@@ -123,21 +124,21 @@ export const Content = {
  */
 export const DynamicTrigger = {
   render: () => html`
-<nve-tooltip id="dynamic-popover"></nve-tooltip>
+    <nve-tooltip id="dynamic-popover"></nve-tooltip>
 
-<div nve-layout="row gap:sm align:center">
-  <nve-button interestfor="dynamic-popover">one</nve-button>
-  <nve-button interestfor="dynamic-popover">two</nve-button>
-  <nve-button interestfor="dynamic-popover">three</nve-button>
-</div>
+    <div nve-layout="row gap:sm align:center">
+      <nve-button interestfor="dynamic-popover">one</nve-button>
+      <nve-button interestfor="dynamic-popover">two</nve-button>
+      <nve-button interestfor="dynamic-popover">three</nve-button>
+    </div>
 
-<script type="module">
-  document.querySelector('#dynamic-popover').addEventListener('toggle', e => {
-    if (e.newState === 'open') {
-      e.target.textContent = 'tooltip ' + e.source.textContent;
-    }
-  });
-</script>
+    <script type="module">
+      document.querySelector('#dynamic-popover').addEventListener('toggle', e => {
+        if (e.newState === 'open') {
+          e.target.textContent = 'tooltip ' + e.source.textContent;
+        }
+      });
+    </script>
   `
 };
 
@@ -146,11 +147,11 @@ export const DynamicTrigger = {
  */
 export const Hint = {
   render: () => html`
-<div nve-layout="row gap:xs align:vertical-center">
-  <h2 nve-text="heading sm">Preview</h2>
-  <nve-icon-button container="flat" icon-name="information-circle" interestfor="hint"></nve-icon-button>
-  <nve-tooltip id="hint" position="right">Preview in progress CI tasks for the active host</nve-tooltip>
-</div>
+    <div nve-layout="row gap:xs align:vertical-center">
+      <h2 nve-text="heading sm">Preview</h2>
+      <nve-icon-button container="flat" icon-name="information-circle" interestfor="hint"></nve-icon-button>
+      <nve-tooltip id="hint" position="right">Preview in progress CI tasks for the active host</nve-tooltip>
+    </div>
   `
 };
 
@@ -159,11 +160,11 @@ export const Hint = {
  */
 export const Status = {
   render: () => html`
-<div nve-layout="row align:center" style="height: 250px">
-  <nve-tooltip anchor="btn">default status</nve-tooltip>
-  <nve-tooltip anchor="btn" position="bottom" status="muted">muted status</nve-tooltip>
-  <nve-button id="btn">button</nve-button>
-</div>
+    <div nve-layout="row align:center" style="height: 250px">
+      <nve-tooltip anchor="btn">default status</nve-tooltip>
+      <nve-tooltip anchor="btn" position="bottom" status="muted">muted status</nve-tooltip>
+      <nve-button id="btn">button</nve-button>
+    </div>
   `
 };
 
@@ -173,10 +174,10 @@ export const Status = {
  */
 export const Wrap = {
   render: () => html`
-<nve-tooltip anchor="btn" style="--width: 200px">
-  Tooltips provide contextual help for interface elements. Keep content brief and descriptive to help users understand available actions.
-</nve-tooltip>
-<nve-button id="btn">button</nve-button>
+    <nve-tooltip anchor="btn" style="--width: 200px">
+      Tooltips provide contextual help for interface elements. Keep content brief and descriptive to help users understand available actions.
+    </nve-tooltip>
+    <nve-button id="btn">button</nve-button>
   `
 };
 
@@ -186,19 +187,19 @@ export const Wrap = {
  */
 export const AsyncTrigger = {
   render: () => html`
-<div id="async-trigger-demo">
-  <nve-tooltip id="tooltip">hello there</nve-tooltip>
-  <template><nve-button interestfor="tooltip">button</nve-button></template>
-</div>
-<script type="module">
-  import '@nvidia-elements/core/button/define.js';
-  import '@nvidia-elements/core/tooltip/define.js';
-  const template = document.querySelector('#async-trigger-demo template');
-  const instance = template.content.cloneNode(true);
-  setTimeout(() => {
-    document.querySelector('#async-trigger-demo').appendChild(instance);
-  }, 1000);
-</script>
+    <div id="async-trigger-demo">
+      <nve-tooltip id="tooltip">hello there</nve-tooltip>
+      <template><nve-button interestfor="tooltip">button</nve-button></template>
+    </div>
+    <script type="module">
+      import '@nvidia-elements/core/button/define.js';
+      import '@nvidia-elements/core/tooltip/define.js';
+      const template = document.querySelector('#async-trigger-demo template');
+      const instance = template.content.cloneNode(true);
+      setTimeout(() => {
+        document.querySelector('#async-trigger-demo').appendChild(instance);
+      }, 1000);
+    </script>
   `
 };
 
@@ -208,8 +209,8 @@ export const AsyncTrigger = {
  */
 export const PositionStrategyAbsolute = {
   render: () => html`
-<nve-button interestfor="tooltip">button</nve-button>
-<nve-tooltip id="tooltip">hello there</nve-tooltip>
+    <nve-button interestfor="tooltip">button</nve-button>
+    <nve-tooltip id="tooltip">hello there</nve-tooltip>
   `
 };
 
@@ -219,58 +220,61 @@ export const PositionStrategyAbsolute = {
  */
 export const ScrollContainer = {
   render: () => html`
-<style>
-  #scroll-container {
-    display: flex;
-    flex-direction: column;
-    height: 300px;
-    width: 200px;
-    overflow-y: auto;
-    border: 1px solid #ccc;
-    margin: 20vh;
+    <style>
+      #scroll-container {
+        display: flex;
+        flex-direction: column;
+        height: 300px;
+        width: 200px;
+        overflow-y: auto;
+        border: 1px solid #ccc;
+        margin: 20vh;
 
-    & > button {
-      min-height: 50px;
-      width: 100%;
-    }
-  }
-</style>
-<section id="scroll-container">
-  <button interestfor="tooltip">1</button>
-  <button interestfor="tooltip">2</button>
-  <button interestfor="tooltip">3</button>
-  <button interestfor="tooltip">4</button>
-  <button interestfor="tooltip">5</button>
-  <button interestfor="tooltip">6</button>
-  <button interestfor="tooltip">7</button>
-  <button interestfor="tooltip">8</button>
-  <button interestfor="tooltip">9</button>
-  <button interestfor="tooltip">10</button>
-</section>
-<nve-tooltip id="tooltip" position="left">hello there</nve-tooltip>
+        & > button {
+          min-height: 50px;
+          width: 100%;
+        }
+      }
+    </style>
+    <section id="scroll-container">
+      <button interestfor="tooltip">1</button>
+      <button interestfor="tooltip">2</button>
+      <button interestfor="tooltip">3</button>
+      <button interestfor="tooltip">4</button>
+      <button interestfor="tooltip">5</button>
+      <button interestfor="tooltip">6</button>
+      <button interestfor="tooltip">7</button>
+      <button interestfor="tooltip">8</button>
+      <button interestfor="tooltip">9</button>
+      <button interestfor="tooltip">10</button>
+    </section>
+    <nve-tooltip id="tooltip" position="left">hello there</nve-tooltip>
   `
 };
 
 @customElement('dynamic-anchor-position-demo')
-class DynamicAnchorPositionDemo extends LitElement { /* eslint no-unused-vars: 0 */
-  static styles = [css`
-    :host {
-      position: relative;
-      width: 97vw;
-      height: 97vh;
-      display: block;
-      left: 0;
-      transition: left 1s linear;
-    }
+class DynamicAnchorPositionDemo extends LitElement {
+  /* eslint no-unused-vars: 0 */
+  static styles = [
+    css`
+      :host {
+        position: relative;
+        width: 97vw;
+        height: 97vh;
+        display: block;
+        left: 0;
+        transition: left 1s linear;
+      }
 
-    #anchor {
-      top: 50vh;
-      left: 50vw;
-      width: 1px;
-      height: 1px;
-      position: absolute;
-    }
-  `];
+      #anchor {
+        top: 50vh;
+        left: 50vw;
+        width: 1px;
+        height: 1px;
+        position: absolute;
+      }
+    `
+  ];
 
   #badge: Ref<Badge> = createRef();
 
@@ -283,7 +287,7 @@ class DynamicAnchorPositionDemo extends LitElement { /* eslint no-unused-vars: 0
 
   firstUpdated(props: PropertyValues<this>) {
     super.firstUpdated(props);
-    this.addEventListener('mousemove', e => this.#badge.value.style.inset = `${e.clientY - 15}px auto auto ${e.clientX - 15}px`);
+    this.addEventListener('mousemove', e => (this.#badge.value.style.inset = `${e.clientY - 15}px auto auto ${e.clientX - 15}px`));
   }
 }
 
@@ -293,9 +297,7 @@ class DynamicAnchorPositionDemo extends LitElement { /* eslint no-unused-vars: 0
  * @tags test-case
  */
 export const DynamicAnchorPosition = {
-  render: () => html`
-<dynamic-anchor-position-demo></dynamic-anchor-position-demo>
-  `
+  render: () => html` <dynamic-anchor-position-demo></dynamic-anchor-position-demo> `
 };
 
 /* eslint-disable @nvidia-elements/lint/no-deprecated-popover-attributes */
@@ -308,23 +310,23 @@ export const DynamicAnchorPosition = {
  */
 export const LegacyDynamicTrigger = {
   render: () => html`
-<div id="dynamic-trigger-demo" nve-layout="row align:center" style="height: 250px">
-  <nve-tooltip behavior-trigger hidden>hello there</nve-tooltip>
-  <div nve-layout="row gap:xl">
-    <nve-button>button</nve-button>
-    <nve-button>button</nve-button>
-    <nve-button>button</nve-button>
-  </div>
-  <script type="module">
-    const tooltip = document.querySelector('#dynamic-trigger-demo nve-tooltip');
-    document.querySelector('#dynamic-trigger-demo').addEventListener('mouseover', e => {
-      if (e.target.tagName === 'NVE-BUTTON') {
-        tooltip.anchor = e.target;
-        tooltip.trigger = e.target;
-      }
-    });
-  </script>
-</div>
+    <div id="dynamic-trigger-demo" nve-layout="row align:center" style="height: 250px">
+      <nve-tooltip behavior-trigger hidden>hello there</nve-tooltip>
+      <div nve-layout="row gap:xl">
+        <nve-button>button</nve-button>
+        <nve-button>button</nve-button>
+        <nve-button>button</nve-button>
+      </div>
+      <script type="module">
+        const tooltip = document.querySelector('#dynamic-trigger-demo nve-tooltip');
+        document.querySelector('#dynamic-trigger-demo').addEventListener('mouseover', e => {
+          if (e.target.tagName === 'NVE-BUTTON') {
+            tooltip.anchor = e.target;
+            tooltip.trigger = e.target;
+          }
+        });
+      </script>
+    </div>
   `
 };
 
@@ -336,15 +338,15 @@ export const LegacyDynamicTrigger = {
  */
 export const LegacyTrigger = {
   render: () => html`
-<div nve-layout="row align:center" style="height: 250px">
-  <nve-tooltip anchor="action-btn" trigger="action-btn" hidden>hello there</nve-tooltip>
-  <nve-button id="action-btn">button</nve-button>
-  <script type="module">
-    const tooltip = document.querySelector('nve-tooltip[anchor="action-btn"]');
-    tooltip.addEventListener('close', () => tooltip.hidden = true);
-    tooltip.addEventListener('open', () => tooltip.hidden = false);
-  </script>
-</div>
+    <div nve-layout="row align:center" style="height: 250px">
+      <nve-tooltip anchor="action-btn" trigger="action-btn" hidden>hello there</nve-tooltip>
+      <nve-button id="action-btn">button</nve-button>
+      <script type="module">
+        const tooltip = document.querySelector('nve-tooltip[anchor="action-btn"]');
+        tooltip.addEventListener('close', () => (tooltip.hidden = true));
+        tooltip.addEventListener('open', () => (tooltip.hidden = false));
+      </script>
+    </div>
   `
 };
 
@@ -356,8 +358,8 @@ export const LegacyTrigger = {
  */
 export const LegacyBehaviorTrigger = {
   render: () => html`
-<nve-tooltip behavior-trigger anchor="action-btn" trigger="action-btn" hidden>hello there</nve-tooltip>
-<nve-button id="action-btn">button</nve-button>
+    <nve-tooltip behavior-trigger anchor="action-btn" trigger="action-btn" hidden>hello there</nve-tooltip>
+    <nve-button id="action-btn">button</nve-button>
   `
 };
 
@@ -369,14 +371,14 @@ export const LegacyBehaviorTrigger = {
  */
 export const LegacyOpenDelay = {
   render: () => html`
-<nve-tooltip behavior-trigger anchor="delay-tooltip-1" trigger="delay-tooltip-1" open-delay="500" hidden>delayed tooltip</nve-tooltip>
-<nve-button id="delay-tooltip-1">button</nve-button>
+    <nve-tooltip behavior-trigger anchor="delay-tooltip-1" trigger="delay-tooltip-1" open-delay="500" hidden>delayed tooltip</nve-tooltip>
+    <nve-button id="delay-tooltip-1">button</nve-button>
 
-<nve-tooltip behavior-trigger anchor="delay-tooltip-2" trigger="delay-tooltip-2" open-delay="500" hidden>delayed tooltip</nve-tooltip>
-<nve-button id="delay-tooltip-2">button</nve-button>
+    <nve-tooltip behavior-trigger anchor="delay-tooltip-2" trigger="delay-tooltip-2" open-delay="500" hidden>delayed tooltip</nve-tooltip>
+    <nve-button id="delay-tooltip-2">button</nve-button>
 
-<nve-tooltip behavior-trigger anchor="delay-tooltip-3" trigger="delay-tooltip-3" open-delay="500" hidden>delayed tooltip</nve-tooltip>
-<nve-button id="delay-tooltip-3">button</nve-button>
+    <nve-tooltip behavior-trigger anchor="delay-tooltip-3" trigger="delay-tooltip-3" open-delay="500" hidden>delayed tooltip</nve-tooltip>
+    <nve-button id="delay-tooltip-3">button</nve-button>
   `
 };
 
@@ -386,14 +388,14 @@ export const LegacyOpenDelay = {
  */
 export const NestedDynamic = {
   render: () => html`
-<nve-button popovertarget="dialog">open</nve-button>
-<nve-dialog id="dialog" size="lg" modal closable>
-  <nve-button interestfor="tooltip">button</nve-button>
-  <section>
-    <button interestfor="tooltip">button</button>
-  </section>
-</nve-dialog>
-<nve-tooltip id="tooltip">test</nve-tooltip>
+    <nve-button popovertarget="dialog">open</nve-button>
+    <nve-dialog id="dialog" size="lg" modal closable>
+      <nve-button interestfor="tooltip">button</nve-button>
+      <section>
+        <button interestfor="tooltip">button</button>
+      </section>
+    </nve-dialog>
+    <nve-tooltip id="tooltip">test</nve-tooltip>
   `
 };
 
@@ -402,9 +404,9 @@ export const NestedDynamic = {
  */
 export const PopoverInterest = {
   render: () => html`
-<nve-button interestfor="tooltip" popovertarget="dropdown">Button</nve-button>
-<nve-tooltip id="tooltip">tooltip</nve-tooltip>
-<nve-dropdown id="dropdown">dropdown content</nve-dropdown>
+    <nve-button interestfor="tooltip" popovertarget="dropdown">Button</nve-button>
+    <nve-tooltip id="tooltip">tooltip</nve-tooltip>
+    <nve-dropdown id="dropdown">dropdown content</nve-dropdown>
   `
 };
 
@@ -414,15 +416,15 @@ export const PopoverInterest = {
  */
 export const InterestInvokers = {
   render: () => html`
-<section nve-layout="row gap:md align:center">
-  <button popovertarget="dropdown" interestfor="tooltip">open</button>
-  <nve-button popovertarget="dropdown" interestfor="tooltip">open</nve-button>
-  <nve-dropdown id="dropdown">dropdown content</nve-dropdown>
-  <nve-tooltip id="tooltip">tooltip content</nve-tooltip>
+    <section nve-layout="row gap:md align:center">
+      <button popovertarget="dropdown" interestfor="tooltip">open</button>
+      <nve-button popovertarget="dropdown" interestfor="tooltip">open</nve-button>
+      <nve-dropdown id="dropdown">dropdown content</nve-dropdown>
+      <nve-tooltip id="tooltip">tooltip content</nve-tooltip>
 
-  <div id="div">static</div>
-  <nve-tooltip trigger="div" hidden>static</nve-tooltip>
-</section>
+      <div id="div">static</div>
+      <nve-tooltip trigger="div" hidden>static</nve-tooltip>
+    </section>
   `
 };
 
@@ -433,8 +435,8 @@ export const InterestInvokers = {
  */
 export const OpenDelay = {
   render: () => html`
-<nve-tooltip id="delay-tooltip" open-delay="500">delayed tooltip</nve-tooltip>
-<nve-button interestfor="delay-tooltip">button</nve-button>
+    <nve-tooltip id="delay-tooltip" open-delay="500">delayed tooltip</nve-tooltip>
+    <nve-button interestfor="delay-tooltip">button</nve-button>
   `
 };
 
@@ -445,7 +447,7 @@ export const OpenDelay = {
  */
 export const LegacyPopoverTarget = {
   render: () => html`
-  <nve-button popovertarget="tooltip">open</nve-button>
-  <nve-tooltip id="tooltip">tooltip content</nve-tooltip>
+    <nve-button popovertarget="tooltip">open</nve-button>
+    <nve-tooltip id="tooltip">tooltip content</nve-tooltip>
   `
 };

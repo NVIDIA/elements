@@ -4,8 +4,8 @@
 import '@nvidia-elements/core/icon/icons/calendar.js';
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Date } from '@nvidia-elements/core/date';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Date);
 

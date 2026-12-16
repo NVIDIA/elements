@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/icon-button/define.js';
 
 /* eslint-disable @nvidia-elements/lint/no-missing-icon-name */

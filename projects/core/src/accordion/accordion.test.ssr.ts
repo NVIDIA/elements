@@ -3,23 +3,26 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Accordion } from '@nvidia-elements/core/accordion';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/accordion/define.js';
 
 describe(Accordion.metadata.tag, () => {
   it('should pass baseline ssr check', async () => {
-    const result = await ssrRunner.render(html`
-    <nve-accordion-group>
-      <nve-accordion>
-        <nve-accordion-header>heading</nve-accordion-header>
-        <nve-accordion-content>content</nve-accordion-content>
-      </nve-accordion>
-      <nve-accordion>
-        <nve-accordion-header>heading</nve-accordion-header>
-        <nve-accordion-content>content</nve-accordion-content>
-      </nve-accordion>
-    </nve-accordion-group>`);
+    const result = await ssrRunner.render(
+      html` <nve-accordion-group>
+        <nve-accordion>
+          <nve-accordion-header>heading</nve-accordion-header>
+          <nve-accordion-content>content</nve-accordion-content>
+        </nve-accordion>
+        <nve-accordion>
+          <nve-accordion-header>heading</nve-accordion-header>
+          <nve-accordion-content>content</nve-accordion-content>
+        </nve-accordion>
+      </nve-accordion-group>`
+    );
 
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-accordion')).toBe(true);

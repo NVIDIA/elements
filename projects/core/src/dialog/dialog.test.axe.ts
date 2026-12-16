@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Dialog } from '@nvidia-elements/core/dialog';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Dialog } from '@nvidia-elements/core/dialog';
 import '@nvidia-elements/core/dialog/define.js';
 
 describe(Dialog.metadata.tag, () => {

@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { cdp } from 'vitest/browser';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { Drawer } from '@nvidia-elements/core/drawer';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/drawer/define.js';
 
 describe(Drawer.metadata.tag, () => {

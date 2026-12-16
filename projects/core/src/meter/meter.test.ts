@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Meter } from '@nvidia-elements/core/meter';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/meter/define.js';
 
 // Exercise server-only sizing alongside browser rendering; meter-group tests cover normal browser mode.

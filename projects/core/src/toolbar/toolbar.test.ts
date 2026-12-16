@@ -3,14 +3,16 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { Toolbar } from '@nvidia-elements/core/toolbar';
+
+import { Button } from '@nvidia-elements/core/button';
 import { ButtonGroup } from '@nvidia-elements/core/button-group';
 import { Divider } from '@nvidia-elements/core/divider';
-import { Select } from '@nvidia-elements/core/select';
-import { Input } from '@nvidia-elements/core/input';
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import { Button } from '@nvidia-elements/core/button';
+import { Input } from '@nvidia-elements/core/input';
+import { Select } from '@nvidia-elements/core/select';
+import { Toolbar } from '@nvidia-elements/core/toolbar';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/toolbar/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/button-group/define.js';

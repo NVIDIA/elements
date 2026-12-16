@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Select } from '@nvidia-elements/core/select';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/select/define.js';
 
 describe(Select.metadata.tag, () => {
@@ -19,7 +21,7 @@ describe(Select.metadata.tag, () => {
             Option 3
             <template>
               Option 3
-              <span>Custom Content</span> 
+              <span>Custom Content</span>
             </template>
           </option>
         </select>

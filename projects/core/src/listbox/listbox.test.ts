@@ -4,9 +4,12 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { Listbox } from '@nvidia-elements/core/listbox';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import '@nvidia-elements/core/listbox/define.js';
+
 import '@nvidia-elements/themes/index.css';
 
 describe.each([{ multiple: false }, { multiple: true }])(
@@ -19,25 +22,25 @@ describe.each([{ multiple: false }, { multiple: true }])(
 
     beforeEach(async () => {
       fixture = await createFixture(html`
-      <form>
-        <fieldset>
-          <nve-listbox>
-            <label>Run mode</label>
-            <select name="mode" size="3" required ?multiple=${multiple}>
-              <option value="standard" selected>Standard</option>
-              <option value="unavailable" disabled>Unavailable</option>
-              <option value="priority">Priority</option>
-              <option value="hidden" hidden>Hidden option</option>
-              <optgroup label="Hidden group" hidden>
-                <option value="hidden-group">Hidden group option</option>
-              </optgroup>
-            </select>
-            <nve-control-message error="valueMissing">Choose a run mode.</nve-control-message>
-          </nve-listbox>
-        </fieldset>
-        <button type="submit">Submit</button>
-      </form>
-    `);
+        <form>
+          <fieldset>
+            <nve-listbox>
+              <label>Run mode</label>
+              <select name="mode" size="3" required ?multiple=${multiple}>
+                <option value="standard" selected>Standard</option>
+                <option value="unavailable" disabled>Unavailable</option>
+                <option value="priority">Priority</option>
+                <option value="hidden" hidden>Hidden option</option>
+                <optgroup label="Hidden group" hidden>
+                  <option value="hidden-group">Hidden group option</option>
+                </optgroup>
+              </select>
+              <nve-control-message error="valueMissing">Choose a run mode.</nve-control-message>
+            </nve-listbox>
+          </fieldset>
+          <button type="submit">Submit</button>
+        </form>
+      `);
       listbox = required(fixture.querySelector(Listbox.metadata.tag), 'Expected a listbox');
       form = required(fixture.querySelector('form'), 'Expected a form');
       select = required(fixture.querySelector('select'), 'Expected a native select');

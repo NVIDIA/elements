@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { sameWorkspaceMeasurements, sameWorkspaceMeasurementScalars } from './measurements.utils.js';
-
 import type { WorkspaceMeasurements } from './measurements.utils.js';
 
 const measurements: WorkspaceMeasurements = {

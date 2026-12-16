@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import { sameArrayItems } from '../comparison.utils.js';
 import { normalizeLayout } from '../model/layout.utils.js';
 import {
   findGroup,
@@ -9,18 +11,14 @@ import {
   projectLayout,
   sameDestination
 } from '../model/operations.utils.js';
+import type { WorkspaceDestination } from '../model/operations.utils.js';
 import { findDeepestProjectionCarrier, rebaseProjectedSplit, sameProjectionShape } from '../model/projection.utils.js';
+import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import { planGroupInsertion } from './group-insertion.utils.js';
 import { findWorkspaceRegion, placeRegion } from './region.utils.js';
 import { createPlacementScope } from './scope.utils.js';
-import { sameArrayItems } from '../comparison.utils.js';
-
-import type { WorkspaceDestination } from '../model/operations.utils.js';
-import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementScope } from './scope.utils.js';
 import type { WorkspacePlacementSession } from './session.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export interface WorkspacePlacementPlan {
   kind: 'reorder' | 'split' | 'tab' | 'insert';

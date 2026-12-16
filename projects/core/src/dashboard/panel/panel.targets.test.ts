@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { DashboardPanel } from '../index.js';
-
 import '../define.js';
 
 describe('dashboard panel resize pointer targets', () => {
@@ -22,11 +20,18 @@ describe('dashboard panel resize pointer targets', () => {
   });
 
   async function createPanelFixture(gap = 12) {
-    fixture =
-      await createFixture(html`<div style="position:relative;width:600px;height:320px;--animation-duration:0ms;--animation-easing:ease">
-      <nve-dashboard-panel id="a" style="left:168px;top:0;width:156px;height:192px"><nve-dashboard-panel-header>A<button slot="suffix" id="header-action">Action</button></nve-dashboard-panel-header>Application content</nve-dashboard-panel>
-      <nve-dashboard-panel id="b" style="top:0;width:156px;height:192px"><nve-dashboard-panel-header>B</nve-dashboard-panel-header>Content</nve-dashboard-panel>
-    </div>`);
+    fixture = await createFixture(
+      html`<div style="position:relative;width:600px;height:320px;--animation-duration:0ms;--animation-easing:ease">
+        <nve-dashboard-panel id="a" style="left:168px;top:0;width:156px;height:192px"
+          ><nve-dashboard-panel-header
+            >A<button slot="suffix" id="header-action">Action</button></nve-dashboard-panel-header
+          >Application content</nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="b" style="top:0;width:156px;height:192px"
+          ><nve-dashboard-panel-header>B</nve-dashboard-panel-header>Content</nve-dashboard-panel
+        >
+      </div>`
+    );
 
     const host = fixture.querySelector('div')!;
 

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/progress-ring/define.js';
 
 describe(ProgressRing.metadata.tag, () => {

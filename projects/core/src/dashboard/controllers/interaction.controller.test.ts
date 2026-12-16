@@ -5,15 +5,11 @@ import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { DashboardInteractionController } from './interaction.controller.js';
-import { resolveDashboardTarget } from '../utils/movement.utils.js';
-import { sameDashboardLayout } from '../utils/comparison.utils.js';
-
-import type { DashboardPointerPresentation } from './interaction.controller.js';
-
 import type { DashboardLayout } from '../dashboard.types.js';
-
+import { sameDashboardLayout } from '../utils/comparison.utils.js';
+import { resolveDashboardTarget } from '../utils/movement.utils.js';
+import { DashboardInteractionController } from './interaction.controller.js';
+import type { DashboardPointerPresentation } from './interaction.controller.js';
 import '../define.js';
 
 class InteractionTestHost extends LitElement {
@@ -74,7 +70,9 @@ class InteractionTestHost extends LitElement {
   }
 
   render() {
-    return html`<div class="viewport" style="width:620px;height:320px;overflow:auto;position:relative"><div class="canvas" style="width:620px;height:320px;position:relative"><slot></slot></div></div>`;
+    return html`<div class="viewport" style="width:620px;height:320px;overflow:auto;position:relative"
+      ><div class="canvas" style="width:620px;height:320px;position:relative"><slot></slot></div
+    ></div>`;
   }
 }
 
@@ -87,7 +85,13 @@ describe('DashboardInteractionController', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<dashboard-interaction-test-host><nve-dashboard-panel id="notes" style="left:0;top:0;width:306px;height:248px;--animation-duration:0ms;--animation-easing:ease"><nve-dashboard-panel-header>Notes</nve-dashboard-panel-header>Application content</nve-dashboard-panel></dashboard-interaction-test-host>`
+      html`<dashboard-interaction-test-host
+        ><nve-dashboard-panel
+          id="notes"
+          style="left:0;top:0;width:306px;height:248px;--animation-duration:0ms;--animation-easing:ease"
+          ><nve-dashboard-panel-header>Notes</nve-dashboard-panel-header>Application content</nve-dashboard-panel
+        ></dashboard-interaction-test-host
+      >`
     );
 
     host = fixture.querySelector<InteractionTestHost>(tag)!;

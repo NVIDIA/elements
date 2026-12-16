@@ -4,15 +4,13 @@
 import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
-import { WorkspaceResizeController } from './workspace-resize.controller.js';
-import { allocateWorkspace } from '../utils/geometry/allocation.utils.js';
-
 import type { GestureInput } from '@nvidia-elements/core/internal';
 import type { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { allocateWorkspace } from '../utils/geometry/allocation.utils.js';
 import type { WorkspaceLayout } from '../workspace.types.js';
+import { WorkspaceResizeController } from './workspace-resize.controller.js';
 
 import '@nvidia-elements/core/resize-handle/define.js';
 

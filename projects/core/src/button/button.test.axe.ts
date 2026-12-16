@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Button } from '@nvidia-elements/core/button';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Button } from '@nvidia-elements/core/button';
 import '@nvidia-elements/core/button/define.js';
 
 describe(Button.metadata.tag, () => {
@@ -14,7 +16,8 @@ describe(Button.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-      <nve-button interaction="emphasis">emphasis</nve-button> <!-- failing -->
+      <nve-button interaction="emphasis">emphasis</nve-button>
+      <!-- failing -->
       <nve-button>default</nve-button>
       <nve-button interaction="destructive">destructive</nve-button>
       <nve-button disabled>disabled</nve-button>

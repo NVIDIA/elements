@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import { Icon } from '@nvidia-elements/core/icon';
 import { Tag } from '@nvidia-elements/core/tag';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/tag/define.js';
 
 describe(Tag.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(Tag.metadata.tag, () => {
   let element: Tag;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-tag></nve-tag>
-    `);
+    fixture = await createFixture(html` <nve-tag></nve-tag> `);
     element = fixture.querySelector(Tag.metadata.tag);
     await elementIsStable(element);
   });

@@ -1,6 +1,7 @@
 import type { TemplateResult } from 'lit';
 import { html } from 'lit';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { renderRunner } from '@internals/vite';
 
 const longText = '/models/checkpoints/production/vision-transformer/training/run-0001/model.bin';
@@ -166,17 +167,34 @@ function assertSnapshot(
 }
 
 function createTemplate(count: number, scenario: (typeof scenarios)[number]) {
-  return html`
-    <style>
-      #panel { max-width:100%; }
-      .row { min-width:0; }
-      nve-format-truncate { font:14px/20px monospace; }
+  return html` <style>
+      #panel {
+        max-width: 100%;
+      }
+      .row {
+        min-width: 0;
+      }
+      nve-format-truncate {
+        font: 14px/20px monospace;
+      }
     </style>
-    <div id="panel" style=${`width:${scenario.width}px`} data-operation=${scenario.operation} data-result=${scenario.result}>
+    <div
+      id="panel"
+      style=${`width:${scenario.width}px`}
+      data-operation=${scenario.operation}
+      data-result=${scenario.result}>
       ${Array.from(
         { length: count },
-        (_, index) => html`
-        <div class="row"><nve-format-truncate id=${`text-${index}`} position=${scenario.position} strategy=${scenario.strategy} preserve="1">${scenario.text}</nve-format-truncate></div>`
+        (_, index) =>
+          html` <div class="row"
+            ><nve-format-truncate
+              id=${`text-${index}`}
+              position=${scenario.position}
+              strategy=${scenario.strategy}
+              preserve="1"
+              >${scenario.text}</nve-format-truncate
+            ></div
+          >`
       )}
     </div>
     <script type="module">
@@ -186,9 +204,11 @@ function createTemplate(count: number, scenario: (typeof scenarios)[number]) {
       const operation = panel.dataset.operation;
       const items = [...panel.querySelectorAll('nve-format-truncate')];
       const rows = items.map(item => item.parentElement);
-      const errors = [], cycles = [];
+      const errors = [],
+        cycles = [];
       window.addEventListener('error', event => errors.push(event.message));
-      let before, reconnects = 0;
+      let before,
+        reconnects = 0;
       const stable = () => Promise.all(items.map(elementIsStable));
       async function settle() {
         // Slot changes and intrinsic sizing can each trigger a Lit update followed by ResizeObserver delivery.
@@ -201,8 +221,8 @@ function createTemplate(count: number, scenario: (typeof scenarios)[number]) {
       }
       function snapshot() {
         return {
-          panelWidth:panel.getBoundingClientRect().width,
-          states:items.map(item => {
+          panelWidth: panel.getBoundingClientRect().width,
+          states: items.map(item => {
             const visual = item.shadowRoot.querySelector('[internal-host]');
             const sizing = item.shadowRoot.querySelector('[sizing-host]');
             const slot = item.shadowRoot.querySelector('slot');
@@ -211,10 +231,21 @@ function createTemplate(count: number, scenario: (typeof scenarios)[number]) {
             const textWidth = range.getBoundingClientRect().width;
             range.detach();
             return {
-              id:item.id, source:item.textContent.trim(), visible:visual.textContent, title:item.getAttribute('title'),
-              width:item.getBoundingClientRect().width, textWidth,
-              sizingText:sizing.textContent, accessibleSource:slot.assignedNodes({flatten:true}).map(node => node.textContent).join(' ').trim(),
-              visualAriaHidden:visual.getAttribute('aria-hidden'), sizingAriaHidden:sizing.getAttribute('aria-hidden'), slotAriaHidden:slot.getAttribute('aria-hidden')
+              id: item.id,
+              source: item.textContent.trim(),
+              visible: visual.textContent,
+              title: item.getAttribute('title'),
+              width: item.getBoundingClientRect().width,
+              textWidth,
+              sizingText: sizing.textContent,
+              accessibleSource: slot
+                .assignedNodes({ flatten: true })
+                .map(node => node.textContent)
+                .join(' ')
+                .trim(),
+              visualAriaHidden: visual.getAttribute('aria-hidden'),
+              sizingAriaHidden: sizing.getAttribute('aria-hidden'),
+              slotAriaHidden: slot.getAttribute('aria-hidden')
             };
           })
         };
@@ -233,23 +264,34 @@ function createTemplate(count: number, scenario: (typeof scenarios)[number]) {
           if (operation === 'idle' || operation === 'reconnect') {
             for (let cycle = 0; cycle < 3; cycle++) {
               if (operation === 'reconnect') await reconnect();
-              panel.style.width = '160px'; await settle(); cycles.push(snapshot());
-              panel.style.width = '960px'; await settle(); cycles.push(snapshot());
+              panel.style.width = '160px';
+              await settle();
+              cycles.push(snapshot());
+              panel.style.width = '960px';
+              await settle();
+              cycles.push(snapshot());
             }
-            if (operation === 'idle') { panel.style.width = '160px'; await settle(); }
+            if (operation === 'idle') {
+              panel.style.width = '160px';
+              await settle();
+            }
           }
           before = snapshot();
         },
         async run() {
           if (operation === 'idle') await waitForAnimationFrames(6);
-          else if (operation.startsWith('replace')) items.forEach(item => item.textContent = panel.dataset.result);
+          else if (operation.startsWith('replace')) items.forEach(item => (item.textContent = panel.dataset.result));
           else {
             if (operation === 'reconnect') await reconnect();
             panel.style.width = operation === 'expand' ? '960px' : '160px';
           }
         },
-        async complete() { if (operation !== 'idle') await settle(); },
-        observe() { return { before, after:snapshot(), cycles, reconnects, errors }; }
+        async complete() {
+          if (operation !== 'idle') await settle();
+        },
+        observe() {
+          return { before, after: snapshot(), cycles, reconnects, errors };
+        }
       };
     </script>`;
 }

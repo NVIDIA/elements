@@ -8,8 +8,8 @@ import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/tag/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Select } from '@nvidia-elements/core/select';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Select);
 

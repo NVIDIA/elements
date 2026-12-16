@@ -5,8 +5,7 @@ import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
-import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import {
   KeyNavigationListController,
   audit,
@@ -14,13 +13,16 @@ import {
   appendAnchorName,
   removeAnchorName
 } from '@nvidia-elements/core/internal';
+import { ButtonFormControlMixin } from '@nvidia-elements/forms/mixins';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import type { TabsItemGroup } from './tabs-item-group.js';
 import { getTabItems, isTabItemTabbable } from './utils.js';
-import globalStyles from './tabs.global.css?inline';
 import tabsItemStyleSheet from './tabs-item.css?inline';
 import tabsStyleSheet from './tabs.css?inline';
+import globalStyles from './tabs.global.css?inline';
 
 /**
  * @element nve-tabs-item

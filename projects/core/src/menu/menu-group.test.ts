@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Menu, MenuGroup } from '@nvidia-elements/core/menu';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/menu/define.js';
 
 describe(MenuGroup.metadata.tag, () => {

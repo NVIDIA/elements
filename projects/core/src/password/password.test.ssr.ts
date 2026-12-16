@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Password } from '@nvidia-elements/core/password';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/password/define.js';
 
 describe(Password.metadata.tag, () => {

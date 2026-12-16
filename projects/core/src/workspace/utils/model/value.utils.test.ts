@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { normalizeWorkspaceValue, sameWorkspaceLayout } from './value.utils.js';
-
 import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { normalizeWorkspaceValue, sameWorkspaceLayout } from './value.utils.js';
 
 const group = (id: string): WorkspaceGroup => ({ type: 'group', panels: [id], active: id });
 

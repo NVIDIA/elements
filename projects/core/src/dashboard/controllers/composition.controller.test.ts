@@ -5,14 +5,10 @@ import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
+import type { DashboardLayout, DashboardPanel } from '../index.js';
 import { DashboardCompositionController } from './composition.controller.js';
 import { DashboardFullscreenController } from './fullscreen.controller.js';
-
 import type { DashboardPointerPresentation } from './interaction.controller.js';
-
-import type { DashboardLayout, DashboardPanel } from '../index.js';
-
 import '../define.js';
 
 class CompositionTestHost extends LitElement {
@@ -52,7 +48,9 @@ class CompositionTestHost extends LitElement {
   });
 
   render() {
-    return html`<div class="viewport" style="width:100%;height:260px;overflow:auto;position:relative"><div class="canvas" style="width:400px;height:600px;position:relative"><slot></slot></div></div>`;
+    return html`<div class="viewport" style="width:100%;height:260px;overflow:auto;position:relative"
+      ><div class="canvas" style="width:400px;height:600px;position:relative"><slot></slot></div
+    ></div>`;
   }
 }
 
@@ -75,7 +73,14 @@ describe('DashboardCompositionController', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<dashboard-composition-test-host style="display:block;width:400px"><nve-dashboard-panel id="a" style="--animation-duration:0ms;--animation-easing:ease"><nve-dashboard-panel-header>First<span slot="prefix">Status</span></nve-dashboard-panel-header><input value="Kept draft" /></nve-dashboard-panel><nve-dashboard-panel id="b" style="--animation-duration:0ms;--animation-easing:ease"><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Content</nve-dashboard-panel></dashboard-composition-test-host>`
+      html`<dashboard-composition-test-host style="display:block;width:400px"
+        ><nve-dashboard-panel id="a" style="--animation-duration:0ms;--animation-easing:ease"
+          ><nve-dashboard-panel-header>First<span slot="prefix">Status</span></nve-dashboard-panel-header
+          ><input value="Kept draft" /></nve-dashboard-panel
+        ><nve-dashboard-panel id="b" style="--animation-duration:0ms;--animation-easing:ease"
+          ><nve-dashboard-panel-header>Second</nve-dashboard-panel-header>Content</nve-dashboard-panel
+        ></dashboard-composition-test-host
+      >`
     );
 
     host = fixture.querySelector<CompositionTestHost>(tag)!;

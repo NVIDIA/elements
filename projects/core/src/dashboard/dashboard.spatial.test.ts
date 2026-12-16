@@ -6,9 +6,7 @@ import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardGridPlacement, DashboardItem, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 import '@nvidia-elements/core/button/define.js';
 
@@ -66,9 +64,23 @@ describe('dashboard spatial application behavior', () => {
       )
     };
 
-    fixture =
-      await createFixture(html`<nve-dashboard id="spatial-dashboard" rearrangeable sizing="fixed" ?autosettle=${options.autoSettle} .value=${initial} style="width:720px;height:560px;--column-size:72px;--row-size:56px;--gap:8px;--animation-duration:0ms">
-      ${items.map(item => html`<nve-dashboard-panel id=${item.id}><nve-dashboard-panel-header>${item.id}<button slot="suffix">Action</button></nve-dashboard-panel-header><input aria-label=${item.id} value="Draft" /></nve-dashboard-panel>`)}</nve-dashboard>`);
+    fixture = await createFixture(
+      html`<nve-dashboard
+        id="spatial-dashboard"
+        rearrangeable
+        sizing="fixed"
+        ?autosettle=${options.autoSettle}
+        .value=${initial}
+        style="width:720px;height:560px;--column-size:72px;--row-size:56px;--gap:8px;--animation-duration:0ms">
+        ${items.map(
+          item =>
+            html`<nve-dashboard-panel id=${item.id}
+              ><nve-dashboard-panel-header>${item.id}<button slot="suffix">Action</button></nve-dashboard-panel-header
+              ><input aria-label=${item.id} value="Draft"
+            /></nve-dashboard-panel>`
+        )}</nve-dashboard
+      >`
+    );
 
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
 

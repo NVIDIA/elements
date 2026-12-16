@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, type CSSResult } from 'lit';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { Control } from '@nvidia-elements/core/forms';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './textarea.css?inline';
 
 /**

@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/drag.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { DragHandle } from '@nvidia-elements/core/drag-handle';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(DragHandle);
 

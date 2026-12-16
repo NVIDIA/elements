@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { NotificationGroup } from '@nvidia-elements/core/notification';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/notification/define.js';
 
 describe(NotificationGroup.metadata.tag, () => {
@@ -12,11 +14,7 @@ describe(NotificationGroup.metadata.tag, () => {
   let element: NotificationGroup;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-notification-group>
-
-      </nve-notification-group>
-    `);
+    fixture = await createFixture(html` <nve-notification-group> </nve-notification-group> `);
     element = fixture.querySelector(NotificationGroup.metadata.tag);
     await elementIsStable(element);
   });

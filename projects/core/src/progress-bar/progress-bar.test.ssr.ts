@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ProgressBar } from '@nvidia-elements/core/progress-bar';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/progress-bar/define.js';
 
 describe(ProgressBar.metadata.tag, () => {

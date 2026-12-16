@@ -5,21 +5,17 @@ import type { ReactiveControllerHost } from 'lit';
 
 import { getActiveElement, matchesElementName } from '@nvidia-elements/core/internal';
 
+import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
+import { WorkspacePanel } from '../panel/panel.js';
+import type { WorkspaceDragPreview } from '../utils/interaction/drag-preview.utils.js';
 import {
   focusWorkspacePanel,
   getPanelLabel,
   isWorkspaceCompositionMutation
 } from '../utils/presentation/composition.utils.js';
 import { createTabStripIdentityResolver } from '../utils/presentation/groups.utils.js';
-
-import { WorkspacePanel } from '../panel/panel.js';
-
-import type { WorkspaceDragPreview } from '../utils/interaction/drag-preview.utils.js';
 import type { WorkspacePresentedGroup, WorkspaceTabStripGeometry } from '../utils/presentation/groups.utils.js';
 import type { WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
-
-import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
-
 import type { WorkspaceLayout, WorkspaceNode } from '../workspace.types.js';
 
 export interface WorkspacePanelTransitionTargets {

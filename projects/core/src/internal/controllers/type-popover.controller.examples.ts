@@ -4,9 +4,10 @@
 import { css, html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { query } from 'lit/decorators/query.js';
-import type { PopoverPosition, PopoverAlign, PopoverType } from '@nvidia-elements/core/internal';
+
 import { popoverStyles, TypeNativePopoverController } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverPosition, PopoverAlign, PopoverType } from '@nvidia-elements/core/internal';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
@@ -14,7 +15,7 @@ import '@nvidia-elements/core/dropdown/define.js';
 
 export default {
   title: 'Internal/Controllers'
-}
+};
 
 class PopoverDemo extends LitElement {
   @property({ type: String }) anchor: string | HTMLElement;
@@ -29,32 +30,35 @@ class PopoverDemo extends LitElement {
 
   @query('.arrow') popoverArrow: HTMLElement;
 
-  static styles = useStyles([popoverStyles, css`
-    :host {
-      --nve-sys-layer-popover-arrow-padding: 6px;
-      --nve-sys-layer-popover-arrow-offset: 2px;
-      --nve-sys-layer-popover-offset: 2px;
-    }
+  static styles = useStyles([
+    popoverStyles,
+    css`
+      :host {
+        --nve-sys-layer-popover-arrow-padding: 6px;
+        --nve-sys-layer-popover-arrow-offset: 2px;
+        --nve-sys-layer-popover-offset: 2px;
+      }
 
-    [internal-host] {
-      padding: 18px;
-      min-width: 80px;
-      text-align: center;
-      background: #fff;
-      color: #2d2d2d;
-    }
+      [internal-host] {
+        padding: 18px;
+        min-width: 80px;
+        text-align: center;
+        background: #fff;
+        color: #2d2d2d;
+      }
 
-    :host::backdrop {
-      background: none;
-    }
+      :host::backdrop {
+        background: none;
+      }
 
-    .arrow {
-      width: 12px;
-      height: 12px;
-      background: #fff;
-      position: absolute;
-    }
-  `]);
+      .arrow {
+        width: 12px;
+        height: 12px;
+        background: #fff;
+        position: absolute;
+      }
+    `
+  ]);
 
   /** @private */
   readonly popoverType: PopoverType = 'auto';
@@ -66,13 +70,13 @@ class PopoverDemo extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      <div id="content">
-        <slot></slot>
+      <div internal-host>
+        <div id="content">
+          <slot></slot>
+        </div>
       </div>
-    </div>
-    ${this.arrow ? html`<div class="arrow"></div>` : ''}
-  `;
+      ${this.arrow ? html`<div class="arrow"></div>` : ''}
+    `;
   }
 }
 customElements.get('ui-popover') || customElements.define('ui-popover', PopoverDemo);
@@ -104,35 +108,35 @@ export const Default = {
  */
 export const Alignment = {
   render: () => html`
-  <nve-card id="card" style="width: 450px; height: 300px;"></nve-card>
-  <ui-popover anchor="card" popover-type="manual" position="top" alignment="start">top start</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="top">top center</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="top" alignment="end">top end</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="right" alignment="start">right start</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="right">right center</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="right" alignment="end">right end</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="bottom" alignment="start">bottom start</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="bottom">bottom center</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="bottom" alignment="end">bottom end</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="left" alignment="start">left start</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="left">left center</ui-popover>
-  <ui-popover anchor="card" popover-type="manual" position="left" alignment="end">left end</ui-popover>
+    <nve-card id="card" style="width: 450px; height: 300px;"></nve-card>
+    <ui-popover anchor="card" popover-type="manual" position="top" alignment="start">top start</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="top">top center</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="top" alignment="end">top end</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="right" alignment="start">right start</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="right">right center</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="right" alignment="end">right end</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="bottom" alignment="start">bottom start</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="bottom">bottom center</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="bottom" alignment="end">bottom end</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="left" alignment="start">left start</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="left">left center</ui-popover>
+    <ui-popover anchor="card" popover-type="manual" position="left" alignment="end">left end</ui-popover>
 
-  <ui-popover popover-type="manual" position="center">center</ui-popover>
-  <ui-popover popover-type="manual" position="top" alignment="start">top start</ui-popover>
-  <ui-popover popover-type="manual" position="top">top center</ui-popover>
-  <ui-popover popover-type="manual" position="top" alignment="end">top end</ui-popover>
-  <ui-popover popover-type="manual" position="right" alignment="start">right start</ui-popover>
-  <ui-popover popover-type="manual" position="right">right center</ui-popover>
-  <ui-popover popover-type="manual" position="right" alignment="end">right end</ui-popover>
-  <ui-popover popover-type="manual" position="bottom" alignment="start">bottom start</ui-popover>
-  <ui-popover popover-type="manual" position="bottom">bottom center</ui-popover>
-  <ui-popover popover-type="manual" position="bottom" alignment="end">bottom end</ui-popover>
-  <ui-popover popover-type="manual" position="left" alignment="start">left start</ui-popover>
-  <ui-popover popover-type="manual" position="left">left center</ui-popover>
-  <ui-popover popover-type="manual" position="left" alignment="end">left end</ui-popover>
+    <ui-popover popover-type="manual" position="center">center</ui-popover>
+    <ui-popover popover-type="manual" position="top" alignment="start">top start</ui-popover>
+    <ui-popover popover-type="manual" position="top">top center</ui-popover>
+    <ui-popover popover-type="manual" position="top" alignment="end">top end</ui-popover>
+    <ui-popover popover-type="manual" position="right" alignment="start">right start</ui-popover>
+    <ui-popover popover-type="manual" position="right">right center</ui-popover>
+    <ui-popover popover-type="manual" position="right" alignment="end">right end</ui-popover>
+    <ui-popover popover-type="manual" position="bottom" alignment="start">bottom start</ui-popover>
+    <ui-popover popover-type="manual" position="bottom">bottom center</ui-popover>
+    <ui-popover popover-type="manual" position="bottom" alignment="end">bottom end</ui-popover>
+    <ui-popover popover-type="manual" position="left" alignment="start">left start</ui-popover>
+    <ui-popover popover-type="manual" position="left">left center</ui-popover>
+    <ui-popover popover-type="manual" position="left" alignment="end">left end</ui-popover>
   `
-}
+};
 
 class MyElement extends LitElement {
   render() {

@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Dimensions, Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { WorkspaceEvaluation } from '../evaluation.utils.js';
+import { getPanelIds } from '../model/layout.utils.js';
+import { createDetachedLayout } from '../model/operations.utils.js';
 import {
   createInsertionOffers,
   findSourcePeerRegionKey,
@@ -14,15 +18,7 @@ import {
   partitionPlacementOffers,
   placementOwnsChrome
 } from './insertion-offers.utils.js';
-
-import { getPanelIds } from '../model/layout.utils.js';
-import { createDetachedLayout } from '../model/operations.utils.js';
-import { WorkspaceEvaluation } from '../evaluation.utils.js';
-
 import type { WorkspaceInsertionOffer } from './insertion-offers.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
-
 import '../../define.js';
 
 const offer: WorkspaceInsertionOffer = {

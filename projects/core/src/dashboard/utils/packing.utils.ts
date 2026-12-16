@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
+import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
 import { sameDashboardGridPlacement, sameDashboardItems } from './comparison.utils.js';
-
+import { doDashboardGridGeometriesOverlap, transposeDashboardGridGeometry } from './geometry.utils.js';
 import type {
   DashboardAxis as Axis,
   DashboardAxisDirection as Direction,
@@ -12,8 +12,6 @@ import type {
   DashboardIntent,
   DashboardPointerPlacementQuery
 } from './intent.types.js';
-
-import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
 
 type SpanKey = 'columnSpan' | 'rowSpan';
 

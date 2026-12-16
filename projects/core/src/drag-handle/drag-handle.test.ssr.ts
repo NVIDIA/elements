@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { DragHandle } from '@nvidia-elements/core/drag-handle';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/drag-handle/define.js';
 
 describe(DragHandle.metadata.tag, () => {

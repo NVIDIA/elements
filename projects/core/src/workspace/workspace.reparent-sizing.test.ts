@@ -5,15 +5,11 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
+import type { ResizeHandle } from '../resize-handle/resize-handle.js';
 import { decidePlacement } from './utils/interaction/placement-decision.utils.js';
 import { sizePreferredSplit } from './utils/placement/split-sizing.utils.js';
-
-import type { ResizeHandle } from '../resize-handle/resize-handle.js';
 import type { Workspace } from './workspace.js';
-
 import type { WorkspaceLayout, WorkspaceNode, WorkspacePlacement, WorkspaceSplit } from './workspace.types.js';
-
 import './define.js';
 
 vi.mock('./utils/interaction/placement-decision.utils.js', { spy: true });
@@ -55,14 +51,18 @@ describe('workspace reparented group sizing', () => {
 
   async function createWorkspace(axis: WorkspaceSplit['axis'] = 'horizontal') {
     fixture = await createFixture(html`
-      <nve-workspace groupable rearrangeable resizable .value=${arrangement(axis)}
+      <nve-workspace
+        groupable
+        rearrangeable
+        resizable
+        .value=${arrangement(axis)}
         style="width:1000px;height:800px;--animation-duration:0ms">
         ${['outline', 'editor', 'preview', 'notes'].map(
-          id => html`
-          <nve-workspace-panel id=${id}>
-            <nve-workspace-panel-header>${id}</nve-workspace-panel-header>
-            <input aria-label=${id} .value=${id} />
-          </nve-workspace-panel>`
+          id =>
+            html` <nve-workspace-panel id=${id}>
+              <nve-workspace-panel-header>${id}</nve-workspace-panel-header>
+              <input aria-label=${id} .value=${id} />
+            </nve-workspace-panel>`
         )}
       </nve-workspace>
     `);

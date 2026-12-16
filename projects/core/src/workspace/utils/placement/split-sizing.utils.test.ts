@@ -3,15 +3,13 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { getMinimumWorkspaceDimensions } from '../geometry/sizing.utils.js';
+import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import { createDetachedLayout, projectLayout } from '../model/operations.utils.js';
 import { planWorkspacePlacement } from './planner.utils.js';
 import { sizePreferredSplit } from './split-sizing.utils.js';
-
-import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const makeGroup = (...panels: string[]): WorkspaceGroup => ({ type: 'group', panels, active: panels[0]! });
 const split = (

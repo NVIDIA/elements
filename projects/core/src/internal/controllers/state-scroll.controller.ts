@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import type { LegacyDecoratorTarget } from '../types/index.js';
+
 import { endOfScrollBox } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+
+import type { LegacyDecoratorTarget } from '../types/index.js';
 
 /**
  * Adds active scroll state detection

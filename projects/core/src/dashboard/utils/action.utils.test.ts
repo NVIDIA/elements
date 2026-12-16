@@ -3,10 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
 import { planDashboardAction } from './action.utils.js';
 import { transposeDashboardGridGeometry } from './geometry.utils.js';
-
-import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
 
 function createInput(): Parameters<typeof planDashboardAction>[0] {
   return {

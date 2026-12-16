@@ -1,20 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import { fitSizes } from '../geometry/partition.utils.js';
 import { getMinimumWorkspaceDimensions } from '../geometry/sizing.utils.js';
+import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import { getPanelIds } from '../model/layout.utils.js';
 import { projectLayout } from '../model/operations.utils.js';
 import { rebaseProjectedSplit } from '../model/projection.utils.js';
-import { getAllocatedScopeRect } from './scope.utils.js';
-
-import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
-import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementPlan } from './planner.utils.js';
+import { getAllocatedScopeRect } from './scope.utils.js';
 import type { WorkspaceScopeRectResolver } from './scope.utils.js';
-
-import type { WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 
 export interface WorkspaceSplitPreference {
   allocation: WorkspacePlacedRegion[];

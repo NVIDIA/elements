@@ -3,11 +3,12 @@
 
 import { css, html, LitElement } from 'lit';
 import { state } from 'lit/decorators/state.js';
+
 import { keyNavigationGrid } from '@nvidia-elements/core/internal';
 
 export default {
   title: 'Internal/Controllers'
-}
+};
 
 const styles = css`
   section {
@@ -44,7 +45,7 @@ class DemoKeyNavigationGridController extends LitElement {
     return {
       rows: this.shadowRoot.querySelectorAll<HTMLElement>('.row'),
       cells: this.shadowRoot.querySelectorAll<HTMLElement>('.cell')
-    }
+    };
   }
 
   @state() private selected = '0,0';
@@ -57,11 +58,19 @@ class DemoKeyNavigationGridController extends LitElement {
       <p nve-text="body">Selected: ${this.selected}</p>
       <p nve-text="body">Active: ${this.active}</p>
       <section @nve-key-change=${e => (this.active = e.detail.activeItem.textContent)}>
-        ${Array.from(Array(10).keys()).map(() => Array.from(Array(10).keys())).map((r, ri) => html`<div class="row">
-          ${r.map(c => html`<div class="cell">
-            <button ?selected=${this.selected === `${ri}-${c}`} @click=${e => (this.selected = e.target.innerText)}>${ri}-${c}</button>
-          </div>`)}
-        </div>`)}
+        ${Array.from(Array(10).keys())
+          .map(() => Array.from(Array(10).keys()))
+          .map(
+            (r, ri) =>
+              html`<div class="row">
+                ${r.map(
+                  c =>
+                    html`<div class="cell">
+                      <button ?selected=${this.selected === `${ri}-${c}`} @click=${e => (this.selected = e.target.innerText)}>${ri}-${c}</button>
+                    </div>`
+                )}
+              </div>`
+          )}
       </section>
     `;
   }

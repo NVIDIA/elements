@@ -3,12 +3,13 @@
 
 import { LitElement, unsafeCSS, html, nothing } from 'lit';
 import { state } from 'lit/decorators/state.js';
+
 import { getItems, grid } from '../test/demo.js';
 import layout from '@nvidia-elements/styles/layout.css?inline';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/drag-handle/define.js';
-import '@nvidia-elements/core/badge/define.js'
+import '@nvidia-elements/core/badge/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/checkbox/define.js';
@@ -31,7 +32,7 @@ import '@nvidia-elements/core/tooltip/define.js';
 
 export default {
   title: 'Elements/Data Grid',
-  component: 'nve-grid',
+  component: 'nve-grid'
 };
 
 /**
@@ -39,16 +40,24 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -56,103 +65,99 @@ export const Default = {
  * @summary The datagrid follows the ARIA Authoring Practices Guide for standardized keyboard navigation.
  */
 export const Keynav = {
-  render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column width="150px">Key</nve-grid-column>
-    <nve-grid-column>Function</nve-grid-column>
-  </nve-grid-header>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Right Arrow</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>Moves focus one cell to the right.</li>
-        <li>If focus is on the right-most cell in the row, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Left Arrow</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>Moves focus one cell to the left.</li>
-        <li>If focus is on the left-most cell in the row, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Down Arrow</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>Moves focus one cell down.</li>
-        <li>If focus is on the bottom cell in the column, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Up Arrow</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>Moves focus one cell Up.</li>
-        <li>If focus is on the top cell in the column, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Page Down</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>In example 3, moves focus down five rows, scrolling so the bottom row in the currently visible set of rows becomes the first visible row.</li>
-        <li>If focus is in the last row, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Page Up</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <ul nve-text="list">
-        <li>In example 3, moves focus up 5 rows, scrolling so the top row in the currently visible set of rows becomes the last visible row.</li>
-        <li>If focus is in the first row of the grid, focus does not move.</li>
-      </ul>
-    </nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Home</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>Moves focus to the first cell in the row that contains focus.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>End</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>Moves focus to the last cell in the row that contains focus.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Control</kbd> + <kbd>Home</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>Moves focus to the first cell in the first row.</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <kbd>Control</kbd> + <kbd>End</kbd>
-    </nve-grid-cell>
-    <nve-grid-cell>Moves focus to the last cell in the last row.</nve-grid-cell>
-  </nve-grid-row>
-</nve-grid>`
+  render: () =>
+    html` <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column width="150px">Key</nve-grid-column>
+        <nve-grid-column>Function</nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Right Arrow</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>Moves focus one cell to the right.</li>
+            <li>If focus is on the right-most cell in the row, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Left Arrow</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>Moves focus one cell to the left.</li>
+            <li>If focus is on the left-most cell in the row, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Down Arrow</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>Moves focus one cell down.</li>
+            <li>If focus is on the bottom cell in the column, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Up Arrow</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>Moves focus one cell Up.</li>
+            <li>If focus is on the top cell in the column, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Page Down</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>In example 3, moves focus down five rows, scrolling so the bottom row in the currently visible set of rows becomes the first visible row.</li>
+            <li>If focus is in the last row, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Page Up</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <ul nve-text="list">
+            <li>In example 3, moves focus up 5 rows, scrolling so the top row in the currently visible set of rows becomes the last visible row.</li>
+            <li>If focus is in the first row of the grid, focus does not move.</li>
+          </ul>
+        </nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>Home</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>Moves focus to the first cell in the row that contains focus.</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <kbd>End</kbd>
+        </nve-grid-cell>
+        <nve-grid-cell>Moves focus to the last cell in the row that contains focus.</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell> <kbd>Control</kbd> + <kbd>Home</kbd> </nve-grid-cell>
+        <nve-grid-cell>Moves focus to the first cell in the first row.</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell> <kbd>Control</kbd> + <kbd>End</kbd> </nve-grid-cell>
+        <nve-grid-cell>Moves focus to the last cell in the last row.</nve-grid-cell>
+      </nve-grid-row>
+    </nve-grid>`
 };
 
 /**
@@ -160,26 +165,34 @@ export const Keynav = {
  */
 export const MultiSelect = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column width="max-content" position="fixed">
-      <nve-checkbox>
-        <input type="checkbox" aria-label="select all rows" />
-      </nve-checkbox>
-    </nve-grid-column>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      <nve-grid-cell>
-        <nve-checkbox>
-          <input type="checkbox" ?checked=${r === 1} aria-label="select row ${r}" />
-        </nve-checkbox>
-      </nve-grid-cell>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column width="max-content" position="fixed">
+          <nve-checkbox>
+            <input type="checkbox" aria-label="select all rows" />
+          </nve-checkbox>
+        </nve-grid-column>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              <nve-grid-cell>
+                <nve-checkbox>
+                  <input type="checkbox" ?checked=${r === 1} aria-label="select row ${r}" />
+                </nve-checkbox>
+              </nve-grid-cell>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -189,32 +202,40 @@ export const MultiSelect = {
  */
 export const BulkActions = {
   render: () => html`
-<nve-grid style="height: 400px">
-  <nve-grid-header>
-    <nve-grid-column width="max-content" position="fixed">
-      <nve-checkbox>
-        <input type="checkbox" aria-label="select all rows" />
-      </nve-checkbox>
-    </nve-grid-column>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(20).fill('').map((_, r) => html`
-    <nve-grid-row .selected=${r === 1}>
-      <nve-grid-cell>
-        <nve-checkbox>
-          <input type="checkbox" ?checked=${r === 1} aria-label="select row ${r}" />
-        </nve-checkbox>
-      </nve-grid-cell>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-toolbar status="accent" slot="footer">
-    <nve-icon-button container="flat" icon-name="cancel" slot="prefix"></nve-icon-button>
-    <p nve-text="body">1 selected</p>
-    <nve-button container="flat" interaction="destructive" slot="suffix">delete</nve-button>
-    <nve-icon-button container="flat" icon-name="more-actions" slot="suffix"></nve-icon-button>
-  </nve-toolbar>
-</nve-grid>
+    <nve-grid style="height: 400px">
+      <nve-grid-header>
+        <nve-grid-column width="max-content" position="fixed">
+          <nve-checkbox>
+            <input type="checkbox" aria-label="select all rows" />
+          </nve-checkbox>
+        </nve-grid-column>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(20)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row .selected=${r === 1}>
+              <nve-grid-cell>
+                <nve-checkbox>
+                  <input type="checkbox" ?checked=${r === 1} aria-label="select row ${r}" />
+                </nve-checkbox>
+              </nve-grid-cell>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-toolbar status="accent" slot="footer">
+        <nve-icon-button container="flat" icon-name="cancel" slot="prefix"></nve-icon-button>
+        <p nve-text="body">1 selected</p>
+        <nve-button container="flat" interaction="destructive" slot="suffix">delete</nve-button>
+        <nve-icon-button container="flat" icon-name="more-actions" slot="suffix"></nve-icon-button>
+      </nve-toolbar>
+    </nve-grid>
   `
 };
 
@@ -227,22 +248,30 @@ export const BulkActions = {
  */
 export const SingleSelect = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column width="max-content" position="fixed"></nve-grid-column>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      <nve-grid-cell>
-        <nve-radio>
-          <input type="radio" ?checked=${r === 1} name="single-select" .value=${`${r}`} aria-label="select row ${r}" />
-        </nve-radio>
-      </nve-grid-cell>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column width="max-content" position="fixed"></nve-grid-column>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              <nve-grid-cell>
+                <nve-radio>
+                  <input type="radio" ?checked=${r === 1} name="single-select" .value=${`${r}`} aria-label="select row ${r}" />
+                </nve-radio>
+              </nve-grid-cell>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -252,27 +281,40 @@ export const SingleSelect = {
  */
 export const RowAction = {
   render: () => html`
-<nve-dropdown id="row-actions-dropdown" align="end">
-  <nve-menu>
-    <nve-menu-item>action 1</nve-menu-item>
-    <nve-menu-item>action 2</nve-menu-item>
-    <nve-menu-item>action 3</nve-menu-item>
-  </nve-menu>
-</nve-dropdown>
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-    <nve-grid-column width="max-content" aria-label="additonal actions" position="fixed"></nve-grid-column>
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-      <nve-grid-cell>
-        <nve-icon-button id="action-${r}" popovertarget="row-actions-dropdown" container="flat" icon-name="more-actions" aria-label="row ${r} actions"></nve-icon-button>
-      </nve-grid-cell>
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-dropdown id="row-actions-dropdown" align="end">
+      <nve-menu>
+        <nve-menu-item>action 1</nve-menu-item>
+        <nve-menu-item>action 2</nve-menu-item>
+        <nve-menu-item>action 3</nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+        <nve-grid-column width="max-content" aria-label="additonal actions" position="fixed"></nve-grid-column>
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+              <nve-grid-cell>
+                <nve-icon-button
+                  id="action-${r}"
+                  popovertarget="row-actions-dropdown"
+                  container="flat"
+                  icon-name="more-actions"
+                  aria-label="row ${r} actions"></nve-icon-button>
+              </nve-grid-cell>
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -281,77 +323,79 @@ export const RowAction = {
  */
 export const RowGroups = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column width="max-content" aria-label="expand groups" position="fixed"></nve-grid-column>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session 2yuecae SSD uploads"></nve-icon-button>
-    </nve-grid-cell>
-    <nve-grid-cell>Session: 2yuecae</nve-grid-cell>
-    <nve-grid-cell>upload</nve-grid-cell>
-    <nve-grid-cell>pending</nve-grid-cell>
-    <nve-grid-cell>p3</nve-grid-cell>
-    <nve-grid-cell>12/04/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row selected>
-    <nve-grid-cell>
-      <nve-icon-button icon-name="caret" container="flat" direction="down" aria-label="view session mvwgh3t SSD uploads"></nve-icon-button>
-    </nve-grid-cell>
-    <nve-grid-cell>Session: mvwgh3t</nve-grid-cell>
-    <nve-grid-cell>upload</nve-grid-cell>
-    <nve-grid-cell>pending</nve-grid-cell>
-    <nve-grid-cell>p0</nve-grid-cell>
-    <nve-grid-cell>12/11/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell></nve-grid-cell>
-    <nve-grid-cell>SSD: mvwgh3t</nve-grid-cell>
-    <nve-grid-cell>validating</nve-grid-cell>
-    <nve-grid-cell>pending</nve-grid-cell>
-    <nve-grid-cell>p0</nve-grid-cell>
-    <nve-grid-cell>12/11/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell></nve-grid-cell>
-    <nve-grid-cell>SSD: qudbd8x</nve-grid-cell>
-    <nve-grid-cell>uploading</nve-grid-cell>
-    <nve-grid-cell>finished</nve-grid-cell>
-    <nve-grid-cell>p0</nve-grid-cell>
-    <nve-grid-cell>12/11/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell></nve-grid-cell>
-    <nve-grid-cell>SSD: j8hvikt</nve-grid-cell>
-    <nve-grid-cell>queuing</nve-grid-cell>
-    <nve-grid-cell>running</nve-grid-cell>
-    <nve-grid-cell>p0</nve-grid-cell>
-    <nve-grid-cell>12/11/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session bg5ujqp SSD uploads"></nve-icon-button>
-    </nve-grid-cell>
-    <nve-grid-cell>Session: bg5ujqp</nve-grid-cell>
-    <nve-grid-cell>upload</nve-grid-cell>
-    <nve-grid-cell>pending</nve-grid-cell>
-    <nve-grid-cell>p1</nve-grid-cell>
-    <nve-grid-cell>12/12/22</nve-grid-cell>
-  </nve-grid-row>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session 6ruehvh SSD uploads"></nve-icon-button>
-    </nve-grid-cell>
-    <nve-grid-cell>Session: 6ruehvh</nve-grid-cell>
-    <nve-grid-cell>upload</nve-grid-cell>
-    <nve-grid-cell>pending</nve-grid-cell>
-    <nve-grid-cell>p2</nve-grid-cell>
-    <nve-grid-cell>12/09/22</nve-grid-cell>
-  </nve-grid-row>
-</nve-grid>
-`
+    <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column width="max-content" aria-label="expand groups" position="fixed"></nve-grid-column>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session 2yuecae SSD uploads"></nve-icon-button>
+        </nve-grid-cell>
+        <nve-grid-cell>Session: 2yuecae</nve-grid-cell>
+        <nve-grid-cell>upload</nve-grid-cell>
+        <nve-grid-cell>pending</nve-grid-cell>
+        <nve-grid-cell>p3</nve-grid-cell>
+        <nve-grid-cell>12/04/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row selected>
+        <nve-grid-cell>
+          <nve-icon-button icon-name="caret" container="flat" direction="down" aria-label="view session mvwgh3t SSD uploads"></nve-icon-button>
+        </nve-grid-cell>
+        <nve-grid-cell>Session: mvwgh3t</nve-grid-cell>
+        <nve-grid-cell>upload</nve-grid-cell>
+        <nve-grid-cell>pending</nve-grid-cell>
+        <nve-grid-cell>p0</nve-grid-cell>
+        <nve-grid-cell>12/11/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell></nve-grid-cell>
+        <nve-grid-cell>SSD: mvwgh3t</nve-grid-cell>
+        <nve-grid-cell>validating</nve-grid-cell>
+        <nve-grid-cell>pending</nve-grid-cell>
+        <nve-grid-cell>p0</nve-grid-cell>
+        <nve-grid-cell>12/11/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell></nve-grid-cell>
+        <nve-grid-cell>SSD: qudbd8x</nve-grid-cell>
+        <nve-grid-cell>uploading</nve-grid-cell>
+        <nve-grid-cell>finished</nve-grid-cell>
+        <nve-grid-cell>p0</nve-grid-cell>
+        <nve-grid-cell>12/11/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell></nve-grid-cell>
+        <nve-grid-cell>SSD: j8hvikt</nve-grid-cell>
+        <nve-grid-cell>queuing</nve-grid-cell>
+        <nve-grid-cell>running</nve-grid-cell>
+        <nve-grid-cell>p0</nve-grid-cell>
+        <nve-grid-cell>12/11/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session bg5ujqp SSD uploads"></nve-icon-button>
+        </nve-grid-cell>
+        <nve-grid-cell>Session: bg5ujqp</nve-grid-cell>
+        <nve-grid-cell>upload</nve-grid-cell>
+        <nve-grid-cell>pending</nve-grid-cell>
+        <nve-grid-cell>p1</nve-grid-cell>
+        <nve-grid-cell>12/12/22</nve-grid-cell>
+      </nve-grid-row>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <nve-icon-button icon-name="caret" container="flat" direction="right" aria-label="view session 6ruehvh SSD uploads"></nve-icon-button>
+        </nve-grid-cell>
+        <nve-grid-cell>Session: 6ruehvh</nve-grid-cell>
+        <nve-grid-cell>upload</nve-grid-cell>
+        <nve-grid-cell>pending</nve-grid-cell>
+        <nve-grid-cell>p2</nve-grid-cell>
+        <nve-grid-cell>12/09/22</nve-grid-cell>
+      </nve-grid-row>
+    </nve-grid>
+  `
 };
 
 /**
@@ -359,19 +403,27 @@ export const RowGroups = {
  */
 export const Footer = {
   render: () => html`
-<nve-grid style="height: 400px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(14).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>
-    <p nve-text="body">footer content</p>
-  </nve-grid-footer>
-</nve-grid>
+    <nve-grid style="height: 400px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(14)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>
+        <p nve-text="body">footer content</p>
+      </nve-grid-footer>
+    </nve-grid>
   `
 };
 
@@ -381,19 +433,27 @@ export const Footer = {
  */
 export const Pagination = {
   render: () => html`
-<nve-grid style="height: 370px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>
-    <nve-pagination value="1" items="100" step="10"></nve-pagination>
-  </nve-grid-footer>
-</nve-grid>
+    <nve-grid style="height: 370px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>
+        <nve-pagination value="1" items="100" step="10"></nve-pagination>
+      </nve-grid-footer>
+    </nve-grid>
   `
 };
 
@@ -403,17 +463,25 @@ export const Pagination = {
  */
 export const Scroll = {
   render: () => html`
-<nve-grid style="height: 402px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(100).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>footer</nve-grid-footer>
-</nve-grid>
+    <nve-grid style="height: 402px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(100)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>footer</nve-grid-footer>
+    </nve-grid>
   `
 };
 
@@ -422,26 +490,34 @@ export const Scroll = {
  */
 export const ScrollPosition = {
   render: () => html`
-<nve-grid id="scroll-position-grid" style="height: 402px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(20).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>
-    <nve-button id="scroll-top-button">scroll top</nve-button>
-  </nve-grid-footer>
-</nve-grid>
-<script type="module">
-  const grid = document.querySelector('#scroll-position-grid');
-  const button = document.querySelector('#scroll-top-button');
-  button.addEventListener('click', () => {
-    grid.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-</script>
+    <nve-grid id="scroll-position-grid" style="height: 402px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(20)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>
+        <nve-button id="scroll-top-button">scroll top</nve-button>
+      </nve-grid-footer>
+    </nve-grid>
+    <script type="module">
+      const grid = document.querySelector('#scroll-position-grid');
+      const button = document.querySelector('#scroll-top-button');
+      button.addEventListener('click', () => {
+        grid.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    </script>
   `
 };
 
@@ -453,21 +529,31 @@ export const ScrollPosition = {
  */
 export const FullHeight = {
   render: () => html`
-<section nve-layout="column gap:lg" style="height: 500px; padding: var(--nve-ref-size-100); border: 1px solid var(--nve-ref-border-color-emphasis); resize: vertical; overflow: hidden;">
-  <nve-search>
-    <input type="search" aria-label="search" placeholder="search" />
-  </nve-search>
-  <nve-grid style="height: 100%; min-height: 0;">
-    <nve-grid-header>
-      ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-    </nve-grid-header>
-    ${Array(10).fill('').map((_, r) => html`
-      <nve-grid-row>
-        ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-      </nve-grid-row>
-    `)}
-  </nve-grid>
-</section>
+    <section
+      nve-layout="column gap:lg"
+      style="height: 500px; padding: var(--nve-ref-size-100); border: 1px solid var(--nve-ref-border-color-emphasis); resize: vertical; overflow: hidden;">
+      <nve-search>
+        <input type="search" aria-label="search" placeholder="search" />
+      </nve-search>
+      <nve-grid style="height: 100%; min-height: 0;">
+        <nve-grid-header>
+          ${Array(5)
+            .fill('')
+            .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+        </nve-grid-header>
+        ${Array(10)
+          .fill('')
+          .map(
+            (_, r) => html`
+              <nve-grid-row>
+                ${Array(5)
+                  .fill('')
+                  .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+              </nve-grid-row>
+            `
+          )}
+      </nve-grid>
+    </section>
   `
 };
 
@@ -477,28 +563,39 @@ export const FullHeight = {
  */
 export const ColumnAction = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`
-      <nve-grid-column>
-        column ${i} <nve-icon-button container="flat" popovertarget="grid-column-action-dropdown" icon-name="more-actions" slot="actions"></nve-icon-button>
-      </nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
-<nve-dropdown id="grid-column-action-dropdown">
-  <nve-search rounded>
-    <input type="search" placeholder="search column" aria-label="search apps" />
-  </nve-search>
-  <nve-menu>
-    <nve-menu-item><nve-icon name="gear"></nve-icon> settings</nve-menu-item>
-    <nve-menu-item><nve-icon name="star"></nve-icon> favorites</nve-menu-item>
-  </nve-menu>
-</nve-dropdown>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map(
+            (_, i) =>
+              html` <nve-grid-column>
+                column ${i}
+                <nve-icon-button container="flat" popovertarget="grid-column-action-dropdown" icon-name="more-actions" slot="actions"></nve-icon-button>
+              </nve-grid-column>`
+          )}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
+    <nve-dropdown id="grid-column-action-dropdown">
+      <nve-search rounded>
+        <input type="search" placeholder="search column" aria-label="search apps" />
+      </nve-search>
+      <nve-menu>
+        <nve-menu-item><nve-icon name="gear"></nve-icon> settings</nve-menu-item>
+        <nve-menu-item><nve-icon name="star"></nve-icon> favorites</nve-menu-item>
+      </nve-menu>
+    </nve-dropdown>
   `
 };
 
@@ -507,17 +604,25 @@ export const ColumnAction = {
  */
 export const ColumnWidth = {
   render: () => html`
-<nve-grid style="height: 400px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column width=${i !== 4 ? '300px' : ''}>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>footer content</nve-grid-footer>
-</nve-grid>
+    <nve-grid style="height: 400px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column width=${i !== 4 ? '300px' : ''}>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>footer content</nve-grid-footer>
+    </nve-grid>
   `
 };
 
@@ -527,16 +632,24 @@ export const ColumnWidth = {
  */
 export const Content = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -546,16 +659,24 @@ export const Content = {
  */
 export const ColumnFixed = {
   render: () => html`
-<nve-grid style="height: 400px; max-width: 800px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column position=${i === 0 ? 'fixed' : ''} width="200px">column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid style="height: 400px; max-width: 800px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column position=${i === 0 ? 'fixed' : ''} width="200px">column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -564,16 +685,24 @@ export const ColumnFixed = {
  */
 export const ColumnMultiFixed = {
   render: () => html`
-<nve-grid style="height: 400px; max-width: 800px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column position=${(i === 0) || (i === 4) ? 'fixed' : ''} width="200px">column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid style="height: 400px; max-width: 800px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column position=${i === 0 || i === 4 ? 'fixed' : ''} width="200px">column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -582,23 +711,29 @@ export const ColumnMultiFixed = {
  */
 export const ColumnStackFixed = {
   render: () => html`
-<nve-grid style="height: 400px; max-width: 800px">
-  <nve-grid-header>
-    <nve-grid-column position="fixed" width="100px">Column 1</nve-grid-column>
-    <nve-grid-column position="fixed" width="100px">Column 2</nve-grid-column>
-    <nve-grid-column width="200px">Column 3</nve-grid-column>
-    <nve-grid-column width="200px">Column 4</nve-grid-column>
-    <nve-grid-column width="200px">Column 5</nve-grid-column>
-    <nve-grid-column width="200px">Column 6</nve-grid-column>
-    <nve-grid-column position="fixed" width="100px">Column 7</nve-grid-column>
-    <nve-grid-column position="fixed" width="100px">Column 8</nve-grid-column>
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(8).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid style="height: 400px; max-width: 800px">
+      <nve-grid-header>
+        <nve-grid-column position="fixed" width="100px">Column 1</nve-grid-column>
+        <nve-grid-column position="fixed" width="100px">Column 2</nve-grid-column>
+        <nve-grid-column width="200px">Column 3</nve-grid-column>
+        <nve-grid-column width="200px">Column 4</nve-grid-column>
+        <nve-grid-column width="200px">Column 5</nve-grid-column>
+        <nve-grid-column width="200px">Column 6</nve-grid-column>
+        <nve-grid-column position="fixed" width="100px">Column 7</nve-grid-column>
+        <nve-grid-column position="fixed" width="100px">Column 8</nve-grid-column>
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(8)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -607,41 +742,49 @@ export const ColumnStackFixed = {
  */
 export const ColumnDynamicFixed = {
   render: () => html`
-<nve-grid id="column-dynamic-fixed-grid" style="height: 400px;">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column width="200px" position=${(i === 0) || (i === 4) ? 'fixed' : ''}>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-  <nve-grid-footer>
-    <nve-button container="flat">add column</nve-button>
-  </nve-grid-footer>
-</nve-grid>
-<script type="module">
-  const grid = document.querySelector('#column-dynamic-fixed-grid');
-  const button = grid.querySelector('nve-button');
-  button.addEventListener('click', () => {
-    const columns = Array.from(grid.querySelectorAll('nve-grid-column'));
-    columns.filter((_ , i) => i !== 0).forEach(column => column.position = null);
+    <nve-grid id="column-dynamic-fixed-grid" style="height: 400px;">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column width="200px" position=${i === 0 || i === 4 ? 'fixed' : ''}>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+      <nve-grid-footer>
+        <nve-button container="flat">add column</nve-button>
+      </nve-grid-footer>
+    </nve-grid>
+    <script type="module">
+      const grid = document.querySelector('#column-dynamic-fixed-grid');
+      const button = grid.querySelector('nve-button');
+      button.addEventListener('click', () => {
+        const columns = Array.from(grid.querySelectorAll('nve-grid-column'));
+        columns.filter((_, i) => i !== 0).forEach(column => (column.position = null));
 
-    // add new column
-    const newColumn = document.createElement('nve-grid-column');
-    newColumn.position = 'fixed';
-    newColumn.width = '200px';
-    newColumn.textContent = 'column ' + columns.length;
-    grid.querySelector('nve-grid-header').appendChild(newColumn);
+        // add new column
+        const newColumn = document.createElement('nve-grid-column');
+        newColumn.position = 'fixed';
+        newColumn.width = '200px';
+        newColumn.textContent = 'column ' + columns.length;
+        grid.querySelector('nve-grid-header').appendChild(newColumn);
 
-    // add new cell to each row to the end
-    grid.querySelectorAll('nve-grid-row').forEach((row, i) => {
-      const cell = document.createElement('nve-grid-cell');
-      cell.textContent = 'cell ' + i + '-' + columns.length;
-      row.appendChild(cell);
-    });
-  });
-</script>
+        // add new cell to each row to the end
+        grid.querySelectorAll('nve-grid-row').forEach((row, i) => {
+          const cell = document.createElement('nve-grid-cell');
+          cell.textContent = 'cell ' + i + '-' + columns.length;
+          row.appendChild(cell);
+        });
+      });
+    </script>
   `
 };
 
@@ -651,16 +794,24 @@ export const ColumnDynamicFixed = {
  */
 export const ColumnAlignCenter = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column column-align="center">column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column column-align="center">column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -670,16 +821,24 @@ export const ColumnAlignCenter = {
  */
 export const ColumnAlignEnd = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column column-align="end">column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column column-align="end">column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -689,64 +848,82 @@ export const ColumnAlignEnd = {
  */
 export const ColumnAlignStart = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column column-align="start">column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column column-align="start">column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
 /**
- * @summary Users can customize their data view through a dropdown menu above the grid, 
+ * @summary Users can customize their data view through a dropdown menu above the grid,
  * allowing them to show/hide columns and restore default settings for a personalized experience.
  */
 export const DisplaySettings = {
   render: () => html`
-<div nve-layout="column gap:md full">
-  <nve-dropdown closable id="column-settings-dropdown">
-    <nve-checkbox-group style="width: 175px">
-      <label>Columns</label>
-      <nve-checkbox>
-        <label>Column 1</label>
-        <input type="checkbox" checked />
-      </nve-checkbox>
-      <nve-checkbox>
-        <label>Column 2</label>
-        <input type="checkbox" checked />
-      </nve-checkbox>
-      <nve-checkbox>
-        <label>Column 3</label>
-        <input type="checkbox" checked />
-      </nve-checkbox>
-      <nve-checkbox>
-        <label>Column 4</label>
-        <input type="checkbox" checked />
-      </nve-checkbox>
-    </nve-checkbox-group>
-    <nve-divider></nve-divider>
-    <nve-button popovertarget="column-settings-dropdown" popovertargetaction="hide" interaction="destructive" container="flat" style="--height: initial">restore settings</nve-button>
-  </nve-dropdown>
-  <div nve-layout="row gap:sm align:vertical-center">
-    <p nve-text="body muted">1,145 results found</p>
-    <nve-button popovertarget="column-settings-dropdown">Display Settings</nve-button>
-  </div>
-  <nve-grid>
-    <nve-grid-header>
-      ${Array(4).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-    </nve-grid-header>
-    ${Array(10).fill('').map((_, r) => html`
-      <nve-grid-row>
-        ${Array(4).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
-      </nve-grid-row>
-    `)}
-  </nve-grid>
-</div>
+    <div nve-layout="column gap:md full">
+      <nve-dropdown closable id="column-settings-dropdown">
+        <nve-checkbox-group style="width: 175px">
+          <label>Columns</label>
+          <nve-checkbox>
+            <label>Column 1</label>
+            <input type="checkbox" checked />
+          </nve-checkbox>
+          <nve-checkbox>
+            <label>Column 2</label>
+            <input type="checkbox" checked />
+          </nve-checkbox>
+          <nve-checkbox>
+            <label>Column 3</label>
+            <input type="checkbox" checked />
+          </nve-checkbox>
+          <nve-checkbox>
+            <label>Column 4</label>
+            <input type="checkbox" checked />
+          </nve-checkbox>
+        </nve-checkbox-group>
+        <nve-divider></nve-divider>
+        <nve-button popovertarget="column-settings-dropdown" popovertargetaction="hide" interaction="destructive" container="flat" style="--height: initial"
+          >restore settings</nve-button
+        >
+      </nve-dropdown>
+      <div nve-layout="row gap:sm align:vertical-center">
+        <p nve-text="body muted">1,145 results found</p>
+        <nve-button popovertarget="column-settings-dropdown">Display Settings</nve-button>
+      </div>
+      <nve-grid>
+        <nve-grid-header>
+          ${Array(4)
+            .fill('')
+            .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+        </nve-grid-header>
+        ${Array(10)
+          .fill('')
+          .map(
+            (_, r) => html`
+              <nve-grid-row>
+                ${Array(4)
+                  .fill('')
+                  .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell> `)}
+              </nve-grid-row>
+            `
+          )}
+      </nve-grid>
+    </div>
   `
 };
 
@@ -755,26 +932,26 @@ export const DisplaySettings = {
  */
 export const RowSort = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column>
-      None <nve-sort-button sort="none"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>
-      Ascending <nve-sort-button sort="ascending"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>
-      Descending <nve-sort-button sort="descending"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>Default</nve-grid-column>
-    <nve-grid-column>Default</nve-grid-column>
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column> None <nve-sort-button sort="none"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column> Ascending <nve-sort-button sort="ascending"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column> Descending <nve-sort-button sort="descending"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column>Default</nve-grid-column>
+        <nve-grid-column>Default</nve-grid-column>
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -786,22 +963,24 @@ export const RowSort = {
  */
 export const CSSAnchor = {
   render: () => html`
-  <nve-grid style="height: 200px;">
-    <nve-grid-header>
-      <nve-grid-column>Empty</nve-grid-column>
-    </nve-grid-header>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell><span id="target">Target 1</span></nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-    <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
-  </nve-grid>
-  <nve-tooltip anchor="target" position="right">My tooltip</nve-tooltip>
+    <nve-grid style="height: 200px;">
+      <nve-grid-header>
+        <nve-grid-column>Empty</nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row
+        ><nve-grid-cell><span id="target">Target 1</span></nve-grid-cell></nve-grid-row
+      >
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+      <nve-grid-row><nve-grid-cell>Empty</nve-grid-cell></nve-grid-row>
+    </nve-grid>
+    <nve-tooltip anchor="target" position="right">My tooltip</nve-tooltip>
   `
 };
 
@@ -816,7 +995,9 @@ class RowSortDemo extends LitElement {
     }
 
     if (this.sort === 'descending') {
-      return getItems().sort((a: { field1: { value: string } }, b: { field1: { value: string } }) => a.field1.value.localeCompare(b.field1.value)).reverse();
+      return getItems()
+        .sort((a: { field1: { value: string } }, b: { field1: { value: string } }) => a.field1.value.localeCompare(b.field1.value))
+        .reverse();
     }
 
     return getItems();
@@ -826,17 +1007,18 @@ class RowSortDemo extends LitElement {
     return html`
       <nve-grid>
         <nve-grid-header>
-        ${Object.entries(this.items[0]).map(([, column], i) => html`
-          <nve-grid-column>
-            ${column.label} ${i === 0 ? html`<nve-sort-button .sort=${this.sort} @sort=${e => this.sort = e.detail.next}></nve-sort-button>` : nothing}
-          </nve-grid-column>`)}
+          ${Object.entries(this.items[0]).map(
+            ([, column], i) =>
+              html` <nve-grid-column>
+                ${column.label} ${i === 0 ? html`<nve-sort-button .sort=${this.sort} @sort=${e => (this.sort = e.detail.next)}></nve-sort-button>` : nothing}
+              </nve-grid-column>`
+          )}
         </nve-grid-header>
-        ${this.items.map(row => html`
-        <nve-grid-row>
-          ${Object.entries(row).map(([, cell]) => html`<nve-grid-cell>${cell.value}</nve-grid-cell> `)}
-        </nve-grid-row>`)}
+        ${this.items.map(
+          row => html` <nve-grid-row> ${Object.entries(row).map(([, cell]) => html`<nve-grid-cell>${cell.value}</nve-grid-cell> `)} </nve-grid-row>`
+        )}
       </nve-grid>
-    `
+    `;
   }
 }
 
@@ -855,23 +1037,19 @@ class InfiniteScrollDemo extends LitElement {
 
   @state() private rows = this.#group(grid(10000).rows, 100);
 
-  @state() private grid: { columns: { id: string; label: string; sort: string }[]; rows: Partial<{ id: string; cells: { id: string; label: string }[] }>[] } = grid(0, 4)
+  @state() private grid: { columns: { id: string; label: string; sort: string }[]; rows: Partial<{ id: string; cells: { id: string; label: string }[] }>[] } =
+    grid(0, 4);
 
   render() {
     return html`
       <nve-grid style="height: 400px" @scrollboxend=${() => this.#loadGroup()}>
-        <nve-grid-header>
-          ${this.grid.columns.map(column => html`<nve-grid-column>${column.label}</nve-grid-column>`)}
-        </nve-grid-header>
-        ${this.grid.rows.map(row => html`
-        <nve-grid-row>
-          ${row.cells.map(cell => html`<nve-grid-cell>${cell.label}</nve-grid-cell> `)}
-        </nve-grid-row>`)}
+        <nve-grid-header> ${this.grid.columns.map(column => html`<nve-grid-column>${column.label}</nve-grid-column>`)} </nve-grid-header>
+        ${this.grid.rows.map(row => html` <nve-grid-row> ${row.cells.map(cell => html`<nve-grid-cell>${cell.label}</nve-grid-cell> `)} </nve-grid-row>`)}
         <nve-grid-footer>
           <p nve-text="body">Items ${this.grid.rows.length} / 10000</p>
         </nve-grid-footer>
       </nve-grid>
-    `
+    `;
   }
 
   connectedCallback() {
@@ -912,49 +1090,49 @@ export const PerformanceInfiniteScroll = {
  */
 export const Performance = {
   render: () => html`
-  <section id="grid-performance-demo" nve-layout="column gap:md full" style="height: 500px;">
-    <nve-button>show large grid</nve-button>
-    <p nve-text="body muted">1000 rows, 4000 cells</p>
-  </section>
-  <script type="module">
-    import '@nvidia-elements/core/grid/define.js';
-    const section = document.getElementById('grid-performance-demo');
-    const button = section.querySelector('nve-button');
+    <section id="grid-performance-demo" nve-layout="column gap:md full" style="height: 500px;">
+      <nve-button>show large grid</nve-button>
+      <p nve-text="body muted">1000 rows, 4000 cells</p>
+    </section>
+    <script type="module">
+      import '@nvidia-elements/core/grid/define.js';
+      const section = document.getElementById('grid-performance-demo');
+      const button = section.querySelector('nve-button');
 
-    button.addEventListener('click', () => {
-      const existingGrid = section.querySelector('nve-grid');
-      if (existingGrid) {
-        existingGrid.remove();
-      } else {
-        const grid = document.createElement('nve-grid');
-        grid.style.setProperty('height', '400px');
-        grid.style.setProperty('max-width', '1024px');
+      button.addEventListener('click', () => {
+        const existingGrid = section.querySelector('nve-grid');
+        if (existingGrid) {
+          existingGrid.remove();
+        } else {
+          const grid = document.createElement('nve-grid');
+          grid.style.setProperty('height', '400px');
+          grid.style.setProperty('max-width', '1024px');
 
-        const header = document.createElement('nve-grid-header');
-        const columns = new Array(4).fill('').map((_, i) => {
-          const column = document.createElement('nve-grid-column');
-          column.setAttribute('width', '25%');
-          column.textContent = 'Column ' + i;
-          return column;
-        });
-
-        const rows = new Array(1000).fill('').map((_, i) => {
-          const row = document.createElement('nve-grid-row');
-          new Array(4).fill('').forEach((_, c) => {
-            const cell = document.createElement('nve-grid-cell');
-            cell.textContent = 'Cell ' + i + '-' + c;
-            row.appendChild(cell);
+          const header = document.createElement('nve-grid-header');
+          const columns = new Array(4).fill('').map((_, i) => {
+            const column = document.createElement('nve-grid-column');
+            column.setAttribute('width', '25%');
+            column.textContent = 'Column ' + i;
+            return column;
           });
-          return row;
-        });
 
-        header.append(...columns);
-        grid.appendChild(header);
-        grid.append(...rows);
-        section.appendChild(grid);
-      }
-    });
-  </script>
+          const rows = new Array(1000).fill('').map((_, i) => {
+            const row = document.createElement('nve-grid-row');
+            new Array(4).fill('').forEach((_, c) => {
+              const cell = document.createElement('nve-grid-cell');
+              cell.textContent = 'Cell ' + i + '-' + c;
+              row.appendChild(cell);
+            });
+            return row;
+          });
+
+          header.append(...columns);
+          grid.appendChild(header);
+          grid.append(...rows);
+          section.appendChild(grid);
+        }
+      });
+    </script>
   `
 };
 
@@ -964,41 +1142,40 @@ export const Performance = {
  */
 export const PerformanceVirtualScroll = {
   render: () => html`
-<nve-grid id="virtual-jobs" aria-label="Training jobs" aria-rowcount="10002" stripe>
-  <nve-grid-header aria-rowindex="1">
-    <nve-grid-column>Job</nve-grid-column>
-    <nve-grid-column>Status</nve-grid-column>
-    <nve-grid-column>Queue</nve-grid-column>
-    <nve-grid-column>Owner</nve-grid-column>
-  </nve-grid-header>
-  <nve-virtual-list tabindex="-1" item-count="10000" item-height="44" style="--scroll-height: 400px"></nve-virtual-list>
-  <nve-grid-footer aria-rowindex="10002">10,000 training jobs</nve-grid-footer>
-</nve-grid>
-<template id="virtual-job-row">
-  <nve-grid-row>
-    <nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell>
-    <nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell>
-  </nve-grid-row>
-</template>
-<script type="module">
-  import '@nvidia-elements/core/grid/define.js';
-  import '@nvidia-elements/foundations/virtual-list/define.js';
-  const list = document.querySelector('#virtual-jobs > nve-virtual-list');
-  const template = document.querySelector('#virtual-job-row');
-  function draw({ start, end }) {
-    const rows = Array.from({ length: end - start }, (_, localIndex) => {
-      const index = start + localIndex;
-      const row = template.content.firstElementChild.cloneNode(true);
-      row.ariaRowIndex = String(index + 2);
-      const values = ['Job ' + index, 'Running', 'Queue ' + (index % 5), 'Team ' + (index % 10)];
-      Array.from(row.children).forEach((cell, column) => cell.textContent = values[column]);
-      return row;
-    });
-    list.replaceChildren(...rows);
-  }
-  list.addEventListener('virtual-change', event => draw(event.detail));
-  draw(list.range);
-</script>
+    <nve-grid id="virtual-jobs" aria-label="Training jobs" aria-rowcount="10002" stripe>
+      <nve-grid-header aria-rowindex="1">
+        <nve-grid-column>Job</nve-grid-column>
+        <nve-grid-column>Status</nve-grid-column>
+        <nve-grid-column>Queue</nve-grid-column>
+        <nve-grid-column>Owner</nve-grid-column>
+      </nve-grid-header>
+      <nve-virtual-list tabindex="-1" item-count="10000" item-height="44" style="--scroll-height: 400px"></nve-virtual-list>
+      <nve-grid-footer aria-rowindex="10002">10,000 training jobs</nve-grid-footer>
+    </nve-grid>
+    <template id="virtual-job-row">
+      <nve-grid-row>
+        <nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell> <nve-grid-cell></nve-grid-cell><nve-grid-cell></nve-grid-cell>
+      </nve-grid-row>
+    </template>
+    <script type="module">
+      import '@nvidia-elements/core/grid/define.js';
+      import '@nvidia-elements/foundations/virtual-list/define.js';
+      const list = document.querySelector('#virtual-jobs > nve-virtual-list');
+      const template = document.querySelector('#virtual-job-row');
+      function draw({ start, end }) {
+        const rows = Array.from({ length: end - start }, (_, localIndex) => {
+          const index = start + localIndex;
+          const row = template.content.firstElementChild.cloneNode(true);
+          row.ariaRowIndex = String(index + 2);
+          const values = ['Job ' + index, 'Running', 'Queue ' + (index % 5), 'Team ' + (index % 10)];
+          Array.from(row.children).forEach((cell, column) => (cell.textContent = values[column]));
+          return row;
+        });
+        list.replaceChildren(...rows);
+      }
+      list.addEventListener('virtual-change', event => draw(event.detail));
+      draw(list.range);
+    </script>
   `
 };
 
@@ -1008,16 +1185,24 @@ export const PerformanceVirtualScroll = {
  */
 export const Stripe = {
   render: () => html`
-<nve-grid stripe>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid stripe>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1028,22 +1213,30 @@ export const Stripe = {
  */
 export const Card = {
   render: () => html`
-<nve-card>
-  <nve-card-header>
-    <h2 nve-text="heading sm bold">Data Grid</h2>
-    <h3 nve-text="body muted">Card Example</h3>
-  </nve-card-header>
-  <nve-grid container="flat" style="height: 325px">
-    <nve-grid-header>
-      ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-    </nve-grid-header>
-    ${Array(5).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-    `)}
-  </nve-grid>
-</nve-card>
+    <nve-card>
+      <nve-card-header>
+        <h2 nve-text="heading sm bold">Data Grid</h2>
+        <h3 nve-text="body muted">Card Example</h3>
+      </nve-card-header>
+      <nve-grid container="flat" style="height: 325px">
+        <nve-grid-header>
+          ${Array(5)
+            .fill('')
+            .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+        </nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map(
+            (_, r) => html`
+              <nve-grid-row>
+                ${Array(5)
+                  .fill('')
+                  .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+              </nve-grid-row>
+            `
+          )}
+      </nve-grid>
+    </nve-card>
   `
 };
 
@@ -1053,26 +1246,34 @@ export const Card = {
  */
 export const CardTabs = {
   render: () => html`
-<nve-card>
-  <nve-card-header>
-    <h2 nve-text="heading sm bold">Data Grid</h2>
-    <nve-tabs>
-      <nve-tabs-item selected>tab 1</nve-tabs-item>
-      <nve-tabs-item>tab 2</nve-tabs-item>
-      <nve-tabs-item>tab 3</nve-tabs-item>
-    </nve-tabs>
-  </nve-card-header>
-  <nve-grid container="flat" style="height: 325px">
-    <nve-grid-header>
-      ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-    </nve-grid-header>
-    ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-    `)}
-  </nve-grid>
-</nve-card>
+    <nve-card>
+      <nve-card-header>
+        <h2 nve-text="heading sm bold">Data Grid</h2>
+        <nve-tabs>
+          <nve-tabs-item selected>tab 1</nve-tabs-item>
+          <nve-tabs-item>tab 2</nve-tabs-item>
+          <nve-tabs-item>tab 3</nve-tabs-item>
+        </nve-tabs>
+      </nve-card-header>
+      <nve-grid container="flat" style="height: 325px">
+        <nve-grid-header>
+          ${Array(5)
+            .fill('')
+            .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+        </nve-grid-header>
+        ${Array(10)
+          .fill('')
+          .map(
+            (_, r) => html`
+              <nve-grid-row>
+                ${Array(5)
+                  .fill('')
+                  .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+              </nve-grid-row>
+            `
+          )}
+      </nve-grid>
+    </nve-card>
   `
 };
 
@@ -1081,14 +1282,14 @@ export const CardTabs = {
  */
 export const Placeholder = {
   render: () => html`
-<nve-grid style="min-height: 400px">
-  <nve-grid-header>
-    <nve-grid-column></nve-grid-column>
-  </nve-grid-header>
-  <nve-grid-placeholder>
-    <nve-progress-ring status="accent" size="lg"></nve-progress-ring>
-  </nve-grid-placeholder>
-</nve-grid>
+    <nve-grid style="min-height: 400px">
+      <nve-grid-header>
+        <nve-grid-column></nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-placeholder>
+        <nve-progress-ring status="accent" size="lg"></nve-progress-ring>
+      </nve-grid-placeholder>
+    </nve-grid>
   `
 };
 
@@ -1098,16 +1299,24 @@ export const Placeholder = {
  */
 export const Full = {
   render: () => html`
-<nve-grid container="full" style="height: 400px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-  <nve-grid-row>
-    ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-  </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid container="full" style="height: 400px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1117,16 +1326,24 @@ export const Full = {
  */
 export const Flat = {
   render: () => html`
-<nve-grid container="flat" style="height: 400px">
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(20).fill('').map((_, r) => html`
-  <nve-grid-row>
-    ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-  </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid container="flat" style="height: 400px">
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(20)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1136,29 +1353,29 @@ export const Flat = {
  */
 export const FocusTypes = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column>span</nve-grid-column>
-    <nve-grid-column>button</nve-grid-column>
-    <nve-grid-column>2x buttons</nve-grid-column>
-    <nve-grid-column>input</nve-grid-column>
-  </nve-grid-header>
-  <nve-grid-row>
-    <nve-grid-cell>
-      <span>span</span>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <button>button</button>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <button>button</button>
-      <button>button</button>
-    </nve-grid-cell>
-    <nve-grid-cell>
-      <input />
-    </nve-grid-cell>
-  </nve-grid-row>
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column>span</nve-grid-column>
+        <nve-grid-column>button</nve-grid-column>
+        <nve-grid-column>2x buttons</nve-grid-column>
+        <nve-grid-column>input</nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-row>
+        <nve-grid-cell>
+          <span>span</span>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <button>button</button>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <button>button</button>
+          <button>button</button>
+        </nve-grid-cell>
+        <nve-grid-cell>
+          <input />
+        </nve-grid-cell>
+      </nve-grid-row>
+    </nve-grid>
   `
 };
 
@@ -1169,71 +1386,79 @@ export const FocusTypes = {
  */
 export const PanelDetail = {
   render: () => html`
-<nve-page id="grid-panel-demo">
-  <nve-page-header slot="header">
-    <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-    <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-  </nve-page-header>
-  <section nve-layout="column gap:md pad:md full">
-    <nve-grid>
-      <nve-grid-header>
-        ${Array(3).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
-        <nve-grid-column width="max-content" aria-label="details"></nve-grid-column>
-      </nve-grid-header>
-      ${Array(10).fill('').map((_, i) => html`
-        <nve-grid-row ?selected=${i === 1}>
-          ${Array(3).fill('').map((_, c) => html`<nve-grid-cell>cell ${i}-${c}</nve-grid-cell> `)}
-          <nve-grid-cell>
-            <nve-icon-button container="flat" icon-name="expand-details" value=${i} aria-label="view ${i}"></nve-icon-button>
-          </nve-grid-cell>
-        </nve-grid-row>
-      `)}
-    </nve-grid>
-  </section>
-  <nve-page-panel slot="right" size="sm" expanded closable>
-    <nve-page-panel-header>
-      <h3 nve-text="heading medium sm">Row 2 Details</h3>
-    </nve-page-panel-header>
-    <nve-page-panel-content>
-      <div nve-layout="column gap:md">
-        <div nve-layout="column gap:xs">
-          <label nve-text="body sm muted">Task</label>
-          <p nve-text="label sm">Workflow</p>
-        </div>
-        <div nve-layout="column gap:xs">
-          <label nve-text="body sm muted">Status</label>
-          <nve-badge status="success">Complete</nve-badge>
-        </div>
-        <div nve-layout="column gap:xs">
-          <label nve-text="body sm muted">Priority</label>
-          <nve-badge status="pending">P1</nve-badge>
-        </div>
-      </div>
-    </nve-page-panel-content>
-  </nve-page-panel>
-</nve-page>
-<script type="module">
-  const page = document.getElementById('grid-panel-demo');
-  const grid = page.querySelector('nve-grid');
-  const panel = page.querySelector('nve-page-panel');
-  const rows = grid.querySelectorAll('nve-grid-row');
-  const heading = page.querySelector('nve-page-panel-header h3');
+    <nve-page id="grid-panel-demo">
+      <nve-page-header slot="header">
+        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+      </nve-page-header>
+      <section nve-layout="column gap:md pad:md full">
+        <nve-grid>
+          <nve-grid-header>
+            ${Array(3)
+              .fill('')
+              .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column> `)}
+            <nve-grid-column width="max-content" aria-label="details"></nve-grid-column>
+          </nve-grid-header>
+          ${Array(10)
+            .fill('')
+            .map(
+              (_, i) => html`
+                <nve-grid-row ?selected=${i === 1}>
+                  ${Array(3)
+                    .fill('')
+                    .map((_, c) => html`<nve-grid-cell>cell ${i}-${c}</nve-grid-cell> `)}
+                  <nve-grid-cell>
+                    <nve-icon-button container="flat" icon-name="expand-details" value=${i} aria-label="view ${i}"></nve-icon-button>
+                  </nve-grid-cell>
+                </nve-grid-row>
+              `
+            )}
+        </nve-grid>
+      </section>
+      <nve-page-panel slot="right" size="sm" expanded closable>
+        <nve-page-panel-header>
+          <h3 nve-text="heading medium sm">Row 2 Details</h3>
+        </nve-page-panel-header>
+        <nve-page-panel-content>
+          <div nve-layout="column gap:md">
+            <div nve-layout="column gap:xs">
+              <label nve-text="body sm muted">Task</label>
+              <p nve-text="label sm">Workflow</p>
+            </div>
+            <div nve-layout="column gap:xs">
+              <label nve-text="body sm muted">Status</label>
+              <nve-badge status="success">Complete</nve-badge>
+            </div>
+            <div nve-layout="column gap:xs">
+              <label nve-text="body sm muted">Priority</label>
+              <nve-badge status="pending">P1</nve-badge>
+            </div>
+          </div>
+        </nve-page-panel-content>
+      </nve-page-panel>
+    </nve-page>
+    <script type="module">
+      const page = document.getElementById('grid-panel-demo');
+      const grid = page.querySelector('nve-grid');
+      const panel = page.querySelector('nve-page-panel');
+      const rows = grid.querySelectorAll('nve-grid-row');
+      const heading = page.querySelector('nve-page-panel-header h3');
 
-  panel.addEventListener('close', () => {
-    rows.forEach(row => row.selected = false);
-    panel.hidden = true;
-  });
+      panel.addEventListener('close', () => {
+        rows.forEach(row => (row.selected = false));
+        panel.hidden = true;
+      });
 
-  grid.addEventListener('click', (e) => {
-    if (e.target.localName === 'nve-icon-button') {
-      const row = e.target.closest('nve-grid-row');
-      rows.forEach(row => row.selected = false);
-      panel.hidden = false;
-      heading.textContent = 'Row ' + e.target.value + ' Details';
-      row.selected = !panel.hidden;
-    }
-  });
-</script>
+      grid.addEventListener('click', e => {
+        if (e.target.localName === 'nve-icon-button') {
+          const row = e.target.closest('nve-grid-row');
+          rows.forEach(row => (row.selected = false));
+          panel.hidden = false;
+          heading.textContent = 'Row ' + e.target.value + ' Details';
+          row.selected = !panel.hidden;
+        }
+      });
+    </script>
   `
 };
 
@@ -1244,58 +1469,56 @@ export const PanelDetail = {
 export const PanelGrid = {
   render() {
     return html`
-    <nve-page>
-      <nve-page-header slot="header">
-        <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
-        <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
-      </nve-page-header>
-      <section nve-layout="column gap:md pad:md full">
-        page content
-      </section>
-      <nve-page-panel slot="right" expanded closable>
-        <nve-page-panel-header>
-          <h3 nve-text="heading medium sm">Recording</h3>
-        </nve-page-panel-header>
-        <nve-grid container="flat" stripe>
-          <nve-grid-header>
-            <nve-grid-column style="height: 0; overflow: hidden;">Key</nve-grid-column>
-            <nve-grid-column style="height: 0; overflow: hidden;">Value</nve-grid-column>
-          </nve-grid-header>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Session ID</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">123456</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Record Date</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">2023-09-04 11:00</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Tag</p></nve-grid-cell>
-            <nve-grid-cell><nve-tag readonly>Production</nve-tag></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Route ID</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">9876123</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Configuration</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">prod-0.1.0</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Duration</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">1:23:34</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Description</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">local test run</p></nve-grid-cell>
-          </nve-grid-row>
-          <nve-grid-row>
-            <nve-grid-cell><p nve-text="label muted">Number of Sensors</p></nve-grid-cell>
-            <nve-grid-cell><p nve-text="label">24</p></nve-grid-cell>
-          </nve-grid-row>
-        </nve-grid>
-      </nve-page-panel>
-    </nve-page>
+      <nve-page>
+        <nve-page-header slot="header">
+          <nve-logo slot="prefix" size="sm" color="brand-green">NV</nve-logo>
+          <h2 nve-text="heading" slot="prefix">Infrastructure</h2>
+        </nve-page-header>
+        <section nve-layout="column gap:md pad:md full"> page content </section>
+        <nve-page-panel slot="right" expanded closable>
+          <nve-page-panel-header>
+            <h3 nve-text="heading medium sm">Recording</h3>
+          </nve-page-panel-header>
+          <nve-grid container="flat" stripe>
+            <nve-grid-header>
+              <nve-grid-column style="height: 0; overflow: hidden;">Key</nve-grid-column>
+              <nve-grid-column style="height: 0; overflow: hidden;">Value</nve-grid-column>
+            </nve-grid-header>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Session ID</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">123456</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Record Date</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">2023-09-04 11:00</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Tag</p></nve-grid-cell>
+              <nve-grid-cell><nve-tag readonly>Production</nve-tag></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Route ID</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">9876123</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Configuration</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">prod-0.1.0</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Duration</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">1:23:34</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Description</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">local test run</p></nve-grid-cell>
+            </nve-grid-row>
+            <nve-grid-row>
+              <nve-grid-cell><p nve-text="label muted">Number of Sensors</p></nve-grid-cell>
+              <nve-grid-cell><p nve-text="label">24</p></nve-grid-cell>
+            </nve-grid-row>
+          </nve-grid>
+        </nve-page-panel>
+      </nve-page>
     `;
   }
 };
@@ -1308,18 +1531,26 @@ export const PanelGrid = {
  */
 export const InvalidDOM = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  <div>invalid</div>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(r === 9 ? 4 : 5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-  <span>invalid</span>
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      <div>invalid</div>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(r === 9 ? 4 : 5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+      <span>invalid</span>
+    </nve-grid>
   `
 };
 
@@ -1329,19 +1560,27 @@ export const InvalidDOM = {
  */
 export const Audit = {
   render: () => html`
-<nve-grid style="height: 450px">
-  <div hidden></div>
-  <nve-grid-header>
-    <div hidden></div>
-    ${Array(5).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(10).fill('').map((_, r) => html`
-    <nve-grid-row>
+    <nve-grid style="height: 450px">
       <div hidden></div>
-      ${Array(5).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+      <nve-grid-header>
+        <div hidden></div>
+        ${Array(5)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(10)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              <div hidden></div>
+              ${Array(5)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1351,20 +1590,28 @@ export const Audit = {
  */
 export const InvalidColumnCount = {
   render: () => html`
-<nve-grid>
-  <div hidden></div>
-  <nve-grid-header>
-    <div hidden></div>
-    ${Array(4).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(4).fill('').map((_, r) => html`
-    <div>
-      <nve-grid-row>
-      ${Array(3).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-    </div>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <div hidden></div>
+      <nve-grid-header>
+        <div hidden></div>
+        ${Array(4)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(4)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <div>
+              <nve-grid-row>
+                ${Array(3)
+                  .fill('')
+                  .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+              </nve-grid-row>
+            </div>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1376,16 +1623,24 @@ export const InvalidColumnCount = {
  */
 export const ValidColumnCount = {
   render: () => html`
-<nve-grid>
-  <nve-grid-header>
-    ${Array(4).fill('').map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
-  </nve-grid-header>
-  ${Array(4).fill('').map((_, r) => html`
-    <nve-grid-row>
-      ${Array(4).fill('').map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
-    </nve-grid-row>
-  `)}
-</nve-grid>
+    <nve-grid>
+      <nve-grid-header>
+        ${Array(4)
+          .fill('')
+          .map((_, i) => html`<nve-grid-column>column ${i}</nve-grid-column>`)}
+      </nve-grid-header>
+      ${Array(4)
+        .fill('')
+        .map(
+          (_, r) => html`
+            <nve-grid-row>
+              ${Array(4)
+                .fill('')
+                .map((_, c) => html`<nve-grid-cell>cell ${r}-${c}</nve-grid-cell>`)}
+            </nve-grid-row>
+          `
+        )}
+    </nve-grid>
   `
 };
 
@@ -1395,27 +1650,21 @@ export const ValidColumnCount = {
  * accessibility related attributes to convey the current sorting state.
  */
 export const SortVisibility = {
-  render: () => html `
-<nve-grid>
-  <nve-grid-header>
-    <nve-grid-column>
-      Column 1 <nve-sort-button sort="none"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>
-      Column 2 <nve-sort-button sort="ascending"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>
-      Column 3 <nve-sort-button sort="descending"></nve-sort-button>
-    </nve-grid-column>
-    <nve-grid-column>Column 4</nve-grid-column>
-  </nve-grid-header>
-  <nve-grid-row>
-    <nve-grid-cell>cell 1-1</nve-grid-cell>
-    <nve-grid-cell>cell 1-2</nve-grid-cell>
-    <nve-grid-cell>cell 1-3</nve-grid-cell>
-    <nve-grid-cell>cell 1-4</nve-grid-cell>
-  </nve-grid-row>
-</nve-grid>`
+  render: () =>
+    html` <nve-grid>
+      <nve-grid-header>
+        <nve-grid-column> Column 1 <nve-sort-button sort="none"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column> Column 2 <nve-sort-button sort="ascending"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column> Column 3 <nve-sort-button sort="descending"></nve-sort-button> </nve-grid-column>
+        <nve-grid-column>Column 4</nve-grid-column>
+      </nve-grid-header>
+      <nve-grid-row>
+        <nve-grid-cell>cell 1-1</nve-grid-cell>
+        <nve-grid-cell>cell 1-2</nve-grid-cell>
+        <nve-grid-cell>cell 1-3</nve-grid-cell>
+        <nve-grid-cell>cell 1-4</nve-grid-cell>
+      </nve-grid-row>
+    </nve-grid>`
 };
 
 /**
@@ -1429,15 +1678,17 @@ export const DraggableRows = {
         <nve-grid-column>Job</nve-grid-column>
         <nve-grid-column>Status</nve-grid-column>
       </nve-grid-header>
-      ${['Prepare data', 'Train model', 'Evaluate model', 'Export model', 'Deploy model'].map(label => html`
-        <nve-grid-row>
-          <nve-grid-cell>
-            <nve-drag-handle aria-label=${'Move ' + label}></nve-drag-handle>
-          </nve-grid-cell>
-          <nve-grid-cell>${label}</nve-grid-cell>
-          <nve-grid-cell>Queued</nve-grid-cell>
-        </nve-grid-row>
-      `)}
+      ${['Prepare data', 'Train model', 'Evaluate model', 'Export model', 'Deploy model'].map(
+        label => html`
+          <nve-grid-row>
+            <nve-grid-cell>
+              <nve-drag-handle aria-label=${'Move ' + label}></nve-drag-handle>
+            </nve-grid-cell>
+            <nve-grid-cell>${label}</nve-grid-cell>
+            <nve-grid-cell>Queued</nve-grid-cell>
+          </nve-grid-row>
+        `
+      )}
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
@@ -1462,11 +1713,26 @@ export const DraggableColumns = {
         <nve-grid-column>GPUs<nve-drag-handle aria-label="Move GPU column" style="margin-inline-start: auto"></nve-drag-handle></nve-grid-column>
         <nve-grid-column>Priority<nve-drag-handle aria-label="Move priority column" style="margin-inline-start: auto"></nve-drag-handle></nve-grid-column>
       </nve-grid-header>
-      <nve-grid-row><nve-grid-cell>Training</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>8</nve-grid-cell><nve-grid-cell>High</nve-grid-cell></nve-grid-row>
-      <nve-grid-row><nve-grid-cell>Evaluation</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell><nve-grid-cell>4</nve-grid-cell><nve-grid-cell>Normal</nve-grid-cell></nve-grid-row>
-      <nve-grid-row><nve-grid-cell>Inference</nve-grid-cell><nve-grid-cell>Scheduled</nve-grid-cell><nve-grid-cell>2</nve-grid-cell><nve-grid-cell>Normal</nve-grid-cell></nve-grid-row>
-      <nve-grid-row><nve-grid-cell>Fine-tuning</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>16</nve-grid-cell><nve-grid-cell>High</nve-grid-cell></nve-grid-row>
-      <nve-grid-row><nve-grid-cell>Export</nve-grid-cell><nve-grid-cell>Completed</nve-grid-cell><nve-grid-cell>1</nve-grid-cell><nve-grid-cell>Low</nve-grid-cell></nve-grid-row>
+      <nve-grid-row
+        ><nve-grid-cell>Training</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>8</nve-grid-cell
+        ><nve-grid-cell>High</nve-grid-cell></nve-grid-row
+      >
+      <nve-grid-row
+        ><nve-grid-cell>Evaluation</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell><nve-grid-cell>4</nve-grid-cell
+        ><nve-grid-cell>Normal</nve-grid-cell></nve-grid-row
+      >
+      <nve-grid-row
+        ><nve-grid-cell>Inference</nve-grid-cell><nve-grid-cell>Scheduled</nve-grid-cell><nve-grid-cell>2</nve-grid-cell
+        ><nve-grid-cell>Normal</nve-grid-cell></nve-grid-row
+      >
+      <nve-grid-row
+        ><nve-grid-cell>Fine-tuning</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>16</nve-grid-cell
+        ><nve-grid-cell>High</nve-grid-cell></nve-grid-row
+      >
+      <nve-grid-row
+        ><nve-grid-cell>Export</nve-grid-cell><nve-grid-cell>Completed</nve-grid-cell><nve-grid-cell>1</nve-grid-cell
+        ><nve-grid-cell>Low</nve-grid-cell></nve-grid-row
+      >
     </nve-grid>
     <script type="module">
       import '@nvidia-elements/core/grid/define.js';
@@ -1565,26 +1831,39 @@ export const VirtualReorder = {
       import '@nvidia-elements/foundations/virtual-list/define.js';
       const grid = document.querySelector('#virtual-order');
       const viewport = grid.querySelector('nve-virtual-list');
-      const jobs = Array.from({length: 10000}, (_, id) => ({id, label: 'Job ' + id}));
+      const jobs = Array.from({ length: 10000 }, (_, id) => ({ id, label: 'Job ' + id }));
       function draw(range) {
         if (!range) return;
-        viewport.innerHTML = jobs.slice(range.start, range.end).map((job, offset) =>
-          '<nve-grid-row data-job-id="' + job.id + '" aria-rowindex="' + (range.start + offset + 2) + '">' +
-          '<nve-grid-cell><nve-drag-handle aria-label="Move ' + job.label + '"></nve-drag-handle></nve-grid-cell>' +
-          '<nve-grid-cell>' + job.label + '</nve-grid-cell>' +
-          '<nve-grid-cell>Queued</nve-grid-cell></nve-grid-row>'
-        ).join('');
+        viewport.innerHTML = jobs
+          .slice(range.start, range.end)
+          .map(
+            (job, offset) =>
+              '<nve-grid-row data-job-id="' +
+              job.id +
+              '" aria-rowindex="' +
+              (range.start + offset + 2) +
+              '">' +
+              '<nve-grid-cell><nve-drag-handle aria-label="Move ' +
+              job.label +
+              '"></nve-drag-handle></nve-grid-cell>' +
+              '<nve-grid-cell>' +
+              job.label +
+              '</nve-grid-cell>' +
+              '<nve-grid-cell>Queued</nve-grid-cell></nve-grid-row>'
+          )
+          .join('');
       }
       grid.addEventListener('draggable-drop', event => {
-        const {source, target, placement, interaction} = event.detail;
+        const { source, target, placement, interaction } = event.detail;
         const from = jobs.findIndex(job => String(job.id) === source.dataset.jobId);
         const [moved] = jobs.splice(from, 1);
         const to = jobs.findIndex(job => String(job.id) === target.dataset.jobId);
         jobs.splice(to + (placement === 'after' ? 1 : 0), 0, moved);
         draw(viewport.range);
-        if (interaction === 'keyboard') requestAnimationFrame(() => {
-          grid.querySelector('[data-job-id="' + moved.id + '"] nve-drag-handle')?.focus();
-        });
+        if (interaction === 'keyboard')
+          requestAnimationFrame(() => {
+            grid.querySelector('[data-job-id="' + moved.id + '"] nve-drag-handle')?.focus();
+          });
       });
       viewport.addEventListener('virtual-change', event => draw(event.detail));
       await viewport.updateComplete;

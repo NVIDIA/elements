@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/toolbar/define.js';
 import '@nvidia-elements/core/combobox/define.js';
 import '@nvidia-elements/core/button-group/define.js';
@@ -14,7 +15,7 @@ import '@nvidia-elements/core/page/define.js';
 
 export default {
   title: 'Elements/Toolbar',
-  component: 'nve-toolbar',
+  component: 'nve-toolbar'
 };
 
 /**
@@ -153,22 +154,21 @@ export const Status = {
   render: () => html`
     <div nve-layout="column gap:lg align:horizontal-stretch full">
       <nve-toolbar status="accent">
-        <nve-icon-button icon-name="cancel" slot="prefix"></nve-icon-button>  
+        <nve-icon-button icon-name="cancel" slot="prefix"></nve-icon-button>
         <p nve-text="body">123 selected</p>
         <nve-button slot="suffix">delete</nve-button>
         <nve-icon-button icon-name="more-actions" slot="suffix"></nve-icon-button>
       </nve-toolbar>
 
       <nve-toolbar>
-        <nve-icon-button icon-name="cancel" slot="prefix"></nve-icon-button>  
+        <nve-icon-button icon-name="cancel" slot="prefix"></nve-icon-button>
         <p nve-text="body">123 selected</p>
         <nve-button slot="suffix">delete</nve-button>
         <nve-icon-button icon-name="more-actions" slot="suffix"></nve-icon-button>
       </nve-toolbar>
     </div>
   `
-}
-
+};
 
 /**
  * @summary Example of toolbar containers and their different appearances with varying prominence levels.

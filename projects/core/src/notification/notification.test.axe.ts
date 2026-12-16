@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Notification } from '@nvidia-elements/core/notification';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Notification } from '@nvidia-elements/core/notification';
 import '@nvidia-elements/core/notification/define.js';
 
 describe(Notification.metadata.tag, () => {

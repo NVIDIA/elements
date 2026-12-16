@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Skeleton } from '@nvidia-elements/core/skeleton';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/skeleton/define.js';
 
 describe(Skeleton.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(Skeleton.metadata.tag, () => {
   let element: Skeleton;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-skeleton></nve-skeleton>
-    `);
+    fixture = await createFixture(html` <nve-skeleton></nve-skeleton> `);
     element = fixture.querySelector(Skeleton.metadata.tag);
     await elementIsStable(element);
   });
@@ -103,9 +103,7 @@ describe(Skeleton.metadata.tag, () => {
     });
 
     it('should have slotted state when content is provided', async () => {
-      const fixtureWithContent = await createFixture(html`
-        <nve-skeleton>Content</nve-skeleton>
-      `);
+      const fixtureWithContent = await createFixture(html` <nve-skeleton>Content</nve-skeleton> `);
       const elementWithContent = fixtureWithContent.querySelector<Skeleton>(Skeleton.metadata.tag);
       await elementIsStable(elementWithContent);
 
@@ -114,9 +112,7 @@ describe(Skeleton.metadata.tag, () => {
     });
 
     it('should not have slotted state for empty text content', async () => {
-      const fixtureWithEmpty = await createFixture(html`
-        <nve-skeleton>   </nve-skeleton>
-      `);
+      const fixtureWithEmpty = await createFixture(html` <nve-skeleton> </nve-skeleton> `);
       const elementWithEmpty = fixtureWithEmpty.querySelector<Skeleton>(Skeleton.metadata.tag);
       await elementIsStable(elementWithEmpty);
 
@@ -125,9 +121,7 @@ describe(Skeleton.metadata.tag, () => {
     });
 
     it('should have slotted state when element is slotted', async () => {
-      const fixtureWithElement = await createFixture(html`
-        <nve-skeleton><div>Some content</div></nve-skeleton>
-      `);
+      const fixtureWithElement = await createFixture(html` <nve-skeleton><div>Some content</div></nve-skeleton> `);
       const elementWithSlotted = fixtureWithElement.querySelector<Skeleton>(Skeleton.metadata.tag);
       await elementIsStable(elementWithSlotted);
 

@@ -10,8 +10,8 @@ import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/switch/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(PreferencesInput);
 

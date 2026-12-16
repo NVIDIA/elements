@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
@@ -19,7 +20,7 @@ export default {
   parameters: {
     layout: 'centered'
   }
-}
+};
 
 /* eslint-disable @nvidia-elements/lint/no-missing-popover-trigger */
 
@@ -36,7 +37,7 @@ export const Anchor = {
       <nve-button id="btn-2" popovertarget="popover-2">button 2</nve-button>
     </div>
   `
-}
+};
 
 /**
  * @summary Nested popovers within dialogs and notifications, with proper layering and stacking order.
@@ -44,50 +45,52 @@ export const Anchor = {
  */
 export const Nested = {
   render: () => html`
-<style>
-  #root-inner { height: 2000px;}
-</style>
-<nve-dialog closable modal>
-  <h3 nve-text="heading">Dialog</h3>
-  <p nve-text="body" style="margin-bottom: 48px">hello there</p>
+    <style>
+      #root-inner {
+        height: 2000px;
+      }
+    </style>
+    <nve-dialog closable modal>
+      <h3 nve-text="heading">Dialog</h3>
+      <p nve-text="body" style="margin-bottom: 48px">hello there</p>
 
-  <nve-button id="dropdown-btn">search</nve-button>
-  <nve-dropdown anchor="dropdown-btn" closable position="bottom" alignment="start">
-    <nve-search rounded>
-      <label>search dataset</label>
-      <nve-icon-button id="tooltip-btn" icon-name="information-circle" container="flat" aria-label="more details" slot="label"></nve-icon-button>
-      <input type="search" placeholder="search" />
-    </nve-search>
-    <nve-tooltip anchor="tooltip-btn" position="top">hello there</nve-tooltip>
-  </nve-dropdown>
-</nve-dialog>
+      <nve-button id="dropdown-btn">search</nve-button>
+      <nve-dropdown anchor="dropdown-btn" closable position="bottom" alignment="start">
+        <nve-search rounded>
+          <label>search dataset</label>
+          <nve-icon-button id="tooltip-btn" icon-name="information-circle" container="flat" aria-label="more details" slot="label"></nve-icon-button>
+          <input type="search" placeholder="search" />
+        </nve-search>
+        <nve-tooltip anchor="tooltip-btn" position="top">hello there</nve-tooltip>
+      </nve-dropdown>
+    </nve-dialog>
 
-<nve-notification closable position="bottom" alignment="end">
-  <h3 nve-text="label">notification</h3>
-  <p nve-text="body">some text content in a notification</p>  
-</nve-notification>
+    <nve-notification closable position="bottom" alignment="end">
+      <h3 nve-text="label">notification</h3>
+      <p nve-text="body">some text content in a notification</p>
+    </nve-notification>
   `
-}
+};
 
 /**
  * @summary Programmatic popover control with async operations before showing the popover.
  * @tags test-case
  */
 export const ProgrammaticTrigger = {
-  render: () => html`
-<nve-toast hidden close-timeout="3000">hello there</nve-toast>
-<nve-button>open after 2s</nve-button>
+  render: () =>
+    html` <nve-toast hidden close-timeout="3000">hello there</nve-toast>
+      <nve-button>open after 2s</nve-button>
 
-<script type="module">
-  const toast = document.querySelector('nve-toast');
-  const button = document.querySelector('nve-button');
+      <script type="module">
+        const toast = document.querySelector('nve-toast');
+        const button = document.querySelector('nve-button');
 
-  button.addEventListener('click', async () => {
-    await new Promise(r => setTimeout(r, 2000)); // do an async task then open the popover
-    toast.showPopover();
-  });
-</script>`
-}
+        button.addEventListener('click', async () => {
+          await new Promise(r => setTimeout(r, 2000)); // do an async task then open the popover
+          toast.showPopover();
+        });
+      </script>`
+};
 
 /**
  * @summary Interactive showcase of all popover types (tooltip, toast, drawer, dropdown, dialog, notification) using modern popovertarget API.
@@ -123,12 +126,12 @@ export const Interactive = {
 
       <nve-notification id="notification" closable position="bottom" alignment="end" close-timeout="2000">
         <h3 nve-text="label">notification</h3>
-        <p nve-text="body">some text content in a notification</p>  
+        <p nve-text="body">some text content in a notification</p>
       </nve-notification>
       <nve-button popovertarget="notification">notification snackbar</nve-button>
     </div>
   `
-}
+};
 
 /* eslint-disable @nvidia-elements/lint/no-deprecated-popover-attributes */
 
@@ -169,11 +172,11 @@ export const LegacyInteractive = {
       <nve-button id="notification-btn">notification snackbar</nve-button>
       <nve-notification trigger="notification-btn" behavior-trigger hidden closable position="bottom" alignment="end" close-timeout="2000">
         <h3 nve-text="label">notification</h3>
-        <p nve-text="body">some text content in a notification</p>  
+        <p nve-text="body">some text content in a notification</p>
       </nve-notification>
     </div>
   `
-}
+};
 
 /**
  * @summary Simple modal dialog with keyboard accessibility, including escape key to close functionality.
@@ -186,7 +189,7 @@ export const Closable = {
       <p nve-text="body">Press "escape" key to close.</p>
     </nve-dialog>
   `
-}
+};
 
 /**
  * @summary example of declarative popovers using the Invoker Commands API
@@ -216,9 +219,7 @@ export const EventBubbling = {
         <div>
           <nve-button popovertarget="event-example-dropdown">show dropdown</nve-button>
         </div>
-        <nve-dropdown id="event-example-dropdown">
-          dropdown content
-        </nve-dropdown>
+        <nve-dropdown id="event-example-dropdown"> dropdown content </nve-dropdown>
       </nve-dialog>
     </div>
 
@@ -236,4 +237,4 @@ export const EventBubbling = {
       });
     </script>
   `
-}
+};

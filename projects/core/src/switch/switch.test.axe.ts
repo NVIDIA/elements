@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Switch } from '@nvidia-elements/core/switch';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Switch } from '@nvidia-elements/core/switch';
 import '@nvidia-elements/core/switch/define.js';
 
 describe(Switch.metadata.tag, () => {

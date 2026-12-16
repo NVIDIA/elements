@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { FormatBytes, type FormatBytesUnit } from '@nvidia-elements/core/format-bytes';
 import { LogService } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/format-bytes/define.js';
 
 function renderedData(element: FormatBytes): HTMLDataElement | null {

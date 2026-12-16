@@ -3,12 +3,9 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { WorkspaceCompositionController } from './workspace-composition.controller.js';
-
 import type { WorkspacePresentedGroup } from '../utils/presentation/groups.utils.js';
-
 import type { WorkspaceLayout } from '../workspace.types.js';
-
+import { WorkspaceCompositionController } from './workspace-composition.controller.js';
 import '../define.js';
 
 describe('workspace composition controller', () => {

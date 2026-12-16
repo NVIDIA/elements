@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
+
 import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/resize-handle/define.js';
 
 describe(ResizeHandle.metadata.tag, () => {

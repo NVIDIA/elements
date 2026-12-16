@@ -3,11 +3,10 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { projectLayout } from '../model/operations.utils.js';
 import { normalizeWorkspaceValue } from '../model/value.utils.js';
 import { findWorkspaceRegion, placeRegion } from './region.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 
 const group = (...panels: string[]): WorkspaceNode => ({ type: 'group', panels, active: panels[0]! });
 const split = (axis: 'horizontal' | 'vertical', weights: number[], ...children: WorkspaceNode[]): WorkspaceNode => ({

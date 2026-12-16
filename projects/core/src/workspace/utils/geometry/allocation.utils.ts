@@ -3,9 +3,8 @@
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
-import { fitSizes } from './partition.utils.js';
-
 import type { WorkspaceGroup, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import { fitSizes } from './partition.utils.js';
 
 export interface WorkspacePlacedGroup {
   key: string;

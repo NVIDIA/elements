@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Menu } from '@nvidia-elements/core/menu';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/menu/define.js';
 
 describe(Menu.metadata.tag, () => {
@@ -14,7 +16,7 @@ describe(Menu.metadata.tag, () => {
         <nve-menu-item>item 1</nve-menu-item>
         <nve-menu-item>item 2</nve-menu-item>
         <nve-menu-item>item 3</nve-menu-item>
-      </nve-menu>  
+      </nve-menu>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-menu')).toBe(true);

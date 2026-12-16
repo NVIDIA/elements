@@ -6,12 +6,14 @@ import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
 import { state } from 'lit/decorators/state.js';
+
 import { audit, generateId, sameOrderedStringArray, uniqueNonEmptyStrings } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { Tabs, type TabsItem } from './tabs.js';
-import styles from './tabs-group.css?inline';
 import { getTabItems } from './utils.js';
+import styles from './tabs-group.css?inline';
 
 /** Invoker command source for `--toggle` (e.g. `nve-tabs-item` with `value`). */
 type TabsGroupCommandSource = HTMLElement & {

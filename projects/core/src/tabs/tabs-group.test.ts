@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Tabs, TabsGroup, TabsItem } from '@nvidia-elements/core/tabs';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/button/define.js';
 
@@ -39,9 +41,15 @@ describe(TabsGroup.metadata.tag, () => {
     fixture = await createFixture(html`
       <nve-tabs-group id="tab-group">
         <nve-tabs>
-          <nve-tabs-item id="overview-tab" selected command="--toggle" commandfor="tab-group" value="overview">Overview</nve-tabs-item>
-          <nve-tabs-item id="details-tab" command="--toggle" commandfor="tab-group" value="details">Details</nve-tabs-item>
-          <nve-tabs-item id="settings-tab" command="--toggle" commandfor="tab-group" value="settings" disabled>Settings</nve-tabs-item>
+          <nve-tabs-item id="overview-tab" selected command="--toggle" commandfor="tab-group" value="overview"
+            >Overview</nve-tabs-item
+          >
+          <nve-tabs-item id="details-tab" command="--toggle" commandfor="tab-group" value="details"
+            >Details</nve-tabs-item
+          >
+          <nve-tabs-item id="settings-tab" command="--toggle" commandfor="tab-group" value="settings" disabled
+            >Settings</nve-tabs-item
+          >
         </nve-tabs>
         <div slot="overview">Overview panel</div>
         <div slot="details">Details panel</div>
@@ -267,9 +275,13 @@ describe(TabsGroup.metadata.tag, () => {
     await remount(html`
       <nve-tabs-group id="tab-group">
         <nve-tabs>
-          <nve-tabs-item id="overview-tab" value="overview" selected command="--toggle" commandfor="tab-group">Overview</nve-tabs-item>
+          <nve-tabs-item id="overview-tab" value="overview" selected command="--toggle" commandfor="tab-group"
+            >Overview</nve-tabs-item
+          >
           <nve-tabs-item-group id="details-entry">
-            <nve-tabs-item id="details-tab" value="details" command="--toggle" commandfor="tab-group">Details</nve-tabs-item>
+            <nve-tabs-item id="details-tab" value="details" command="--toggle" commandfor="tab-group"
+              >Details</nve-tabs-item
+            >
             <button type="button" slot="suffix">Close details</button>
           </nve-tabs-item-group>
         </nve-tabs>

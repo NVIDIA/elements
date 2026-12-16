@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { userEvent } from 'vitest/browser';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { userEvent } from 'vitest/browser';
+
+import { DropdownGroup } from '@nvidia-elements/core/dropdown-group';
+
 import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { DropdownGroup } from '@nvidia-elements/core/dropdown-group';
 import '@nvidia-elements/core/dropdown-group/define.js';
 import '@nvidia-elements/core/dropdown/define.js';
 import '@nvidia-elements/core/button/define.js';

@@ -3,8 +3,12 @@
 
 import { LitElement, html, isServer, nothing, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { state } from 'lit/decorators/state.js';
 import { queryAssignedElements } from 'lit/decorators/query-assigned-elements.js';
+import { state } from 'lit/decorators/state.js';
+
+import { Checkbox } from '@nvidia-elements/core/checkbox';
+import { Icon } from '@nvidia-elements/core/icon';
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import {
   StateSelectedController,
   TypeExpandableController,
@@ -17,17 +21,15 @@ import {
   stateHighlighted,
   typeSSR
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import { Icon } from '@nvidia-elements/core/icon';
-import { Checkbox } from '@nvidia-elements/core/checkbox';
 import { TypeAnchorController, TypeCommandController } from '@nvidia-elements/forms/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import type { Tree } from './tree.js';
-import styles from './tree-node.css?inline';
 import { updateNodeSelection } from './utils.js';
+import styles from './tree-node.css?inline';
 
 const i18nDefaults = {
   expand: 'expand'
@@ -180,18 +182,30 @@ export class TreeNode extends LitElement {
         <div part="_node">
           ${
             isExpandable(this)
-              ? html`
-            <nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @pointerup=${this.#toggleExpand} role="presentation" tabindex="-1" size="sm" container="inline" nofocus>
-              <nve-icon part="icon" name="caret" direction=${this.expanded ? 'down' : 'right'} size="sm"></nve-icon>
-            </nve-icon-button>`
+              ? html` <nve-icon-button
+                  part="icon-button"
+                  exportparts="icon:icon-button-icon"
+                  @pointerup=${this.#toggleExpand}
+                  role="presentation"
+                  tabindex="-1"
+                  size="sm"
+                  container="inline"
+                  nofocus>
+                  <nve-icon part="icon" name="caret" direction=${this.expanded ? 'down' : 'right'} size="sm"></nve-icon>
+                </nve-icon-button>`
               : nothing
           }
           ${
             this.selectable === 'multi'
-              ? html`
-            <nve-checkbox part="checkbox" nofocus>
-              <input type="checkbox" @change=${this.#toggleMultiSelection} .checked=${this.selected} .indeterminate=${this.indeterminate} .ariaLabel=${this.i18n.expand} tabindex="-1" />
-            </nve-checkbox>`
+              ? html` <nve-checkbox part="checkbox" nofocus>
+                  <input
+                    type="checkbox"
+                    @change=${this.#toggleMultiSelection}
+                    .checked=${this.selected}
+                    .indeterminate=${this.indeterminate}
+                    .ariaLabel=${this.i18n.expand}
+                    tabindex="-1" />
+                </nve-checkbox>`
               : nothing
           }
           <div tabindex="0" part="_node-header">

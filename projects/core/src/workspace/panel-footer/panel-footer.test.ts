@@ -4,9 +4,9 @@
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { WorkspacePanelFooter } from '@nvidia-elements/core/workspace';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/workspace/define.js';
 
 describe(WorkspacePanelFooter.metadata.tag, () => {

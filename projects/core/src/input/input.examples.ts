@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/forms/define.js';
 import '@nvidia-elements/core/input/define.js';
 import '@nvidia-elements/core/select/define.js';
@@ -16,24 +17,24 @@ export default {
  * @summary Basic text input field with label and message for general text entry and form data collection.
  */
 export const Default = {
-  render: () => html`
-<nve-input>
-  <label>label</label>
-  <input type="text" />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`
+  render: () =>
+    html` <nve-input>
+      <label>label</label>
+      <input type="text" />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };
 
 /**
  * @summary Text input with the standard input structure, label, and control message.
  */
 export const Standard = {
-  render: () => html`
-<nve-input>
-  <label>label</label>
-  <input type="text" />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`
+  render: () =>
+    html` <nve-input>
+      <label>label</label>
+      <input type="text" />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };
 
 /**
@@ -41,32 +42,32 @@ export const Standard = {
  * @tags test-case
  */
 export const Vertical = {
-  render: () => html`
-<div nve-layout="column gap:lg full">
-  <nve-input>
-    <label>label</label>
-    <input />
-    <nve-control-message>message</nve-control-message>
-  </nve-input>
+  render: () =>
+    html` <div nve-layout="column gap:lg full">
+      <nve-input>
+        <label>label</label>
+        <input />
+        <nve-control-message>message</nve-control-message>
+      </nve-input>
 
-  <nve-input>
-    <label>disabled</label>
-    <input disabled />
-    <nve-control-message>message</nve-control-message>
-  </nve-input>
+      <nve-input>
+        <label>disabled</label>
+        <input disabled />
+        <nve-control-message>message</nve-control-message>
+      </nve-input>
 
-  <nve-input>
-    <label>success</label>
-    <input />
-    <nve-control-message status="success">message</nve-control-message>
-  </nve-input>
+      <nve-input>
+        <label>success</label>
+        <input />
+        <nve-control-message status="success">message</nve-control-message>
+      </nve-input>
 
-  <nve-input>
-    <label>error</label>
-    <input />
-    <nve-control-message status="error">message</nve-control-message>
-  </nve-input>
-</div>`
+      <nve-input>
+        <label>error</label>
+        <input />
+        <nve-control-message status="error">message</nve-control-message>
+      </nve-input>
+    </div>`
 };
 
 /**
@@ -74,44 +75,44 @@ export const Vertical = {
  * @tags test-case
  */
 export const Horizontal = {
-  render: () => html`
-<div nve-layout="column gap:lg full">
-  <nve-input layout="horizontal">
-    <label>label</label>
-    <input />
-    <nve-control-message>message</nve-control-message>
-  </nve-input>
+  render: () =>
+    html` <div nve-layout="column gap:lg full">
+      <nve-input layout="horizontal">
+        <label>label</label>
+        <input />
+        <nve-control-message>message</nve-control-message>
+      </nve-input>
 
-  <nve-input layout="horizontal">
-    <label>disabled</label>
-    <input disabled />
-    <nve-control-message>message</nve-control-message>
-  </nve-input>
+      <nve-input layout="horizontal">
+        <label>disabled</label>
+        <input disabled />
+        <nve-control-message>message</nve-control-message>
+      </nve-input>
 
-  <nve-input layout="horizontal">
-    <label>success</label>
-    <input />
-    <nve-control-message status="success">message</nve-control-message>
-  </nve-input>
+      <nve-input layout="horizontal">
+        <label>success</label>
+        <input />
+        <nve-control-message status="success">message</nve-control-message>
+      </nve-input>
 
-  <nve-input layout="horizontal">
-    <label>error</label>
-    <input />
-    <nve-control-message status="error">message</nve-control-message>
-  </nve-input>
-</div>`
+      <nve-input layout="horizontal">
+        <label>error</label>
+        <input />
+        <nve-control-message status="error">message</nve-control-message>
+      </nve-input>
+    </div>`
 };
 
 /**
  * @summary Text input with rounded corners for a softer visual appearance and modern aesthetic.
  */
 export const Rounded = {
-  render: () => html`
-<nve-input rounded>
-  <label>label</label>
-  <input />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`
+  render: () =>
+    html` <nve-input rounded>
+      <label>label</label>
+      <input />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };
 
 /**
@@ -119,12 +120,12 @@ export const Rounded = {
  * @tags test-case
  */
 export const FitText = {
-  render: () => html`
-<nve-input fit-text>
-  <label>label</label>
-  <input value="123456789012345678901234567890" />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`
+  render: () =>
+    html` <nve-input fit-text>
+      <label>label</label>
+      <input value="123456789012345678901234567890" />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };
 
 /**
@@ -132,12 +133,12 @@ export const FitText = {
  * @tags test-case
  */
 export const FitContent = {
-  render: () => html`
-<nve-input fit-content>
-  <label>label</label>
-  <input />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`
+  render: () =>
+    html` <nve-input fit-content>
+      <label>label</label>
+      <input />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };
 
 /**
@@ -145,10 +146,9 @@ export const FitContent = {
  */
 export const Flat = {
   render: () =>
-    html`
-<nve-input container="flat">
-  <label>label</label>
-  <input />
-  <nve-control-message>message</nve-control-message>
-</nve-input>`,
+    html` <nve-input container="flat">
+      <label>label</label>
+      <input />
+      <nve-control-message>message</nve-control-message>
+    </nve-input>`
 };

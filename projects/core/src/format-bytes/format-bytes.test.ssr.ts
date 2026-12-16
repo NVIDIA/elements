@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { FormatBytes } from '@nvidia-elements/core/format-bytes';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/format-bytes/define.js';
 
 describe(FormatBytes.metadata.tag, () => {

@@ -5,18 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout } from '../../workspace.types.js';
+import { WorkspaceEvaluation } from '../evaluation.utils.js';
+import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
-import { decidePlacement, decidePointerPlacement } from './placement-decision.utils.js';
 import { getPanelIds } from '../model/layout.utils.js';
 import { createDetachedLayout } from '../model/operations.utils.js';
 import { planWorkspacePlacement } from '../placement/planner.utils.js';
-import { WorkspaceEvaluation } from '../evaluation.utils.js';
-
 import type { WorkspaceDragPreview, WorkspaceDropIntent } from './drag-preview.utils.js';
-import type { WorkspacePlacementCatalog } from '../evaluation.utils.js';
-
-import type { WorkspaceLayout } from '../../workspace.types.js';
-
+import { decidePlacement, decidePointerPlacement } from './placement-decision.utils.js';
 import '../../define.js';
 
 afterEach(() => vi.restoreAllMocks());

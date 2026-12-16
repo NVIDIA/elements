@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/chevron.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Breadcrumb } from '@nvidia-elements/core/breadcrumb';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Breadcrumb);
 

@@ -4,19 +4,24 @@
 import { html, LitElement, nothing, render } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Grid } from '@nvidia-elements/core/grid';
 import type { VirtualList, VirtualRange } from '@nvidia-elements/foundations/virtual-list';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/foundations/virtual-list/define.js';
 
 const rows = Array.from(
   { length: 10_000 },
-  (_, row) => html`<nve-grid-row>
-  ${Array.from({ length: 4 }, (_, column) => html`<nve-grid-cell>${row}:${column}</nve-grid-cell>`)}
-</nve-grid-row>`
+  (_, row) =>
+    html`<nve-grid-row>
+      ${Array.from({ length: 4 }, (_, column) => html`<nve-grid-cell>${row}:${column}</nve-grid-cell>`)}
+    </nve-grid-row>`
 );
-const header = html`<nve-grid-header>${Array.from({ length: 4 }, (_, column) => html`<nve-grid-column width="25%">Column ${column}</nve-grid-column>`)}</nve-grid-header>`;
+const header = html`<nve-grid-header
+  >${Array.from({ length: 4 }, (_, column) => html`<nve-grid-column width="25%">Column ${column}</nve-grid-column>`)}</nve-grid-header
+>`;
 const runOptions = {
   iterations: 10,
   throws: true,
@@ -68,9 +73,15 @@ describe(Grid.metadata.tag, () => {
     await bench('renders a 10,000-row dataset through a 400px viewport and buffer 2', options, async () => {
       render(nothing, fixture);
       render(
-        html`<nve-grid style="width:1024px">${header}
-        <nve-virtual-list item-count="10000" item-height="44" item-buffer="2" style="--scroll-height:400px" @virtual-change=${draw}></nve-virtual-list>
-      </nve-grid>`,
+        html`<nve-grid style="width:1024px"
+          >${header}
+          <nve-virtual-list
+            item-count="10000"
+            item-height="44"
+            item-buffer="2"
+            style="--scroll-height:400px"
+            @virtual-change=${draw}></nve-virtual-list>
+        </nve-grid>`,
         fixture
       );
       return stable(fixture);

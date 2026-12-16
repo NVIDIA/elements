@@ -4,17 +4,19 @@
 import { html, LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import { appendRootNodeStyle, generateId, TypeClosableController, typeSSR } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { Input } from '@nvidia-elements/core/input';
-import { Select } from '@nvidia-elements/core/select';
+
 import { Date } from '@nvidia-elements/core/date';
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import globalStyles from './progressive-filter-chip.global.css?inline';
+import { Input } from '@nvidia-elements/core/input';
+import { appendRootNodeStyle, generateId, TypeClosableController, typeSSR } from '@nvidia-elements/core/internal';
+import { Select } from '@nvidia-elements/core/select';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './progressive-filter-chip.css?inline';
+import globalStyles from './progressive-filter-chip.global.css?inline';
 
 const i18nDefaults = {
   close: 'close'
@@ -76,7 +78,9 @@ export class ProgressiveFilterChip extends LitElement {
   #getControlTemplate(el: Element) {
     const slot = html`<slot name=${el.slot} @slotchange=${this.#removeItem}></slot>`;
     if (el.tagName === 'SELECT') {
-      return html`<nve-select part="select" multiple-overflow ?fit-text=${!(el as HTMLSelectElement).multiple}>${slot}</nve-select>`;
+      return html`<nve-select part="select" multiple-overflow ?fit-text=${!(el as HTMLSelectElement).multiple}
+        >${slot}</nve-select
+      >`;
     } else if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'date') {
       return html`<nve-date part="date">${slot}</nve-date>`;
     } else if (el.tagName === 'INPUT') {
@@ -88,11 +92,11 @@ export class ProgressiveFilterChip extends LitElement {
 
   render() {
     return html`
-    <div internal-host>
-      ${this.inputs.map(el => this.#getControlTemplate(el))}
-      ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${() => this.#typeClosableController.close()} .ariaLabel=${this.i18n.close} icon-name="cancel"></nve-icon-button>` : nothing}
-    </div>
-    <slot hidden-slot @slotchange=${this.#createItems}></slot>
+      <div internal-host>
+        ${this.inputs.map(el => this.#getControlTemplate(el))}
+        ${this.closable ? html`<nve-icon-button part="icon-button" exportparts="icon:icon-button-icon" @click=${() => this.#typeClosableController.close()} .ariaLabel=${this.i18n.close} icon-name="cancel"></nve-icon-button>` : nothing}
+      </div>
+      <slot hidden-slot @slotchange=${this.#createItems}></slot>
     `;
   }
 

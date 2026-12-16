@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { property } from 'lit/decorators.js';
+
 import { Control } from '@nvidia-elements/core/forms';
 import { appendRootNodeStyle } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { property } from 'lit/decorators.js';
+
 import styles from './listbox.css?inline';
 import globalStyles from './listbox.global.css?inline';
 

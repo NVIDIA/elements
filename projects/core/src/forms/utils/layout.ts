@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ControlLayout } from '@nvidia-elements/core/internal';
+
 import type { ControlGroup } from '../control-group/control-group.js';
 import type { Control } from '../control/control.js';
 

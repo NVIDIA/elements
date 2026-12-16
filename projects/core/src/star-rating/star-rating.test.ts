@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { StarRating } from '@nvidia-elements/core/star-rating';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/star-rating/define.js';
 import '@nvidia-elements/core/forms/define.js';
 
@@ -19,21 +21,21 @@ describe(StarRating.metadata.tag, () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`
-    <nve-star-rating id="star-rating-1">
+      <nve-star-rating id="star-rating-1">
         <label>label</label>
-        <input type="range"/>
+        <input type="range" />
         <nve-control-message>message</nve-control-message>
-    </nve-star-rating>
-     <nve-star-rating id="star-rating-2">
+      </nve-star-rating>
+      <nve-star-rating id="star-rating-2">
         <label>label</label>
-        <input type="range" max="3" min="1"/>
+        <input type="range" max="3" min="1" />
         <nve-control-message>message</nve-control-message>
-    </nve-star-rating>
-    <nve-star-rating id="star-rating-3">
+      </nve-star-rating>
+      <nve-star-rating id="star-rating-3">
         <label>Half-star rating</label>
-        <input id="half-star-input" type="range" max="5" value="3.5" min="0" step="0.5"/>
+        <input id="half-star-input" type="range" max="5" value="3.5" min="0" step="0.5" />
         <nve-control-message>message</nve-control-message>
-    </nve-star-rating>
+      </nve-star-rating>
     `);
 
     element = fixture.querySelector('#star-rating-1');

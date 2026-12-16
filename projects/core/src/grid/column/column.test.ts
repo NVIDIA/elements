@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import { Grid, GridCell, GridColumn } from '@nvidia-elements/core/grid';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/icon-button/define.js';
 

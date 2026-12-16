@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Card, CardHeader, CardContent, CardFooter } from '@nvidia-elements/core/card';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Card);
 define(CardHeader);

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import type { LegacyDecoratorTarget } from '../types/index.js';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+
+import type { LegacyDecoratorTarget } from '../types/index.js';
 
 /**
  * Adds selected support for interactive custom elements including CSS State psuedo-selector :state(selected) and aria-selected.

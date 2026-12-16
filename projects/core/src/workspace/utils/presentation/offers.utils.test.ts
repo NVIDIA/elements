@@ -5,14 +5,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
+import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
 import { allocateWorkspace } from '../geometry/allocation.utils.js';
 import { clipCue } from '../interaction/drag-preview.utils.js';
 import { planWorkspacePlacement } from '../placement/planner.utils.js';
-import { getOfferAllocation, getOfferPresentation } from './offers.utils.js';
-
 import type { WorkspacePlacementPlan } from '../placement/planner.utils.js';
-
-import type { WorkspaceLayout, WorkspaceNode } from '../../workspace.types.js';
+import { getOfferAllocation, getOfferPresentation } from './offers.utils.js';
 
 const makeGroup = (id: string): WorkspaceNode => ({ type: 'group', panels: [id], active: id });
 const plan: WorkspacePlacementPlan = { kind: 'split', layout: { version: 1, root: null, closed: [] } };

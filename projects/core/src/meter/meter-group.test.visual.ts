@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
+
 import { visualRunner, ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/meter/define.js';
 

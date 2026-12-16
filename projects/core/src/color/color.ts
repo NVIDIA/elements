@@ -3,16 +3,18 @@
 
 import { html } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { Control } from '@nvidia-elements/core/forms';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { inputStyles } from '@nvidia-elements/core/input';
 import { appendRootNodeStyle, openEyeDropper } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type { ContainerElement } from '@nvidia-elements/core/internal';
-import { Control } from '@nvidia-elements/core/forms';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import { inputStyles } from '@nvidia-elements/core/input';
-import globalStyles from './color.global.css?inline';
 import type { I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import styles from './color.css?inline';
+import globalStyles from './color.global.css?inline';
 
 const i18nDefaults = {
   expand: 'expand'
@@ -52,7 +54,13 @@ export class Color extends Control implements ContainerElement {
   };
 
   protected get suffixContent() {
-    return html`<nve-icon-button part="icon-button" .role=${'button'} .ariaLabel=${this.i18n.expand} icon-name="dropper" container="inline" @click=${() => this.#select()}></nve-icon-button>`;
+    return html`<nve-icon-button
+      part="icon-button"
+      .role=${'button'}
+      .ariaLabel=${this.i18n.expand}
+      icon-name="dropper"
+      container="inline"
+      @click=${() => this.#select()}></nve-icon-button>`;
   }
 
   connectedCallback() {

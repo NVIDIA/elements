@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, afterEach } from 'vitest';
+
+import { IconButton } from '@nvidia-elements/core/icon-button';
+
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { IconButton } from '@nvidia-elements/core/icon-button';
 import '@nvidia-elements/core/icon-button/define.js';
 
 describe(IconButton.metadata.tag, () => {

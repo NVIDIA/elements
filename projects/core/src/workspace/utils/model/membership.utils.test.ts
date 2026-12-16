@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { WorkspaceNode } from '../../workspace.types.js';
 import {
   getPanelMembershipKey,
   getTabInsertionIndex,
@@ -10,8 +11,6 @@ import {
   preservesGroupMembership,
   samePanelMembership
 } from './membership.utils.js';
-
-import type { WorkspaceNode } from '../../workspace.types.js';
 
 describe('workspace group membership', () => {
   const root: WorkspaceNode = {

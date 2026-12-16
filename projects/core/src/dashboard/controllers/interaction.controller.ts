@@ -12,11 +12,10 @@ import {
   type PointerEndGesture
 } from '@nvidia-elements/core/internal';
 
-import { getAnchoredResizeGeometry, getDashboardResizeCorner, isDashboardResizeEdge } from '../utils/geometry.utils.js';
-import { sameDashboardLayout } from '../utils/comparison.utils.js';
-
+import type { DashboardGridPlacement, DashboardItem, DashboardLayout } from '../dashboard.types.js';
 import { DashboardPanel } from '../panel/panel.js';
-
+import { sameDashboardLayout } from '../utils/comparison.utils.js';
+import { getAnchoredResizeGeometry, getDashboardResizeCorner, isDashboardResizeEdge } from '../utils/geometry.utils.js';
 import type {
   DashboardMetrics,
   DashboardPixelPlacement,
@@ -25,8 +24,6 @@ import type {
 } from '../utils/geometry.utils.js';
 import type { DashboardAction, DashboardGridGeometry, DashboardPointerIntent } from '../utils/intent.types.js';
 import type { DashboardMovementRequest } from '../utils/movement.utils.js';
-
-import type { DashboardGridPlacement, DashboardItem, DashboardLayout } from '../dashboard.types.js';
 
 /** Display state for a pointer interaction, including press and placement preview. */
 export interface DashboardPointerPresentation {

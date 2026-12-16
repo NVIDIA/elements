@@ -1,16 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
 import { normalizeLayout } from '../model/layout.utils.js';
 import { findGroup, projectLayout } from '../model/operations.utils.js';
-import { findDeepestProjectionCarrier } from '../model/projection.utils.js';
-import { createPlacementScope } from './scope.utils.js';
-
 import type { WorkspaceDestination } from '../model/operations.utils.js';
+import { findDeepestProjectionCarrier } from '../model/projection.utils.js';
 import type { WorkspaceLayoutProjector } from '../model/projection.utils.js';
 import type { WorkspacePlacementPlan } from './planner.utils.js';
-
-import type { WorkspaceGroup, WorkspaceLayout, WorkspaceNode, WorkspaceSplit } from '../../workspace.types.js';
+import { createPlacementScope } from './scope.utils.js';
 
 interface WorkspaceRegionPlacementInput {
   layout: WorkspaceLayout;

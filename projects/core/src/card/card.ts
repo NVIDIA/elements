@@ -3,13 +3,15 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
+
 import { audit, hostAttr } from '@nvidia-elements/core/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import cardStyleSheet from './card.css?inline';
-import cardHeaderStyleSheet from './card-header.css?inline';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
+
 import cardContentStyleSheet from './card-content.css?inline';
 import cardFooterStyleSheet from './card-footer.css?inline';
+import cardHeaderStyleSheet from './card-header.css?inline';
+import cardStyleSheet from './card.css?inline';
 
 /**
  * @element nve-card
@@ -108,9 +110,7 @@ export class CardContent extends LitElement {
   };
 
   render() {
-    return html`
-      <slot></slot>
-    `;
+    return html` <slot></slot> `;
   }
 }
 

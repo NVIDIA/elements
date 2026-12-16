@@ -5,17 +5,13 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, removeFixture } from '@internals/testing';
-
+import type { WorkspaceGroup, WorkspaceLayout } from '../../workspace.types.js';
+import { WorkspaceEvaluation } from '../evaluation.utils.js';
 import { getPanelIds } from '../model/layout.utils.js';
+import type { WorkspacePlacementIntent } from './placement.types.js';
 import { planWorkspacePlacement } from './planner.utils.js';
 import { evaluatePlacementOffer, getAdmissiblePlacementLayout } from './preparation.utils.js';
 import { WorkspacePlacementSession } from './session.utils.js';
-import { WorkspaceEvaluation } from '../evaluation.utils.js';
-
-import type { WorkspacePlacementIntent } from './placement.types.js';
-
-import type { WorkspaceGroup, WorkspaceLayout } from '../../workspace.types.js';
-
 import '../../define.js';
 
 const group = (...panels: string[]): WorkspaceGroup => ({ type: 'group', panels, active: panels.at(-1)! });

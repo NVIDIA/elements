@@ -12,7 +12,6 @@ import {
   preservesDashboardResizeAnchors,
   resolveDashboardMetrics
 } from './geometry.utils.js';
-
 import type { DashboardResizeEdge } from './geometry.utils.js';
 
 describe('dashboard geometry utilities', () => {

@@ -4,8 +4,9 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { auditParentElement } from './audit.js';
+
 import { createFixture, removeFixture } from '@internals/testing';
+import { auditParentElement } from './audit.js';
 
 @customElement('audit-test-parent-element')
 class AuditTestParentElement extends LitElement {

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { DialogHeader } from '@nvidia-elements/core/dialog';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/dialog/define.js';
 
 /** eslint-disable @nvidia-elements/lint/no-missing-popover-trigger */

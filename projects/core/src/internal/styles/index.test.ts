@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
 import { colorStateStyles, statusStateStyles, supportStateStyles } from './index.js';
 

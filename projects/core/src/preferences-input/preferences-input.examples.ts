@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/page/define.js';
 import '@nvidia-elements/core/page-header/define.js';
@@ -21,7 +22,7 @@ export const Default = {
   render: () => {
     return html`
       <nve-preferences-input name="theme" value='{ "color-scheme": "dark", "scale": "compact", "reduced-motion": "true" }'></nve-preferences-input>
-    `
+    `;
   }
 };
 
@@ -48,16 +49,15 @@ export const Forms = {
         form.addEventListener('submit', renderValues);
         pre.innerText = JSON.stringify(preferencesInput.value, null, 2);
 
-        
         function renderValues(e) {
           e.preventDefault();
           console.log(e);
           pre.innerText = JSON.stringify(preferencesInput.value, null, 2);
         }
       </script>
-    `
+    `;
   }
-}
+};
 
 /**
  * @summary Preferences input embedded in a dropdown menu triggered from a page header settings button.
@@ -73,6 +73,6 @@ export const Dropdown = {
       <nve-dropdown id="preferences-input" position="bottom" alignment="end">
         <nve-preferences-input name="theme" value='{ "color-scheme": "dark" }'></nve-preferences-input>
       </nve-dropdown>
-    `
+    `;
   }
-}
+};

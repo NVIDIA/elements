@@ -10,6 +10,9 @@ import {
   type Rect
 } from '@nvidia-elements/core/internal';
 
+import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
+import { DashboardPanel } from '../panel/panel.js';
+import { sameDashboardLayout } from '../utils/comparison.utils.js';
 import {
   getDashboardClientRect,
   getDashboardPixelPlacement,
@@ -18,17 +21,11 @@ import {
   getRevealScrollDelta,
   haveSameGridPitch
 } from '../utils/geometry.utils.js';
-import { sameDashboardLayout } from '../utils/comparison.utils.js';
-import { isDashboardCatalogueMutation, isDashboardTitleMutation } from '../utils/mutation.utils.js';
-
-import { DashboardPanel } from '../panel/panel.js';
-
-import type { DashboardFullscreenController } from './fullscreen.controller.js';
-import type { DashboardPointerPresentation } from './interaction.controller.js';
 import type { DashboardMetrics, DashboardPixelPlacement } from '../utils/geometry.utils.js';
 import type { DashboardAction } from '../utils/intent.types.js';
-
-import type { DashboardItem, DashboardLayout } from '../dashboard.types.js';
+import { isDashboardCatalogueMutation, isDashboardTitleMutation } from '../utils/mutation.utils.js';
+import type { DashboardFullscreenController } from './fullscreen.controller.js';
+import type { DashboardPointerPresentation } from './interaction.controller.js';
 
 interface DashboardCompositionHost extends HTMLElement, ReactiveControllerHost {
   readonly sizing: 'fit' | 'fixed';

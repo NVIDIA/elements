@@ -4,6 +4,7 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
 import { TypeLegacyPopoverController } from './type-legacy-popover.controller.js';
 
@@ -26,7 +27,9 @@ describe(TypeLegacyPopoverController, () => {
   it('should cancel visibility setup on disconnect and observe the host once after reattachment', async () => {
     const observe = vi.spyOn(MutationObserver.prototype, 'observe');
     fixture = await createFixture(html`
-      <type-legacy-popover-controller-test-element hidden popover="manual"></type-legacy-popover-controller-test-element>
+      <type-legacy-popover-controller-test-element
+        hidden
+        popover="manual"></type-legacy-popover-controller-test-element>
     `);
     const popover = fixture.querySelector<TypeLegacyPopoverControllerTestElement>(
       'type-legacy-popover-controller-test-element'

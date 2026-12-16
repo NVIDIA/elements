@@ -1,16 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { planDashboardAction } from '../utils/action.utils.js';
-import { getDashboardResizeCorner } from '../utils/geometry.utils.js';
-import { reconcileDashboard } from '../utils/layout.utils.js';
-import { sameDashboardLayout } from '../utils/comparison.utils.js';
-
-import type { DashboardAction, DashboardArrangementRequest } from '../utils/intent.types.js';
-
-import type { DashboardPanel } from '../panel/panel.js';
-
 import type { DashboardGridPlacement, DashboardLayout } from '../dashboard.types.js';
+import type { DashboardPanel } from '../panel/panel.js';
+import { planDashboardAction } from '../utils/action.utils.js';
+import { sameDashboardLayout } from '../utils/comparison.utils.js';
+import { getDashboardResizeCorner } from '../utils/geometry.utils.js';
+import type { DashboardAction, DashboardArrangementRequest } from '../utils/intent.types.js';
+import { reconcileDashboard } from '../utils/layout.utils.js';
 
 interface DashboardArrangementHost {
   readonly rearrangeable: boolean;

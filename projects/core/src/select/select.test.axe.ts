@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Select } from '@nvidia-elements/core/select';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Select } from '@nvidia-elements/core/select';
 import '@nvidia-elements/core/select/define.js';
 
 describe(Select.metadata.tag, () => {
@@ -23,7 +25,7 @@ describe(Select.metadata.tag, () => {
             Option 3
             <template>
               Option 3
-              <span>Custom Content</span> 
+              <span>Custom Content</span>
             </template>
           </option>
         </select>

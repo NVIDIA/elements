@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement, type PropertyValues } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { property } from 'lit/decorators/property.js';
-import { FormControlMixin } from '@nvidia-elements/forms/mixins';
+import { ifDefined } from 'lit/directives/if-defined.js';
+
 import {
   GestureController,
   type Gesture,
   type GestureInput,
   type PointerMovementGesture
 } from '@nvidia-elements/core/internal';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { FormControlMixin } from '@nvidia-elements/forms/mixins';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './resize-handle.css?inline';
 
 const i18nDefaults = {
@@ -86,7 +88,15 @@ export class ResizeHandle extends FormControlMixin<typeof LitElement, number>(Li
     return html`
       <div internal-host>
         <div class="line" part="_line"></div>
-        <input aria-label=${ifDefined(this.ariaLabel ?? this.i18n.resize)} type="range" min=${this.min} max=${this.max} .valueAsNumber=${this.valueAsNumber} @input=${(e: Event) => this.#setInput((e.target as HTMLInputElement).valueAsNumber)} @change=${(e: Event) => this.#setChange((e.target as HTMLInputElement).valueAsNumber)} step=${this.step} />
+        <input
+          aria-label=${ifDefined(this.ariaLabel ?? this.i18n.resize)}
+          type="range"
+          min=${this.min}
+          max=${this.max}
+          .valueAsNumber=${this.valueAsNumber}
+          @input=${(e: Event) => this.#setInput((e.target as HTMLInputElement).valueAsNumber)}
+          @change=${(e: Event) => this.#setChange((e.target as HTMLInputElement).valueAsNumber)}
+          step=${this.step} />
       </div>
     `;
   }

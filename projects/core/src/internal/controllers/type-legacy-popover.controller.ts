@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
+
 import type { PopoverType } from '../types/index.js';
 import { generateId } from '../utils/dom.js';
 import { getHostTrigger, hasNativePopoverTrigger } from './type-native-popover.utils.js';

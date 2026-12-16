@@ -6,7 +6,6 @@ import { customElement } from 'lit/decorators/custom-element.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { NativeFullscreenController } from './native-fullscreen.controller.js';
 
 @customElement('native-fullscreen-controller-test-element')

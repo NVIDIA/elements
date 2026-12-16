@@ -6,9 +6,7 @@ import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 import '@nvidia-elements/core/button/define.js';
 
@@ -43,11 +41,25 @@ describe('dashboard panel fullscreen', () => {
   async function createDashboardFixture(
     options: { fullscreenable?: boolean; rearrangeable?: boolean; sizing?: 'fit' | 'fixed' } = {}
   ) {
-    fixture =
-      await createFixture(html`<nve-dashboard ?fullscreenable=${options.fullscreenable ?? true} ?rearrangeable=${options.rearrangeable ?? true} sizing=${options.sizing ?? 'fit'} .value=${initial} style="width:700px;height:320px;--gap:8px;--column-size:160px;--row-size:120px">
-      <nve-dashboard-panel id="a"><nve-dashboard-panel-header>First<button slot="suffix">Actions</button></nve-dashboard-panel-header><input aria-label="Draft" value="Unsaved" /><nve-dashboard-panel-footer><button>Save</button></nve-dashboard-panel-footer></nve-dashboard-panel>
-      <nve-dashboard-panel id="b"><nve-dashboard-panel-header>Second</nve-dashboard-panel-header><input aria-label="Second draft" value="Second" /></nve-dashboard-panel>
-    </nve-dashboard>`);
+    fixture = await createFixture(
+      html`<nve-dashboard
+        ?fullscreenable=${options.fullscreenable ?? true}
+        ?rearrangeable=${options.rearrangeable ?? true}
+        sizing=${options.sizing ?? 'fit'}
+        .value=${initial}
+        style="width:700px;height:320px;--gap:8px;--column-size:160px;--row-size:120px">
+        <nve-dashboard-panel id="a"
+          ><nve-dashboard-panel-header>First<button slot="suffix">Actions</button></nve-dashboard-panel-header
+          ><input aria-label="Draft" value="Unsaved" /><nve-dashboard-panel-footer
+            ><button>Save</button></nve-dashboard-panel-footer
+          ></nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="b"
+          ><nve-dashboard-panel-header>Second</nve-dashboard-panel-header
+          ><input aria-label="Second draft" value="Second"
+        /></nve-dashboard-panel>
+      </nve-dashboard>`
+    );
 
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
 

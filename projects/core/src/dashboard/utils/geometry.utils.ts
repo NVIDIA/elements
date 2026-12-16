@@ -3,9 +3,8 @@
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
-import type { DashboardGridGeometry } from './intent.types.js';
-
 import type { DashboardGridPlacement, DashboardLayout, DashboardSpanConstraints } from '../dashboard.types.js';
+import type { DashboardGridGeometry } from './intent.types.js';
 
 export interface DashboardMetrics {
   readonly columnSize: number;

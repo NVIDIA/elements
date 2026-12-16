@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
+
 import { Grid, type GridColumn } from '@nvidia-elements/core/grid';
 import type { DragHandle } from '@nvidia-elements/core/drag-handle';
 import type { DraggableDropDetail } from '@nvidia-elements/foundations/draggable-list';
+
+import { createFixture, elementIsStable, removeFixture, waitForAnimationFrames } from '@internals/testing';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/grid/draggable-rows/define.js';
 import '@nvidia-elements/core/grid/draggable-columns/define.js';
@@ -71,15 +73,32 @@ describe(`${Grid.metadata.tag} draggable rows and columns`, () => {
     fixture = await createFixture(html`
       <nve-grid draggable-rows draggable-columns aria-label="Jobs">
         <nve-grid-header>
-          <nve-grid-column width="140px" column-align="end">Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column>
-          <nve-grid-column width="180px">Status<nve-drag-handle aria-label="Move status column"></nve-drag-handle><button>Sort status</button></nve-grid-column>
+          <nve-grid-column width="140px" column-align="end"
+            >Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle
+          ></nve-grid-column>
+          <nve-grid-column width="180px"
+            >Status<nve-drag-handle aria-label="Move status column"></nve-drag-handle
+            ><button>Sort status</button></nve-grid-column
+          >
         </nve-grid-header>
-        <nve-grid-row><nve-grid-cell>A<nve-drag-handle aria-label="Move A"></nve-drag-handle></nve-grid-cell><nve-grid-cell><input aria-label="Edit status"></nve-grid-cell></nve-grid-row>
-        <nve-grid-row><nve-grid-cell>B<nve-drag-handle aria-label="Move B"></nve-drag-handle></nve-grid-cell><nve-grid-cell>Ready</nve-grid-cell></nve-grid-row>
-        <nve-grid-row><nve-grid-cell>C<nve-drag-handle aria-label="Move C"></nve-drag-handle></nve-grid-cell><nve-grid-cell>Done</nve-grid-cell></nve-grid-row>
+        <nve-grid-row
+          ><nve-grid-cell>A<nve-drag-handle aria-label="Move A"></nve-drag-handle></nve-grid-cell
+          ><nve-grid-cell><input aria-label="Edit status" /></nve-grid-cell
+        ></nve-grid-row>
+        <nve-grid-row
+          ><nve-grid-cell>B<nve-drag-handle aria-label="Move B"></nve-drag-handle></nve-grid-cell
+          ><nve-grid-cell>Ready</nve-grid-cell></nve-grid-row
+        >
+        <nve-grid-row
+          ><nve-grid-cell>C<nve-drag-handle aria-label="Move C"></nve-drag-handle></nve-grid-cell
+          ><nve-grid-cell>Done</nve-grid-cell></nve-grid-row
+        >
       </nve-grid>
       <nve-grid draggable-rows draggable-columns aria-label="Queue" style="min-height:160px">
-        <nve-grid-header><nve-grid-column>Job<nve-drag-handle aria-label="Move queue column"></nve-drag-handle></nve-grid-column><nve-grid-column>Status</nve-grid-column></nve-grid-header>
+        <nve-grid-header
+          ><nve-grid-column>Job<nve-drag-handle aria-label="Move queue column"></nve-drag-handle></nve-grid-column
+          ><nve-grid-column>Status</nve-grid-column></nve-grid-header
+        >
         <nve-grid-placeholder tabindex="0">Drop jobs here</nve-grid-placeholder>
       </nve-grid>
     `);

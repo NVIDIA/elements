@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { userEvent } from 'vitest/browser';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
+import { userEvent } from 'vitest/browser';
+
 import { Tree, TreeNode } from '@nvidia-elements/core/tree';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/tree/define.js';
 
 /* eslint-disable @nvidia-elements/lint/no-missing-slotted-elements */

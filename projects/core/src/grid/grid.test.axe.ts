@@ -3,10 +3,12 @@
 
 import { html } from 'lit';
 import { describe, expect, it, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { runAxe } from '@internals/testing/axe';
+
 import { Grid } from '@nvidia-elements/core/grid';
 import type { VirtualList } from '@nvidia-elements/foundations/virtual-list';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { runAxe } from '@internals/testing/axe';
 import '@nvidia-elements/core/grid/define.js';
 import '@nvidia-elements/core/grid/draggable-rows/define.js';
 import '@nvidia-elements/core/grid/draggable-columns/define.js';
@@ -22,9 +24,18 @@ describe(Grid.metadata.tag, () => {
   async function createDraggableGrid() {
     fixture = await createFixture(html`
       <nve-grid draggable-rows draggable-columns aria-label="Job order">
-        <nve-grid-header><nve-grid-column>Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column><nve-grid-column>Status</nve-grid-column></nve-grid-header>
-        <nve-grid-row><nve-grid-cell><nve-drag-handle aria-label="Move training job"></nve-drag-handle>Training</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell></nve-grid-row>
-        <nve-grid-row><nve-grid-cell><nve-drag-handle aria-label="Move evaluation job"></nve-drag-handle>Evaluation</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell></nve-grid-row>
+        <nve-grid-header
+          ><nve-grid-column>Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column
+          ><nve-grid-column>Status</nve-grid-column></nve-grid-header
+        >
+        <nve-grid-row
+          ><nve-grid-cell><nve-drag-handle aria-label="Move training job"></nve-drag-handle>Training</nve-grid-cell
+          ><nve-grid-cell>Queued</nve-grid-cell></nve-grid-row
+        >
+        <nve-grid-row
+          ><nve-grid-cell><nve-drag-handle aria-label="Move evaluation job"></nve-drag-handle>Evaluation</nve-grid-cell
+          ><nve-grid-cell>Queued</nve-grid-cell></nve-grid-row
+        >
       </nve-grid>
     `);
     const grid = fixture.querySelector('nve-grid')!;
@@ -70,11 +81,15 @@ describe(Grid.metadata.tag, () => {
   });
 
   it('preserves grid rows through the roleless viewport wrapper', async () => {
-    fixture = await createFixture(html`<nve-grid aria-label="Jobs" aria-rowcount="10002">
-      <nve-grid-header aria-rowindex="1"><nve-grid-column>Job</nve-grid-column></nve-grid-header>
-      <nve-virtual-list item-count="10000" item-height="44" style="--scroll-height:200px"><nve-grid-row aria-rowindex="2"><nve-grid-cell>Job 0</nve-grid-cell></nve-grid-row></nve-virtual-list>
-      <nve-grid-footer aria-rowindex="10002">10,000 jobs</nve-grid-footer>
-    </nve-grid>`);
+    fixture = await createFixture(
+      html`<nve-grid aria-label="Jobs" aria-rowcount="10002">
+        <nve-grid-header aria-rowindex="1"><nve-grid-column>Job</nve-grid-column></nve-grid-header>
+        <nve-virtual-list item-count="10000" item-height="44" style="--scroll-height:200px"
+          ><nve-grid-row aria-rowindex="2"><nve-grid-cell>Job 0</nve-grid-cell></nve-grid-row></nve-virtual-list
+        >
+        <nve-grid-footer aria-rowindex="10002">10,000 jobs</nve-grid-footer>
+      </nve-grid>`
+    );
     const grid = fixture.querySelector<Grid>('nve-grid')!;
     const list = fixture.querySelector<VirtualList>('nve-virtual-list')!;
     await elementIsStable(grid);

@@ -3,23 +3,21 @@
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
-import { sameWorkspaceRequirements } from '../geometry/sizing.utils.js';
-import { sameDestination } from '../model/operations.utils.js';
-import { canReuseLayoutProjection } from '../model/projection.utils.js';
-import { computeGroupInsertion } from './group-insertion.utils.js';
-import { createWorkspacePlacementPlanner, planWorkspacePlacement } from './planner.utils.js';
-import { computePlacementOffer } from './preparation.utils.js';
+import type { WorkspaceLayout } from '../../workspace.types.js';
 import { sameArrayItems, sameRect } from '../comparison.utils.js';
-
+import { sameWorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceRequirements } from '../geometry/sizing.utils.js';
 import type { WorkspaceDragOffer } from '../interaction/drag-preview.utils.js';
+import { sameDestination } from '../model/operations.utils.js';
 import type { WorkspaceDestination } from '../model/operations.utils.js';
-import type { GroupInsertion, GroupInsertionInputs } from './group-insertion.utils.js';
-import type { WorkspacePlacementPlanner } from './planner.utils.js';
-import type { WorkspacePlacementOfferInputs } from './preparation.utils.js';
+import { canReuseLayoutProjection } from '../model/projection.utils.js';
 import type { WorkspaceMeasurements } from '../presentation/measurements.utils.js';
-
-import type { WorkspaceLayout } from '../../workspace.types.js';
+import { computeGroupInsertion } from './group-insertion.utils.js';
+import type { GroupInsertion, GroupInsertionInputs } from './group-insertion.utils.js';
+import { createWorkspacePlacementPlanner, planWorkspacePlacement } from './planner.utils.js';
+import type { WorkspacePlacementPlanner } from './planner.utils.js';
+import { computePlacementOffer } from './preparation.utils.js';
+import type { WorkspacePlacementOfferInputs } from './preparation.utils.js';
 
 interface CachedInsertion {
   source: string[];

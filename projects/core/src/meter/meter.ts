@@ -4,10 +4,12 @@
 import { html, isServer, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import type { Color, SupportStatus } from '@nvidia-elements/core/internal';
+
 import { colorStateStyles } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Color, SupportStatus } from '@nvidia-elements/core/internal';
+
 import { getMeterRange } from './meter-range.js';
 import styles from './meter.css?inline';
 

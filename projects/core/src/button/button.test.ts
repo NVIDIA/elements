@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
+
 import { Button } from '@nvidia-elements/core/button';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/button/define.js';
 
 describe(Button.metadata.tag, () => {
@@ -144,13 +146,14 @@ describe(`${Button.metadata.tag} - button semantics`, () => {
   let otherForm: HTMLFormElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-    <form id="other"></form>
-    <nve-button></nve-button>
-    <form id="main">
-      <nve-button type="button"></nve-button>
-      <nve-button></nve-button>
-    </form>`);
+    fixture = await createFixture(
+      html` <form id="other"></form>
+        <nve-button></nve-button>
+        <form id="main">
+          <nve-button type="button"></nve-button>
+          <nve-button></nve-button>
+        </form>`
+    );
 
     element = fixture.querySelectorAll<Button>('nve-button')[0];
     buttonInForm = fixture.querySelectorAll<Button>('nve-button')[1];

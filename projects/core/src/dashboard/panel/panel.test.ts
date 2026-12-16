@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { DashboardPanel } from '../index.js';
-
 import '../define.js';
 
 describe(DashboardPanel.metadata.tag, () => {
@@ -36,7 +34,11 @@ describe(DashboardPanel.metadata.tag, () => {
 
   it('keeps authored header, body and footer in their own slots', async () => {
     fixture = await createFixture(
-      html`<nve-dashboard-panel><nve-dashboard-panel-header>Title</nve-dashboard-panel-header><input value="kept" /><nve-dashboard-panel-footer>Status</nve-dashboard-panel-footer></nve-dashboard-panel>`
+      html`<nve-dashboard-panel
+        ><nve-dashboard-panel-header>Title</nve-dashboard-panel-header><input value="kept" /><nve-dashboard-panel-footer
+          >Status</nve-dashboard-panel-footer
+        ></nve-dashboard-panel
+      >`
     );
 
     const panel = fixture.querySelector('nve-dashboard-panel')!;
@@ -52,7 +54,10 @@ describe(DashboardPanel.metadata.tag, () => {
   it('includes default-slot title content and excludes named-slot content from the panel name', async () => {
     fixture = await createFixture(html`
       <nve-dashboard-panel id="revenue">
-        <nve-dashboard-panel-header><span slot="prefix">Status</span>Monthly <span slot="">Revenue</span><button slot="suffix">Actions</button></nve-dashboard-panel-header>
+        <nve-dashboard-panel-header
+          ><span slot="prefix">Status</span>Monthly <span slot="">Revenue</span
+          ><button slot="suffix">Actions</button></nve-dashboard-panel-header
+        >
       </nve-dashboard-panel>
     `);
 

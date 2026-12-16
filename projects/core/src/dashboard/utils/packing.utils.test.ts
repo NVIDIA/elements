@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { findNormalizedPlacementPlan, settleDashboardItems } from './packing.utils.js';
-
 import type { DashboardItem } from '../dashboard.types.js';
+import { findNormalizedPlacementPlan, settleDashboardItems } from './packing.utils.js';
 
 describe('dashboard normalized placement planner', () => {
   it('reverses an equal-panel exchange without changing the original preview input', () => {

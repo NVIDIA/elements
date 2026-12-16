@@ -17,17 +17,19 @@ describe('dashboard SSR', () => {
       items: [{ id: 'notes', column: 0, row: 0, columnSpan: 2, rowSpan: 2 }]
     };
     const result = await ssrRunner.render(html`
-        <nve-dashboard .value=${value} rearrangeable fullscreenable sizing="fixed">
-          <nve-dashboard-panel id="notes">
-            <nve-dashboard-panel-header>
-              Investigation notes
-              <nve-icon-button slot="suffix" icon-name="more-actions" aria-label="Notes actions"></nve-icon-button>
-            </nve-dashboard-panel-header>
-            <nve-dashboard-panel-content>Application-owned content</nve-dashboard-panel-content>
-            <nve-dashboard-panel-footer>Pending review<button slot="suffix" type="button">Save finding</button></nve-dashboard-panel-footer>
-          </nve-dashboard-panel>
-        </nve-dashboard>
-      `);
+      <nve-dashboard .value=${value} rearrangeable fullscreenable sizing="fixed">
+        <nve-dashboard-panel id="notes">
+          <nve-dashboard-panel-header>
+            Investigation notes
+            <nve-icon-button slot="suffix" icon-name="more-actions" aria-label="Notes actions"></nve-icon-button>
+          </nve-dashboard-panel-header>
+          <nve-dashboard-panel-content>Application-owned content</nve-dashboard-panel-content>
+          <nve-dashboard-panel-footer
+            >Pending review<button slot="suffix" type="button">Save finding</button></nve-dashboard-panel-footer
+          >
+        </nve-dashboard-panel>
+      </nve-dashboard>
+    `);
 
     expect(result).toContain('shadowroot="open"');
     expect(result).toContain('data-flow="horizontal"');

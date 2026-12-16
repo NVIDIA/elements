@@ -2,20 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/format-datetime/define.js';
 
 export default {
   title: 'Elements/FormatDatetime',
-  component: 'nve-format-datetime',
+  component: 'nve-format-datetime'
 };
 
 /**
  * @summary Basic date formatting with the long date style preset. Use for displaying human-readable dates in content areas, tables, or metadata.
  */
 export const Default = {
-  render: () => html`
-  <nve-format-datetime date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  `
+  render: () => html` <nve-format-datetime date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime> `
 };
 
 /**
@@ -23,12 +22,12 @@ export const Default = {
  */
 export const DateStyle = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime date-style="full">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime date-style="medium">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime date-style="short">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime date-style="full">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime date-style="medium">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime date-style="short">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -38,10 +37,10 @@ export const DateStyle = {
  */
 export const TimeStyle = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime date-style="long" time-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime date-style="short" time-style="short">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime date-style="long" time-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime date-style="short" time-style="short">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -50,10 +49,10 @@ export const TimeStyle = {
  */
 export const Granular = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime weekday="long" month="short" day="numeric" year="numeric">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime month="long" year="numeric">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime weekday="long" month="short" day="numeric" year="numeric">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime month="long" year="numeric">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -62,10 +61,10 @@ export const Granular = {
  */
 export const TimeOnly = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime hour="numeric" minute="2-digit">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime hour="2-digit" minute="2-digit" second="2-digit">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime hour="numeric" minute="2-digit">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime hour="2-digit" minute="2-digit" second="2-digit">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -74,11 +73,11 @@ export const TimeOnly = {
  */
 export const Locale = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime locale="de-DE" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime locale="ja" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime locale="fr-FR" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime locale="de-DE" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime locale="ja" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime locale="fr-FR" date-style="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -86,9 +85,7 @@ export const Locale = {
  * @summary Date attribute input for values supplied by JavaScript or bound data. By default, the component formats text content, which also serves as the SSR fallback, and `date` wins when both are present.
  */
 export const DateAttribute = {
-  render: () => html`
-  <nve-format-datetime date="2023-07-28T04:20:17.434Z" date-style="long"></nve-format-datetime>
-  `
+  render: () => html` <nve-format-datetime date="2023-07-28T04:20:17.434Z" date-style="long"></nve-format-datetime> `
 };
 
 /**
@@ -96,10 +93,10 @@ export const DateAttribute = {
  */
 export const TimeZone = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime date-style="long" time-style="long" time-zone="America/New_York">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime date-style="long" time-style="long" time-zone="Asia/Tokyo">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime date-style="long" time-style="long" time-zone="America/New_York">2023-07-28T04:20:17.434Z</nve-format-datetime>
+      <nve-format-datetime date-style="long" time-style="long" time-zone="Asia/Tokyo">2023-07-28T04:20:17.434Z</nve-format-datetime>
+    </div>
   `
 };
 
@@ -108,9 +105,29 @@ export const TimeZone = {
  */
 export const TimeZoneName = {
   render: () => html`
-<div nve-layout="column gap:sm">
-  <nve-format-datetime locale="en-US" month="long" day="numeric" year="numeric" hour="numeric" minute="2-digit" time-zone="America/New_York" time-zone-name="short">2023-07-28T04:20:17.434Z</nve-format-datetime>
-  <nve-format-datetime locale="en-US" month="long" day="numeric" year="numeric" hour="numeric" minute="2-digit" time-zone="America/New_York" time-zone-name="long">2023-07-28T04:20:17.434Z</nve-format-datetime>
-</div>
+    <div nve-layout="column gap:sm">
+      <nve-format-datetime
+        locale="en-US"
+        month="long"
+        day="numeric"
+        year="numeric"
+        hour="numeric"
+        minute="2-digit"
+        time-zone="America/New_York"
+        time-zone-name="short"
+        >2023-07-28T04:20:17.434Z</nve-format-datetime
+      >
+      <nve-format-datetime
+        locale="en-US"
+        month="long"
+        day="numeric"
+        year="numeric"
+        hour="numeric"
+        minute="2-digit"
+        time-zone="America/New_York"
+        time-zone-name="long"
+        >2023-07-28T04:20:17.434Z</nve-format-datetime
+      >
+    </div>
   `
 };

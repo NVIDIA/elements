@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { getFileTypeSpecifiers, fileSizeValidator, fileTypeValidator } from './dropzone.util';
+
 import type { Dropzone } from './dropzone';
+import { getFileTypeSpecifiers, fileSizeValidator, fileTypeValidator } from './dropzone.util';
 
 describe('dropzone.util', () => {
   describe('getFileTypeSpecifiers', () => {

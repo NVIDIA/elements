@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/dialog/define.js';
@@ -23,14 +24,14 @@ export default {
  */
 export const Default = {
   render: () => html`
-<nve-button popovertarget="dialog">button</nve-button>
-<nve-dialog id="dialog" modal closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-</nve-dialog>
-`
+    <nve-button popovertarget="dialog">button</nve-button>
+    <nve-dialog id="dialog" modal closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+    </nve-dialog>
+  `
 };
 
 /**
@@ -38,14 +39,14 @@ export const Default = {
  */
 export const InvokerCommand = {
   render: () => html`
-<nve-button commandfor="dialog" command="toggle-popover">toggle popover</nve-button>
-<nve-dialog id="dialog" modal closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-</nve-dialog>
-`
+    <nve-button commandfor="dialog" command="toggle-popover">toggle popover</nve-button>
+    <nve-dialog id="dialog" modal closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+    </nve-dialog>
+  `
 };
 
 /**
@@ -55,20 +56,20 @@ export const InvokerCommand = {
 export const Events = {
   inline: false,
   render: () => html`
-<nve-dialog id="dialog" modal closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-</nve-dialog>
-<nve-button popovertarget="dialog">button</nve-button>
-<script type="module">
-  const dialog = document.querySelector('nve-dialog');
-  dialog.addEventListener('beforetoggle', () => console.log('beforetoggle'));
-  dialog.addEventListener('toggle', () => console.log('toggle'));
-  dialog.addEventListener('open', () => console.log('open'));
-  dialog.addEventListener('close', () => console.log('close'));
-</script>
+    <nve-dialog id="dialog" modal closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+    </nve-dialog>
+    <nve-button popovertarget="dialog">button</nve-button>
+    <script type="module">
+      const dialog = document.querySelector('nve-dialog');
+      dialog.addEventListener('beforetoggle', () => console.log('beforetoggle'));
+      dialog.addEventListener('toggle', () => console.log('toggle'));
+      dialog.addEventListener('open', () => console.log('open'));
+      dialog.addEventListener('close', () => console.log('close'));
+    </script>
   `
 };
 
@@ -77,16 +78,16 @@ export const Events = {
  */
 export const Visual = {
   render: () => html`
-<nve-dialog closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-  <nve-dialog-footer>
-    <nve-button>button</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
-`
+    <nve-dialog closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+      <nve-dialog-footer>
+        <nve-button>button</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
+  `
 };
 
 /**
@@ -96,16 +97,16 @@ export const Visual = {
 export const Content = {
   inline: false,
   render: () => html`
-<nve-dialog closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-  <nve-dialog-footer>
-    <nve-button>cancel</nve-button>
-    <nve-button interaction="emphasis">action</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
+    <nve-dialog closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+      <nve-dialog-footer>
+        <nve-button>cancel</nve-button>
+        <nve-button interaction="emphasis">action</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
   `
 };
 
@@ -115,10 +116,10 @@ export const Content = {
  */
 export const Small = {
   render: () => html`
-<nve-dialog size="sm" closable>
-  <h3 nve-text="heading">Small</h3>
-  <p nve-text="body">some text content in a small dialog</p>
-</nve-dialog>
+    <nve-dialog size="sm" closable>
+      <h3 nve-text="heading">Small</h3>
+      <p nve-text="body">some text content in a small dialog</p>
+    </nve-dialog>
   `
 };
 
@@ -128,10 +129,10 @@ export const Small = {
  */
 export const Medium = {
   render: () => html`
-<nve-dialog size="md" closable>
-  <h3 nve-text="heading">Medium</h3>
-  <p nve-text="body">some text content in a medium dialog</p>
-</nve-dialog>
+    <nve-dialog size="md" closable>
+      <h3 nve-text="heading">Medium</h3>
+      <p nve-text="body">some text content in a medium dialog</p>
+    </nve-dialog>
   `
 };
 
@@ -141,10 +142,10 @@ export const Medium = {
  */
 export const Large = {
   render: () => html`
-<nve-dialog size="lg" closable>
-  <h3 nve-text="heading">Large</h3>
-  <p nve-text="body">some text content in a large dialog</p>
-</nve-dialog>
+    <nve-dialog size="lg" closable>
+      <h3 nve-text="heading">Large</h3>
+      <p nve-text="body">some text content in a large dialog</p>
+    </nve-dialog>
   `
 };
 
@@ -154,15 +155,15 @@ export const Large = {
  */
 export const TextWrap = {
   render: () => html`
-<nve-dialog  closable>
-  <h3 nve-text="heading">Text Wrap</h3>
-  <p nve-text="body">
-    Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.
-    Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.
-    Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.
-    Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.  Some text wrapped content in a small dialog.
-  </p>
-</nve-dialog>
+    <nve-dialog closable>
+      <h3 nve-text="heading">Text Wrap</h3>
+      <p nve-text="body">
+        Some text wrapped content in a small dialog. Some text wrapped content in a small dialog. Some text wrapped content in a small dialog. Some text wrapped
+        content in a small dialog. Some text wrapped content in a small dialog. Some text wrapped content in a small dialog. Some text wrapped content in a
+        small dialog. Some text wrapped content in a small dialog. Some text wrapped content in a small dialog. Some text wrapped content in a small dialog.
+        Some text wrapped content in a small dialog. Some text wrapped content in a small dialog.
+      </p>
+    </nve-dialog>
   `
 };
 
@@ -172,14 +173,14 @@ export const TextWrap = {
  */
 export const NonClosable = {
   render: () => html`
-<nve-button popovertarget="dialog">open</nve-button>
-<nve-dialog id="dialog" modal>
-  <h3 nve-text="heading">Non-Closable Dialog</h3>
-  <p nve-text="body">Clicking the background to dismiss will not work here</p>
-  <nve-dialog-footer>
-    <nve-button popovertarget="dialog" popovertargetaction="hide">cancel</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
+    <nve-button popovertarget="dialog">open</nve-button>
+    <nve-dialog id="dialog" modal>
+      <h3 nve-text="heading">Non-Closable Dialog</h3>
+      <p nve-text="body">Clicking the background to dismiss will not work here</p>
+      <nve-dialog-footer>
+        <nve-button popovertarget="dialog" popovertargetaction="hide">cancel</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
   `
 };
 
@@ -190,24 +191,24 @@ export const NonClosable = {
 export const Alignment = {
   inline: false,
   render: () => html`
-  <nve-dialog>center</nve-dialog>
+    <nve-dialog>center</nve-dialog>
 
-  <nve-dialog position="top">top center</nve-dialog>
-  <nve-dialog position="top" alignment="start">top start</nve-dialog>
-  <nve-dialog position="top">top center</nve-dialog>
-  <nve-dialog position="top" alignment="end">top end</nve-dialog>
+    <nve-dialog position="top">top center</nve-dialog>
+    <nve-dialog position="top" alignment="start">top start</nve-dialog>
+    <nve-dialog position="top">top center</nve-dialog>
+    <nve-dialog position="top" alignment="end">top end</nve-dialog>
 
-  <nve-dialog position="right" alignment="start">right start</nve-dialog>
-  <nve-dialog position="right">right center</nve-dialog>
-  <nve-dialog position="right" alignment="end">right end</nve-dialog>
+    <nve-dialog position="right" alignment="start">right start</nve-dialog>
+    <nve-dialog position="right">right center</nve-dialog>
+    <nve-dialog position="right" alignment="end">right end</nve-dialog>
 
-  <nve-dialog position="bottom" alignment="start">bottom start</nve-dialog>
-  <nve-dialog position="bottom">bottom center</nve-dialog>
-  <nve-dialog position="bottom" alignment="end">bottom end</nve-dialog>
+    <nve-dialog position="bottom" alignment="start">bottom start</nve-dialog>
+    <nve-dialog position="bottom">bottom center</nve-dialog>
+    <nve-dialog position="bottom" alignment="end">bottom end</nve-dialog>
 
-  <nve-dialog position="left" alignment="start">left start</nve-dialog>
-  <nve-dialog position="left">left center</nve-dialog>
-  <nve-dialog position="left" alignment="end">left end</nve-dialog>
+    <nve-dialog position="left" alignment="start">left start</nve-dialog>
+    <nve-dialog position="left">left center</nve-dialog>
+    <nve-dialog position="left" alignment="end">left end</nve-dialog>
   `
 };
 
@@ -217,15 +218,15 @@ export const Alignment = {
  */
 export const Position = {
   render: () => html`
-  <style>
-    body {
-      min-height: 200vh;
-    }
-  </style>
-<nve-dialog size="sm" position="bottom" alignment="end" closable>
-  <h3 nve-text="heading">Position</h3>
-  <p nve-text="body">some text content in a small dialog</p>
-</nve-dialog>
+    <style>
+      body {
+        min-height: 200vh;
+      }
+    </style>
+    <nve-dialog size="sm" position="bottom" alignment="end" closable>
+      <h3 nve-text="heading">Position</h3>
+      <p nve-text="body">some text content in a small dialog</p>
+    </nve-dialog>
   `
 };
 
@@ -239,30 +240,33 @@ export const Position = {
 export const LegacyTrigger = {
   inline: false,
   render: () => html`
-<nve-button id="dialog-btn">open</nve-button>
-<nve-dialog trigger="dialog-btn" closable modal hidden>
-  <h3 nve-text="heading">Title</h3>
-  <p nve-text="body">some text content in a closable dialog</p>
+    <nve-button id="dialog-btn">open</nve-button>
+    <nve-dialog trigger="dialog-btn" closable modal hidden>
+      <h3 nve-text="heading">Title</h3>
+      <p nve-text="body">some text content in a closable dialog</p>
 
-  <nve-accordion behavior-expand>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Heading</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences including theme, notification settings, and default project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-dialog>
-<script type="module">
-  const dialog = document.querySelector('nve-dialog');
-  dialog.addEventListener('open', e => {
-    console.log(e);
-    dialog.hidden = false;
-  });
+      <nve-accordion behavior-expand>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Heading</h2>
+        </nve-accordion-header>
+        <nve-accordion-content
+          >Adjust workspace preferences including theme, notification settings, and default project configurations to customize your
+          experience.</nve-accordion-content
+        >
+      </nve-accordion>
+    </nve-dialog>
+    <script type="module">
+      const dialog = document.querySelector('nve-dialog');
+      dialog.addEventListener('open', e => {
+        console.log(e);
+        dialog.hidden = false;
+      });
 
-  dialog.addEventListener('close', e => {
-    console.log(e);
-    dialog.hidden = true;
-  });
-</script>
+      dialog.addEventListener('close', e => {
+        console.log(e);
+        dialog.hidden = true;
+      });
+    </script>
   `
 };
 
@@ -274,18 +278,21 @@ export const LegacyTrigger = {
 export const LegacyBehaviorTrigger = {
   inline: false,
   render: () => html`
-<nve-button id="dialog-btn">open</nve-button>
-<nve-dialog trigger="dialog-btn" behavior-trigger closable modal hidden>
-  <h3 nve-text="heading">Title</h3>
-  <p nve-text="body">some text content in a closable dialog</p>
+    <nve-button id="dialog-btn">open</nve-button>
+    <nve-dialog trigger="dialog-btn" behavior-trigger closable modal hidden>
+      <h3 nve-text="heading">Title</h3>
+      <p nve-text="body">some text content in a closable dialog</p>
 
-  <nve-accordion behavior-expand>
-    <nve-accordion-header>
-      <h2 nve-text="heading xs medium" slot="prefix">Heading</h2>
-    </nve-accordion-header>
-    <nve-accordion-content>Adjust workspace preferences including theme, notification settings, and default project configurations to customize your experience.</nve-accordion-content>
-  </nve-accordion>
-</nve-dialog>
+      <nve-accordion behavior-expand>
+        <nve-accordion-header>
+          <h2 nve-text="heading xs medium" slot="prefix">Heading</h2>
+        </nve-accordion-header>
+        <nve-accordion-content
+          >Adjust workspace preferences including theme, notification settings, and default project configurations to customize your
+          experience.</nve-accordion-content
+        >
+      </nve-accordion>
+    </nve-dialog>
   `
 };
 
@@ -295,24 +302,34 @@ export const LegacyBehaviorTrigger = {
  */
 export const ShadowRoot = {
   render: () => html`
-<dialog-test-shadow-root>
-  <template shadowrootmode="open">
-    <style>:host { box-sizing: border-box; display: block; margin: 25vh auto; width: 400px; height: 400px; background: red; visibility: visible !important; }</style>
-    <nve-dialog size="sm">center</nve-dialog>
-    <nve-dialog size="sm" position="top">top center</nve-dialog>
-    <nve-dialog size="sm" position="top" alignment="start">top start</nve-dialog>
-    <nve-dialog size="sm" position="top" alignment="end">top end</nve-dialog>
-    <nve-dialog size="sm" position="right" alignment="start">right start</nve-dialog>
-    <nve-dialog size="sm" position="right">right center</nve-dialog>
-    <nve-dialog size="sm" position="right" alignment="end">right end</nve-dialog>
-    <nve-dialog size="sm" position="bottom" alignment="start">bottom start</nve-dialog>
-    <nve-dialog size="sm" position="bottom">bottom center</nve-dialog>
-    <nve-dialog size="sm" position="bottom" alignment="end">bottom end</nve-dialog>
-    <nve-dialog size="sm" position="left" alignment="start">left start</nve-dialog>
-    <nve-dialog size="sm" position="left">left center</nve-dialog>
-    <nve-dialog size="sm" position="left" alignment="end">left end</nve-dialog>
-  </template>
-</dialog-test-shadow-root>
+    <dialog-test-shadow-root>
+      <template shadowrootmode="open">
+        <style>
+          :host {
+            box-sizing: border-box;
+            display: block;
+            margin: 25vh auto;
+            width: 400px;
+            height: 400px;
+            background: red;
+            visibility: visible !important;
+          }
+        </style>
+        <nve-dialog size="sm">center</nve-dialog>
+        <nve-dialog size="sm" position="top">top center</nve-dialog>
+        <nve-dialog size="sm" position="top" alignment="start">top start</nve-dialog>
+        <nve-dialog size="sm" position="top" alignment="end">top end</nve-dialog>
+        <nve-dialog size="sm" position="right" alignment="start">right start</nve-dialog>
+        <nve-dialog size="sm" position="right">right center</nve-dialog>
+        <nve-dialog size="sm" position="right" alignment="end">right end</nve-dialog>
+        <nve-dialog size="sm" position="bottom" alignment="start">bottom start</nve-dialog>
+        <nve-dialog size="sm" position="bottom">bottom center</nve-dialog>
+        <nve-dialog size="sm" position="bottom" alignment="end">bottom end</nve-dialog>
+        <nve-dialog size="sm" position="left" alignment="start">left start</nve-dialog>
+        <nve-dialog size="sm" position="left">left center</nve-dialog>
+        <nve-dialog size="sm" position="left" alignment="end">left end</nve-dialog>
+      </template>
+    </dialog-test-shadow-root>
   `
 };
 
@@ -322,17 +339,17 @@ export const ShadowRoot = {
  */
 export const ScrollContent = {
   render: () => html`
-<nve-dialog id="dialog" modal closable style="height: 400px">
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body" style="height: 600px">some tall content</p>
-  <p nve-text="body">some overflow content</p>
-  <nve-dialog-footer>
-    <nve-button id="cancel-btn">cancel</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
-`
+    <nve-dialog id="dialog" modal closable style="height: 400px">
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body" style="height: 600px">some tall content</p>
+      <p nve-text="body">some overflow content</p>
+      <nve-dialog-footer>
+        <nve-button id="cancel-btn">cancel</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
+  `
 };
 
 /**
@@ -341,45 +358,45 @@ export const ScrollContent = {
  */
 export const InertModal = {
   render: () => html`
-<style>
-  body {
-    display: block !important;
-    padding: 24px;
-  }
-</style>
-<div>
-  <button popovertarget="popover">btn</button>
-  <div>
-    <button popovertarget="popover">btn</button>
-    <nve-dialog id="popover" modal>
-      <nve-dialog-header>
-        <h3 nve-text="heading semibold">title</h3>
-      </nve-dialog-header>
-      <button popovertarget="dropdown">button</button>
-      <nve-dropdown id="dropdown">
-        dropdown content
-        <button>btn</button>
-      </nve-dropdown>
-      <p nve-text="body">some text content in a closable dialog</p>
-      <button>btn</button>
-      <button>btn</button>
-    </nve-dialog>
-  </div>
-</div>
+    <style>
+      body {
+        display: block !important;
+        padding: 24px;
+      }
+    </style>
+    <div>
+      <button popovertarget="popover">btn</button>
+      <div>
+        <button popovertarget="popover">btn</button>
+        <nve-dialog id="popover" modal>
+          <nve-dialog-header>
+            <h3 nve-text="heading semibold">title</h3>
+          </nve-dialog-header>
+          <button popovertarget="dropdown">button</button>
+          <nve-dropdown id="dropdown">
+            dropdown content
+            <button>btn</button>
+          </nve-dropdown>
+          <p nve-text="body">some text content in a closable dialog</p>
+          <button>btn</button>
+          <button>btn</button>
+        </nve-dialog>
+      </div>
+    </div>
 
-<button popovertarget="popover">btn</button><br>
+    <button popovertarget="popover">btn</button><br />
 
-<button popovertarget="popover">btn</button>
-<div>
-  <button popovertarget="popover">btn</button>
-  <div>
     <button popovertarget="popover">btn</button>
     <div>
       <button popovertarget="popover">btn</button>
+      <div>
+        <button popovertarget="popover">btn</button>
+        <div>
+          <button popovertarget="popover">btn</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
-`
+  `
 };
 
 /**
@@ -388,38 +405,38 @@ export const InertModal = {
  */
 export const ContainerStyles = {
   render: () => html`
-<nve-dialog id="slots-dialog" closable popover="manual" position="top">
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">default</h3>
-  </nve-dialog-header>
-  <p nve-text="body">default dialog with header and footer components</p>
-  <nve-dialog-footer>
-    <nve-button>button</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
+    <nve-dialog id="slots-dialog" closable popover="manual" position="top">
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">default</h3>
+      </nve-dialog-header>
+      <p nve-text="body">default dialog with header and footer components</p>
+      <nve-dialog-footer>
+        <nve-button>button</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
 
-<nve-dialog id="content-dialog" closable popover="manual" position="right">
-  <h3 nve-text="heading semibold">title</h3>
-  <p nve-text="body">dialog with only content and no header or footer components</p>
-  <nve-button>button</nve-button>
-</nve-dialog>
+    <nve-dialog id="content-dialog" closable popover="manual" position="right">
+      <h3 nve-text="heading semibold">title</h3>
+      <p nve-text="body">dialog with only content and no header or footer components</p>
+      <nve-button>button</nve-button>
+    </nve-dialog>
 
-<nve-dialog id="custom-dialog" closable style="--padding: 0" position="bottom">
-  <h3 nve-text="heading semibold">title</h3>
-  <p nve-text="body">dialog with only content and no header or footer components and --padding set to 0</p>
-  <nve-button>button</nve-button>
-</nve-dialog>
+    <nve-dialog id="custom-dialog" closable style="--padding: 0" position="bottom">
+      <h3 nve-text="heading semibold">title</h3>
+      <p nve-text="body">dialog with only content and no header or footer components and --padding set to 0</p>
+      <nve-button>button</nve-button>
+    </nve-dialog>
 
-<nve-dialog id="custom-slots" closable style="--padding: 48px;" position="left">
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">dialog with header and footer components with --padding set to 48px</p>
-  <nve-dialog-footer>
-    <nve-button>button</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
-`
+    <nve-dialog id="custom-slots" closable style="--padding: 48px;" position="left">
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">dialog with header and footer components with --padding set to 48px</p>
+      <nve-dialog-footer>
+        <nve-button>button</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
+  `
 };
 
 /**
@@ -428,17 +445,17 @@ export const ContainerStyles = {
  */
 export const MaxHeight = {
   render: () => html`
-<nve-dialog id="dialog" modal closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some overflow content</p>
-  <p nve-text="body" style="min-height: 1000px">some overflow content</p>
-  <nve-button>button</nve-button>
-  <nve-dialog-footer>
-    <nve-button id="cancel-btn">cancel</nve-button>
-  </nve-dialog-footer>
-</nve-dialog>
+    <nve-dialog id="dialog" modal closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some overflow content</p>
+      <p nve-text="body" style="min-height: 1000px">some overflow content</p>
+      <nve-button>button</nve-button>
+      <nve-dialog-footer>
+        <nve-button id="cancel-btn">cancel</nve-button>
+      </nve-dialog-footer>
+    </nve-dialog>
   `
 };
 
@@ -449,27 +466,30 @@ export const MaxHeight = {
  */
 export const LegacyDOMCreation = {
   render: () => html`
-<nve-button id="dialog-btn">button</nve-button>
-<script type="module">
-  import '@nvidia-elements/core/dialog/define.js';
-  import '@nvidia-elements/core/button/define.js';
+    <nve-button id="dialog-btn">button</nve-button>
+    <script type="module">
+      import '@nvidia-elements/core/dialog/define.js';
+      import '@nvidia-elements/core/button/define.js';
 
-  document.querySelector('#dialog-btn').addEventListener('click', () => {
-    const dialog = document.createElement('nve-dialog');
-    dialog.id = 'dialog-dom-creation';
-    dialog.modal = true;
-    dialog.closable = true;
-    
-    dialog.addEventListener('close', () => {
-      document.body.removeChild(dialog);
-    }, { once: true });
+      document.querySelector('#dialog-btn').addEventListener('click', () => {
+        const dialog = document.createElement('nve-dialog');
+        dialog.id = 'dialog-dom-creation';
+        dialog.modal = true;
+        dialog.closable = true;
 
-    document.body.appendChild(dialog);
-  });
-</script>
-`
+        dialog.addEventListener(
+          'close',
+          () => {
+            document.body.removeChild(dialog);
+          },
+          { once: true }
+        );
+
+        document.body.appendChild(dialog);
+      });
+    </script>
+  `
 };
-
 
 /**
  * @summary Center alignment with anchor body
@@ -477,24 +497,24 @@ export const LegacyDOMCreation = {
  */
 export const CenterAlignment = {
   render: () => html`
-<style>
-  body {
-    min-height: 200vh;
-  }
-</style>
-<nve-button popovertarget="dialog">button</nve-button>
-<nve-dialog id="dialog" closable>
-  <nve-dialog-header>
-    <h3 nve-text="heading semibold">title</h3>
-  </nve-dialog-header>
-  <p nve-text="body">some text content in a closable dialog</p>
-  <nve-select>
-    <select aria-label="select">
-      <option>one</option>
-      <option>two</option>
-      <option>three</option>
-    </select>
-  </nve-select>
-</nve-dialog>
-`
+    <style>
+      body {
+        min-height: 200vh;
+      }
+    </style>
+    <nve-button popovertarget="dialog">button</nve-button>
+    <nve-dialog id="dialog" closable>
+      <nve-dialog-header>
+        <h3 nve-text="heading semibold">title</h3>
+      </nve-dialog-header>
+      <p nve-text="body">some text content in a closable dialog</p>
+      <nve-select>
+        <select aria-label="select">
+          <option>one</option>
+          <option>two</option>
+          <option>three</option>
+        </select>
+      </nve-select>
+    </nve-dialog>
+  `
 };

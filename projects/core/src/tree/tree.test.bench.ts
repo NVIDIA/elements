@@ -4,9 +4,11 @@
 import { html } from 'lit';
 import type { BenchFnOptions, BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { TreeNode } from '@nvidia-elements/core/tree';
+
 import { Tree } from '@nvidia-elements/core/tree';
+import type { TreeNode } from '@nvidia-elements/core/tree';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/tree/define.js';
 
 const rootCount = 100;
@@ -40,9 +42,7 @@ describe(Tree.metadata.tag, () => {
   const options: BenchFnOptions = {
     async beforeAll() {
       fixture = await createFixture(html`
-        <nve-tree behavior-expand behavior-select selectable="multi">
-          ${rootTemplates}
-        </nve-tree>
+        <nve-tree behavior-expand behavior-select selectable="multi"> ${rootTemplates} </nve-tree>
       `);
       element = fixture.querySelector<Tree>(Tree.metadata.tag)!;
       await elementIsStable(element);

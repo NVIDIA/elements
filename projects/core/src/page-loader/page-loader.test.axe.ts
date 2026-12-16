@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { PageLoader } from '@nvidia-elements/core/page-loader';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { PageLoader } from '@nvidia-elements/core/page-loader';
 import '@nvidia-elements/core/page-loader/define.js';
 
 describe(PageLoader.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(PageLoader.metadata.tag, () => {
   let element: PageLoader;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-page-loader aria-label="page-loader"></nve-page-loader>
-    `);
+    fixture = await createFixture(html` <nve-page-loader aria-label="page-loader"></nve-page-loader> `);
     element = fixture.querySelector(PageLoader.metadata.tag);
     await elementIsStable(element);
   });

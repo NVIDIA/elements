@@ -3,7 +3,8 @@
 
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { PopoverAlign, PopoverPosition, PopoverType, Size } from '@nvidia-elements/core/internal';
+
+import { IconButton } from '@nvidia-elements/core/icon-button';
 import {
   audit,
   excessiveInstanceLimit,
@@ -11,13 +12,14 @@ import {
   TypeNativePopoverController,
   appendRootNodeStyle
 } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
-import { IconButton } from '@nvidia-elements/core/icon-button';
-import globalStyles from './dialog.global.css?inline';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverPosition, PopoverType, Size } from '@nvidia-elements/core/internal';
+
 import styles from './dialog.css?inline';
+import globalStyles from './dialog.global.css?inline';
 
 const i18nDefaults = {
   close: 'close'
@@ -134,16 +136,16 @@ export class Dialog extends LitElement {
 
   render() {
     return html`
-    <div internal-host part="_host">
-      <div class="header">
-        ${this.closable ? html`<nve-icon-button part="close-button icon-button" exportparts="icon:icon-button-icon" size="sm" @click=${this.hidePopover} icon-name="cancel" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
-        <slot name="header"></slot>
+      <div internal-host part="_host">
+        <div class="header">
+          ${this.closable ? html`<nve-icon-button part="close-button icon-button" exportparts="icon:icon-button-icon" size="sm" @click=${this.hidePopover} icon-name="cancel" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
+          <slot name="header"></slot>
+        </div>
+        <div class="content" part="_content">
+          <slot></slot>
+        </div>
+        <slot name="footer"></slot>
       </div>
-      <div class="content" part="_content">
-        <slot></slot>
-      </div>
-      <slot name="footer"></slot>
-    </div>
     `;
   }
 

@@ -3,10 +3,9 @@
 
 import type { Rect } from '@nvidia-elements/core/internal';
 
-import { getAllocatedScopes } from '../placement/scope.utils.js';
-
 import type { WorkspacePlacedRegion } from '../geometry/allocation.utils.js';
 import type { WorkspaceDragPreview } from '../interaction/drag-preview.utils.js';
+import { getAllocatedScopes } from '../placement/scope.utils.js';
 
 export interface PreviewBoundary {
   key: string;

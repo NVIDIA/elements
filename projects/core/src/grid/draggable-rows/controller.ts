@@ -3,6 +3,7 @@
 
 import { appendRootNodeStyle } from '@nvidia-elements/core/internal';
 import { DraggableListController, type DraggableDropDetail } from '@nvidia-elements/foundations/draggable-list';
+
 import { runGridDropUpdate } from '../draggable-transition.js';
 import type { Grid } from '../grid.js';
 import styles from './rows.global.css?inline';

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Tooltip } from '@nvidia-elements/core/tooltip';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/tooltip/define.js';
 
 describe(Tooltip.metadata.tag, () => {

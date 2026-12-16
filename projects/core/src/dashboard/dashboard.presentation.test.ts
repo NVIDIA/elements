@@ -5,12 +5,10 @@ import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import { I18nService } from '@nvidia-elements/foundations/internal/i18n';
 
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import type { Dashboard, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 
 describe('dashboard presentation', () => {
@@ -60,7 +58,10 @@ describe('dashboard presentation', () => {
           <nve-dashboard-panel-header>Notes</nve-dashboard-panel-header>
           <nve-dashboard-panel-content>
             <input aria-label="Notes" value="Original notes" />
-            <select aria-label="Cohort"><option>All cases</option><option>Failed cases</option></select>
+            <select aria-label="Cohort"
+              ><option>All cases</option
+              ><option>Failed cases</option></select
+            >
           </nve-dashboard-panel-content>
           <nve-dashboard-panel-footer>Draft investigation</nve-dashboard-panel-footer>
         </nve-dashboard-panel>
@@ -343,10 +344,14 @@ describe('dashboard presentation', () => {
         ]
       };
 
-      fixture =
-        await createFixture(html`<nve-dashboard rearrangeable .value=${initial} style="width:720px;height:550px;--row-size:70px;--gap:12px;--animation-duration:1000ms">
-      ${initial.items.map(item => html`<nve-dashboard-panel id=${item.id}><nve-dashboard-panel-header>${item.id}</nve-dashboard-panel-header><nve-dashboard-panel-content>Application content</nve-dashboard-panel-content></nve-dashboard-panel>`)}
-    </nve-dashboard>`);
+      fixture = await createFixture(
+        html`<nve-dashboard
+          rearrangeable
+          .value=${initial}
+          style="width:720px;height:550px;--row-size:70px;--gap:12px;--animation-duration:1000ms">
+          ${initial.items.map(item => html`<nve-dashboard-panel id=${item.id}><nve-dashboard-panel-header>${item.id}</nve-dashboard-panel-header><nve-dashboard-panel-content>Application content</nve-dashboard-panel-content></nve-dashboard-panel>`)}
+        </nve-dashboard>`
+      );
 
       const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
 

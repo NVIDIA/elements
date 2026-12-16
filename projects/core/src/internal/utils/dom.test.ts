@@ -4,7 +4,7 @@
 import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
+
 import {
   getChildren,
   getCustomElementRegistry,
@@ -37,6 +37,8 @@ import {
   sameOrderedStringArray,
   uniqueNonEmptyStrings
 } from '@nvidia-elements/core/internal';
+
+import { createFixture, elementIsStable, removeFixture, untilEvent } from '@internals/testing';
 
 @customElement('dom-test-element')
 class TestComponent extends LitElement {
@@ -270,9 +272,7 @@ describe('appendRootNodeStyle', () => {
   @customElement('test-two')
   class TestTwo extends LitElement {
     render() {
-      return html`
-        <span>two</span>
-      `;
+      return html` <span>two</span> `;
     }
 
     connectedCallback(): void {
@@ -286,9 +286,7 @@ describe('appendRootNodeStyle', () => {
   let testTwo: HTMLElement;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <test-one></test-one>
-    `);
+    fixture = await createFixture(html` <test-one></test-one> `);
 
     testOne = fixture.querySelector('test-one');
     testTwo = testOne.shadowRoot.querySelector('test-two');

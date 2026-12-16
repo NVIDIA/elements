@@ -3,10 +3,12 @@
 
 import { LitElement, html } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { Icon } from '@nvidia-elements/core/icon';
 import { hostAttr } from '@nvidia-elements/core/internal';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Icon } from '@nvidia-elements/core/icon';
+
 import { type ValidityStateError } from '../utils/types.js';
 import styles from './control-message.css?inline';
 
@@ -64,7 +66,9 @@ export class ControlMessage extends LitElement {
   render() {
     return html`
       <div internal-host>
-        <slot name="icon"><nve-icon part="icon" name=${this.error ? statusIcons.error : statusIcons[this.status!]}></nve-icon></slot>
+        <slot name="icon"
+          ><nve-icon part="icon" name=${this.error ? statusIcons.error : statusIcons[this.status!]}></nve-icon
+        ></slot>
         <slot></slot>
       </div>
     `;

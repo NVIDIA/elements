@@ -3,14 +3,16 @@
 
 import { html, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
-import type { ButtonFormControlMixinInstance } from '@nvidia-elements/forms/mixins';
+
 import { Button } from '@nvidia-elements/core/button';
 import { MenuItem } from '@nvidia-elements/core/menu';
 import { SortButton } from '@nvidia-elements/core/sort-button';
 import { StepsItem } from '@nvidia-elements/core/steps';
 import { TabsItem } from '@nvidia-elements/core/tabs';
 import { Tag } from '@nvidia-elements/core/tag';
+import type { ButtonFormControlMixinInstance } from '@nvidia-elements/forms/mixins';
+
+import { createFixture, elementIsStable, emulateClick, removeFixture, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/menu/define.js';
 import '@nvidia-elements/core/sort-button/define.js';
@@ -33,42 +35,62 @@ const usages: ButtonUsage[] = [
     tag: Button.metadata.tag,
     expectedRole: 'button',
     template: html`<nve-button commandfor="target">button</nve-button>`,
-    submitTemplate: html`<nve-button type="submit" name="button-name" value="button-value" commandfor="target">button</nve-button>`
+    submitTemplate: html`<nve-button type="submit" name="button-name" value="button-value" commandfor="target"
+      >button</nve-button
+    >`
   },
   {
     tag: MenuItem.metadata.tag,
     expectedRole: 'menuitem',
     expectedType: 'button',
     template: html`<nve-menu><nve-menu-item commandfor="target">item</nve-menu-item></nve-menu>`,
-    submitTemplate: html`<nve-menu><nve-menu-item type="submit" name="button-name" value="button-value" commandfor="target">item</nve-menu-item></nve-menu>`
+    submitTemplate: html`<nve-menu
+      ><nve-menu-item type="submit" name="button-name" value="button-value" commandfor="target"
+        >item</nve-menu-item
+      ></nve-menu
+    >`
   },
   {
     tag: SortButton.metadata.tag,
     expectedRole: 'spinbutton',
     expectedType: 'button',
     template: html`<nve-sort-button commandfor="target"></nve-sort-button>`,
-    submitTemplate: html`<nve-sort-button type="submit" name="button-name" value="button-value" commandfor="target"></nve-sort-button>`
+    submitTemplate: html`<nve-sort-button
+      type="submit"
+      name="button-name"
+      value="button-value"
+      commandfor="target"></nve-sort-button>`
   },
   {
     tag: StepsItem.metadata.tag,
     expectedRole: 'tab',
     expectedType: 'button',
     template: html`<nve-steps><nve-steps-item commandfor="target">step</nve-steps-item></nve-steps>`,
-    submitTemplate: html`<nve-steps><nve-steps-item type="submit" name="button-name" value="button-value" commandfor="target">step</nve-steps-item></nve-steps>`
+    submitTemplate: html`<nve-steps
+      ><nve-steps-item type="submit" name="button-name" value="button-value" commandfor="target"
+        >step</nve-steps-item
+      ></nve-steps
+    >`
   },
   {
     tag: TabsItem.metadata.tag,
     expectedRole: 'tab',
     expectedType: 'button',
     template: html`<nve-tabs><nve-tabs-item commandfor="target">tab</nve-tabs-item></nve-tabs>`,
-    submitTemplate: html`<nve-tabs><nve-tabs-item type="submit" name="button-name" value="button-value" commandfor="target">tab</nve-tabs-item></nve-tabs>`
+    submitTemplate: html`<nve-tabs
+      ><nve-tabs-item type="submit" name="button-name" value="button-value" commandfor="target"
+        >tab</nve-tabs-item
+      ></nve-tabs
+    >`
   },
   {
     tag: Tag.metadata.tag,
     expectedRole: 'button',
     expectedType: 'button',
     template: html`<nve-tag commandfor="target">tag</nve-tag>`,
-    submitTemplate: html`<nve-tag type="submit" name="button-name" value="button-value" commandfor="target">tag</nve-tag>`
+    submitTemplate: html`<nve-tag type="submit" name="button-name" value="button-value" commandfor="target"
+      >tag</nve-tag
+    >`
   }
 ];
 
@@ -204,9 +226,7 @@ describe('ButtonFormControlMixin core usage', () => {
 
   async function createSubmitButton({ submitTemplate, tag }: ButtonUsage) {
     fixture = await createFixture(html`
-      <form>
-        ${submitTemplate}
-      </form>
+      <form> ${submitTemplate} </form>
       <div id="target"></div>
     `);
     const button = getElement<ButtonElement>(fixture, tag);

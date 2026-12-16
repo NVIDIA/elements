@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { SwitchGroup } from './switch-group.js';
 import './define.js';
@@ -13,7 +14,10 @@ describe('SwitchGroup', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(
-      html`<nve-switch-group><label>Options</label><nve-switch><input type="checkbox" aria-label="First" /></nve-switch><nve-switch><input type="checkbox" aria-label="Second" /></nve-switch></nve-switch-group>`
+      html`<nve-switch-group
+        ><label>Options</label><nve-switch><input type="checkbox" aria-label="First" /></nve-switch
+        ><nve-switch><input type="checkbox" aria-label="Second" /></nve-switch
+      ></nve-switch-group>`
     );
     group = fixture.querySelector<SwitchGroup>('nve-switch-group')!;
     await elementIsStable(group);

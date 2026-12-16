@@ -5,20 +5,16 @@ import type { ReactiveControllerHost } from 'lit';
 
 import { matchesElementName } from '@nvidia-elements/core/internal';
 
+import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
+import { WorkspacePanel } from '../panel/panel.js';
 import { isResizeKey } from '../utils/interaction/resize-input.utils.js';
 import { sameWorkspaceLayout } from '../utils/model/value.utils.js';
-
-import { WorkspacePanel } from '../panel/panel.js';
-
+import type { WorkspaceMeasurementChange } from '../utils/presentation/measurements.utils.js';
+import type { WorkspaceAnimationOptions, WorkspaceLayout } from '../workspace.types.js';
 import type {
   WorkspacePanelTransitionTargets,
   WorkspaceTransitionTargets
 } from './workspace-composition.controller.js';
-import type { WorkspaceMeasurementChange } from '../utils/presentation/measurements.utils.js';
-
-import type { WorkspacePanelHeader } from '../panel-header/panel-header.js';
-
-import type { WorkspaceAnimationOptions, WorkspaceLayout } from '../workspace.types.js';
 
 interface Box {
   element: HTMLElement;

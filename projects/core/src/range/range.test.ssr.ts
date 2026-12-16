@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Range } from '@nvidia-elements/core/range';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/range/define.js';
 
 describe(Range.metadata.tag, () => {

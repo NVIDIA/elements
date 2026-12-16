@@ -3,14 +3,16 @@
 
 import { html, LitElement, nothing } from 'lit';
 import { state } from 'lit/decorators/state.js';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
-import { keyNavigationList, generateId, isFocusable, typeSSR } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
-import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import styles from './breadcrumb.css?inline';
+
 import { Icon } from '@nvidia-elements/core/icon';
+import { keyNavigationList, generateId, isFocusable, typeSSR } from '@nvidia-elements/core/internal';
+import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type { Button } from '@nvidia-elements/core/button';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
+import styles from './breadcrumb.css?inline';
 
 /**
  * @element nve-breadcrumb
@@ -63,18 +65,17 @@ export class Breadcrumb extends LitElement {
 
   render() {
     /* eslint-disable @nvidia-elements/lint/no-unstyled-typography */
-    return html`
-    <ol internal-host>
-      ${this.breadcrumbItems.map(
-        (el, idx) => html`
-        <li>
-          <slot name=${el.slot} @slotchange=${this.#removeItem}></slot>
-          ${idx < this.breadcrumbItems.length - 1 ? html`<nve-icon part="icon" separator aria-hidden="true" name="chevron" direction="right" size="sm"></nve-icon>` : nothing}
-        </li>
-      `
-      )}
-    </ol>
-    <slot ?hidden-slot=${!this.breadcrumbItems.length} @slotchange=${this.#createItems}></slot>`;
+    return html` <ol internal-host>
+        ${this.breadcrumbItems.map(
+          (el, idx) => html`
+            <li>
+              <slot name=${el.slot} @slotchange=${this.#removeItem}></slot>
+              ${idx < this.breadcrumbItems.length - 1 ? html`<nve-icon part="icon" separator aria-hidden="true" name="chevron" direction="right" size="sm"></nve-icon>` : nothing}
+            </li>
+          `
+        )}
+      </ol>
+      <slot ?hidden-slot=${!this.breadcrumbItems.length} @slotchange=${this.#createItems}></slot>`;
   }
 
   connectedCallback() {

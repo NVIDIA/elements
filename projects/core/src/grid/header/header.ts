@@ -3,15 +3,17 @@
 
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
+
 import { debounce, LogService, audit } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
-import styles from './header.css?inline';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
+import { GridCell } from '../cell/cell.js';
 import { GridColumn, getGridHeaderColumns, measureFixedColumnPositions } from '../column/column.js';
 import type { Grid } from '../grid.js';
 import { GridRow } from '../row/row.js';
-import { GridCell } from '../cell/cell.js';
+import styles from './header.css?inline';
 
 /**
  * @element nve-grid-header

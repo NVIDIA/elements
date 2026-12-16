@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
+
+import { FormatBytes } from '@nvidia-elements/core/format-bytes';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { FormatBytes } from '@nvidia-elements/core/format-bytes';
 import '@nvidia-elements/core/format-bytes/define.js';
 
 describe(FormatBytes.metadata.tag, () => {
@@ -13,9 +15,7 @@ describe(FormatBytes.metadata.tag, () => {
   let element: FormatBytes;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-format-bytes locale="en-US">1048576</nve-format-bytes>
-    `);
+    fixture = await createFixture(html` <nve-format-bytes locale="en-US">1048576</nve-format-bytes> `);
     element = fixture.querySelector(FormatBytes.metadata.tag);
     await elementIsStable(element);
   });

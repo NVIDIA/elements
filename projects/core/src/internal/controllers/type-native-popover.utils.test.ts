@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeEach, afterEach, vi, describe, expect, it } from 'vitest';
-import { getHostAnchor, getHostTrigger, hasOpenPopover } from './type-native-popover.utils.js';
+
 import { LogService } from '../services/log.service.js';
 import { DOCS_LOG_URL } from '../utils/audit-logs.js';
+import { getHostAnchor, getHostTrigger, hasOpenPopover } from './type-native-popover.utils.js';
 describe('getHostTrigger', () => {
   it('should return the trigger param if already a DOM node reference', async () => {
     const element = document.createElement('div');

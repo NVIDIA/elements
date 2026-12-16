@@ -3,10 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { DashboardGridPlacement, DashboardLayout } from '../dashboard.types.js';
 import { transposeDashboardGridGeometry } from './geometry.utils.js';
 import { resolveDashboardTarget } from './movement.utils.js';
-
-import type { DashboardGridPlacement, DashboardLayout } from '../dashboard.types.js';
 
 const initial: DashboardLayout = {
   version: 1,

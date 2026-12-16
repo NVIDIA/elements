@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Control } from '@nvidia-elements/core/forms';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/forms/define.js';
 
 describe(Control.metadata.tag, () => {
@@ -14,7 +16,7 @@ describe(Control.metadata.tag, () => {
         <label>label</label>
         <input />
         <nve-control-message>message</nve-control-message>
-      </nve-control>  
+      </nve-control>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-control')).toBe(true);

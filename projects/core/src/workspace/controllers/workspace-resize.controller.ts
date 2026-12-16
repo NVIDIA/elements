@@ -4,16 +4,13 @@
 import type { ReactiveControllerHost } from 'lit';
 
 import { type GestureInput, matchesElementName } from '@nvidia-elements/core/internal';
-
 import { ResizeHandle } from '@nvidia-elements/core/resize-handle';
 
+import type { WorkspaceBoundary } from '../utils/geometry/allocation.utils.js';
 import { resizeSizes } from '../utils/geometry/partition.utils.js';
 import { isResizeKey } from '../utils/interaction/resize-input.utils.js';
 import { rebaseProjectedSplit } from '../utils/model/projection.utils.js';
-
-import type { WorkspaceBoundary } from '../utils/geometry/allocation.utils.js';
 import type { WorkspaceMeasurementChange, WorkspaceMeasurements } from '../utils/presentation/measurements.utils.js';
-
 import type { WorkspaceLayout } from '../workspace.types.js';
 
 interface WorkspaceResizeHost extends HTMLElement, ReactiveControllerHost {

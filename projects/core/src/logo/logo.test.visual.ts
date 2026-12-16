@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test, describe } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('logo visual', () => {

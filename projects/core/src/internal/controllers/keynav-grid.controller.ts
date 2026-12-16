@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactiveController, ReactiveElement } from 'lit';
-import type { LegacyDecoratorTarget } from '../types/index.js';
-import { throttle } from '../utils/events.js';
+
 import { GlobalStateService } from '@nvidia-elements/foundations/internal/state';
+
 import { LogService } from '../services/log.service.js';
+import type { LegacyDecoratorTarget } from '../types/index.js';
 import {
   validKeyNavigationCode,
   isContextMenuClick,
@@ -14,6 +15,7 @@ import {
   KeynavCode,
   hasInvalidDOMGrid
 } from '../utils/dom.js';
+import { throttle } from '../utils/events.js';
 import { focusElement, getActiveElement, setActiveKeyListItem, isSimpleFocusable } from '../utils/focus.js';
 
 export interface KeynavGridConfig {

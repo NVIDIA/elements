@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { DashboardPanel } from '../index.js';
-
 import '../define.js';
 
 describe('dashboard panel arrangement control transitions', () => {
@@ -20,11 +18,22 @@ describe('dashboard panel arrangement control transitions', () => {
   });
 
   it('animates real grip dimensions and empty footer space while disabling collapsed controls immediately', async () => {
-    fixture =
-      await createFixture(html`<div style="position:relative;width:700px;height:400px;--animation-duration:1000ms;--animation-easing:ease">
-      <nve-dashboard-panel id="plain" style="left:0;top:0;width:344px;height:248px;--control-width:40px;--control-height:48px"><nve-dashboard-panel-header>Plain</nve-dashboard-panel-header><input value="draft" /></nve-dashboard-panel>
-      <nve-dashboard-panel id="authored" style="left:356px;top:0;width:344px;height:248px;--control-width:40px;--control-height:48px"><nve-dashboard-panel-header>Authored</nve-dashboard-panel-header>Content<nve-dashboard-panel-footer><button>Footer action</button></nve-dashboard-panel-footer></nve-dashboard-panel>
-    </div>`);
+    fixture = await createFixture(
+      html`<div style="position:relative;width:700px;height:400px;--animation-duration:1000ms;--animation-easing:ease">
+        <nve-dashboard-panel
+          id="plain"
+          style="left:0;top:0;width:344px;height:248px;--control-width:40px;--control-height:48px"
+          ><nve-dashboard-panel-header>Plain</nve-dashboard-panel-header><input value="draft"
+        /></nve-dashboard-panel>
+        <nve-dashboard-panel
+          id="authored"
+          style="left:356px;top:0;width:344px;height:248px;--control-width:40px;--control-height:48px"
+          ><nve-dashboard-panel-header>Authored</nve-dashboard-panel-header>Content<nve-dashboard-panel-footer
+            ><button>Footer action</button></nve-dashboard-panel-footer
+          ></nve-dashboard-panel
+        >
+      </div>`
+    );
 
     const panel = fixture.querySelector<DashboardPanel>('#plain')!;
     const authored = fixture.querySelector<DashboardPanel>('#authored')!;

@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Time } from '@nvidia-elements/core/time';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/time/define.js';
 
 describe(Time.metadata.tag, () => {

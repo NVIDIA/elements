@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { optimize } from 'svgo';
 import { chromium } from 'playwright';
+import { optimize } from 'svgo';
 
 const scriptPath = path.dirname(fileURLToPath(import.meta.url));
 const inputPath = path.join(scriptPath, '../src/icon/icons/');

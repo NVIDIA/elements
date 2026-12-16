@@ -3,8 +3,8 @@
 
 import '@nvidia-elements/core/icon/icons/cancel.js';
 import '@nvidia-elements/core/icon-button/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { Dialog, DialogHeader, DialogFooter } from '@nvidia-elements/core/dialog';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(Dialog);
 define(DialogHeader);

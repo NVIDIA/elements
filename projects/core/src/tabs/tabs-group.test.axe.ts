@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { TabsGroup } from '@nvidia-elements/core/tabs';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { TabsGroup } from '@nvidia-elements/core/tabs';
 import '@nvidia-elements/core/tabs/define.js';
 import '@nvidia-elements/core/button/define.js';
 

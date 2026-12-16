@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { ChatMessage } from '@nvidia-elements/core/chat-message';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/chat-message/define.js';
 
 describe(ChatMessage.metadata.tag, () => {

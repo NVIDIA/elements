@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
+
 import { ProgressBar } from '@nvidia-elements/core/progress-bar';
+
+import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import '@nvidia-elements/core/progress-bar/define.js';
 
 describe(ProgressBar.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(ProgressBar.metadata.tag, () => {
   let element: ProgressBar;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-progress-bar></nve-progress-bar>
-    `);
+    fixture = await createFixture(html` <nve-progress-bar></nve-progress-bar> `);
     element = fixture.querySelector(ProgressBar.metadata.tag);
   });
 

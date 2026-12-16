@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/progressive-filter-chip/define.js';
 import '@nvidia-elements/core/input/define.js';
 import '@nvidia-elements/core/card/define.js';
@@ -9,7 +10,7 @@ import '@nvidia-elements/core/select/define.js';
 
 export default {
   title: 'Elements/Progressive Filter Chip',
-  component: 'nve-progressive-filter-chip',
+  component: 'nve-progressive-filter-chip'
 };
 
 /**
@@ -38,7 +39,7 @@ export const Default = {
       </nve-select>
     </nve-progressive-filter-chip>
   `
-}
+};
 
 /**
  * @summary Progressive filter chip with proper layer stacking within dropdown contexts.
@@ -66,13 +67,13 @@ export const Layer = {
       </nve-select>
     </nve-progressive-filter-chip>
   `
-}
+};
 
 /**
  * @summary Progressive filter chip with multi-select dropdown for filtering by more than one value at a time.
  */
 export const Multiple = {
-render: () => html`
+  render: () => html`
     <nve-progressive-filter-chip closable>
       <nve-select>
         <select aria-label="dataset">
@@ -96,7 +97,7 @@ render: () => html`
       </nve-select>
     </nve-progressive-filter-chip>
   `
-}
+};
 
 /**
  * @summary Progressive filter chip with numeric text input for threshold-based filtering (greater than, less than).
@@ -122,7 +123,7 @@ export const TextInput = {
       </nve-input>
     </nve-progressive-filter-chip>
   `
-}
+};
 
 /**
  * @summary Progressive filter chip with date picker inputs for filtering by date range criteria.
@@ -143,8 +144,8 @@ export const DateRange = {
         <input type="date" value="2022-12-07" aria-label="end date" />
       </nve-date>
     </nve-progressive-filter-chip>
-    `
-}
+  `
+};
 
 /**
  * @summary Progressive filter chip with custom button trigger opening a map coordinate picker dropdown.
@@ -174,32 +175,32 @@ export const Custom = {
       <img src="/static/images/test-map-2.webp" width="300px" alt="non-interactive demo map" />
     </nve-dropdown>
   `
-}
+};
 
 /**
  * @summary Progressive filter chip with input validation states showing required field and error styling.
  */
 export const Validation = {
   render: () => html`
-<div nve-layout="column gap:lg">
-  <nve-progressive-filter-chip closable>
-    <nve-input>
-      <input type="text" value="validation" required aria-label="validation" />
-      <nve-control-message error="valueMissing">required</nve-control-message>
-    </nve-input>
-    <nve-input>
-      <input type="text" aria-label="validation" />
-    </nve-input>
-  </nve-progressive-filter-chip>
+    <div nve-layout="column gap:lg">
+      <nve-progressive-filter-chip closable>
+        <nve-input>
+          <input type="text" value="validation" required aria-label="validation" />
+          <nve-control-message error="valueMissing">required</nve-control-message>
+        </nve-input>
+        <nve-input>
+          <input type="text" aria-label="validation" />
+        </nve-input>
+      </nve-progressive-filter-chip>
 
-  <nve-progressive-filter-chip closable>
-    <nve-input status="error">
-      <input type="text" value="manual validation" formnovalidate aria-label="manual validation" />
-    </nve-input>
-    <nve-input>
-      <input type="text" aria-label="validation" />
-    </nve-input>
-  </nve-progressive-filter-chip>
-</div>
+      <nve-progressive-filter-chip closable>
+        <nve-input status="error">
+          <input type="text" value="manual validation" formnovalidate aria-label="manual validation" />
+        </nve-input>
+        <nve-input>
+          <input type="text" aria-label="validation" />
+        </nve-input>
+      </nve-progressive-filter-chip>
+    </div>
   `
-}
+};

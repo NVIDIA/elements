@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { ProgressiveFilterChip } from '@nvidia-elements/core/progressive-filter-chip';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { ProgressiveFilterChip } from '@nvidia-elements/core/progressive-filter-chip';
 import '@nvidia-elements/core/progressive-filter-chip/define.js';
 import '@nvidia-elements/core/forms/define.js';
 

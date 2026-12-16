@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Icon } from '@nvidia-elements/core/icon';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/icon/define.js';
 import '@nvidia-elements/core/icon/icons/person.js';
 

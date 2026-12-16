@@ -5,8 +5,8 @@ import '@nvidia-elements/core/icon/icons/exclamation-triangle.js';
 import '@nvidia-elements/core/icon/icons/checkmark-circle.js';
 import '@nvidia-elements/core/icon/icons/exclamation-circle.js';
 import '@nvidia-elements/core/icon/define.js';
-import { define } from '@nvidia-elements/foundations/internal/define';
 import { ProgressRing } from '@nvidia-elements/core/progress-ring';
+import { define } from '@nvidia-elements/foundations/internal/define';
 
 define(ProgressRing);
 

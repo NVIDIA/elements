@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Pulse } from '@nvidia-elements/core/pulse';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/pulse/define.js';
 
 describe(Pulse.metadata.tag, () => {

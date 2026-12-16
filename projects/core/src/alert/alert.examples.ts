@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/alert/define.js';
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/divider/define.js';
@@ -25,15 +26,15 @@ export const Default = {
  */
 export const SupportStatus = {
   render: () => html`
-<div nve-layout="column gap:md">
-  <nve-alert>Standard</nve-alert>
-  <nve-alert status="accent">Accent</nve-alert>
-  <nve-alert status="warning">Warning</nve-alert>
-  <nve-alert status="success">Success</nve-alert>
-  <nve-alert status="danger">Danger</nve-alert>
-</div>
+    <div nve-layout="column gap:md">
+      <nve-alert>Standard</nve-alert>
+      <nve-alert status="accent">Accent</nve-alert>
+      <nve-alert status="warning">Warning</nve-alert>
+      <nve-alert status="success">Success</nve-alert>
+      <nve-alert status="danger">Danger</nve-alert>
+    </div>
   `
-}
+};
 
 /**
  * @summary Extended status variants for workflow and process state communication. Use these specialized states (scheduled, queued, running, failed, etc.) in dashboards, build pipelines, or task management interfaces where users need detailed visibility into process lifecycle stages.
@@ -41,36 +42,36 @@ export const SupportStatus = {
  */
 export const Status = {
   render: () => html`
-<div nve-layout="column gap:md">
-  <nve-alert>Standard</nve-alert>
-  <nve-alert status="accent">Accent</nve-alert>
-  <nve-alert status="warning">Warning</nve-alert>
-  <nve-alert status="success">Success</nve-alert>
-  <nve-alert status="danger">Danger</nve-alert>
+    <div nve-layout="column gap:md">
+      <nve-alert>Standard</nve-alert>
+      <nve-alert status="accent">Accent</nve-alert>
+      <nve-alert status="warning">Warning</nve-alert>
+      <nve-alert status="success">Success</nve-alert>
+      <nve-alert status="danger">Danger</nve-alert>
 
-  <nve-alert status="scheduled">Scheduled</nve-alert>
-  <nve-alert status="queued">Queued</nve-alert>
-  <nve-alert status="finished">Finished</nve-alert>
-  <nve-alert status="failed">Failed</nve-alert>
-  <nve-alert status="unknown">Unknown</nve-alert>
-  <nve-alert status="pending">Pending</nve-alert>
-  <nve-alert status="starting">Starting</nve-alert>
-  <nve-alert status="running">Running</nve-alert>
-  <nve-alert status="restarting">Restarting</nve-alert>
-  <nve-alert status="stopping">Stopping</nve-alert>
-  <nve-alert status="ignored">Ignored</nve-alert>
-</div>
+      <nve-alert status="scheduled">Scheduled</nve-alert>
+      <nve-alert status="queued">Queued</nve-alert>
+      <nve-alert status="finished">Finished</nve-alert>
+      <nve-alert status="failed">Failed</nve-alert>
+      <nve-alert status="unknown">Unknown</nve-alert>
+      <nve-alert status="pending">Pending</nve-alert>
+      <nve-alert status="starting">Starting</nve-alert>
+      <nve-alert status="running">Running</nve-alert>
+      <nve-alert status="restarting">Restarting</nve-alert>
+      <nve-alert status="stopping">Stopping</nve-alert>
+      <nve-alert status="ignored">Ignored</nve-alert>
+    </div>
   `
-}
+};
 
 /**
  * @summary Alert group for visually organizing related messages with shared styling. Use alert groups to present related messages as a unit, improving scannability and visual hierarchy.
  */
 export const GroupDefault = {
   render: () => html`
-  <nve-alert-group>
-    <nve-alert>alert message</nve-alert>
-  </nve-alert-group>
+    <nve-alert-group>
+      <nve-alert>alert message</nve-alert>
+    </nve-alert-group>
   `
 };
 
@@ -79,50 +80,64 @@ export const GroupDefault = {
  */
 export const GroupStatus = {
   render: () => html`
-  <div nve-layout="column gap:md">
-    <nve-alert-group>
-      <nve-alert>Standard</nve-alert>
-      <nve-alert>Standard</nve-alert>
-    </nve-alert-group>
+    <div nve-layout="column gap:md">
+      <nve-alert-group>
+        <nve-alert>Standard</nve-alert>
+        <nve-alert>Standard</nve-alert>
+      </nve-alert-group>
 
-    <nve-alert-group status="accent">
-      <nve-alert>Accent</nve-alert>
-      <nve-alert>Accent</nve-alert>
-    </nve-alert-group>
+      <nve-alert-group status="accent">
+        <nve-alert>Accent</nve-alert>
+        <nve-alert>Accent</nve-alert>
+      </nve-alert-group>
 
-    <nve-alert-group status="warning">
-      <nve-alert>Warning</nve-alert>
-      <nve-alert>Warning</nve-alert>
-    </nve-alert-group>
+      <nve-alert-group status="warning">
+        <nve-alert>Warning</nve-alert>
+        <nve-alert>Warning</nve-alert>
+      </nve-alert-group>
 
-    <nve-alert-group status="success">
-      <nve-alert>Success</nve-alert>
-      <nve-alert>Success</nve-alert>
-    </nve-alert-group>
+      <nve-alert-group status="success">
+        <nve-alert>Success</nve-alert>
+        <nve-alert>Success</nve-alert>
+      </nve-alert-group>
 
-    <nve-alert-group status="danger">
-      <nve-alert>Danger</nve-alert>
-      <nve-alert>Danger</nve-alert>
-    </nve-alert-group>
-  </div>
+      <nve-alert-group status="danger">
+        <nve-alert>Danger</nve-alert>
+        <nve-alert>Danger</nve-alert>
+      </nve-alert-group>
+    </div>
   `
-}
+};
 
 /**
  * @summary Dismissible alerts using the Invoker Command API for declarative close behavior. Use `commandfor` and `command="--close"` on action buttons to dismiss individual alerts without custom JavaScript event handling.
  */
 export const InvokerCommand = {
-  render: () => html`
-<nve-alert-group>
-  <nve-alert id="alert-1">
-    Alert Notification Message 1
-    <nve-icon-button commandfor="alert-1" command="--close" slot="actions" container="flat" icon-name="cancel" size="sm" aria-label="close"></nve-icon-button>
-  </nve-alert>
-  <nve-alert id="alert-2">
-    Alert Notification Message 2
-    <nve-icon-button commandfor="alert-2" command="--close" slot="actions" container="flat" icon-name="cancel" size="sm" aria-label="close"></nve-icon-button>
-  </nve-alert>
-</nve-alert-group>`
+  render: () =>
+    html` <nve-alert-group>
+      <nve-alert id="alert-1">
+        Alert Notification Message 1
+        <nve-icon-button
+          commandfor="alert-1"
+          command="--close"
+          slot="actions"
+          container="flat"
+          icon-name="cancel"
+          size="sm"
+          aria-label="close"></nve-icon-button>
+      </nve-alert>
+      <nve-alert id="alert-2">
+        Alert Notification Message 2
+        <nve-icon-button
+          commandfor="alert-2"
+          command="--close"
+          slot="actions"
+          container="flat"
+          icon-name="cancel"
+          size="sm"
+          aria-label="close"></nve-icon-button>
+      </nve-alert>
+    </nve-alert-group>`
 };
 
 /**
@@ -157,42 +172,32 @@ export const Closable = {
       </nve-alert-group>
     </div>
   `
-}
+};
 
 /**
  * @summary Alerts with action buttons for immediate user response. Include actions when the alert requires user decision-making (like "Retry", "View Details", or "Undo"), making the next step clear and reducing friction in error recovery or task completion flows.
  */
 export const Actions = {
   render: () => html`
-  <div nve-layout="column gap:md">
-    <nve-alert-group>
-      <nve-alert>
-        Standard <nve-button slot="actions" container="flat">action</nve-button>
-      </nve-alert>
-    </nve-alert-group>
-    <nve-alert-group status="accent">
-      <nve-alert>
-        Standard <nve-button slot="actions" container="flat">action</nve-button>
-      </nve-alert>
-    </nve-alert-group>
-    <nve-alert-group status="warning">
-      <nve-alert>
-        Warning <nve-button slot="actions" container="flat">action</nve-button>
-      </nve-alert>
-    </nve-alert-group>
-    <nve-alert-group status="success">
-      <nve-alert>
-        Success <nve-button slot="actions" container="flat">action</nve-button>
-      </nve-alert>
-    </nve-alert-group>
-    <nve-alert-group status="danger">
-      <nve-alert>
-        Danger <nve-button slot="actions" container="flat">action</nve-button>
-      </nve-alert>
-    </nve-alert-group>
-  </div>
+    <div nve-layout="column gap:md">
+      <nve-alert-group>
+        <nve-alert> Standard <nve-button slot="actions" container="flat">action</nve-button> </nve-alert>
+      </nve-alert-group>
+      <nve-alert-group status="accent">
+        <nve-alert> Standard <nve-button slot="actions" container="flat">action</nve-button> </nve-alert>
+      </nve-alert-group>
+      <nve-alert-group status="warning">
+        <nve-alert> Warning <nve-button slot="actions" container="flat">action</nve-button> </nve-alert>
+      </nve-alert-group>
+      <nve-alert-group status="success">
+        <nve-alert> Success <nve-button slot="actions" container="flat">action</nve-button> </nve-alert>
+      </nve-alert-group>
+      <nve-alert-group status="danger">
+        <nve-alert> Danger <nve-button slot="actions" container="flat">action</nve-button> </nve-alert>
+      </nve-alert-group>
+    </div>
   `
-}
+};
 
 /**
  * @summary High-prominence alerts with emphasis styling for full-width banners. Use prominence="emphasis" for system-wide announcements like maintenance windows, feature launches, or critical security updates that need max visibility and impact across the entire interface.
@@ -221,7 +226,7 @@ export const Prominence = {
       </nve-alert-group>
     </nve-page>
   `
-}
+};
 
 /**
  * @summary Alert with complex structured content including expandable details. Use the content slot for rich information like stack traces, validation summaries, or detailed error logs where users need both the high-level message and access to technical details for debugging or reporting.
@@ -242,7 +247,7 @@ export const Content = {
       </nve-alert>
     </nve-alert-group>
   `
-}
+};
 
 /**
  * @summary Custom color variants for brand-specific styling or extra visual differentiation beyond standard status colors. Use custom colors when standard semantic colors don't match your use case, such as category labels, team assignments, or brand-specific messaging.
@@ -340,7 +345,7 @@ export const Color = {
       </nve-alert-group>
     </div>
   `
-}
+};
 
 /**
  * @summary Custom color combinations with status icons and prominence for advanced theming. Custom colors interact with status icons and emphasis styling, useful for maintaining brand consistency while preserving semantic meaning through status indicators.
@@ -361,36 +366,60 @@ export const CustomColorCombinations = {
       </nve-alert-group>
 
       <nve-alert-group color="pink-rose" status="accent">
-        <nve-alert>Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert
+          color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="pink-rose" status="success">
-        <nve-alert>Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert
+          color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="pink-rose" status="warning">
-        <nve-alert>Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert
+          color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="pink-rose" status="danger">
-        <nve-alert>Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="pink-rose"</code> with <code nve-text="code">status</code> yields the status icon with custom alert
+          color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="blue-indigo" status="accent" prominence="emphasis">
-        <nve-alert>Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and
+          <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="blue-indigo" status="success" prominence="emphasis">
-        <nve-alert>Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and
+          <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="blue-indigo" status="warning" prominence="emphasis">
-        <nve-alert>Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and
+          <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert
+        >
       </nve-alert-group>
 
       <nve-alert-group color="blue-indigo" status="danger" prominence="emphasis">
-        <nve-alert>Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert>
+        <nve-alert
+          >Combining custom <code nve-text="code">color="blue-indigo"</code> with <code nve-text="code">status</code> and
+          <code nve-text="code">prominence</code> yields the status icon with an <em>emphasized</em> custom alert color.</nve-alert
+        >
       </nve-alert-group>
     </div>
   `
-}
+};

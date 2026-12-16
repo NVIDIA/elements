@@ -4,14 +4,16 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { Icon } from '@nvidia-elements/core/icon';
 import { IconButton } from '@nvidia-elements/core/icon-button';
-import type { PopoverAlign, PopoverType, SupportStatus, PopoverPosition } from '@nvidia-elements/core/internal';
 import { popoverStyles, statusIcons, TypeNativePopoverController } from '@nvidia-elements/core/internal';
-import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { I18nController, type I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { PopoverAlign, PopoverType, SupportStatus, PopoverPosition } from '@nvidia-elements/core/internal';
+
 import styles from './notification.css?inline';
 
 const i18nDefaults = {
@@ -134,10 +136,14 @@ export class Notification extends LitElement {
   #hiddenAttributeObserver?: MutationObserver;
 
   get #popoverContent() {
-    return html`
-    <slot name="icon"><nve-icon .name=${statusIcons[this.status]} .ariaLabel=${(this.status ? (this.i18n as Record<string, string>)[this.status] : undefined) ?? this.i18n.information} part="status-icon"></nve-icon></slot>
-    ${this.closable ? html`<nve-icon-button part="icon-button" @click=${this.hidePopover} icon-name="cancel" size="sm" container="flat" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
-    <slot></slot>`;
+    return html` <slot name="icon"
+        ><nve-icon
+          .name=${statusIcons[this.status]}
+          .ariaLabel=${(this.status ? (this.i18n as Record<string, string>)[this.status] : undefined) ?? this.i18n.information}
+          part="status-icon"></nve-icon
+      ></slot>
+      ${this.closable ? html`<nve-icon-button part="icon-button" @click=${this.hidePopover} icon-name="cancel" size="sm" container="flat" .ariaLabel=${this.i18n.close}></nve-icon-button>` : ''}
+      <slot></slot>`;
   }
 
   static styles = useStyles([popoverStyles, styles]);
@@ -153,11 +159,7 @@ export class Notification extends LitElement {
   };
 
   render() {
-    return html`
-    <div internal-host>
-      ${this.#popoverContent}
-    </div>
-    `;
+    return html` <div internal-host> ${this.#popoverContent} </div> `;
   }
 
   connectedCallback() {

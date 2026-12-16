@@ -3,12 +3,10 @@
 
 import { isServer, type ReactiveControllerHost } from 'lit';
 
-import { haveSameGridPitch, resolveDashboardMetrics } from '../utils/geometry.utils.js';
-import { sameDashboardMetrics } from '../utils/comparison.utils.js';
-
-import type { DashboardMetrics } from '../utils/geometry.utils.js';
-
 import type { DashboardPanel } from '../panel/panel.js';
+import { sameDashboardMetrics } from '../utils/comparison.utils.js';
+import { haveSameGridPitch, resolveDashboardMetrics } from '../utils/geometry.utils.js';
+import type { DashboardMetrics } from '../utils/geometry.utils.js';
 
 interface DashboardMeasurementHost extends HTMLElement, ReactiveControllerHost {
   readonly hasUpdated: boolean;

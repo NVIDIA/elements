@@ -5,8 +5,10 @@ import { html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators/custom-element.js';
 import { property } from 'lit/decorators/property.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
+
 import { TypeSelectableController } from '@nvidia-elements/core/internal';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 
 @customElement('type-selectable-controller-test-element')
 class TypeSelectableControllerTestElement extends LitElement {

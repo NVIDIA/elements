@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, test } from 'vitest';
-import { visualRunner } from '@internals/vite';
 import type { Locator, Page } from 'playwright';
+import { describe, expect, test } from 'vitest';
+
 import examples from '@nvidia-elements/foundations/draggable-list/draggable-list.examples.json' with { type: 'json' };
+
+import { visualRunner } from '@internals/vite';
 
 function template(name: string): string {
   const example = examples.items.find(item => item.name === name);

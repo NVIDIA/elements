@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { PreferencesInput } from '@nvidia-elements/core/preferences-input';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/preferences-input/define.js';
 
 describe(PreferencesInput.metadata.tag, () => {

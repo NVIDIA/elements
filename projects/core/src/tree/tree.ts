@@ -4,7 +4,7 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import {
   appendRootNodeStyle,
   audit,
@@ -13,8 +13,10 @@ import {
 } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { updateNodeSelection } from './utils.js';
+import type { KeynavListConfig } from '@nvidia-elements/core/internal';
+
 import { TreeNode } from './tree-node.js';
+import { updateNodeSelection } from './utils.js';
 import styles from './tree.css?inline';
 import globalStyles from './tree.global.css?inline';
 

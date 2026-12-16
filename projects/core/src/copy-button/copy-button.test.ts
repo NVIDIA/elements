@@ -3,6 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+
+import { CopyButton } from '@nvidia-elements/core/copy-button';
+import { Toast } from '@nvidia-elements/core/toast';
+import { Tooltip } from '@nvidia-elements/core/tooltip';
+
 import {
   createFixture,
   elementIsStable,
@@ -10,9 +15,6 @@ import {
   emulateMouseEnter,
   emulateMouseLeave
 } from '@internals/testing';
-import { CopyButton } from '@nvidia-elements/core/copy-button';
-import { Toast } from '@nvidia-elements/core/toast';
-import { Tooltip } from '@nvidia-elements/core/tooltip';
 
 import '@nvidia-elements/core/copy-button/define.js';
 

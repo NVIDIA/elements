@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/pagination/define.js';
 import '@nvidia-elements/core/button/define.js';
 
 export default {
   title: 'Elements/Pagination',
-  component: 'nve-pagination',
+  component: 'nve-pagination'
 };
 
 /**
@@ -15,11 +16,11 @@ export default {
  */
 export const Default = {
   render: () => html`
-  <nve-pagination value="1" items="100" step="10"></nve-pagination>
-  <script type="module">
-    const pagination = document.querySelector('nve-pagination');
-    pagination.addEventListener('change', e => console.log(e.target.value));
-  </script>
+    <nve-pagination value="1" items="100" step="10"></nve-pagination>
+    <script type="module">
+      const pagination = document.querySelector('nve-pagination');
+      pagination.addEventListener('change', e => console.log(e.target.value));
+    </script>
   `
 };
 
@@ -27,45 +28,35 @@ export const Default = {
  * @summary Pagination with skip buttons to navigate to first and last pages quickly.
  */
 export const Skippable = {
-  render: () => html`
-    <nve-pagination value="1" items="100" step="10" skippable></nve-pagination>
-  `
+  render: () => html` <nve-pagination value="1" items="100" step="10" skippable></nve-pagination> `
 };
 
 /**
  * @summary Disabled pagination component that prevents user interaction.
  */
 export const Disabled = {
-  render: () => html`
-    <nve-pagination disabled value="1" items="100" step="10" skippable></nve-pagination>
-  `
+  render: () => html` <nve-pagination disabled value="1" items="100" step="10" skippable></nve-pagination> `
 };
 
 /**
  * @summary Pagination with flat container styling for a more minimal appearance.
  */
 export const Flat = {
-  render: () => html`
-    <nve-pagination container="flat" value="1" items="100" step="10" skippable></nve-pagination>
-  `
+  render: () => html` <nve-pagination container="flat" value="1" items="100" step="10" skippable></nve-pagination> `
 };
 
 /**
  * @summary Inline pagination layout that fits inline with content.
  */
 export const Inline = {
-  render: () => html`
-    <nve-pagination container="inline" value="1" items="100" step="10"></nve-pagination>
-  `
+  render: () => html` <nve-pagination container="inline" value="1" items="100" step="10"></nve-pagination> `
 };
 
 /**
  * @summary Inline pagination with disabled step selector to prevent page size changes.
  */
 export const DisableStep = {
-  render: () => html`
-    <nve-pagination disable-step container="inline" value="1" items="100" step="10"></nve-pagination>
-  `
+  render: () => html` <nve-pagination disable-step container="inline" value="1" items="100" step="10"></nve-pagination> `
 };
 
 /**
@@ -122,10 +113,8 @@ export const NoItemsCount = {
  * @summary Pagination handling large datasets with higher step values for efficient navigation.
  */
 export const LargeValues = {
-  render: () => html`
-    <nve-pagination container="inline" value="1" items="10000" step="100"></nve-pagination>
-  `
-}
+  render: () => html` <nve-pagination container="inline" value="1" items="10000" step="100"></nve-pagination> `
+};
 
 /**
  * @summary If the upper bound of items is unknown, use the `last-page` event
@@ -151,7 +140,7 @@ export const DynamicItems = {
       }
     </script>
   `
-}
+};
 
 /**
  * @summary When a custom step exists, the select options dynamically
@@ -159,8 +148,8 @@ export const DynamicItems = {
  */
 export const DynamicStepSize = {
   render: () => html`
-  <!-- javascript property binding -->
-  <nve-pagination value="1" items="10000" step="100" step-sizes="[100, 500, 1000]"></nve-pagination>
+    <!-- javascript property binding -->
+    <nve-pagination value="1" items="10000" step="100" step-sizes="[100, 500, 1000]"></nve-pagination>
   `
 };
 

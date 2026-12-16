@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
-import { popoverInterest, type PopoverInterestTarget } from '@nvidia-elements/forms/internal';
+
 import {
   clickOutsideElementBounds,
   appendRootNodeStyle,
@@ -11,8 +11,10 @@ import {
   getCustomElementRegistry,
   audit
 } from '@nvidia-elements/core/internal';
+import { popoverInterest, type PopoverInterestTarget } from '@nvidia-elements/forms/internal';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type { Dropdown } from '@nvidia-elements/core/dropdown';
+
 import {
   getHostAnchor,
   handledNoncancelablePopoverCommands

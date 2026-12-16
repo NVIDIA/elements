@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Sparkline } from '@nvidia-elements/core/sparkline';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Sparkline } from '@nvidia-elements/core/sparkline';
 import '@nvidia-elements/core/sparkline/define.js';
 
 describe(Sparkline.metadata.tag, () => {
@@ -18,8 +20,16 @@ describe(Sparkline.metadata.tag, () => {
       <nve-sparkline aria-label="gradient sparkline" mark="gradient" .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
       <nve-sparkline aria-label="column sparkline" mark="column" .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
       <nve-sparkline aria-label="winloss sparkline" mark="winloss" .data=${[1, 0, -1, 1, -1, 0]}></nve-sparkline>
-      <nve-sparkline aria-label="smooth interpolation" mark="gradient" interpolation="smooth" .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
-      <nve-sparkline aria-label="step interpolation" mark="gradient" interpolation="step" .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
+      <nve-sparkline
+        aria-label="smooth interpolation"
+        mark="gradient"
+        interpolation="smooth"
+        .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
+      <nve-sparkline
+        aria-label="step interpolation"
+        mark="gradient"
+        interpolation="step"
+        .data=${[6, 8, 7, 11, 9, 12]}></nve-sparkline>
     `);
     await elementIsStable(fixture.querySelector(Sparkline.metadata.tag));
   });

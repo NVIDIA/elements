@@ -3,16 +3,18 @@
 
 import type { PropertyValues } from 'lit';
 import { html, isServer, LitElement } from 'lit';
-import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { property } from 'lit/decorators/property.js';
 import { state } from 'lit/decorators/state.js';
-import type { Size } from '@nvidia-elements/core/internal';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+
 import { parseVersion } from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import type { Size } from '@nvidia-elements/core/internal';
+
 import type { IconName, IconSVG } from './icons.js';
-import { iconRegistry, getIconRegistry } from './registry.js';
 import { ICON_NAMES_SOLID } from './names.js';
+import { iconRegistry, getIconRegistry } from './registry.js';
 import styles from './icon.css?inline';
 
 export type { IconName, IconSVG } from './icons.js';
@@ -115,9 +117,7 @@ export class Icon extends LitElement {
   };
 
   render() {
-    return html`
-      <div internal-host aria-hidden="true"><slot>${unsafeSVG(this.#iconString)}</slot></div>
-    `;
+    return html` <div internal-host aria-hidden="true"><slot>${unsafeSVG(this.#iconString)}</slot></div> `;
   }
 
   connectedCallback() {

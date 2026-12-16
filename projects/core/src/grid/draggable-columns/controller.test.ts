@@ -3,6 +3,7 @@
 
 import { html } from 'lit';
 import { expect, it } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/core/grid/draggable-columns/define.js';
 import '@nvidia-elements/core/grid/define.js';
@@ -10,7 +11,9 @@ import '@nvidia-elements/core/grid/define.js';
 it('enables only columns and applies grid flag changes after creation', async () => {
   const fixture = await createFixture(html`
     <nve-grid aria-label="Jobs" draggable-rows draggable-columns>
-      <nve-grid-header><nve-grid-column>Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column></nve-grid-header>
+      <nve-grid-header
+        ><nve-grid-column>Job<nve-drag-handle aria-label="Move job column"></nve-drag-handle></nve-grid-column
+      ></nve-grid-header>
       <nve-grid-row><nve-grid-cell>Training</nve-grid-cell></nve-grid-row>
     </nve-grid>
   `);

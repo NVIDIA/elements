@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Drawer } from '@nvidia-elements/core/drawer';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Drawer } from '@nvidia-elements/core/drawer';
 import '@nvidia-elements/core/drawer/define.js';
 
 describe(Drawer.metadata.tag, () => {

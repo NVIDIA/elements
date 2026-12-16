@@ -32,7 +32,11 @@ export class DashboardPanelFooter extends LitElement {
 
   render() {
     return html`
-      <div internal-host><div class="content"><slot></slot></div><div class="suffix" ?data-empty=${!isServer && !this.querySelector(':scope > [slot="suffix"]')}><slot name="suffix" @slotchange=${() => this.requestUpdate()}></slot></div></div>
+      <div internal-host
+        ><div class="content"><slot></slot></div
+        ><div class="suffix" ?data-empty=${!isServer && !this.querySelector(':scope > [slot="suffix"]')}
+          ><slot name="suffix" @slotchange=${() => this.requestUpdate()}></slot></div
+      ></div>
     `;
   }
 }

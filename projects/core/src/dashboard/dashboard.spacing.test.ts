@@ -5,9 +5,7 @@ import { html } from 'lit';
 import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-
 import type { Dashboard, DashboardLayout, DashboardPanel } from './index.js';
-
 import './define.js';
 
 describe('dashboard native border spacing', () => {
@@ -44,12 +42,27 @@ describe('dashboard native border spacing', () => {
     sizing: 'fit' | 'fixed' = 'fit',
     dir = 'ltr'
   ) {
-    fixture =
-      await createFixture(html`<nve-dashboard id="spacing-dashboard" container="full" rearrangeable guides="visible" sizing=${sizing} dir=${dir} style="width:600px;height:400px;--column-size:80px;--row-size:64px;--gap:0px;--animation-duration:0ms">
-      <nve-dashboard-panel id="a"><nve-dashboard-panel-header>A</nve-dashboard-panel-header><nve-dashboard-panel-content><input aria-label="Draft" value="Retained draft" /></nve-dashboard-panel-content></nve-dashboard-panel>
-      <nve-dashboard-panel id="b"><nve-dashboard-panel-header>B</nve-dashboard-panel-header>Content</nve-dashboard-panel>
-      <nve-dashboard-panel id="c"><nve-dashboard-panel-header>C</nve-dashboard-panel-header>Content</nve-dashboard-panel>
-    </nve-dashboard>`);
+    fixture = await createFixture(
+      html`<nve-dashboard
+        id="spacing-dashboard"
+        container="full"
+        rearrangeable
+        guides="visible"
+        sizing=${sizing}
+        dir=${dir}
+        style="width:600px;height:400px;--column-size:80px;--row-size:64px;--gap:0px;--animation-duration:0ms">
+        <nve-dashboard-panel id="a"
+          ><nve-dashboard-panel-header>A</nve-dashboard-panel-header
+          ><nve-dashboard-panel-content><input aria-label="Draft" value="Retained draft" /></nve-dashboard-panel-content
+        ></nve-dashboard-panel>
+        <nve-dashboard-panel id="b"
+          ><nve-dashboard-panel-header>B</nve-dashboard-panel-header>Content</nve-dashboard-panel
+        >
+        <nve-dashboard-panel id="c"
+          ><nve-dashboard-panel-header>C</nve-dashboard-panel-header>Content</nve-dashboard-panel
+        >
+      </nve-dashboard>`
+    );
 
     const dashboard = fixture.querySelector<Dashboard>('nve-dashboard')!;
     const cells = [

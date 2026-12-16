@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { state } from 'lit/decorators/state.js';
 import { property } from 'lit/decorators/property.js';
-import type { ContainerElement } from '@nvidia-elements/core/internal';
+import { state } from 'lit/decorators/state.js';
+
+import { Control } from '@nvidia-elements/core/forms';
+import { IconButton } from '@nvidia-elements/core/icon-button';
+import { inputStyles } from '@nvidia-elements/core/input';
 import { scopedRegistry } from '@nvidia-elements/foundations/internal/decorators';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { Control } from '@nvidia-elements/core/forms';
-import { inputStyles } from '@nvidia-elements/core/input';
-import { IconButton } from '@nvidia-elements/core/icon-button';
+import type { ContainerElement } from '@nvidia-elements/core/internal';
 import type { I18nDefaults } from '@nvidia-elements/foundations/internal/i18n';
+
 import styles from './password.css?inline';
 
 const i18nDefaults = {
@@ -60,7 +62,13 @@ export class Password extends Control implements ContainerElement {
   };
 
   protected get suffixContent() {
-    return html`<nve-icon-button part="icon-button" @click=${() => this.#toggleVisibility()} .pressed=${this.pressed} .iconName=${this.pressed ? 'eye-hidden' : 'eye'} container="inline" .ariaLabel=${this.pressed ? this.i18n.hide : this.i18n.show}></nve-icon-button>`;
+    return html`<nve-icon-button
+      part="icon-button"
+      @click=${() => this.#toggleVisibility()}
+      .pressed=${this.pressed}
+      .iconName=${this.pressed ? 'eye-hidden' : 'eye'}
+      container="inline"
+      .ariaLabel=${this.pressed ? this.i18n.hide : this.i18n.show}></nve-icon-button>`;
   }
 
   #toggleVisibility() {

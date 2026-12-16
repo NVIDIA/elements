@@ -1,18 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getDashboardResizeBoundaries, preservesDashboardResizeAnchors } from './geometry.utils.js';
-import { isDashboardGridPlacement, placeDashboard } from './layout.utils.js';
-
-import type { DashboardReadingDirection, DashboardResizeEdge } from './geometry.utils.js';
-import type { DashboardArrangementRequest, DashboardIntent } from './intent.types.js';
-
 import type {
   DashboardGridPlacement,
   DashboardItem,
   DashboardLayout,
   DashboardSpanConstraints
 } from '../dashboard.types.js';
+import { getDashboardResizeBoundaries, preservesDashboardResizeAnchors } from './geometry.utils.js';
+import type { DashboardReadingDirection, DashboardResizeEdge } from './geometry.utils.js';
+import type { DashboardArrangementRequest, DashboardIntent } from './intent.types.js';
+import { isDashboardGridPlacement, placeDashboard } from './layout.utils.js';
 
 const actions: Readonly<Record<string, { kind: 'move' | 'resize'; column: number; row: number }>> = {
   '--move-left': { kind: 'move', column: -1, row: 0 },

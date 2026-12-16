@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { DragHandle } from '@nvidia-elements/core/drag-handle';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { DragHandle } from '@nvidia-elements/core/drag-handle';
 import '@nvidia-elements/core/drag-handle/define.js';
 
 describe(DragHandle.metadata.tag, () => {

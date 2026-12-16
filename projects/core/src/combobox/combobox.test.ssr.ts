@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
-import { ssrRunner } from '@internals/vite';
+
 import { Combobox } from '@nvidia-elements/core/combobox';
+
+import { ssrRunner } from '@internals/vite';
 import '@nvidia-elements/core/combobox/define.js';
 
 describe(Combobox.metadata.tag, () => {
@@ -19,7 +21,7 @@ describe(Combobox.metadata.tag, () => {
           <option value="Option 3"></option>
         </datalist>
         <nve-control-message>message</nve-control-message>
-      </nve-combobox> 
+      </nve-combobox>
     `);
     expect(result.includes('shadowroot="open"')).toBe(true);
     expect(result.includes('nve-combobox')).toBe(true);

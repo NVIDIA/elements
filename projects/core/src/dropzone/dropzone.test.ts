@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
+
 import { Dropzone } from '@nvidia-elements/core/dropzone';
+
+import { createFixture, removeFixture, elementIsStable, untilEvent, emulateClick } from '@internals/testing';
 import '@nvidia-elements/core/dropzone/define.js';
 
 describe(Dropzone.metadata.tag, () => {
@@ -254,9 +256,7 @@ describe(Dropzone.metadata.tag, () => {
   });
 
   it('should render custom icon slot content', async () => {
-    const iconFixture = await createFixture(html`
-      <nve-dropzone><div slot="icon" id="test">Test</div></nve-dropzone>
-    `);
+    const iconFixture = await createFixture(html` <nve-dropzone><div slot="icon" id="test">Test</div></nve-dropzone> `);
     element = iconFixture.querySelector(Dropzone.metadata.tag);
     await elementIsStable(element);
 

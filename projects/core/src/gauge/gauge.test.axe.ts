@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+
+import { Gauge } from '@nvidia-elements/core/gauge';
+
 import { createFixture, removeFixture, elementIsStable } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Gauge } from '@nvidia-elements/core/gauge';
 import '@nvidia-elements/core/gauge/define.js';
 
 describe(Gauge.metadata.tag, () => {
