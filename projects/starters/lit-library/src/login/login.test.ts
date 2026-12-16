@@ -1,6 +1,6 @@
 import { html, render, type TemplateResult } from 'lit';
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import type { DomainLogin } from 'lit-library-starter/login';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import 'lit-library-starter/login/define.js';
 
 describe('domain-login', () => {
@@ -8,9 +8,7 @@ describe('domain-login', () => {
   let element: DomainLogin;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <domain-login></domain-login>
-    `);
+    fixture = await createFixture(html` <domain-login></domain-login> `);
     element = fixture.querySelector('domain-login') as DomainLogin;
     await elementIsStable(element);
   });

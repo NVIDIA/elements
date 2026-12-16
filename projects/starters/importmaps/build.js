@@ -1,6 +1,6 @@
 import { cp, mkdir } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Copy all dependencies as static files to the dist folder
 

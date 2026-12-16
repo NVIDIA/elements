@@ -1,7 +1,7 @@
-import { defineConfig } from 'vitest/config';
-import { playwright } from '@vitest/browser-playwright';
 import path from 'path';
 import process from 'process';
+import { playwright } from '@vitest/browser-playwright';
+import { defineConfig } from 'vitest/config';
 
 const resolve = rel => path.resolve(process.cwd(), rel);
 const watch = process.argv.findIndex(i => i === '--watch') !== -1;

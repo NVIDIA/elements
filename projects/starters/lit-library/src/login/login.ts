@@ -1,9 +1,11 @@
 import { html, LitElement, unsafeCSS } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { Input } from '@nvidia-elements/core/input';
+
 import { Checkbox } from '@nvidia-elements/core/checkbox';
-import { Password } from '@nvidia-elements/core/password';
 import { ControlMessage } from '@nvidia-elements/core/forms';
+import { Input } from '@nvidia-elements/core/input';
+import { Password } from '@nvidia-elements/core/password';
+
 import styles from './login.css?inline';
 
 const libraryRegistry =
@@ -71,7 +73,14 @@ export class DomainLogin extends LitElement {
       <form>
         <nve-input>
           <label>Email</label>
-          <input type="email" name="email" required pattern=".+@nvidia\.com" autocomplete="off" @input=${this.#input} .value=${this.#value.email} />
+          <input
+            type="email"
+            name="email"
+            required
+            pattern=".+@nvidia.com"
+            autocomplete="off"
+            @input=${this.#input}
+            .value=${this.#value.email} />
           <nve-control-message error="valueMissing">required</nve-control-message>
           <nve-control-message error="patternMismatch">invalid NVIDIA email</nve-control-message>
         </nve-input>
@@ -84,7 +93,13 @@ export class DomainLogin extends LitElement {
 
         <nve-checkbox>
           <label>remember me</label>
-          <input type="checkbox" name="remember" value="on" @change=${this.#change} @input=${this.#input} ?checked=${this.#value.remember} />
+          <input
+            type="checkbox"
+            name="remember"
+            value="on"
+            @change=${this.#change}
+            @input=${this.#input}
+            ?checked=${this.#value.remember} />
         </nve-checkbox>
       </form>
     `;
