@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCoverageMap } from '@vitest/istanbul-lib-coverage';
 import { create, createContext } from '@vitest/istanbul-lib-report';
+
 import { COVERAGE_PROJECTS } from './coverage-projects.js';
 
 const PROJECTS_ROOT = path.resolve(import.meta.dirname, '../..');

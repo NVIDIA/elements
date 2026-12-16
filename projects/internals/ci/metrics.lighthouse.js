@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import path from 'path';
 import * as url from 'url';
+
 import { LIGHTHOUSE_PROJECTS } from './lighthouse-projects.js';
 
 // OpenMetrics/Prometheus https://docs.gitlab.com/ee/ci/testing/metrics_reports.html

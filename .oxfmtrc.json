@@ -49,6 +49,7 @@
     {
       "files": [
         "projects/code/src/code-block/code-block.examples.ts",
+        "projects/core/src/workspace/workspace.ts",
         "projects/markdown/src/markdown/markdown.examples.ts",
         "projects/markdown/src/markdown/markdown.test.ts"
       ],
