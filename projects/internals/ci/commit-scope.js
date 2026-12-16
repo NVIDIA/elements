@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+
 import commitlintConfig from '../../../commitlint.config.js';
 
 const nonLibraryScopes = new Set(['ci', 'deps', 'docs', 'internals', 'pages', 'playground', 'starters']);

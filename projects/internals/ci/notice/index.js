@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import * as url from 'url';
 import { format } from 'oxfmt';
+
 import formatConfig from '../../../../.oxfmtrc.json' with { type: 'json' };
 import { renderProjectNotice, renderRootNotice } from './template.js';
 

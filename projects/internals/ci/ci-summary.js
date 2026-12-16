@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import * as url from 'url';
+
 import { COVERAGE_PROJECTS } from './coverage-projects.js';
 // must not use node_modules dependencies, CI skips installation during this reporting call
 

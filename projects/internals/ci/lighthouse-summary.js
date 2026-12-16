@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import * as url from 'url';
+
 import { LIGHTHOUSE_PROJECTS } from './lighthouse-projects.js';
 // must not use node_modules dependencies, CI skips installation during this reporting call
 
