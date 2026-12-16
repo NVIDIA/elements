@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement } from 'lit';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import styles from './plot.css?inline';
 
 /**
@@ -25,9 +27,7 @@ export class Plot extends LitElement {
   _internals: ElementInternals;
 
   render() {
-    return html`
-      <div internal-host></div>
-    `;
+    return html` <div internal-host></div> `;
   }
 
   connectedCallback() {

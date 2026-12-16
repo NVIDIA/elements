@@ -3,8 +3,10 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
 import { Plot } from '@nvidia-elements/plot/plot';
+
+import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import '@nvidia-elements/plot/plot/define.js';
 
 describe(Plot.metadata.tag, () => {
@@ -12,9 +14,7 @@ describe(Plot.metadata.tag, () => {
   let element: Plot;
 
   beforeEach(async () => {
-    fixture = await createFixture(html`
-      <nve-plot></nve-plot>
-    `);
+    fixture = await createFixture(html` <nve-plot></nve-plot> `);
     const fixtureElement = fixture.querySelector(Plot.metadata.tag) as Plot;
     element = fixtureElement;
     await elementIsStable(element);
