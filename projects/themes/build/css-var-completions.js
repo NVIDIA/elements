@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import process from 'process';
 import { fileURLToPath } from 'node:url';
+import process from 'process';
 
 const buildPath = 'dist/';
 const sourcePath = 'src/';

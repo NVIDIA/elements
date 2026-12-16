@@ -1,8 +1,8 @@
-import StyleDictionary from 'style-dictionary';
-import { formattedVariables } from 'style-dictionary/utils';
-import { globSync } from 'glob';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { globSync } from 'glob';
+import StyleDictionary from 'style-dictionary';
+import { formattedVariables } from 'style-dictionary/utils';
 
 const buildPath = 'dist/';
 const sourcePath = 'src/';

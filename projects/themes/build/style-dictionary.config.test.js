@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { getThemeSelector, validateTokenValue } from './style-dictionary.config.js';
 
 function createToken({ filePath = 'src/index.json', name, type, value }) {

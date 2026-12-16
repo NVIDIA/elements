@@ -1,8 +1,8 @@
-import { globSync } from 'glob';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
-import postcss from 'postcss';
 import cssnano from 'cssnano';
+import { globSync } from 'glob';
+import postcss from 'postcss';
 
 const themes = globSync(`dist/*.css`);
 
