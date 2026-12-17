@@ -4,6 +4,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 describe('viewport visual', () => {
   test('viewport should match visual baseline', async () => {
@@ -53,7 +54,7 @@ test('embedded viewport controls should match visual baseline dark theme', async
   expect(report.maxDiffPercentage).toBeLessThan(1);
 });
 
-async function waitForControls(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForControls(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() => document.querySelector('nve-viewport')?.hasAttribute('data-visual-ready'));
 }
 
