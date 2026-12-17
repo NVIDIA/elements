@@ -650,6 +650,150 @@ describe('popover invoker', () => {
     });
   });
 
+  describe('preview lifecycle', () => {
+    let invoker: PopoverInvokerTestButton;
+    let target: HTMLElement;
+
+    beforeEach(async () => {
+      fixture = await createFixture(html`
+        <popover-invoker-test-button interestfor="target" style="interest-delay: 0s"></popover-invoker-test-button>
+        <div id="target" popover="auto"></div>
+      `);
+      invoker = fixture.querySelector<PopoverInvokerTestButton>('popover-invoker-test-button')!;
+      target = fixture.querySelector<HTMLElement>('#target')!;
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('should not dispatch interest again while the preview is already active', () => {
+      const interest = vi.fn();
+      target.addEventListener('interest', interest);
+
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+
+      expect(interest).toHaveBeenCalledOnce();
+      expect(target.matches(':popover-open')).toBe(true);
+    });
+
+    it('should keep a pending preview on repeated interest', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      invoker.style.setProperty('interest-delay-start', '0.5s');
+      const interest = vi.fn();
+      target.addEventListener('interest', interest);
+
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(500);
+
+      expect(interest).toHaveBeenCalledOnce();
+      expect(target.matches(':popover-open')).toBe(true);
+    });
+
+    it('should cancel a pending preview when the invoker hides its target', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      invoker.style.setProperty('interest-delay-start', '0.5s');
+      invoker.setAttribute('popovertarget', 'target');
+      invoker.popoverTargetAction = 'hide';
+
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.click();
+      vi.advanceTimersByTime(500);
+
+      expect(target.matches(':popover-open')).toBe(false);
+    });
+
+    it('should not reopen a preview dismissed by pointer activation when toggled', () => {
+      invoker.setAttribute('popovertarget', 'target');
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new PointerEvent('pointerup'));
+      target.hidePopover();
+
+      invoker.click();
+
+      expect(target.matches(':popover-open')).toBe(false);
+    });
+
+    it('should report loss of interest after a pointer-dismissed preview', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const lost = vi.fn();
+      target.addEventListener('loseinterest', lost);
+
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new PointerEvent('pointerup'));
+      target.hidePopover();
+      vi.runOnlyPendingTimers();
+
+      expect(lost).toHaveBeenCalledOnce();
+    });
+
+    it('should not reopen a preview dismissed by pointer activation for a toggle command', () => {
+      invoker.setAttribute('commandfor', 'target');
+      invoker.setAttribute('command', 'toggle-popover');
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new PointerEvent('pointerup'));
+      target.hidePopover();
+
+      invoker.click();
+
+      expect(target.matches(':popover-open')).toBe(false);
+    });
+
+    it('should keep a preview open when the pointer returns before its close delay', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      invoker.style.setProperty('interest-delay-end', '0.5s');
+
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+      invoker.dispatchEvent(new MouseEvent('mouseleave'));
+      target.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(500);
+
+      expect(target.matches(':popover-open')).toBe(true);
+    });
+
+    it('should keep a pending preview while the invoker keeps focus', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      invoker.style.setProperty('interest-delay-start', '0.5s');
+      invoker.tabIndex = 0;
+
+      // Keyboard input keeps programmatic focus focus-visible after earlier pointer tests.
+      await userEvent.keyboard('{Shift}');
+      invoker.focus();
+      invoker.dispatchEvent(new FocusEvent('blur'));
+      vi.advanceTimersByTime(500);
+
+      expect(target.matches(':popover-open')).toBe(true);
+    });
+
+    it('should not close a preview while the invoker keeps focus', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      invoker.style.setProperty('interest-delay-end', '0.5s');
+      invoker.tabIndex = 0;
+
+      await userEvent.keyboard('{Shift}');
+      invoker.focus();
+      expect(invoker.matches(':focus-visible')).toBe(true);
+      expect(target.matches(':popover-open')).toBe(true);
+      invoker.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(500);
+
+      expect(target.matches(':popover-open')).toBe(true);
+    });
+
+    it('should move focus into an open preview on tab when the invoker has a shadow root', () => {
+      invoker.attachShadow({ mode: 'open' });
+      target.innerHTML =
+        '<span tabindex="-1">Skip</span><span tabindex="0" hidden>Hidden</span><button>Inside</button>';
+      invoker.dispatchEvent(new MouseEvent('mouseenter'));
+
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      invoker.dispatchEvent(tab);
+
+      expect(tab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(target.querySelector('button'));
+    });
+  });
+
   describe('activation', () => {
     it('should let a managed popover consume activation before toggling', async () => {
       fixture = await createFixture(html`
