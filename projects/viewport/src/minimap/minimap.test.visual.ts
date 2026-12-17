@@ -4,6 +4,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 describe('minimap visual', () => {
   test('automatic viewport minimap should match visual baseline', async () => {
@@ -35,7 +36,7 @@ describe('minimap visual', () => {
   });
 });
 
-async function waitForMinimap(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForMinimap(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() => document.querySelector('nve-viewport-minimap')?.hasAttribute('data-visual-ready'));
 }
 

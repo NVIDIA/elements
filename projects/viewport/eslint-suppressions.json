@@ -1,42 +1,247 @@
 {
+  "src/bundle.test.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/detailset/detail.test.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/detailset/detail.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/detailset/detailset-registration.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/detailset/detailset-viewport.controller.test.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/detailset/detailset-viewport.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/detailset/detailset.test.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "src/detailset/detailset.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
   "src/gridlines/gridlines.test.axe.ts": {
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/gridlines/gridlines.test.ts": {
+    "id-length": {
+      "count": 30
+    }
+  },
+  "src/gridlines/gridlines.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
   "src/gridlines/gridlines.utils.test.ts": {
+    "id-length": {
+      "count": 10
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/gridlines/gridlines.utils.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/mixins/viewport-accessory.test.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/internal/mixins/viewport-accessory.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
   "src/minimap/minimap.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 34
+    },
     "local-typescript/no-it-each": {
       "count": 4
     }
   },
+  "src/minimap/minimap.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
   "src/minimap/minimap.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 48
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/minimap/minimap.utils.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/viewport/viewport-animation.controller.test.ts": {
+    "id-length": {
+      "count": 24
+    }
+  },
+  "src/viewport/viewport-animation.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
   "src/viewport/viewport-autofit.controller.test.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 36
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/viewport/viewport-fitting.utils.test.ts": {
+    "id-length": {
+      "count": 38
+    }
+  },
+  "src/viewport/viewport-fitting.utils.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
   "src/viewport/viewport-gesture-navigation.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 8
+    },
     "local-typescript/no-it-each": {
       "count": 2
+    }
+  },
+  "src/viewport/viewport-gesture-navigation.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 12
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "src/viewport/viewport-navigation.controller.test.ts": {
+    "id-length": {
+      "count": 24
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/viewport/viewport-navigation.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/viewport/viewport-projection.utils.test.ts": {
+    "id-length": {
+      "count": 18
+    }
+  },
+  "src/viewport/viewport-projection.utils.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
   "src/viewport/viewport.test.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 149
+    },
     "local-typescript/no-it-each": {
       "count": 2
+    }
+  },
+  "src/viewport/viewport.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 22
+    }
+  },
+  "src/zoom-range/zoom-range.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/zoom-range/zoom-range.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
     }
   }
 }
