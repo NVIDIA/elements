@@ -31,11 +31,13 @@ describe('RadioGroup', () => {
     expect(group._internals.role).toBe('group');
   });
 
-  it('reflects inherited layout and prominence properties', async () => {
+  it('applies inherited layout and prominence properties', async () => {
+    group.style.cssText = 'display: block; width: 650px; height: 150px';
     group.layout = 'horizontal';
     group.prominence = 'muted';
     await elementIsStable(group);
-    expect(group.getAttribute('layout')).toBe('horizontal');
+    expect(group.layout).toBe('horizontal');
+    await expect.poll(() => group.getAttribute('_effective-layout')).toBe('horizontal');
     expect(group.getAttribute('prominence')).toBe('muted');
   });
 });

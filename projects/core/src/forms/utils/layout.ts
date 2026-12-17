@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { ControlLayout } from '@nvidia-elements/core/internal';
 import type { ControlGroup } from '../control-group/control-group.js';
 import type { Control } from '../control/control.js';
 
@@ -11,24 +12,14 @@ export const breakpoints = {
   horizontalInline: 600
 };
 
-export function setupControlLayoutStates(control: Control | ControlGroup) {
-  let requestedLayout = control.layout;
-  let appliedLayout = requestedLayout;
-  const resizeObserver = new ResizeObserver(entries => {
-    if (!(control as Control).fitContent) {
-      if (control.layout !== appliedLayout) requestedLayout = control.layout;
-      appliedLayout = getControlLayout(entries[0]!.contentRect.width, requestedLayout);
-      control.layout = appliedLayout;
-    }
-  });
-  resizeObserver.observe(control);
-  return resizeObserver;
+export function setupControlLayoutStates(control: Control | ControlGroup, syncLayout: (width: number) => void) {
+  const observer = new ResizeObserver(entries => syncLayout(entries[0]!.contentRect.width));
+  observer.observe(control);
+  return observer;
 }
 
-type ControlLayouts = 'vertical' | 'vertical-inline' | 'horizontal' | 'horizontal-inline';
-
-export function getControlLayout(width: number, initalLayout: ControlLayouts) {
-  let layout: ControlLayouts = initalLayout;
+export function getControlLayout(width: number, preferredLayout: ControlLayout) {
+  let layout: ControlLayout = preferredLayout;
   if (width < breakpoints.vertical) {
     layout = 'vertical';
   } else if (width < breakpoints.verticalInline) {
@@ -39,9 +30,9 @@ export function getControlLayout(width: number, initalLayout: ControlLayouts) {
     layout = 'horizontal-inline';
   }
 
-  const layouts: ControlLayouts[] = ['vertical', 'vertical-inline', 'horizontal', 'horizontal-inline'];
-  if (layouts.indexOf(initalLayout) < layouts.indexOf(layout)) {
-    layout = initalLayout;
+  const layouts: ControlLayout[] = ['vertical', 'vertical-inline', 'horizontal', 'horizontal-inline'];
+  if (layouts.indexOf(preferredLayout) < layouts.indexOf(layout)) {
+    layout = preferredLayout;
   }
 
   return layout;

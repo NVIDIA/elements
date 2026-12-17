@@ -24,8 +24,8 @@
   text-transform: var(--label-text-transform) !important;
 }
 
-:host([layout*='horizontal-inline']) ::slotted([nve-control]),
-:host([layout*='vertical-inline']) ::slotted([nve-control]) {
+:host([_effective-layout*='horizontal-inline']) ::slotted([nve-control]),
+:host([_effective-layout*='vertical-inline']) ::slotted([nve-control]) {
   --control-height: var(--nve-sys-interaction-field-height);
 }
 
@@ -47,7 +47,7 @@ slot[name='messages'] {
   gap: var(--nve-ref-space-sm) var(--nve-ref-space-md);
 }
 
-:host([layout*='-inline']) .input-slot {
+:host([_effective-layout*='-inline']) .input-slot {
   flex-direction: row;
 }
 
@@ -100,45 +100,45 @@ slot[name='messages'] {
   }
 }
 
-:host([layout='vertical-inline']) [internal-host] {
+:host([_effective-layout='vertical-inline']) [internal-host] {
   grid-template-areas:
     'label label label'
     'input input input'
     'messages messages messages';
 }
 
-:host([layout='vertical-inline']) [internal-host].no-messages {
+:host([_effective-layout='vertical-inline']) [internal-host].no-messages {
   grid-template-areas:
     'label label label'
     'input input input';
 }
 
-:host([layout='horizontal']) [internal-host] {
+:host([_effective-layout='horizontal']) [internal-host] {
   grid-template-columns: var(--_label-width) minmax(auto, max-content) auto;
   grid-template-areas:
     'label input input'
     '. messages messages';
 }
 
-:host([layout='horizontal']) [internal-host].no-messages {
+:host([_effective-layout='horizontal']) [internal-host].no-messages {
   grid-template-areas: 'label input input';
 }
 
-:host([layout='horizontal-inline']) [internal-host] {
+:host([_effective-layout='horizontal-inline']) [internal-host] {
   grid-template-columns: var(--_label-width) minmax(auto, max-content) auto;
   grid-template-areas:
     'label input input'
     '. messages messages';
 }
 
-:host([layout='horizontal-inline']) [internal-host].no-messages {
+:host([_effective-layout='horizontal-inline']) [internal-host].no-messages {
   grid-template-areas: 'label input input';
 }
 
-:host([layout='horizontal']) slot[name='label'] {
+:host([_effective-layout='horizontal']) slot[name='label'] {
   align-self: start;
 }
 
-:host([layout='horizontal']) ::slotted(label) {
+:host([_effective-layout='horizontal']) ::slotted(label) {
   align-self: start !important;
 }

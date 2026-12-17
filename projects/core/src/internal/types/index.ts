@@ -267,7 +267,7 @@ export interface NveElement {
    */
   blockPosition?: 'start' | 'center' | 'end';
 
-  /** Controls the directional arrangement and spacing behavior of the element's content.
+  /** Controls the preferred directional arrangement and spacing behavior of the element's content.
    * - `vertical` - Arranges content in a vertical stack with block-level spacing.
    * - `vertical-inline` - Arranges content vertically with compact inline spacing for dense layouts.
    * - `horizontal` - Arranges content in a horizontal row with block-level spacing.

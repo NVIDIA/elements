@@ -152,8 +152,8 @@ slot[name='messages'] {
   }
 }
 
-:host([layout='horizontal']) [internal-host],
-:host([layout='horizontal-inline']) [internal-host] {
+:host([_effective-layout='horizontal']) [internal-host],
+:host([_effective-layout='horizontal-inline']) [internal-host] {
   grid-template-columns: var(--_label-width) 1fr minmax(0, var(--_label-width));
 }
 
@@ -179,8 +179,8 @@ slot[name='messages'] {
   }
 }
 
-:host([layout='horizontal']),
-:host([layout='horizontal-inline']) {
+:host([_effective-layout='horizontal']),
+:host([_effective-layout='horizontal-inline']) {
   [internal-host] {
     &:has([name='messages']:has-slotted) {
       grid-template-areas:

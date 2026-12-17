@@ -50,6 +50,23 @@ describe(Select.metadata.tag, () => {
     removeFixture(fixture);
   });
 
+  it('should update label alignment when the effective layout changes', async () => {
+    select.size = 3;
+    element.shadowRoot.dispatchEvent(new Event('slotchange'));
+    element.layout = 'horizontal';
+    element.style.cssText = 'width: 650px; height: 150px';
+    await expect.poll(() => element.getAttribute('_effective-layout')).toBe('horizontal');
+    await elementIsStable(element);
+    const label = fixture.querySelector('label');
+    expect(getComputedStyle(label).alignSelf).toBe('start');
+
+    element.style.width = '250px';
+    await expect.poll(() => element.getAttribute('_effective-layout')).toBe('vertical');
+    await elementIsStable(element);
+    expect(element.layout).toBe('horizontal');
+    expect(getComputedStyle(label).alignSelf).toBe('center');
+  });
+
   it('should define element', () => {
     expect(customElements.get(Select.metadata.tag)).toBeDefined();
   });

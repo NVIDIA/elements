@@ -72,3 +72,110 @@ describe(ControlGroup.metadata.tag, () => {
     expect(element.shadowRoot.querySelector('.no-messages')).toBeTruthy();
   });
 });
+
+describe(`${ControlGroup.metadata.tag}: responsive layout`, () => {
+  let fixture: HTMLElement;
+  let element: ControlGroup;
+
+  beforeEach(async () => {
+    fixture = await createFixture(html`
+      <nve-control-group layout="horizontal" style="width: 650px; height: 150px">
+        <label>label</label>
+        <input type="text" />
+      </nve-control-group>
+    `);
+    element = fixture.querySelector(ControlGroup.metadata.tag);
+    await elementIsStable(element);
+    await expect.poll(() => element.getAttribute('_effective-layout')).toBe('horizontal');
+  });
+
+  afterEach(() => removeFixture(fixture));
+
+  async function resize(width: number, layout: ControlGroup['layout'] | null) {
+    element.style.width = `${width}px`;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // Wait for the real ResizeObserver and Lit's reflected styling hook.
+    await expect.poll(() => element.getAttribute('_effective-layout')).toBe(layout);
+    await elementIsStable(element);
+  }
+
+  it('should adapt presentation without changing the preferred layout', async () => {
+    await resize(250, 'vertical');
+    expect(element.layout).toBe('horizontal');
+    expect(element.getAttribute('layout')).toBe('horizontal');
+    expect(getComputedStyle(element.shadowRoot.querySelector('[internal-host]')).gridTemplateAreas).toBe(
+      '"label label label" "input input input"'
+    );
+    await resize(650, 'horizontal');
+    expect(getComputedStyle(element.shadowRoot.querySelector('[internal-host]')).gridTemplateAreas).toBe(
+      '"label input input"'
+    );
+  });
+
+  it('should use the default layout when the preferred layout is cleared', async () => {
+    element.layout = undefined;
+    await elementIsStable(element);
+    expect(element.getAttribute('layout')).toBe('horizontal');
+    expect(element.getAttribute('_effective-layout')).toBeNull();
+    expect(getComputedStyle(element.shadowRoot.querySelector('[internal-host]')).gridTemplateAreas).toBe(
+      '"label label label" "input input input"'
+    );
+
+    await resize(250, null);
+    expect(getComputedStyle(element.shadowRoot.querySelector('[internal-host]')).gridTemplateAreas).toBe(
+      '"label label label" "input input input"'
+    );
+  });
+
+  it('should apply the preferred layout and resume resizing after reconnect', async () => {
+    await resize(250, 'vertical');
+    element.remove();
+    element.style.width = '650px';
+    fixture.append(element);
+    element.layout = 'horizontal-inline';
+    await elementIsStable(element);
+    expect(element.getAttribute('_effective-layout')).toBe('horizontal-inline');
+    expect(getComputedStyle(element.shadowRoot.querySelector('[internal-host]')).gridTemplateAreas).toBe(
+      '"label input input"'
+    );
+
+    await resize(250, 'vertical');
+    await resize(650, 'horizontal-inline');
+  });
+
+  it('should keep a vertical layout set through the property when widened', async () => {
+    await resize(250, 'vertical');
+    element.layout = 'vertical';
+    await elementIsStable(element);
+    expect(element.layout).toBe('vertical');
+    await resize(650, 'vertical');
+  });
+
+  it('should keep a vertical layout set through the attribute when widened', async () => {
+    await resize(250, 'vertical');
+    element.setAttribute('layout', 'vertical');
+    await elementIsStable(element);
+    expect(element.layout).toBe('vertical');
+    expect(element.getAttribute('layout')).toBe('vertical');
+    await resize(650, 'vertical');
+  });
+
+  it('should apply a horizontal-inline layout set through the property when widened', async () => {
+    await resize(250, 'vertical');
+    element.layout = 'horizontal-inline';
+    await elementIsStable(element);
+    expect(element.layout).toBe('horizontal-inline');
+    expect(element.getAttribute('_effective-layout')).toBe('vertical');
+    await resize(650, 'horizontal-inline');
+  });
+
+  it('should apply a horizontal-inline layout set through the attribute when widened', async () => {
+    await resize(250, 'vertical');
+    element.setAttribute('layout', 'horizontal-inline');
+    await elementIsStable(element);
+    expect(element.layout).toBe('horizontal-inline');
+    expect(element.getAttribute('layout')).toBe('horizontal-inline');
+    expect(element.getAttribute('_effective-layout')).toBe('vertical');
+    await resize(650, 'horizontal-inline');
+  });
+});

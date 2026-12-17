@@ -4,7 +4,13 @@
 import type { PropertyValues } from 'lit';
 import { html, LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { associateAriaLabel, associateAriaDescribedBy, associateControlGroup } from '@nvidia-elements/core/internal';
+import type { ControlLayout } from '@nvidia-elements/core/internal';
+import {
+  associateAriaLabel,
+  associateAriaDescribedBy,
+  associateControlGroup,
+  hostAttr
+} from '@nvidia-elements/core/internal';
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import type { ControlMessage } from '../control-message/control-message.js';
@@ -14,7 +20,7 @@ import {
   inputQuery,
   type ControlStateCleanup
 } from '../utils/states.js';
-import { setupControlLayoutStates } from '../utils/layout.js';
+import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
 import styles from './control-group.css?inline';
 
 /**
@@ -36,12 +42,10 @@ import styles from './control-group.css?inline';
  * @package true
  */
 export class ControlGroup extends LitElement {
-  /** Set each slotted control + label + control message layout */
-  @property({ type: String, reflect: true }) layout:
-    | 'vertical'
-    | 'vertical-inline'
-    | 'horizontal'
-    | 'horizontal-inline';
+  /** Sets the preferred control layout. */
+  @property({ type: String }) layout: ControlLayout;
+
+  @hostAttr({ attribute: '_effective-layout' }) protected effectiveLayout: ControlLayout;
 
   /** Set the visual prominence of the control group */
   @property({ type: String, reflect: true }) prominence: 'muted';
@@ -60,7 +64,9 @@ export class ControlGroup extends LitElement {
     return this.querySelectorAll ? Array.from(this.querySelectorAll<ControlMessage>('nve-control-message')) : [];
   }
 
-  #observers: (MutationObserver | ResizeObserver | ControlStateCleanup)[] = [];
+  #layoutWidth?: number;
+  #layoutObserver?: ResizeObserver;
+  #observers: (MutationObserver | ControlStateCleanup)[] = [];
 
   static styles = useStyles([styles]);
 
@@ -82,26 +88,43 @@ export class ControlGroup extends LitElement {
     `;
   }
 
+  willUpdate(changedProperties: PropertyValues<this>) {
+    super.willUpdate(changedProperties);
+    if (changedProperties.has('layout')) {
+      this.effectiveLayout = this.#effectiveLayout;
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
     attachInternals(this);
     this._internals.role = 'group';
+    this.#layoutObserver?.observe(this);
   }
 
   firstUpdated(props: PropertyValues<this>) {
     super.firstUpdated(props);
-    this.#observers = [
-      setupControlGroupStates(this),
-      setupControlLayoutStates(this),
-      ...setupControlStatusStates(this, this.#messages)
-    ];
+    this.#observers = [setupControlGroupStates(this), ...setupControlStatusStates(this, this.#messages)];
+    this.#layoutObserver = setupControlLayoutStates(this, width => this.#syncLayout(width));
     this.#updateAssociations();
     this.shadowRoot!.addEventListener('slotchange', () => this.#updateAssociations());
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.#layoutObserver?.disconnect();
+    this.#layoutWidth = undefined;
     this.#observers.forEach(observer => observer.disconnect());
+  }
+
+  get #effectiveLayout(): ControlLayout {
+    if (this.#layoutWidth === undefined) return this.layout;
+    return getControlLayout(this.#layoutWidth, this.layout);
+  }
+
+  #syncLayout(width: number) {
+    this.#layoutWidth = width;
+    this.effectiveLayout = this.#effectiveLayout;
   }
 
   #updateAssociations() {

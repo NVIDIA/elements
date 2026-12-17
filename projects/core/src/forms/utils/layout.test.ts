@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { getControlLayout, breakpoints } from './layout.js';
 
 describe('getControlLayout', () => {
-  it('should show all messages that do not have a validation requirement', async () => {
+  it('should collapse the preferred layout at each breakpoint', async () => {
     const layout = 'horizontal-inline';
 
     expect(getControlLayout(breakpoints.horizontalInline, layout)).toBe(layout);

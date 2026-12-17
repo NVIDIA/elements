@@ -55,16 +55,17 @@
     'messages messages messages';
 }
 
-[nve-control=''][layout='horizontal']:has(nve-control-message:not([hidden]))::part(_internal-host),
-[nve-control=''][layout='horizontal-inline']:has(nve-control-message:not([hidden]))::part(_internal-host) {
-  grid-template-areas:
-    'label input input'
-    '. messages messages';
-}
+[nve-control=''][_effective-layout='horizontal'],
+[nve-control=''][_effective-layout='horizontal-inline'] {
+  &:has(nve-control-message:not([hidden]))::part(_internal-host) {
+    grid-template-areas:
+      'label input input'
+      '. messages messages';
+  }
 
-[nve-control=''][layout='horizontal']:not(:has(nve-control-message:not([hidden])))::part(_internal-host),
-[nve-control=''][layout='horizontal-inline']:not(:has(nve-control-message:not([hidden])))::part(_internal-host) {
-  grid-template-areas: 'label input input';
+  &:not(:has(nve-control-message:not([hidden])))::part(_internal-host) {
+    grid-template-areas: 'label input input';
+  }
 }
 
 /** inline controls */
