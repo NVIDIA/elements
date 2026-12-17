@@ -304,7 +304,8 @@
       "command": "eslint -c ./eslint.config.js --color",
       "files": [
         "src/**/*.{ts,css}",
-        "eslint.config.js"
+        "eslint.config.js",
+        "eslint-suppressions.json"
       ],
       "output": [],
       "dependencies": [
