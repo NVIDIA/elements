@@ -7,6 +7,8 @@
 | `pnpm run lint`            | Lint source files                         |
 | `pnpm run lint:fix`        | Auto-fix lint issues                      |
 | `pnpm run test`            | Run unit tests                            |
+| `pnpm run test:types`      | Check generated JSX and Vue declarations  |
+| `pnpm run test:types:unit` | Type-check scoped unit tests              |
 | `pnpm run test:render`     | Run Chromium rendering regressions        |
 | `pnpm run test:bench`      | Run browser benchmarks                    |
 | `pnpm run test:watch`      | Run unit tests in watch mode              |
@@ -16,3 +18,6 @@
 | `pnpm run test:ssr`        | Run SSR compatibility tests               |
 | `pnpm run test:visual`     | Run visual regression tests               |
 | `pnpm run ci`              | Run the full CI pipeline                  |
+
+`mise exec -- pnpm run test:types:unit` checks the radio and radio group unit tests in `src/radio`.
+To add a test family, update the included tests in `tsconfig.test.json` and the inputs for the Wireit task in `package.json`.

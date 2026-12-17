@@ -1,40 +1,446 @@
 {
+  "src/accordion/accordion.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/accordion/accordion.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/alert/alert-group.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/alert/alert.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/alert/alert.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
   "src/badge/badge.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     }
   },
+  "src/badge/badge.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/breadcrumb/breadcrumb.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "src/bundle.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/button-group/button-group.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/button/button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "src/card/card.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/checkbox/checkbox.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/color/color.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    }
+  },
+  "src/combobox/combobox.examples.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 14
+    }
+  },
+  "src/combobox/combobox.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/combobox/combobox.test.lighthouse.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/combobox/combobox.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    }
+  },
   "src/combobox/combobox.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 26
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
   "src/combobox/combobox.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 41
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 13
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 5
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 24
+    }
+  },
+  "src/copy-button/copy-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 1
+    }
+  },
+  "src/dashboard/controllers/arrangement.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/dashboard/controllers/arrangement.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/dashboard/controllers/command.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/dashboard/controllers/command.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/dashboard/controllers/composition.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/dashboard/controllers/composition.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/dashboard/controllers/fullscreen.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 7
+    }
+  },
+  "src/dashboard/controllers/fullscreen.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
     }
   },
   "src/dashboard/controllers/interaction.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 23
+    },
+    "id-length": {
+      "count": 14
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/dashboard/controllers/interaction.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/dashboard/controllers/measurement.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 16
+    }
+  },
+  "src/dashboard/controllers/measurement.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/dashboard/dashboard.composition.test.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 109
+    },
+    "id-length": {
+      "count": 18
+    }
+  },
+  "src/dashboard/dashboard.direction.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 21
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "src/dashboard/dashboard.fullscreen.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 4
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 42
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/dashboard/dashboard.membership.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 28
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
   "src/dashboard/dashboard.presentation.test.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 138
+    },
+    "id-length": {
+      "count": 32
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/dashboard/dashboard.reading-order.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/dashboard/dashboard.rearrangement.test.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 70
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/dashboard/dashboard.resize.test.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 53
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 36
+    }
+  },
+  "src/dashboard/dashboard.spacing.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 16
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
   "src/dashboard/dashboard.spatial.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 26
+    },
+    "id-length": {
+      "count": 10
+    },
     "local-typescript/no-it-each": {
       "count": 3
     }
   },
+  "src/dashboard/dashboard.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/dashboard/dashboard.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 118
+    },
+    "id-length": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
       "count": 7
     }
   },
+  "src/dashboard/dashboard.test.visual.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/dashboard/dashboard.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 8
+    }
+  },
+  "src/dashboard/dashboard.upgrade.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    }
+  },
   "src/dashboard/dashboard.value.test.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 31
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
@@ -44,9 +450,69 @@
       "count": 1
     }
   },
+  "src/dashboard/panel-content/panel-content.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    }
+  },
+  "src/dashboard/panel-footer/panel-footer.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/dashboard/panel-footer/panel-footer.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/dashboard/panel-header/panel-header.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/dashboard/panel-header/panel-header.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
+  "src/dashboard/panel/panel.grips.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "src/dashboard/panel/panel.styling.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 71
+    },
     "local-typescript/no-it-each": {
       "count": 2
+    }
+  },
+  "src/dashboard/panel/panel.targets.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 20
+    }
+  },
+  "src/dashboard/panel/panel.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
+  "src/dashboard/panel/panel.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
     }
   },
   "src/dashboard/utils/action.utils.test.ts": {
@@ -59,18 +525,114 @@
       "count": 2
     }
   },
+  "src/dashboard/utils/comparison.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
   "src/dashboard/utils/geometry.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 12
+    },
     "local-typescript/no-it-each": {
       "count": 4
     }
   },
+  "src/dashboard/utils/geometry.utils.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
   "src/dashboard/utils/layout.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 18
+    },
     "local-typescript/no-it-each": {
       "count": 3
     }
   },
+  "src/dashboard/utils/layout.utils.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/dashboard/utils/mutation.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    }
+  },
+  "src/dashboard/utils/packing.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/dashboard/utils/packing.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "src/date/date.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/datetime/datetime.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/dialog/dialog.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/drag-handle/drag-handle.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
+  "src/drag-handle/draggable-list.examples.test.visual.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
   "src/drawer/drawer.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/drawer/drawer.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
       "count": 1
     }
   },
@@ -79,17 +641,83 @@
       "count": 7
     }
   },
+  "src/dropdown-group/dropdown-group.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 8
+    }
+  },
   "src/dropdown/dropdown.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/dropdown/dropdown.test.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/dropdown/dropdown.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/dropzone/dropzone.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/dropzone/dropzone.util.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
   "src/format-bytes/format-bytes.test.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 7
     }
   },
+  "src/format-bytes/format-bytes.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
   "src/format-datetime/format-datetime.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 81
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 26
     },
@@ -97,7 +725,15 @@
       "count": 3
     }
   },
+  "src/format-datetime/format-datetime.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    }
+  },
   "src/format-number/format-number.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 105
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 30
     },
@@ -105,7 +741,18 @@
       "count": 2
     }
   },
+  "src/format-number/format-number.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    }
+  },
   "src/format-relative-time/format-relative-time.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 122
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 39
     },
@@ -113,14 +760,109 @@
       "count": 3
     }
   },
+  "src/format-relative-time/format-relative-time.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    }
+  },
+  "src/format-truncate/format-truncate.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/format-truncate/format-truncate.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    }
+  },
+  "src/format-truncate/format-truncate.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
   "src/format-truncate/utils.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/forms/control-group/control-group.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    }
+  },
+  "src/forms/control-message/control-message.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/forms/control/control.test.ts": {
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/forms/control/control.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 11
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/forms/utils/layout.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/forms/utils/states.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 10
+    }
+  },
+  "src/forms/validation.examples.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "src/gauge/gauge.test.ts": {
@@ -128,13 +870,186 @@
       "count": 5
     }
   },
+  "src/gauge/gauge.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/ghost/ghost.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/ghost/ghost.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    }
+  },
+  "src/grid/column/column.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/grid/column/column.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/grid/draggable-columns/controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/grid/draggable-rows/controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/grid/draggable-transition.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/grid/draggable.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 42
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/grid/draggable.test.visual.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/grid/grid-mutations.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "src/grid/grid.examples.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 102
+    }
+  },
+  "src/grid/grid.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/grid/grid.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
   "src/grid/grid.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 3
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
   "src/grid/grid.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/grid/grid.test.visual.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "src/grid/grid.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 3
+    }
+  },
+  "src/grid/header/header.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/grid/header/header.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/grid/virtual-grid.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
   },
@@ -143,13 +1058,76 @@
       "count": 1
     }
   },
+  "src/icon-button/icon-button.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
   "src/icon/icon.static.test.ts": {
     "local-typescript/no-it-each": {
       "count": 3
     }
   },
+  "src/icon/icon.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
   "src/icon/icon.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 3
+    },
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/icon/icon.test.visual.ts": {
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/icon/icon.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 8
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/icon/registry.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/iframe/iframe.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     }
   },
@@ -163,19 +1141,381 @@
       "count": 4
     }
   },
+  "src/iframe/iframe.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/index.test.lighthouse.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "src/input/input-group.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/input/input.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/audit.controller.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
   "src/internal/controllers/gesture.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/internal/controllers/gesture.controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/key-state.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 10
+    }
+  },
+  "src/internal/controllers/key-state.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
+  "src/internal/controllers/keynav-grid.controller.examples.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/internal/controllers/keynav-grid.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/keynav-grid.controller.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-enum-comparison": {
+      "count": 8
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 31
+    }
+  },
+  "src/internal/controllers/keynav-list.controller.examples.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "src/internal/controllers/keynav-list.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/internal/controllers/keynav-list.controller.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/internal/controllers/keynav-spatial.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/native-fullscreen.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 10
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 10
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 18
+    }
+  },
+  "src/internal/controllers/native-fullscreen.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-expanded.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/state-highlighted.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-scroll.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/state-scroll.controller.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/internal/controllers/state-selected.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-closable.controller.test.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-closable.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-expandable.controller.test.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-expandable.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-legacy-popover.controller.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 4
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    }
+  },
   "src/internal/controllers/type-native-popover.controller.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 10
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 7
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/internal/controllers/type-native-popover.controller.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 7
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/internal/controllers/type-native-popover.utils.test.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/type-native-popover.utils.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-selectable.controller.test.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-selectable.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-ssr.controller.test.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/type-ssr.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/internal/services/log.service.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/internal/services/log.service.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/internal/services/transition.service.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/services/transition.service.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 5
     }
   },
   "src/internal/styles/index.test.ts": {
@@ -183,9 +1523,102 @@
       "count": 1
     }
   },
+  "src/internal/styles/popover.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/internal/utils/a11y.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "src/internal/utils/audit.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
   "src/internal/utils/dom.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 3
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 7
+    },
     "local-typescript/no-it-each": {
       "count": 4
+    }
+  },
+  "src/internal/utils/dom.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
+  "src/internal/utils/events.test.ts": {
+    "id-length": {
+      "count": 11
+    }
+  },
+  "src/internal/utils/focus.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/internal/utils/focus.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 9
+    }
+  },
+  "src/internal/utils/keynav.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/utils/keynav.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "src/internal/utils/numeric.test.ts": {
@@ -193,14 +1626,69 @@
       "count": 3
     }
   },
+  "src/internal/utils/objects.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/utils/strings.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
   "src/joystick/joystick.test.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 112
+    },
     "local-typescript/no-it-each": {
       "count": 12
     }
   },
   "src/joystick/joystick.test.visual.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 12
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/joystick/joystick.ts": {
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 34
+    }
+  },
+  "src/menu/menu-group.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 4
+    }
+  },
+  "src/menu/menu-group.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
     }
   },
   "src/menu/menu-item.test.ts": {
@@ -209,12 +1697,48 @@
     }
   },
   "src/menu/menu.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 6
+    },
     "local-typescript/no-it-each": {
       "count": 4
     }
   },
+  "src/menu/menu.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
+  "src/meter/meter-group.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    }
+  },
   "src/meter/meter-group.test.visual.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/meter/meter-group.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
       "count": 1
     }
   },
@@ -229,6 +1753,9 @@
     }
   },
   "src/meter/meter.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
@@ -238,8 +1765,114 @@
       "count": 1
     }
   },
+  "src/meter/meter.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/month/month.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/notification/notification-group.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/notification/notification.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/notification/notification.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/page-loader/page-loader.test.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    }
+  },
+  "src/page-loader/page-loader.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
   "src/page/page-panel/page-panel.test.ts": {
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/page/page.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/pagination/pagination.test.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/pagination/pagination.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/panel/define.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 8
+    }
+  },
+  "src/panel/panel.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/panel/panel.ts": {
+    "@typescript-eslint/no-deprecated": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/preferences-input/preferences-input.ts": {
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
       "count": 1
     }
   },
@@ -253,8 +1886,18 @@
       "count": 2
     }
   },
+  "src/progress-dot/progress-dot.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
   "src/progress-ring/progress-ring.test.ts": {
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/progress-ring/progress-ring.ts": {
+    "@typescript-eslint/prefer-readonly": {
       "count": 1
     }
   },
@@ -263,19 +1906,228 @@
       "count": 1
     }
   },
+  "src/progressive-filter-chip/progressive-filter-chip.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/range/range.test.ts": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 5
+    }
+  },
+  "src/range/range.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    }
+  },
   "src/resize-handle/resize-handle.test.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 3
+    }
+  },
+  "src/resize-handle/resize-handle.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/select/select.examples.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/select/select.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/select/select.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/select/select.test.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/select/select.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 12
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 8
+    }
+  },
+  "src/sort-button/sort-button.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 6
+    }
+  },
+  "src/sort-button/sort-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/sparkline/sparkline.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/sparkline/sparkline.utils.test.ts": {
+    "id-length": {
+      "count": 32
+    }
+  },
+  "src/sparkline/sparkline.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 15
+    }
+  },
+  "src/star-rating/star-rating.test.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/star-rating/star-rating.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/steps/steps.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/steps/steps.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/switch/switch-group.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/tabs/tabs-group.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/tabs/tabs-group.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 7
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 62
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
     }
   },
   "src/tabs/tabs-group.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
     }
   },
   "src/tabs/tabs.test.ts": {
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 3
+    }
+  },
+  "src/tabs/tabs.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/tag/tag.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/tag/tag.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/test/detector.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 30
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 3
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 2
     }
   },
   "src/test/render-utils.test.render.ts": {
@@ -283,64 +2135,434 @@
       "count": 1
     }
   },
+  "src/time/time.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/toast/toast.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/toast/toast.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/toggletip/toggletip.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/toolbar/toolbar.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/tooltip/tooltip.examples.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
   "src/tooltip/tooltip.test.render.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
   "src/tree/tree-node.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 9
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 44
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/tree/tree-node.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 6
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 11
+    }
+  },
+  "src/tree/tree.examples.ts": {
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 11
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "src/tree/tree.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/tree/tree.test.bench.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     }
   },
   "src/tree/tree.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
+      "count": 1
+    }
+  },
+  "src/tree/tree.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/tree/utils.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/week/week.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/workspace/controllers/workspace-close.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/workspace/controllers/workspace-command.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-command.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
       "count": 1
     }
   },
   "src/workspace/controllers/workspace-composition.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/workspace/controllers/workspace-composition.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-fullscreen.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/workspace/controllers/workspace-fullscreen.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/workspace/controllers/workspace-measurement.controller.test.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
+  "src/workspace/controllers/workspace-measurement.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
   "src/workspace/controllers/workspace-rearrange.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "id-length": {
+      "count": 17
+    },
     "local-typescript/no-it-each": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-rearrange.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    },
+    "id-length": {
       "count": 2
     }
   },
   "src/workspace/controllers/workspace-resize.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 26
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/workspace/controllers/workspace-resize.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/workspace/controllers/workspace-restoration.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/workspace/panel-content/panel-content.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    }
+  },
+  "src/workspace/panel-footer/panel-footer.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/workspace/panel-header/panel-header.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 17
+    }
+  },
+  "src/workspace/panel-header/panel-header.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    }
+  },
+  "src/workspace/panel/panel.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    }
+  },
   "src/workspace/utils/comparison.utils.test.ts": {
+    "id-length": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/workspace/utils/evaluation.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 34
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 38
+    }
+  },
+  "src/workspace/utils/evaluation.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 20
+    }
+  },
   "src/workspace/utils/geometry/allocation.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 37
+    },
     "local-typescript/no-it-each": {
       "count": 4
+    }
+  },
+  "src/workspace/utils/geometry/allocation.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "id-length": {
+      "count": 12
+    }
+  },
+  "src/workspace/utils/geometry/partition.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "id-length": {
+      "count": 11
     }
   },
   "src/workspace/utils/geometry/sizing.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/workspace/utils/interaction/boundary.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 54
+    }
+  },
+  "src/workspace/utils/interaction/boundary.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 9
     }
   },
   "src/workspace/utils/interaction/drag-preview.utils.test.ts": {
+    "id-length": {
+      "count": 12
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/workspace/utils/interaction/drag-preview.utils.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
   "src/workspace/utils/interaction/insertion-offers.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 10
+    },
+    "id-length": {
+      "count": 44
+    },
     "local-typescript/no-it-each": {
       "count": 4
     }
   },
+  "src/workspace/utils/interaction/insertion-offers.utils.ts": {
+    "id-length": {
+      "count": 16
+    }
+  },
   "src/workspace/utils/interaction/placement-decision.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 30
+    },
+    "id-length": {
+      "count": 109
+    },
     "local-typescript/no-it-each": {
       "count": 3
+    }
+  },
+  "src/workspace/utils/interaction/placement-decision.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
     }
   },
   "src/workspace/utils/interaction/resize-input.utils.test.ts": {
@@ -348,9 +2570,40 @@
       "count": 2
     }
   },
+  "src/workspace/utils/model/layout.utils.test.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/workspace/utils/model/layout.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
   "src/workspace/utils/model/operations.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 20
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/workspace/utils/model/operations.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/model/projection.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
+  "src/workspace/utils/model/projection.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
     }
   },
   "src/workspace/utils/model/value.utils.test.ts": {
@@ -358,39 +2611,199 @@
       "count": 1
     }
   },
+  "src/workspace/utils/model/value.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    }
+  },
   "src/workspace/utils/placement/acquisition-sizing.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "id-length": {
+      "count": 14
+    },
     "local-typescript/no-it-each": {
       "count": 2
+    }
+  },
+  "src/workspace/utils/placement/acquisition-sizing.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 4
     }
   },
   "src/workspace/utils/placement/group-insertion.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 16
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/workspace/utils/placement/group-insertion.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 9
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/placement/origin.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/workspace/utils/placement/origin.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    }
+  },
   "src/workspace/utils/placement/planner.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 25
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 3
     }
   },
+  "src/workspace/utils/placement/planner.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/placement/planning.integration.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
   "src/workspace/utils/placement/preparation.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 12
+    },
+    "id-length": {
+      "count": 5
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/workspace/utils/placement/preparation.utils.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
   "src/workspace/utils/placement/preview.integration.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    },
+    "id-length": {
+      "count": 23
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/workspace/utils/placement/region.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "src/workspace/utils/placement/region.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/placement/scope.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 22
+    },
+    "id-length": {
+      "count": 21
+    }
+  },
+  "src/workspace/utils/placement/scope.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/workspace/utils/placement/session.utils.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
   "src/workspace/utils/placement/split-sizing.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 14
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/workspace/utils/placement/split-sizing.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    }
+  },
   "src/workspace/utils/presentation/composition.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 59
+    },
     "local-typescript/no-it-each": {
       "count": 4
+    }
+  },
+  "src/workspace/utils/presentation/composition.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
+  "src/workspace/utils/presentation/groups.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 41
+    }
+  },
+  "src/workspace/utils/presentation/groups.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 10
     }
   },
   "src/workspace/utils/presentation/header-configuration.utils.test.ts": {
@@ -399,43 +2812,238 @@
     }
   },
   "src/workspace/utils/presentation/measurements.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/workspace/utils/presentation/measurements.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    }
+  },
   "src/workspace/utils/presentation/offers.utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 33
+    },
     "local-typescript/no-it-each": {
       "count": 3
     }
   },
+  "src/workspace/utils/presentation/offers.utils.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 13
+    }
+  },
   "src/workspace/utils/presentation/preview.utils.test.ts": {
+    "id-length": {
+      "count": 10
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/workspace/utils/presentation/preview.utils.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/workspace/workspace.close.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 21
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/workspace/workspace.commands.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 8
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 33
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/workspace/workspace.composition.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 200
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/workspace/workspace.fullscreen.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 71
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 12
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 12
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/workspace/workspace.menu.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 11
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 35
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
   "src/workspace/workspace.preview.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "id-length": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
   "src/workspace/workspace.rearrangement.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 177
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
+    },
     "local-typescript/no-it-each": {
       "count": 8
     }
   },
   "src/workspace/workspace.reparent-sizing.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 21
+    },
+    "id-length": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
   "src/workspace/workspace.resize.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 94
+    },
     "local-typescript/no-it-each": {
       "count": 5
     }
   },
+  "src/workspace/workspace.restoration.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 74
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    }
+  },
   "src/workspace/workspace.tabs.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 181
+    },
+    "id-length": {
+      "count": 14
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/workspace/workspace.test.axe.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 4
+    }
+  },
+  "src/workspace/workspace.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 56
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 8
+    }
+  },
+  "src/workspace/workspace.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
     }
   }
 }
