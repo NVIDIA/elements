@@ -1094,9 +1094,6 @@
   "peerDependencies": {
     "@nvidia-elements/themes": "workspace:^"
   },
-  "optionalDependencies": {
-    "@lit-labs/scoped-registry-mixin": "catalog:publish"
-  },
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@internals/eslint": "workspace:*",

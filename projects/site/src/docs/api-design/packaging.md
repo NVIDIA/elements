@@ -25,12 +25,6 @@ List dependencies within the published package.json and do not bundle them with 
     "@floating-ui/dom": "^1.0.3",
     "lit": "^3.2.0",
     "lit-html": "^3.2.0"
-  },
-  "optionalDependencies": {
-    "@lit-labs/scoped-registry-mixin": "^1.0.1",
-    "@webcomponents/scoped-custom-element-registry": "^0.0.9",
-    "construct-style-sheets-polyfill": "^3.1.0",
-    "element-internals-polyfill": "^1.3.10"
   }
 }
 ```

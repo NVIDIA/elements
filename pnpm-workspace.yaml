@@ -87,7 +87,6 @@ catalogs:
     '@lezer/python': ^1.1.22
     '@lezer/xml': ^1.0.6
     '@lezer/yaml': ^1.0.4
-    '@lit-labs/scoped-registry-mixin': ^1.0.4
     eslint: '>= 10' # peer dependency for eslint
     lit: ^3.3.3
     lit-html: ^3.3.3
