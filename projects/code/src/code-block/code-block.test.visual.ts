@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import type { CodeBlock } from '@nvidia-elements/code/code-block';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 const source = 'const message = "hello";\nconsole.log(message);\nconst ready = true;';
 const longSource = `const message = "${'hello '.repeat(30)}";\n${Array.from({ length: 5 }, () => source).join('\n')}`;
@@ -151,7 +152,7 @@ function normalizeLineNumbers() {
   return true;
 }
 
-async function waitForSnapshot(wait: (...args: unknown[]) => Promise<unknown>) {
+async function waitForSnapshot(wait: VisualWaitForFunction) {
   await wait(prepareBlocksForSnapshot);
   await wait(normalizeLineNumbers);
 }
