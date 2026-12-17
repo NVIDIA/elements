@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { VisualWaitForFunction } from '@internals/vite';
+
 const originalJsonValue = `{
   "name": "my-original-app",
   "version": "0.0.0"
@@ -27,7 +29,7 @@ const jsonSchema = `{
   "required": ["name", "version"]
 }`;
 
-export function readyCheck(evaluate: (fn: () => boolean) => Promise<boolean>) {
+export function readyCheck(evaluate: VisualWaitForFunction) {
   return evaluate(() => document.querySelectorAll('nve-monaco-diff-input:state(ready)').length === 10);
 }
 

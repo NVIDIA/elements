@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { VisualWaitForFunction } from '@internals/vite';
 import {
   template as diffEditorTemplate,
   readyCheck as diffEditorReadyCheck
@@ -13,7 +14,7 @@ import { template as editorTemplate, readyCheck as editorReadyCheck } from './ed
 import { template as inputTemplate, readyCheck as inputReadyCheck } from './input/input.test.visual.js';
 import { template as problemsTemplate, readyCheck as problemsReadyCheck } from './problems/problems.test.visual.js';
 
-export async function readyCheck(evaluate: (fn: () => boolean) => Promise<boolean>) {
+export async function readyCheck(evaluate: VisualWaitForFunction) {
   await inputReadyCheck(evaluate);
   await editorReadyCheck(evaluate);
   await diffEditorReadyCheck(evaluate);
