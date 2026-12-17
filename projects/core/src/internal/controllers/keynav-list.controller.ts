@@ -36,7 +36,7 @@ export class KeyNavigationListController<T extends ReactiveElement & KeynavListE
       dir: this.host.getAttribute('rtl'),
       ...this.host.keynavListConfig,
       items: Array.from(this.host.keynavListConfig.items).filter(
-        (i: HTMLElement & { disabled?: boolean }) => !i.disabled
+        (i: HTMLElement & { disabled?: boolean }) => !i.disabled && !i.matches(':state(command-hidden)')
       )
     };
   }
@@ -138,7 +138,7 @@ export class KeyNavigationListController<T extends ReactiveElement & KeynavListE
     const { manageFocus, manageTabindex, items } = this.#config;
     if (manageFocus) {
       if (manageTabindex) {
-        setActiveKeyListItem(items, activeItem);
+        setActiveKeyListItem(Array.from(this.host.keynavListConfig.items), activeItem);
       }
 
       focusElement(activeItem);

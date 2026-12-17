@@ -217,6 +217,27 @@ describe(Menu.metadata.tag, () => {
     await elementIsStable(element);
     expect(items[2].matches(':focus')).toBe(true);
   });
+
+  it('should skip command-hidden items and restore navigation when their state clears', async () => {
+    const items = element.querySelectorAll('nve-menu-item');
+    items[1]._internals.states.add('command-hidden');
+    items[0].focus();
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true, composed: true }));
+    expect(items[2].matches(':focus')).toBe(true);
+    expect(items[1].tabIndex).toBe(-1);
+
+    items[1]._internals.states.delete('command-hidden');
+    expect(items[2].matches(':focus')).toBe(true);
+    items[2].dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', bubbles: true, composed: true }));
+    expect(items[1].matches(':focus')).toBe(true);
+
+    items[1]._internals.states.add('command-hidden');
+    items[0].focus();
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true, composed: true }));
+    items[1]._internals.states.delete('command-hidden');
+    expect(items[2].matches(':focus')).toBe(true);
+    expect(Array.from(items).filter(item => item.tabIndex === 0)).toHaveLength(1);
+  });
 });
 
 describe(`${Menu.metadata.tag}: density and item slots`, () => {

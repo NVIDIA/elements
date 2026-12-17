@@ -137,7 +137,7 @@
   --color: var(--nve-sys-text-white-color);
 }
 
-:host(:hover:not([interaction], [disabled], [readonly], [pressed])) {
+:host(:hover:not([interaction], :state(disabled), [readonly], [pressed])) {
   --color: var(--nve-sys-interaction-hover-color);
 }
 
