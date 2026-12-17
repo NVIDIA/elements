@@ -1,3 +1,10 @@
+## [2.33.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.4...@nvidia-elements/core-v2.33.0) (2026-12-17)
+
+### Features
+
+* **core:** listbox input ([e8f38d3](https://github.com/NVIDIA/elements/commit/e8f38d3b7c9a827b15765abbeb83192e541a93e9))
+* **lint:** validate listbox controls ([323a972](https://github.com/NVIDIA/elements/commit/323a972f68420010e9441496f2b28c27ee988f98))
+
 ## [2.32.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.3...@nvidia-elements/core-v2.32.4) (2026-12-17)
 
 ### Bug Fixes
