@@ -32,7 +32,7 @@ This project includes the following bundled third-party software:
 - @lezer/python v1.1.22 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/xml v1.0.6 [MIT]
+- @lezer/xml v1.0.7 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
 - @lezer/yaml v1.0.4 [MIT]
@@ -93,7 +93,7 @@ The following bundled components are provided under the MIT license:
 @lezer/json v1.0.3 - Copyright Arun Srinivasan <rulfzid@gmail.com>
 @lezer/markdown v1.8.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/python v1.1.22 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/xml v1.0.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
+@lezer/xml v1.0.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
