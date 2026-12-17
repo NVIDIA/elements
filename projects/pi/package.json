@@ -152,23 +152,29 @@
       ]
     },
     "lint": {
-      "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
+      "command": "eslint -c ./eslint.config.js --color",
       "files": [
         "src/**/*.ts",
         "eslint.config.js",
-        "eslint-suppressions.json"
+        "eslint-suppressions.json",
+        "dist/**/*.d.ts"
       ],
       "output": [],
       "dependencies": [
         "../internals/eslint:ci",
-        "../lint:build"
+        "../lint:build",
+        {
+          "script": "build",
+          "cascade": false
+        }
       ]
     },
     "lint:fix": {
       "command": "eslint -c ./eslint.config.js --fix",
       "dependencies": [
         "../internals/eslint:ci",
-        "../lint:build"
+        "../lint:build",
+        "build"
       ]
     },
     "test": {
