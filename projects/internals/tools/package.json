@@ -128,9 +128,13 @@
       ]
     },
     "lint": {
-      "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
+      "command": "eslint -c ./eslint.config.js --color",
       "files": [
         "src/**/*.ts",
+        "../metadata/src/**/*.ts",
+        "!../metadata/src/**/*.test.ts",
+        "../metadata/static/*.json",
+        "../../lint/dist/**/*.d.ts",
         "eslint.config.js",
         "eslint-suppressions.json",
         "tsconfig.json",
@@ -138,7 +142,15 @@
       ],
       "output": [],
       "dependencies": [
-        "../eslint:ci"
+        "../eslint:ci",
+        {
+          "script": "../metadata:build",
+          "cascade": false
+        },
+        {
+          "script": "../../lint:build",
+          "cascade": false
+        }
       ]
     },
     "lint:fix": {

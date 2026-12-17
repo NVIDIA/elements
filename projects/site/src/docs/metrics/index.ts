@@ -7,7 +7,7 @@ import { compareVersions } from 'compare-versions';
 import { getThemeTokens } from '@nvidia-elements/core';
 import type { Dashboard, DashboardLayout } from '@nvidia-elements/core/dashboard';
 
-import { ReleasesService, TestsService, ApiService } from '@internals/metadata';
+import { ReleasesService, TestsService, ApiService, type LighthouseSummary } from '@internals/metadata';
 import { getWeeklyReleaseMilestones, getWeeklyReleaseTypeDistribution } from './release-data.js';
 
 const dashboard = globalThis.document?.querySelector<Dashboard>('#metrics-dashboard');
@@ -193,8 +193,15 @@ const releaseTypeDatasets = [
 const coverageTestResults = Object.values(testMetrics.projects).flatMap(n => n.coverage.testResults);
 const lighthouseTestResults = Object.values(testMetrics.projects).flatMap(n => n.lighthouse.testResults);
 
+type ComponentLighthouseMetrics = Pick<
+  LighthouseSummary['testResults'][number]['scores'],
+  'performance' | 'accessibility'
+> & {
+  bundleSize: number;
+};
+
 const coverageByComponent = new Map<string, { branches: number; coverage: number; count: number }>();
-const lighthouseByComponent = new Map();
+const lighthouseByComponent = new Map<string, ComponentLighthouseMetrics>();
 coverageTestResults.forEach(result => {
   if (result.file !== 'total') {
     const componentName = result.file.split('/')[0];

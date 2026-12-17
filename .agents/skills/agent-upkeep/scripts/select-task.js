@@ -19,12 +19,13 @@ const run = promisify(execFile);
 const GUARDRAILS = {
   maxChangedLines: 150,
   maxChangedFiles: 4,
+  maxLintFixes: 10,
   coverageThreshold: 90,
   maxUncoveredLines: 40,
   modeAExcludeFixFromFileCap: true
 };
 
-const TASK_ROTATION = ['coverage', 'lint', 'bug'];
+const TASK_ROTATION = ['coverage', 'lint'];
 
 const RULE_DIFFICULTY = [
   '@typescript-eslint/no-unnecessary-type-conversion',
@@ -98,8 +99,8 @@ async function readJson(file) {
   }
 }
 
-function isRootContained(root, file) {
-  const relative = path.relative(root, file);
+function isWithinDirectory(directory, file) {
+  const relative = path.relative(directory, file);
   return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`);
 }
 
@@ -141,7 +142,7 @@ async function disabledRules(root) {
   const start = source.indexOf(DISABLED_MARKER);
   if (start === -1) fail(`marker comment "${DISABLED_MARKER}" not found in ${ESLINT_CONFIG}`);
   const block = source.slice(start, source.indexOf('\n  },', start));
-  const found = [...block.matchAll(/'([^']+)':\s*'off'/g)].map(m => m[1]);
+  const found = [...block.matchAll(/^\s*'([^']+)':\s*(?:\[\s*)?'off'/gm)].map(m => m[1]);
   return [
     ...RULE_DIFFICULTY.filter(rule => found.includes(rule)),
     ...found.filter(rule => !RULE_DIFFICULTY.includes(rule))
@@ -170,7 +171,7 @@ async function lintPackageContexts(root) {
   for (const packageFile of packageFiles) {
     const data = await readJson(packageFile);
     const command = Object.entries(data?.wireit ?? {})
-      .filter(([script]) => script === 'lint' || script.startsWith('lint:'))
+      .filter(([script]) => script === 'lint' || (script.startsWith('lint:') && !script.split(':').includes('fix')))
       .map(([, config]) => config?.command)
       .find(value => typeof value === 'string' && /(?:^|\s)eslint(?:\s|$)/.test(value));
     if (!command) continue;
@@ -222,40 +223,82 @@ async function coverageCandidates(root) {
 }
 
 /**
- * Every `eslint-suppressions.json` in the repository, wherever it lives.
- *
- * ESLint writes the file to the directory it was invoked from and keys entries
- * by POSIX path relative to that same directory, so a file's own directory is
- * the working directory for any command that touches it. Shape is
- * Record<file, Record<ruleId, { count: number }>>.
- *
- * Returns the flattened entries smallest-group-first, plus the repo-wide total
- * so the pull request can report progress.
+ * ESLint keys suppression entries by path relative to the invocation directory,
+ * even when the package writes its baseline to a custom location.
  */
-async function suppressionCandidates(root) {
-  const files = await walk(root, name => name === SUPPRESSIONS_FILE);
-  const candidates = [];
-  let total = 0;
+async function readPackageSuppressions(root, context) {
+  const cwd = path.resolve(root, context.workingDirectory);
+  const data = await readJson(path.resolve(cwd, context.suppressionsFile));
+  const entries = [];
 
-  for (const suppressionsFile of files) {
-    const data = await readJson(suppressionsFile);
-    if (!data || typeof data !== 'object') continue;
-    const dir = path.dirname(suppressionsFile);
-    for (const [file, rules] of Object.entries(data)) {
-      if (!rules || typeof rules !== 'object') continue;
-      const resolvedFile = path.resolve(dir, file);
-      if (!isRootContained(root, resolvedFile)) continue;
-      for (const [rule, entry] of Object.entries(rules)) {
-        const count = entry?.count ?? 0;
-        if (count < 1) continue;
-        total += count;
-        candidates.push({ suppressionsFile, dir, file: resolvedFile, rule, count });
-      }
+  for (const [file, rules] of Object.entries(data ?? {})) {
+    const resolvedFile = path.resolve(cwd, file);
+    if (!rules || typeof rules !== 'object' || !isWithinDirectory(cwd, resolvedFile)) continue;
+    const exists = (await stat(resolvedFile).catch(() => undefined))?.isFile();
+    for (const [rule, entry] of Object.entries(rules)) {
+      const count = entry?.count;
+      if (!Number.isSafeInteger(count) || count < 1) continue;
+      entries.push({ context, file: resolvedFile, rule, count, exists });
     }
   }
+  return entries;
+}
 
+async function suppressionCandidates(root, packages) {
+  const entries = (await Promise.all(packages.map(context => readPackageSuppressions(root, context)))).flat();
+  const candidates = entries.filter(entry => entry.exists);
   candidates.sort((a, b) => a.count - b.count || a.rule.localeCompare(b.rule) || a.file.localeCompare(b.file));
-  return { candidates, total };
+  return { candidates, total: entries.reduce((sum, entry) => sum + entry.count, 0) };
+}
+
+function selectSuppressionBatch(root, candidates, total) {
+  const [first] = candidates;
+  if (!first) return undefined;
+
+  const { context } = first;
+  const targets = [];
+  let budget = GUARDRAILS.maxLintFixes;
+
+  for (const candidate of candidates) {
+    if (candidate.context !== context) continue;
+    const { file, rule, count } = candidate;
+    const maxFixes = Math.min(count, budget);
+    targets.push({ target: path.relative(root, file), rule, count, maxFixes });
+    budget -= maxFixes;
+    if (budget === 0) break;
+  }
+
+  const [{ target, rule }] = targets;
+  const plannedFixes = GUARDRAILS.maxLintFixes - budget;
+  return {
+    task: 'lint',
+    mode: 'B',
+    target,
+    rule,
+    targets,
+    workingDirectory: context.workingDirectory,
+    suppressionsFile: context.suppressionsFile,
+    remainingSuppressions: total,
+    rationale: `The smallest suppression groups in ${context.workingDirectory} allow up to ${plannedFixes} fixes this round. The repository has ${total} suppressions.`
+  };
+}
+
+async function selectLint(root) {
+  const packages = await lintPackageContexts(root);
+  const { candidates, total } = await suppressionCandidates(root, packages);
+  const batch = selectSuppressionBatch(root, candidates, total);
+  if (batch) return batch;
+
+  const [rule] = await disabledRules(root);
+  if (!rule || packages.length === 0) return undefined;
+  return {
+    task: 'lint',
+    mode: 'A',
+    rule,
+    target: ESLINT_CONFIG,
+    packages,
+    rationale: `${rule} is the easiest rule still disabled under the incremental-adoption marker`
+  };
 }
 
 async function walk(dir, predicate, found = []) {
@@ -320,7 +363,7 @@ async function main() {
     });
   }
 
-  const day = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 86400000);
+  const day = Math.floor(Date.now() / 86400000);
   const offset = day % TASK_ROTATION.length;
   const rotated = forcedTask ? [forcedTask] : [...TASK_ROTATION.slice(offset), ...TASK_ROTATION.slice(0, offset)];
 
@@ -337,31 +380,8 @@ async function main() {
     }
 
     if (task === 'lint') {
-      const { candidates, total } = await suppressionCandidates(root);
-      const [burndown] = candidates;
-      if (burndown) {
-        return emit({
-          task,
-          mode: 'B',
-          rule: burndown.rule,
-          target: path.relative(root, burndown.file),
-          suppressionsFile: path.relative(burndown.dir, burndown.suppressionsFile) || SUPPRESSIONS_FILE,
-          workingDirectory: path.relative(root, burndown.dir) || '.',
-          remainingSuppressions: total,
-          rationale: `${burndown.rule} is enforced with ${burndown.count} suppressed ${burndown.count === 1 ? 'violation' : 'violations'} left in this file, the smallest remaining group. ${total} ${total === 1 ? 'suppression remains' : 'suppressions remain'} across the repository.`
-        });
-      }
-      const [rule] = await disabledRules(root);
-      const packages = await lintPackageContexts(root);
-      if (!rule || packages.length === 0) continue;
-      return emit({
-        task,
-        mode: 'A',
-        rule,
-        target: ESLINT_CONFIG,
-        packages,
-        rationale: `${rule} is the easiest rule still disabled under the incremental-adoption marker`
-      });
+      const selection = await selectLint(root);
+      if (selection) return emit(selection);
     }
 
     if (task === 'bug') {
@@ -376,9 +396,7 @@ async function main() {
     }
   }
 
-  fail(
-    'no eligible task found. Coverage may be at threshold, no rules are left to adopt, and no quarantined tests remain.'
-  );
+  fail(`no eligible task found for ${rotated.join(' or ')}`);
 }
 
 await main();
