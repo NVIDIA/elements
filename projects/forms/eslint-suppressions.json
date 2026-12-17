@@ -1,27 +1,354 @@
 {
+  "src/examples/csv.examples.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/examples/light.examples.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/examples/simple.examples.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/examples/visualization.examples.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/internal/controllers/state-active.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-active.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/internal/controllers/state-current.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-current.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-disabled.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-disabled.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-expanded.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-expanded.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-pressed.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-pressed.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-readonly.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-readonly.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-selected.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/state-selected.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-anchor.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/type-anchor.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
   "src/internal/controllers/type-button.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/internal/controllers/type-button.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 8
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
   "src/internal/controllers/type-command.controller.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 8
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 13
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 1
     }
   },
+  "src/internal/controllers/type-command.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/type-popover-invoker.controller.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 18
+    },
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 86
+    }
+  },
+  "src/internal/controllers/type-popover-invoker.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 6
+    }
+  },
   "src/internal/controllers/type-submit.controller.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 15
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/internal/controllers/type-submit.controller.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 7
+    }
+  },
   "src/internal/schema.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     }
   },
+  "src/internal/utils.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/internal/utils.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/mixins/button.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 49
+    }
+  },
+  "src/mixins/button.ts": {
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 11
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 6
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/mixins/checkbox.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 3
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 3
+    }
+  },
+  "src/mixins/checkbox.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    }
+  },
+  "src/mixins/control.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 19
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 4
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 5
+    }
+  },
   "src/mixins/control.ts": {
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 5
+    },
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 3
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/mixins/select.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 6
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/mixins/select.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "src/mixins/slider.test.ts": {
+    "@typescript-eslint/no-non-null-assertion": {
+      "count": 5
+    },
+    "@typescript-eslint/unbound-method": {
+      "count": 4
+    }
+  },
+  "src/mixins/slider.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   }
 }
