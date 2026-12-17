@@ -42,6 +42,12 @@
 {% api 'nve-button' 'property' 'disabled' %}
 {% example '@nvidia-elements/core/button/button.examples.json' 'Disabled' %}
 
+### Command Availability
+
+{% api 'nve-button', 'property', 'commandUnavailable' %}
+
+{% api 'nve-button', 'method', 'refreshCommandAvailability' %}
+
 ## Guidelines
 
 ### Icon Usage

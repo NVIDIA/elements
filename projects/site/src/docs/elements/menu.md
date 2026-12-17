@@ -30,6 +30,12 @@
 
 {% example '@nvidia-elements/core/menu/menu.examples.json' 'Disabled' %}
 
+## Command Availability
+
+{% api 'nve-menu-item', 'property', 'commandUnavailable' %}
+
+{% api 'nve-menu-item', 'method', 'refreshCommandAvailability' %}
+
 ## Content Slots
 
 {% example '@nvidia-elements/core/menu/menu.examples.json' 'ContentSlots' %}

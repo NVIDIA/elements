@@ -574,23 +574,23 @@ export const CustomPanelActions = {
         </nve-dropdown>
         <nve-dropdown id="dashboard-move-menu" position="right">
           <nve-menu>
-            <nve-menu-item commandfor="actions-dashboard" command="--move-to-start">To start</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--move-left">Left</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--move-right">Right</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--move-up">Up</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--move-down">Down</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--move-to-start">To start</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--move-left">Left</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--move-right">Right</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--move-up">Up</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--move-down">Down</nve-menu-item>
           </nve-menu>
         </nve-dropdown>
         <nve-dropdown id="dashboard-shrink-menu" position="right">
           <nve-menu>
-            <nve-menu-item commandfor="actions-dashboard" command="--decrease-width">Width</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--decrease-height">Height</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--decrease-width">Width</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--decrease-height">Height</nve-menu-item>
           </nve-menu>
         </nve-dropdown>
         <nve-dropdown id="dashboard-grow-menu" position="right">
           <nve-menu>
-            <nve-menu-item commandfor="actions-dashboard" command="--increase-width">Width</nve-menu-item>
-            <nve-menu-item commandfor="actions-dashboard" command="--increase-height">Height</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--increase-width">Width</nve-menu-item>
+            <nve-menu-item command-unavailable="disabled" commandfor="actions-dashboard" command="--increase-height">Height</nve-menu-item>
           </nve-menu>
         </nve-dropdown>
       </nve-dropdown-group>
@@ -601,7 +601,7 @@ export const CustomPanelActions = {
         function refresh() {
           for (const item of dropdownGroup.querySelectorAll('[command]')) {
             item.value = panelId;
-            item.disabled = !dashboard.isCommandAvailable(item.command, { value: panelId });
+            item.refreshCommandAvailability();
           }
           for (const trigger of dropdownGroup.querySelectorAll('[popovertarget]')) {
             const items = trigger.popoverTargetElement.querySelectorAll('[command]');

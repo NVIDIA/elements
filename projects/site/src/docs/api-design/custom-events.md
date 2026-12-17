@@ -43,14 +43,20 @@ For example, Workspace uses `--request-close` and `close-request` for user-facin
 
 ### Command availability
 
-When availability depends on the receiver's state, expose a read-only `isCommandAvailable(command, context)` query that returns a Boolean. Pass the inputs the query needs in `context`, such as the panel ID in `context.value`. Share the eligibility checks between the query and execution, and check again at execution time because conditions can change.
+When availability depends on the receiver's state, expose a read-only `isCommandAvailable(command, context)` query that returns a Boolean. Read the same command inputs from `context` that execution reads from `CommandEvent.source`. Accept a plain context object or the invoker itself. Share eligibility checks between the query and execution, and check again at execution time because conditions can change. The query must ignore the disabled state of the invoker.
 
-After initial rendering, use the query to set `disabled` on the invoker. When the receiver emits `command-availability-change`, query again. The event signals that availability may have changed and carries no payload.
+When offering availability, expose the query on each supported command target. A container can use `context.value` to identify a child. A command addressed to the child already identifies it, so the child's query supplies its own identity, ignores `context.value`, and reads additional inputs such as placement. Delegate to shared container logic when the container owns execution.
+
+Emit `command-availability-change` on each affected command target when availability may have changed. The event carries no payload; listeners query again. Include changes to ownership and connection. When notifying child targets directly, use non-bubbling events so they do not duplicate the container's notification. Availability reports current eligibility, not a guarantee of request approval or browser permission.
+
+Supported Elements buttons and menu items can choose `command-unavailable="disabled"` or `command-unavailable="hidden"`. Both query and observe their command target without application listeners. An absent or invalid value turns this behavior off. Targets without `isCommandAvailable` keep normal command behavior.
+
+The `disabled` policy adds command unavailability to the effective `disabled` property. The `hidden` policy removes unavailable controls from layout without changing their disabled state. Both policies preserve application-authored `disabled` and `hidden` attributes. Removing or changing the policy clears only its derived effect.
 
 This example checks whether the user can request to close the Activity panel. See [Workspace](/docs/elements/workspace/#custom-panel-actions) and [Dashboard](/docs/elements/dashboard/#custom-panel-actions) for menu examples.
 
 ```html
-<nve-button id="close-activity" command="--request-close" commandfor="activity-panel" disabled>
+<nve-button command="--request-close" commandfor="activity-panel" command-unavailable="disabled">
   Close Activity panel
 </nve-button>
 
@@ -64,17 +70,7 @@ This example checks whether the user can request to close the Activity panel. Se
 <script type="module">
   import '@nvidia-elements/core/button/define.js';
   import '@nvidia-elements/core/workspace/define.js';
-
-  const workspace = document.querySelector('#workspace');
-  const closeButton = document.querySelector('#close-activity');
-  const panel = document.querySelector('#activity-panel');
-
-  function updateAvailability() {
-    closeButton.disabled = !workspace.isCommandAvailable(closeButton.command, { value: panel.id });
-  }
-
-  workspace.addEventListener('command-availability-change', updateAvailability);
-  await workspace.updateComplete;
-  updateAvailability();
 </script>
 ```
+
+Changes to `command`, `value`, and the target refresh availability during control updates. After changing additional imperative inputs, such as `placement` on the invoker, call `refreshCommandAvailability()`. Use the same method after inserting or replacing an attribute-referenced target outside the initial connection lifecycle. Refresh after inserting an explicit target if its definition became available before insertion. This experimental behavior does not continuously observe the DOM for target changes.

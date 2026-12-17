@@ -46,6 +46,12 @@
 
 {% example '@nvidia-elements/core/icon-button/icon-button.examples.json' 'SelectedInline' %}
 
+## Command Availability
+
+{% api 'nve-icon-button', 'property', 'commandUnavailable' %}
+
+{% api 'nve-icon-button', 'method', 'refreshCommandAvailability' %}
+
 ## Link
 
 Anchors can wrap button instances, but its recommended to slot the anchor into the button.

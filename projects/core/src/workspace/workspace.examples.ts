@@ -166,7 +166,7 @@ export const Groupable = {
 };
 
 /**
- * @summary Close and reopen panels while retaining their positions and application content.
+ * @summary Close and reopen panels while retaining their positions and application content. Hide unavailable open actions and disable unavailable close actions.
  */
 export const Closable = {
   render: () => html`
@@ -174,8 +174,8 @@ export const Closable = {
       <div nve-layout="row gap:md align:space-between align:wrap">
         <nve-button id="reset-open-close">Reset layout</nve-button>
         <div nve-layout="row gap:sm">
-          <nve-button command="--open" commandfor="retained-editor">Open editor</nve-button>
-          <nve-button command="--request-close" commandfor="retained-editor">Close editor</nve-button>
+          <nve-button command="--open" commandfor="retained-editor" command-unavailable="hidden">Open editor</nve-button>
+          <nve-button command="--request-close" commandfor="retained-editor" command-unavailable="disabled">Close editor</nve-button>
         </div>
       </div>
       <nve-workspace
@@ -404,7 +404,9 @@ export const CustomPanelActions = {
             if (item.dataset.side) {
               item.placement = { operation: 'split', target: splitTarget, position: item.dataset.side };
             }
-            item.disabled = item.style.display === 'none' || !workspace.isCommandAvailable(item.command, item);
+            item.commandUnavailable = 'disabled';
+            item.disabled = item.style.display === 'none';
+            item.refreshCommandAvailability();
           }
 
           for (const trigger of dropdownGroup.querySelectorAll('[popovertarget]')) {
