@@ -223,7 +223,7 @@ describe(DropdownGroup.metadata.tag, () => {
 
     describe('focus restoration', () => {
       it('should return focus to the root invoker when the parent closes', async () => {
-        const parent = fixture.querySelector('nve-dropdown#outer-menu');
+        const parent = fixture.querySelector<Dropdown>('nve-dropdown#outer-menu');
         const closed = untilEvent(parent, 'close');
         parent.hidePopover();
         await closed;
@@ -255,7 +255,7 @@ describe(DropdownGroup.metadata.tag, () => {
       });
 
       it('should restore the root after opening a cascade in the same turn', async () => {
-        const parent = fixture.querySelector('nve-dropdown#outer-menu');
+        const parent = fixture.querySelector<Dropdown>('nve-dropdown#outer-menu');
         const button = fixture.querySelector('nve-button');
         const parentClosed = untilEvent(parent, 'close');
         parent.hidePopover();
@@ -271,7 +271,7 @@ describe(DropdownGroup.metadata.tag, () => {
       });
 
       it('should restore the replacement root invoker after the previous root closes', async () => {
-        const previous = fixture.querySelector('nve-dropdown#outer-menu');
+        const previous = fixture.querySelector<Dropdown>('nve-dropdown#outer-menu');
         const replacementInvoker = document.createElement('button');
         fixture.append(replacementInvoker);
 
@@ -289,7 +289,7 @@ describe(DropdownGroup.metadata.tag, () => {
       });
 
       it.each(['root', 'group'])('should capture the root opener again after closing the %s', async scope => {
-        const parent = fixture.querySelector('nve-dropdown#outer-menu');
+        const parent = fixture.querySelector<Dropdown>('nve-dropdown#outer-menu');
         const closed = untilEvent(parent, 'close');
         if (scope === 'root') {
           parent.hidePopover();
@@ -737,7 +737,7 @@ describe(DropdownGroup.metadata.tag, () => {
     });
 
     it('should honor a focused button invoker outside a menu', async () => {
-      const button = dropdown.querySelector('nve-button[popovertarget]');
+      const button = dropdown.querySelector<Button>('nve-button[popovertarget]');
       button.focus();
       expect(document.activeElement).toBe(button);
       const opened = untilEvent(details, 'open');

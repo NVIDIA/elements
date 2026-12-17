@@ -19,7 +19,9 @@ describe('RadioGroup', () => {
         ><nve-radio><input type="radio" aria-label="Second" /></nve-radio
       ></nve-radio-group>`
     );
-    group = fixture.querySelector<RadioGroup>('nve-radio-group')!;
+    const radioGroup = fixture.querySelector(RadioGroup.metadata.tag);
+    if (!(radioGroup instanceof RadioGroup)) throw new Error('Expected a radio group');
+    group = radioGroup;
     await elementIsStable(group);
   });
 

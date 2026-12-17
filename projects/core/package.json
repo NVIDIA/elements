@@ -46,6 +46,7 @@
     "test": "wireit",
     "test:bench": "wireit",
     "test:types": "wireit",
+    "test:types:unit": "wireit",
     "test:watch": "wireit",
     "test:axe": "wireit",
     "test:ssr": "wireit",
@@ -1138,6 +1139,7 @@
         "build",
         "publint",
         "test:types",
+        "test:types:unit",
         "test:axe",
         "test:ssr",
         "test:coverage",
@@ -1304,6 +1306,35 @@
         }
       ]
     },
+    "test:types:unit": {
+      "command": "node ./node_modules/typescript-7/bin/tsc --project tsconfig.test.json",
+      "files": [
+        "src/**/*.ts",
+        "!src/**/*.test{,.*}.ts",
+        "!src/**/*.examples.ts",
+        "src/radio/*.test.ts",
+        "!src/**/__screenshots__/**",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "../foundations/dist/**/*.d.ts",
+        "../internals/testing/dist/**/*.d.ts"
+      ],
+      "output": [],
+      "dependencies": [
+        {
+          "script": "build:icons",
+          "cascade": false
+        },
+        {
+          "script": "../foundations:build",
+          "cascade": false
+        },
+        {
+          "script": "../internals/testing:build",
+          "cascade": false
+        }
+      ]
+    },
     "test:coverage": {
       "command": "vitest run --coverage",
       "files": [
@@ -1435,6 +1466,7 @@
       "command": "eslint -c ./eslint.config.js --color",
       "files": [
         "src/**/*.{ts,css}",
+        "../internals/vite/src/index.d.ts",
         "eslint.config.js",
         "eslint-suppressions.json",
         "!src/icon/{server,icons}.ts",

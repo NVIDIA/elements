@@ -4,6 +4,7 @@
 import { expect, test, describe } from 'vitest';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 /* eslint-disable @nvidia-elements/lint/no-excessive-popover-instances */
 
@@ -42,7 +43,7 @@ describe('toggletip visual', () => {
   });
 });
 
-async function waitForAlertGroupIcons(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForAlertGroupIcons(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() =>
     Array.from(document.querySelectorAll('nve-toggletip')).every(toggletip => {
       const button = toggletip.shadowRoot?.querySelector('nve-icon-button');

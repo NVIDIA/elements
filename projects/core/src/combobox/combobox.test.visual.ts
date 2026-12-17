@@ -4,6 +4,7 @@
 import { expect, test, describe } from 'vitest';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 describe('combobox visual', () => {
   test('combobox should match visual baseline', async () => {
@@ -17,7 +18,7 @@ describe('combobox visual', () => {
   });
 });
 
-async function waitForIcons(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForIcons(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() =>
     Array.from(document.querySelectorAll('nve-icon')).every(icon => icon.shadowRoot?.querySelector('svg'))
   );

@@ -20,7 +20,9 @@ describe(Radio.metadata.tag, () => {
         <input type="radio" />
       </nve-radio>
     `);
-    element = fixture.querySelector(Radio.metadata.tag);
+    const radio = fixture.querySelector(Radio.metadata.tag);
+    if (!(radio instanceof Radio)) throw new Error('Expected a radio element');
+    element = radio;
     await elementIsStable(element);
   });
 
@@ -33,7 +35,7 @@ describe(Radio.metadata.tag, () => {
   });
 
   it('should add :state(checked) when input is clicked', async () => {
-    const input = fixture.querySelector('input');
+    const input = getRadioInput(element);
     expect(element.matches(':state(checked)')).toBe(false);
 
     input.click();
@@ -42,7 +44,7 @@ describe(Radio.metadata.tag, () => {
   });
 
   it('should reset checked state to the native default', async () => {
-    const input = fixture.querySelector('input');
+    const input = getRadioInput(element);
     input.defaultChecked = true;
     input.checked = false;
 
@@ -72,9 +74,10 @@ describe(`${Radio.metadata.tag} - radio group`, () => {
         </nve-radio>
       </nve-radio-group>
     `);
-    const radios = fixture.querySelectorAll<Radio>(Radio.metadata.tag);
-    radio1 = radios[0];
-    radio2 = radios[1];
+    const [first, second] = fixture.querySelectorAll(Radio.metadata.tag);
+    if (!(first instanceof Radio) || !(second instanceof Radio)) throw new Error('Expected two radio elements');
+    radio1 = first;
+    radio2 = second;
     await elementIsStable(radio1);
     await elementIsStable(radio2);
   });
@@ -84,8 +87,8 @@ describe(`${Radio.metadata.tag} - radio group`, () => {
   });
 
   it('should deselect first radio when second is clicked in same group', async () => {
-    const input1 = radio1.querySelector('input');
-    const input2 = radio2.querySelector('input');
+    const input1 = getRadioInput(radio1);
+    const input2 = getRadioInput(radio2);
 
     input1.click();
     await elementIsStable(radio1);
@@ -99,3 +102,9 @@ describe(`${Radio.metadata.tag} - radio group`, () => {
     expect(radio2.matches(':state(checked)')).toBe(true);
   });
 });
+
+function getRadioInput(radio: Radio) {
+  const input = radio.querySelector('input');
+  if (!input) throw new Error('Expected a radio input');
+  return input;
+}

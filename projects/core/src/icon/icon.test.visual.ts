@@ -6,6 +6,7 @@ import { expect, test, describe } from 'vitest';
 import { ICON_NAMES, ICON_NAMES_SOLID } from '@nvidia-elements/core/icon';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 const catalogImports = [...ICON_NAMES, ...ICON_NAMES_SOLID.map(name => `${name}-solid`)]
   .map(name => `import '@nvidia-elements/core/icon/icons/${name}.js';`)
@@ -118,7 +119,7 @@ describe('icon visual', () => {
   });
 });
 
-async function waitForIcons(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForIcons(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() =>
     Array.from(document.querySelectorAll('nve-icon')).every(icon => icon.shadowRoot?.querySelector('svg'))
   );

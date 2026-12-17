@@ -330,7 +330,7 @@ describe(`${Dropdown.metadata.tag} interest`, () => {
   it('should retain Elements interest while moving from the invoker into the dropdown', async () => {
     const trigger = fixture.querySelector<HTMLElement>('#elements');
     outside.focus();
-    const opened = untilEvent<CustomEvent<{ trigger: HTMLElement }>>(dropdown, 'open');
+    const opened: Promise<CustomEvent<{ trigger: Element | null }>> = untilEvent(dropdown, 'open');
     await userEvent.hover(trigger);
     expect((await opened).detail.trigger).toBe(trigger);
     expect(dropdown.popover).toBe('auto');

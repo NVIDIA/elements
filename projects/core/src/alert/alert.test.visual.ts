@@ -4,6 +4,7 @@
 import { expect, test, describe } from 'vitest';
 
 import { visualRunner } from '@internals/vite';
+import type { VisualWaitForFunction } from '@internals/vite';
 
 describe('alert visual', () => {
   test('alert should match visual baseline', async () => {
@@ -46,7 +47,7 @@ describe('alert visual', () => {
   });
 });
 
-async function waitForAlertIcons(waitForFunction: (...args: unknown[]) => Promise<unknown>) {
+async function waitForAlertIcons(waitForFunction: VisualWaitForFunction) {
   await waitForFunction(() =>
     Array.from(document.querySelectorAll('nve-alert')).every(alert => {
       const icon = alert.shadowRoot?.querySelector('nve-icon');
