@@ -33,7 +33,7 @@ describe('i18n.controller', () => {
 
   beforeEach(async () => {
     fixture = await createFixture(html`<i18n-test-element></i18n-test-element>`);
-    element = fixture.querySelector<I18nTestElement>('i18n-test-element');
+    element = getI18nTestElement(fixture);
   });
 
   afterEach(() => {
@@ -76,7 +76,7 @@ describe('i18n.controller', () => {
     I18nService.update({ close: 'fermer' });
     const translatedFixture = await createFixture(html`<i18n-test-element></i18n-test-element>`);
     try {
-      const translatedElement = translatedFixture.querySelector<I18nTestElement>('i18n-test-element');
+      const translatedElement = getI18nTestElement(translatedFixture);
       await elementIsStable(translatedElement);
 
       expect(translatedElement.i18n.close).toBe('fermer');
@@ -87,3 +87,9 @@ describe('i18n.controller', () => {
     }
   });
 });
+
+function getI18nTestElement(fixture: HTMLElement) {
+  const element = fixture.querySelector('i18n-test-element');
+  if (!(element instanceof I18nTestElement)) throw new Error('Expected a localization test element');
+  return element;
+}

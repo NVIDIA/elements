@@ -174,6 +174,7 @@
     "lint": "wireit",
     "lint:fix": "wireit",
     "test": "wireit",
+    "test:types:unit": "wireit",
     "test:axe": "wireit",
     "test:coverage": "wireit",
     "test:ssr": "wireit",
@@ -224,6 +225,7 @@
         "publint",
         "test:axe",
         "test:ssr",
+        "test:types:unit",
         "test:coverage",
         "test:visual"
       ]
@@ -313,6 +315,26 @@
         "../internals/testing:build",
         "../internals/vite:ci",
         "../themes:build"
+      ]
+    },
+    "test:types:unit": {
+      "command": "tsc --project tsconfig.test.json",
+      "files": [
+        "src/**/*.ts",
+        "!src/**/*.test{,.*}.ts",
+        "!src/**/*.examples.ts",
+        "src/internal/i18n/*.test.ts",
+        "!src/**/__screenshots__/**",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "../internals/testing/dist/**/*.d.ts"
+      ],
+      "output": [],
+      "dependencies": [
+        {
+          "script": "../internals/testing:build",
+          "cascade": false
+        }
       ]
     },
     "test:watch": {
