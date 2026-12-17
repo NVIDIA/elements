@@ -8,6 +8,7 @@ import { TypePopoverInvokerController } from '../internal/controllers/type-popov
 import { TypeSubmitController } from '../internal/controllers/type-submit.controller.js';
 import { StateActiveController } from '../internal/controllers/state-active.controller.js';
 import { StateCurrentController } from '../internal/controllers/state-current.controller.js';
+import { StateCommandAvailabilityController } from '../internal/controllers/state-command-availability.controller.js';
 import { StateDisabledController } from '../internal/controllers/state-disabled.controller.js';
 import { StateExpandedController } from '../internal/controllers/state-expanded.controller.js';
 import { StatePressedController } from '../internal/controllers/state-pressed.controller.js';
@@ -84,6 +85,8 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     #command: string | undefined;
     #current: CurrentState | undefined;
     #disabled = false;
+    #commandUnavailableDisabled = false;
+    #commandUnavailablePolicy: string | undefined;
     #elementTargets: Record<ElementTargetProperty, HTMLElement | null> = {
       commandForElement: null,
       interestForElement: null,
@@ -114,6 +117,7 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
         'value',
         'type',
         'disabled',
+        'command-unavailable',
         'selected',
         'current',
         'popovertarget',
@@ -207,11 +211,25 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     }
 
     get disabled(): boolean {
-      return this.#disabled;
+      return this.#disabled || this.#commandUnavailableDisabled;
     }
 
     set disabled(value: boolean | unknown) {
       this.#setBooleanState({ property: 'disabled', value: Boolean(value), reflect: true });
+    }
+
+    get commandUnavailable(): 'disabled' | 'hidden' | undefined {
+      return this.#commandUnavailablePolicy === 'disabled' || this.#commandUnavailablePolicy === 'hidden'
+        ? this.#commandUnavailablePolicy
+        : undefined;
+    }
+
+    set commandUnavailable(value: 'disabled' | 'hidden' | null | undefined) {
+      this.#setStringState({ property: 'commandUnavailable', value, attribute: 'command-unavailable' });
+    }
+
+    refreshCommandAvailability(): void {
+      this._stateCommandAvailabilityController.refresh();
     }
 
     get selected(): boolean {
@@ -273,6 +291,9 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     }
 
     protected _controllers?: Set<ReactiveController>;
+    protected _stateCommandAvailabilityController = new StateCommandAvailabilityController(this, unavailable =>
+      this.#setCommandUnavailable(unavailable)
+    );
     protected _typeAnchorController = new TypeAnchorController(this);
     protected _typeButtonController = new TypeButtonController(this);
     protected _typeSubmitController = new TypeSubmitController(this);
@@ -345,6 +366,22 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
       this._controllers?.forEach(controller => controller.hostUpdated?.());
     }
 
+    #setCommandUnavailable(unavailable: boolean) {
+      const disabled = unavailable && this.commandUnavailable === 'disabled';
+      const hidden = unavailable && this.commandUnavailable === 'hidden';
+      if (this.#commandUnavailableDisabled === disabled && this._internals.states.has('command-hidden') === hidden)
+        return;
+      const oldValue = this.disabled;
+      const disabledChanged = this.#commandUnavailableDisabled !== disabled;
+      this.#commandUnavailableDisabled = disabled;
+      if (hidden) this._internals.states.add('command-hidden');
+      else this._internals.states.delete('command-hidden');
+      if (disabledChanged && '_updateFormState' in this && typeof this._updateFormState === 'function')
+        this._updateFormState();
+      this.#requestHostUpdate('disabled', oldValue);
+      this.#queueBehaviorSync();
+    }
+
     #handleBooleanAttributeChange(name: string, newValue: string | null) {
       if (name === 'pressed' || name === 'expanded' || name === 'selected' || name === 'disabled') {
         this.#setBooleanState({ property: name, value: newValue !== null, reflect: false });
@@ -365,6 +402,11 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
           this.#form = newValue;
           this.#requestHostUpdate('form', oldValue);
         }
+      }
+
+      if (name === 'command-unavailable') {
+        this.#setStringState({ property: 'commandUnavailable', value: newValue, reflect: false });
+        return;
       }
 
       if (name === 'popovertargetaction') {
@@ -465,6 +507,7 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     #getStringValue(property: string) {
       return {
         command: this.#command,
+        commandUnavailable: this.#commandUnavailablePolicy,
         current: this.#current,
         name: this.#name,
         popoverTargetAction: this.#popoverTargetAction,
@@ -476,6 +519,7 @@ export function ButtonFormControlMixin<TBase extends Constructor>(
     #setStringValue(property: string, value: string | null) {
       const setters: Record<string, () => void> = {
         command: () => (this.#command = value ?? undefined),
+        commandUnavailable: () => (this.#commandUnavailablePolicy = value ?? undefined),
         current: () => (this.#current = value as CurrentState),
         name: () => (this.#name = value ?? undefined),
         popoverTargetAction: () => (this.#popoverTargetAction = value as PopoverTargetAction),

@@ -255,15 +255,15 @@ export function FormControlMixin<TBase extends Constructor, T extends FormContro
 
     /** determine if component is in disabled state */
     get disabled(): boolean {
-      return this.getAttribute('disabled') !== null;
+      return this.getAttribute('disabled') !== null || Reflect.get(SuperClass.prototype, 'disabled', this) === true;
     }
 
     // unknown forces generation of get/set in type defs see https://github.com/microsoft/TypeScript/issues/58790
     set disabled(value: boolean | unknown) {
       attachInternals(this);
       this.toggleAttribute('disabled', value as boolean);
-      this._internals.ariaDisabled = value ? 'true' : 'false';
-      toggleState(this._internals, 'disabled', Boolean(value));
+      this._internals.ariaDisabled = `${this.disabled}`;
+      toggleState(this._internals, 'disabled', this.disabled);
       this._requestUpdate();
     }
 

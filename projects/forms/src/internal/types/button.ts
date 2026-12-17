@@ -84,12 +84,37 @@ export interface ButtonFormControlMixinInstance {
   type: ButtonType;
 
   /**
-   * Prevents the user from interacting with the button.
+   * Prevents the user from interacting with the button. Reading returns the effective disabled state, including
+   * command unavailability with commandUnavailable="disabled". Setting controls the authored disabled
+   * attribute; command availability never changes that attribute.
    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#attr-disabled
    * @attr disabled
    * @reflect
    */
   disabled: boolean;
+
+  /**
+   * Experimental policy for the command target's optional isCommandAvailable(command, context) query and
+   * command-availability-change event. Use "disabled" to derive effective disabled state, or "hidden" to hide
+   * unavailable commands without disabling them. Absent, empty, or invalid values turn the policy off.
+   * The invoker supplies the context. Receivers without the query preserve normal command behavior.
+   * Resolves commandfor on connection, updates, parsing completion, and explicit refresh; does not observe target
+   * insertion or replacement. Explicit commandForElement references also work. The policy never changes authored
+   * disabled or hidden attributes. The hidden property keeps its authored state. Setting disabled controls only
+   * authored disablement; reading includes the
+   * "disabled" policy. Hidden presentation uses the command-hidden custom state.
+   * @attr command-unavailable
+   * @reflect
+   * @stable false
+   */
+  get commandUnavailable(): 'disabled' | 'hidden' | undefined;
+  set commandUnavailable(value: 'disabled' | 'hidden' | null | undefined);
+
+  /**
+   * Resolves the command target and queries availability immediately. Call after changing imperative command
+   * inputs, such as placement, or inserting or replacing a commandfor target after initial rendering.
+   */
+  refreshCommandAvailability(): void;
 
   /**
    * Sets selected state when the button belongs to a multi-choice selection group.
