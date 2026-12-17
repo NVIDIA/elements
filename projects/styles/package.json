@@ -229,8 +229,10 @@
     "lint:eslint": {
       "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
       "files": [
+        "src/**/*.css",
         "src/**/*.ts",
         "eslint.config.js",
+        "!src/vendor/**",
         "!src/**/__screenshots__/**"
       ],
       "output": [],
