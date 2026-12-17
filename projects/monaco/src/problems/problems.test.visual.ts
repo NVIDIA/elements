@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { VisualWaitForFunction } from '@internals/vite';
 import { ProblemSeverity } from './index.js';
 
 const problems = JSON.stringify([
@@ -75,7 +76,7 @@ function escapeQuotes(value: string): string {
   return value.replaceAll("'", '&apos;').replaceAll('"', '&quot;');
 }
 
-export function readyCheck(evaluate: (fn: () => boolean) => Promise<boolean>) {
+export function readyCheck(evaluate: VisualWaitForFunction) {
   return evaluate(() => document.querySelectorAll('nve-monaco-problems:state(ready)').length === 3);
 }
 
