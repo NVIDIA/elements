@@ -86,6 +86,7 @@
     "ci": {
       "dependencies": [
         "build",
+        "lint",
         "publint",
         "test",
         "test:types",
