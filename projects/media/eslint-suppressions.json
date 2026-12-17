@@ -1,12 +1,65 @@
 {
+  "src/controller/controller.loop.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    }
+  },
   "src/controller/controller.pip.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/controller/controller.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 4
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 6
+    }
+  },
   "src/controller/controller.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 6
+    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    },
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 4
+    }
+  },
+  "src/fullscreen-button/fullscreen-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    }
+  },
+  "src/fullscreen-button/fullscreen-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/internal/button-form-control-usage.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    }
+  },
+  "src/internal/controllers/media-state.controller.test.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/internal/controllers/media-state.controller.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
     }
   },
   "src/internal/media-command.test.ts": {
@@ -14,14 +67,83 @@
       "count": 2
     }
   },
+  "src/internal/media-state.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    }
+  },
   "src/loop-button/loop-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 3
+    },
     "local-typescript/no-it-each": {
       "count": 2
     }
   },
+  "src/loop-button/loop-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/mute-button/mute-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 1
+    }
+  },
+  "src/mute-button/mute-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
+  "src/pause-button/pause-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 8
+    }
+  },
+  "src/pause-button/pause-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 4
+    }
+  },
   "src/pip-button/pip-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 4
+    },
     "local-typescript/no-it-each": {
       "count": 1
+    }
+  },
+  "src/pip-button/pip-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 3
+    }
+  },
+  "src/playback-rate-select/playback-rate-select.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    }
+  },
+  "src/seek-button/seek-button.test.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 4
+    }
+  },
+  "src/seek-button/seek-button.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    }
+  },
+  "src/time-range/time-range.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
+    }
+  },
+  "src/volume-range/volume-range.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 5
     }
   }
 }
