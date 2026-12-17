@@ -44,6 +44,7 @@
     "test": {
       "command": "node --test './*.test.js'",
       "files": [
+        "cache-validate.js",
         "ci-profile.js",
         "ci-validate.js",
         "coverage-projects.js",
@@ -51,7 +52,7 @@
         "lighthouse-projects.js",
         "lighthouse-summary.js",
         "metrics.lighthouse.js",
-        "release-notes.test.js",
+        "*.test.js",
         "../../../.nvmrc",
         "../../../mise.toml",
         "../../../package.json",

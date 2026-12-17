@@ -33,6 +33,8 @@ export declare const lighthouseRunner: {
   }>;
 };
 
+export type VisualWaitForFunction = Page['waitForFunction'];
+
 export declare const visualRunner: {
   open(): Promise<void>;
   close(): Promise<void>;
@@ -41,7 +43,7 @@ export declare const visualRunner: {
     content: string,
     options?: {
       network?: boolean;
-      waitFor?: (waitForFunction: (...args: unknown[]) => Promise<unknown>) => Promise<void>;
+      waitFor?: (waitForFunction: VisualWaitForFunction) => Promise<unknown>;
     }
   ): Promise<{ maxDiffPercentage: number }>;
   inspect<Result>(

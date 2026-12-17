@@ -222,9 +222,13 @@
     "lint:eslint": {
       "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
       "files": [
+        "src/**/*.css",
+        "src/**/*.html",
         "src/**/*.js",
         "src/**/*.md",
         "src/**/*.ts",
+        "!src/vendor/**",
+        "!src/**/*.snippets.html",
         "eslint.config.js",
         "eslint-suppressions.json",
         "tsconfig.json",

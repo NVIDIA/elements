@@ -527,16 +527,33 @@
       "dependencies": []
     },
     "lint": {
-      "command": "eslint -c ./eslint.config.js --color --cache --cache-location .eslintcache/",
+      "command": "eslint -c ./eslint.config.js --color",
       "files": [
         "src/**/*.ts",
+        "static/*.json",
         "eslint.config.js",
         "eslint-suppressions.json",
         "tsconfig.json"
       ],
       "output": [],
       "dependencies": [
-        "../eslint:ci"
+        "../eslint:ci",
+        {
+          "script": "generate:api",
+          "cascade": false
+        },
+        {
+          "script": "generate:examples",
+          "cascade": false
+        },
+        {
+          "script": "generate:projects",
+          "cascade": false
+        },
+        {
+          "script": "generate:wireit",
+          "cascade": false
+        }
       ]
     },
     "lint:fix": {

@@ -176,6 +176,7 @@
       "files": [
         "src/**/*.{ts,css}",
         "eslint.config.js",
+        "eslint-suppressions.json",
         "!src/**/__screenshots__/**"
       ],
       "output": [],
