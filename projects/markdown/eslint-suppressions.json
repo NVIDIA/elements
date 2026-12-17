@@ -1,1 +1,18 @@
-{}
+{
+  "src/markdown/markdown.test.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 8
+    }
+  },
+  "src/markdown/markdown.ts": {
+    "@typescript-eslint/prefer-readonly": {
+      "count": 1
+    },
+    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  }
+}
