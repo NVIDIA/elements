@@ -1,3 +1,31 @@
+## [2.11.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/lint-v2.10.4...@nvidia-elements/lint-v2.11.0) (2026-12-17)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+* **core:** add cancelable workspace close requests and fix placement ([e8f7f3f](https://github.com/NVIDIA/elements/commit/e8f7f3f759d190b39df1093d7717467c31406655))
+* **core:** listbox input ([e8f38d3](https://github.com/NVIDIA/elements/commit/e8f38d3b7c9a827b15765abbeb83192e541a93e9))
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+* **lint:** validate listbox controls ([323a972](https://github.com/NVIDIA/elements/commit/323a972f68420010e9441496f2b28c27ee988f98))
+
+### Bug Fixes
+
+* **code:** allow graceful repeated language registration ([fde0e4e](https://github.com/NVIDIA/elements/commit/fde0e4e6ebb6cb65fb111211582e5fb3ba755b1e))
+* **code:** update @lezer/go to 1.0.3 ([27688ea](https://github.com/NVIDIA/elements/commit/27688ead7bba6a1b582903904785f55f6a731896))
+* **code:** update @lezer/html to 1.3.14 ([90e8389](https://github.com/NVIDIA/elements/commit/90e838970402fce1a1dbe2ace980b5f1732761bb))
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **code:** update @lezer/python to 1.1.22 ([08600a9](https://github.com/NVIDIA/elements/commit/08600a96cb89e0ea6a92e47b0877de5e1653a00c))
+* **code:** update @lezer/xml to 1.0.7 ([641acc1](https://github.com/NVIDIA/elements/commit/641acc1f47a5702bc4b07f54ece40a3d9e0cba2a))
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+* **core:** drop unused scoped registry mixin dependency ([80497a2](https://github.com/NVIDIA/elements/commit/80497a2c2ff753d82e63a5c19c876b99e3d90c33))
+* **core:** improve popover semantics ([b15cf31](https://github.com/NVIDIA/elements/commit/b15cf31cc50d5c09af7b0b629a14e8c3a4dcd466))
+* **core:** use kebab case for command availability events ([46f9dd4](https://github.com/NVIDIA/elements/commit/46f9dd4736eb2ca35466b723a2e0cb6efb4675cd))
+* **forms:** improve command and invoker event behavior ([747bfd4](https://github.com/NVIDIA/elements/commit/747bfd4b01ddf81d3965741abaa19346eb83545f))
+* **viewport:** use kebab case for viewport events ([a89bec7](https://github.com/NVIDIA/elements/commit/a89bec789b874ca9872cc7cdb783b5be57667c80))
+
 ## [2.10.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/lint-v2.10.3...@nvidia-elements/lint-v2.10.4) (2026-12-10)
 
 ### Features
