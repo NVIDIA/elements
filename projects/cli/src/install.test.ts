@@ -828,7 +828,7 @@ describe('install.sh', () => {
 
     const canonicalPath = join(context.home, '.nve/bin/nve');
     const directResult = spawnSync(canonicalPath, ['--version'], { encoding: 'utf-8' });
-    expect(directResult.status).toBe(0);
+    expect(directResult.status, directResult.error?.message ?? directResult.signal ?? directResult.stderr).toBe(0);
     expect(directResult.stdout.trim()).toBe('9.8.7-test');
   });
 
@@ -916,9 +916,7 @@ async function createInstallerContext(): Promise<InstallerContext> {
 }
 
 function createUnixEnv({ fakeBin, home }: InstallerContext): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, PATH: fakeBin, SHELL: '/bin/zsh' };
-  delete env.CI;
-  return env;
+  return { HOME: home, PATH: fakeBin, SHELL: '/bin/zsh' };
 }
 
 async function skipPrompt(): Promise<undefined> {
@@ -992,6 +990,7 @@ async function writeBootstrapFakeNve(path: string): Promise<string> {
     path,
     [
       '#!/bin/sh',
+      'set -e',
       'if [ "$1" = "--version" ]; then',
       '  echo "9.8.7-test"',
       '  exit 0',
@@ -1103,7 +1102,6 @@ function runInstaller({ fakeBin, home }: InstallerContext): ReturnType<typeof sp
   return spawnSync('sh', [installSh], {
     encoding: 'utf-8',
     env: {
-      ...process.env,
       HOME: home,
       NVE_BASE_URL: 'https://example.invalid/cli',
       PATH: `${fakeBin}:/usr/bin:/bin:/usr/sbin:/sbin`,
