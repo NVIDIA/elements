@@ -1,3 +1,12 @@
+## [2.32.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.3...@nvidia-elements/core-v2.32.4) (2026-12-17)
+
+### Bug Fixes
+
+* **code:** allow graceful repeated language registration ([fde0e4e](https://github.com/NVIDIA/elements/commit/fde0e4e6ebb6cb65fb111211582e5fb3ba755b1e))
+* **code:** update @lezer/python to 1.1.22 ([08600a9](https://github.com/NVIDIA/elements/commit/08600a96cb89e0ea6a92e47b0877de5e1653a00c))
+* **code:** update @lezer/xml to 1.0.7 ([641acc1](https://github.com/NVIDIA/elements/commit/641acc1f47a5702bc4b07f54ece40a3d9e0cba2a))
+* **core:** drop unused scoped registry mixin dependency ([80497a2](https://github.com/NVIDIA/elements/commit/80497a2c2ff753d82e63a5c19c876b99e3d90c33))
+
 ## [2.32.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.2...@nvidia-elements/core-v2.32.3) (2026-12-15)
 
 ### Bug Fixes
