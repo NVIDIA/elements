@@ -77,12 +77,12 @@ slot[name='suffix'] {
   field-sizing: content;
 }
 
-:host([layout*='horizontal']) ::slotted(label) {
+:host([_effective-layout*='horizontal']) ::slotted(label) {
   padding-block-start: var(--nve-ref-size-100) !important;
   align-self: start !important;
 }
 
-:host([layout*='horizontal']) slot[name='label'] {
+:host([_effective-layout*='horizontal']) slot[name='label'] {
   align-self: start;
 }
 

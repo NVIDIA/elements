@@ -17,7 +17,7 @@ The `nve-control` element is the base control that the `nve-*` form controls ext
 
 ## Responsive
 
-All control elements are responsive and adjust to one of the set layouts based on the available space.
+All control elements are responsive and adjust to one of the set layouts based on the available space using their preferred layout when it fits.
 
 The element breakpoints use the available space to the element rather than the viewport.
 

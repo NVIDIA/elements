@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TemplateResult } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
 import { LitElement, html, nothing, isServer } from 'lit';
 import { property } from 'lit/decorators/property.js';
+import type { ControlLayout } from '@nvidia-elements/core/internal';
 import {
   associateLabel,
   associateAriaDescribedBy,
@@ -25,7 +26,7 @@ import {
   inputQuery,
   type ControlStateCleanup
 } from '../utils/states.js';
-import { setupControlLayoutStates } from '../utils/layout.js';
+import { getControlLayout, setupControlLayoutStates } from '../utils/layout.js';
 import globalStyles from './control.global.css?inline';
 import styles from './control.css?inline';
 
@@ -68,12 +69,10 @@ export class Control extends LitElement {
   /** Set current visual state for control. This overrides any validation states active. */
   @property({ type: String }) status: 'warning' | 'error' | 'success' | 'disabled';
 
-  /** Set current control + label + control message layout. Layouts will collapse based on available container space. */
-  @property({ type: String, reflect: true }) layout:
-    | 'vertical'
-    | 'vertical-inline'
-    | 'horizontal'
-    | 'horizontal-inline';
+  /** Sets the preferred control layout. */
+  @property({ type: String }) layout: ControlLayout;
+
+  @hostAttr({ attribute: '_effective-layout' }) protected effectiveLayout: ControlLayout;
 
   /** Sets the input to match the width of the active text content of the control value. Only applicable to vertical input box type controls (input, select) */
   @property({ type: Boolean, reflect: true, attribute: 'fit-text' }) fitText = false;
@@ -143,6 +142,7 @@ export class Control extends LitElement {
   /** @private */
   declare _internals: ElementInternals;
 
+  #layoutWidth?: number;
   #layoutObserver?: ResizeObserver;
   #observers: (MutationObserver | ControlStateCleanup)[] = [];
 
@@ -177,6 +177,13 @@ export class Control extends LitElement {
     `;
   }
 
+  willUpdate(changedProperties: PropertyValues<this>) {
+    super.willUpdate(changedProperties);
+    if (changedProperties.has('layout')) {
+      this.effectiveLayout = this.#effectiveLayout;
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
     attachInternals(this);
@@ -190,6 +197,7 @@ export class Control extends LitElement {
     super.disconnectedCallback();
     this.shadowRoot!.removeEventListener('slotchange', this.#syncInput);
     this.#layoutObserver?.disconnect();
+    this.#layoutWidth = undefined;
     this.#disconnectInputObservers();
   }
 
@@ -205,10 +213,21 @@ export class Control extends LitElement {
     this.#updateStyleStates();
     if (!this.#input) return;
 
-    this.#layoutObserver ??= setupControlLayoutStates(this);
+    this.#layoutObserver ??= setupControlLayoutStates(this, width => this.#syncLayout(width));
     if (this.#observers.length === 0) this.#setupInput();
     this.#updateAssociations();
   };
+
+  get #effectiveLayout(): ControlLayout {
+    if (this.#layoutWidth === undefined || this.fitContent) return this.layout;
+    return getControlLayout(this.#layoutWidth, this.layout);
+  }
+
+  #syncLayout(width: number) {
+    this.#layoutWidth = width;
+    if (this.fitContent) return;
+    this.effectiveLayout = this.#effectiveLayout;
+  }
 
   #disconnectInputObservers() {
     this.#observers.forEach(observer => observer.disconnect());

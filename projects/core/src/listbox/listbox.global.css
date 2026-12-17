@@ -57,7 +57,7 @@
     }
   }
 
-  &:where(nve-listbox[layout='vertical-inline'] > select) {
+  &:where(nve-listbox[_effective-layout='vertical-inline'] > select) {
     &,
     & optgroup:not([hidden]) {
       display: grid;

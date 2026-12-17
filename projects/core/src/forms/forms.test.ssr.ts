@@ -20,4 +20,16 @@ describe(Control.metadata.tag, () => {
     expect(result.includes('nve-control')).toBe(true);
     expect(result.includes('nve-control-message')).toBe(true);
   });
+
+  it('should render the preferred control layout during ssr', async () => {
+    const result = await ssrRunner.render(html`<nve-control layout="horizontal"><input /></nve-control>`);
+    expect(result).toContain('_effective-layout="horizontal"');
+    expect(result).toContain(' layout="horizontal"');
+  });
+
+  it('should render the preferred group layout during ssr', async () => {
+    const result = await ssrRunner.render(html`<nve-control-group layout="horizontal"></nve-control-group>`);
+    expect(result).toContain('_effective-layout="horizontal"');
+    expect(result).toContain(' layout="horizontal"');
+  });
 });
