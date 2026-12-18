@@ -139,18 +139,17 @@ describe('dashboard measurement controller', () => {
     expect(frames.pending.size).toBe(0);
   });
 
-  it.each(['vertical', 'horizontal'] as const)('keeps %s scrollbar changes from invalidating the grid', flow => {
-    host.flow = flow;
+  it('keeps vertical scrollbar changes from invalidating the grid', () => {
+    host.flow = 'vertical';
     host.measurement.measure();
     host.pitchChanged.mockClear();
 
-    const dimension = flow === 'vertical' ? 'clientWidth' : 'clientHeight';
-    const size = viewport[dimension];
-    const clientSize = vi.spyOn(viewport, dimension, 'get').mockReturnValue(size - 12);
+    const size = viewport.clientWidth;
+    const clientSize = vi.spyOn(viewport, 'clientWidth', 'get').mockReturnValue(size - 12);
 
     host.measurement.measure();
 
-    expect(host.measurement.metrics?.[flow === 'vertical' ? 'width' : 'height']).toBe(size - 12);
+    expect(host.measurement.metrics?.width).toBe(size - 12);
     expect(host.pitchChanged).not.toHaveBeenCalled();
 
     clientSize.mockRestore();
@@ -158,7 +157,31 @@ describe('dashboard measurement controller', () => {
 
     expect(host.pitchChanged).not.toHaveBeenCalled();
 
-    viewport.style[flow === 'vertical' ? 'width' : 'height'] = `${size - 40}px`;
+    viewport.style.width = `${size - 40}px`;
+    host.measurement.measure();
+
+    expect(host.pitchChanged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps horizontal scrollbar changes from invalidating the grid', () => {
+    host.flow = 'horizontal';
+    host.measurement.measure();
+    host.pitchChanged.mockClear();
+
+    const size = viewport.clientHeight;
+    const clientSize = vi.spyOn(viewport, 'clientHeight', 'get').mockReturnValue(size - 12);
+
+    host.measurement.measure();
+
+    expect(host.measurement.metrics?.height).toBe(size - 12);
+    expect(host.pitchChanged).not.toHaveBeenCalled();
+
+    clientSize.mockRestore();
+    host.measurement.measure();
+
+    expect(host.pitchChanged).not.toHaveBeenCalled();
+
+    viewport.style.height = `${size - 40}px`;
     host.measurement.measure();
 
     expect(host.pitchChanged).toHaveBeenCalledOnce();

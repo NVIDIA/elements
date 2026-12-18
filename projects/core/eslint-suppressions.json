@@ -19,11 +19,6 @@
       "count": 2
     }
   },
-  "src/dashboard/controllers/measurement.controller.test.ts": {
-    "local-typescript/no-it-each": {
-      "count": 1
-    }
-  },
   "src/dashboard/dashboard.presentation.test.ts": {
     "local-typescript/no-it-each": {
       "count": 1
