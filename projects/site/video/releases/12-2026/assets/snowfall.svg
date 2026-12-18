@@ -1,0 +1,28 @@
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" fill="none" stroke="currentColor" stroke-linecap="round">
+  <defs>
+    <g id="crystal" stroke-width="1.4">
+      <path id="arm" d="M0-8V8M-2.5-6.5 0-4 2.5-6.5M-2.5 6.5 0 4 2.5 6.5"/>
+      <use href="#arm" transform="rotate(60)"/>
+      <use href="#arm" transform="rotate(120)"/>
+    </g>
+    <g id="drift">
+      <path stroke-width="4" d="M23 278h0 M143 43h0 M257 224h0 M472 110h0 M535 376h0 M202 427h0"/>
+      <path stroke-width="3" opacity=".85" d="M32 67h0 M199 138h0 M378 33h0 M602 250h0 M491 295h0 M298 381h0 M104 317h0 M623 458h0"/>
+      <path stroke-width="2" opacity=".7" d="M66 410h0 M125 204h0 M252 71h0 M316 147h0 M429 223h0 M593 151h0 M475 448h0 M180 286h0 M356 260h0 M566 312h0"/>
+    </g>
+  </defs>
+  <use href="#drift"/>
+  <use href="#drift" transform="translate(1280 480) rotate(180)"/>
+  <use href="#drift" transform="translate(640 480) scale(-1 1)"/>
+  <use href="#drift" transform="translate(640 960) scale(1 -1)"/>
+  <use href="#crystal" transform="translate(84 125) rotate(14)"/>
+  <use href="#crystal" transform="translate(391 862) rotate(-9) scale(.76)"/>
+  <use href="#crystal" transform="translate(832 89) rotate(26) scale(.62)"/>
+  <use href="#crystal" transform="translate(1168 230) rotate(-12) scale(.93)"/>
+  <use href="#crystal" transform="translate(104 484) rotate(4) scale(.67)"/>
+  <use href="#crystal" transform="translate(1135 565) rotate(22) scale(.85)"/>
+  <use href="#crystal" transform="translate(792 598) rotate(-8) scale(.74)"/>
+  <use href="#crystal" transform="translate(1051 921) rotate(3)"/>
+</svg>

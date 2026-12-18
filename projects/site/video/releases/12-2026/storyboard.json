@@ -1,0 +1,369 @@
+{
+  "month": "12-2026",
+  "title": "What’s new in NVIDIA Elements: December 2026",
+  "versions": {
+    "core": "2.34.0",
+    "code": "2.5.4",
+    "styles": "2.2.1",
+    "themes": "2.0.4"
+  },
+  "imports": [
+    "https://cdn.jsdelivr.net/npm/@nvidia-elements/viewport@1.3.2/dist/bundles/index.js",
+    "./assets/gestures.js",
+    "./assets/zoom.js"
+  ],
+  "poster": 1.6,
+  "scenes": [
+    {
+      "type": "title",
+      "month": "December 2026",
+      "line": "Draggable Rows + Columns, Listboxes, and Semantic Zoom"
+    },
+    {
+      "type": "feature",
+      "duration": 7.6,
+      "tag": "Data Grid",
+      "headline": "Draggable Grid Rows",
+      "lede": "Drag a row by its handle to reorder or transfer rows.",
+      "zoom": 1.8,
+      "html": "<div class=\"gesture\" id=\"rows\" nve-layout=\"column gap:lg align:horizontal-stretch\">\n  <strong nve-text=\"heading\">Training queue</strong>\n  <nve-grid id=\"jobs\" draggable-rows aria-label=\"Training queue\">\n    <nve-grid-header>\n      <nve-grid-column width=\"max-content\" position=\"fixed\" aria-label=\"Move\"></nve-grid-column>\n      <nve-grid-column width=\"150px\">Job</nve-grid-column>\n      <nve-grid-column width=\"112px\">Status</nve-grid-column>\n    </nve-grid-header>\n    <nve-grid-row>\n      <nve-grid-cell><nve-drag-handle aria-label=\"Move Training\"></nve-drag-handle></nve-grid-cell>\n      <nve-grid-cell>Training</nve-grid-cell>\n      <nve-grid-cell>Queued</nve-grid-cell>\n    </nve-grid-row>\n    <nve-grid-row>\n      <nve-grid-cell><nve-drag-handle aria-label=\"Move Evaluation\"></nve-drag-handle></nve-grid-cell>\n      <nve-grid-cell>Evaluation</nve-grid-cell>\n      <nve-grid-cell>Queued</nve-grid-cell>\n    </nve-grid-row>\n    <nve-grid-row>\n      <nve-grid-cell><nve-drag-handle aria-label=\"Move Camera replay\"></nve-drag-handle></nve-grid-cell>\n      <nve-grid-cell>Camera replay</nve-grid-cell>\n      <nve-grid-cell>Queued</nve-grid-cell>\n    </nve-grid-row>\n  </nve-grid>\n  <span class=\"result\" nve-text=\"label muted\">Move Camera replay to the top</span>\n  <span hidden class=\"cursor\" aria-hidden=\"true\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n</div>",
+      "cues": [
+        {
+          "at": 1,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 0
+        },
+        {
+          "at": 1.05,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 1,
+          "duration": 0.95
+        },
+        {
+          "at": 2,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 2,
+          "duration": 0.38
+        },
+        {
+          "at": 2.55,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 3,
+          "duration": 2.3
+        },
+        {
+          "at": 5.1,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 4,
+          "duration": 0.45
+        },
+        {
+          "at": 5.65,
+          "target": "#rows",
+          "prop": "gesture",
+          "value": 5,
+          "duration": 0.75
+        }
+      ],
+      "surface": false
+    },
+    {
+      "type": "feature",
+      "duration": 7.6,
+      "tag": "Data Grid",
+      "headline": "Draggable Grid Columns",
+      "lede": "Drag a column header by its handle to rearrange columns.",
+      "zoom": 1.53,
+      "html": "<div class=\"gesture\" id=\"columns\" nve-layout=\"column gap:lg align:horizontal-stretch\">\n  <strong nve-text=\"heading\">Training queue</strong>\n  <nve-grid draggable-columns aria-label=\"Job details\">\n    <nve-grid-header>\n      <nve-grid-column width=\"125px\">Job<nve-drag-handle aria-label=\"Move Job\" style=\"margin-inline-start: auto\"></nve-drag-handle></nve-grid-column>\n      <nve-grid-column width=\"125px\">Status<nve-drag-handle aria-label=\"Move Status\" style=\"margin-inline-start: auto\"></nve-drag-handle></nve-grid-column>\n      <nve-grid-column width=\"125px\">GPUs<nve-drag-handle aria-label=\"Move GPUs\" style=\"margin-inline-start: auto\"></nve-drag-handle></nve-grid-column>\n    </nve-grid-header>\n    <nve-grid-row><nve-grid-cell>Training</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>8</nve-grid-cell></nve-grid-row>\n    <nve-grid-row><nve-grid-cell>Evaluation</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell><nve-grid-cell>4</nve-grid-cell></nve-grid-row>\n    <nve-grid-row><nve-grid-cell>Inference</nve-grid-cell><nve-grid-cell>Scheduled</nve-grid-cell><nve-grid-cell>2</nve-grid-cell></nve-grid-row>\n  </nve-grid>\n  <span class=\"result\" nve-text=\"label muted\">Move GPUs before Job</span>\n  <span hidden class=\"cursor\" aria-hidden=\"true\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n</div>",
+      "cues": [
+        {
+          "at": 1,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 0
+        },
+        {
+          "at": 1.05,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 1,
+          "duration": 0.95
+        },
+        {
+          "at": 2,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 2,
+          "duration": 0.38
+        },
+        {
+          "at": 2.55,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 3,
+          "duration": 2.3
+        },
+        {
+          "at": 5.1,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 4,
+          "duration": 0.45
+        },
+        {
+          "at": 5.65,
+          "target": "#columns",
+          "prop": "gesture",
+          "value": 5,
+          "duration": 0.75
+        }
+      ],
+      "surface": false
+    },
+    {
+      "type": "feature",
+      "duration": 5.8,
+      "tag": "List Box",
+      "headline": "Listbox selection",
+      "lede": "Make choices clearer with richer options.",
+      "zoom": 1.9,
+      "html": "<div class=\"gesture\" id=\"single\">\n<nve-listbox>\n  <label for=\"camera\">Replay camera</label>\n  <select id=\"camera\" name=\"views\" size=\"3\">\n    <option value=\"front\" selected><span nve-text=\"label semibold\">Front stereo cameras</span><span nve-text=\"body muted\">Watch the approach</span></option>\n    <option value=\"rear\"><span nve-text=\"label semibold\">Rear camera</span><span nve-text=\"body muted\">Check clearance</span></option>\n    <option value=\"fork\"><span nve-text=\"label semibold\">Fork camera</span><span nve-text=\"body muted\">Inspect alignment</span></option>\n  </select>\n</nve-listbox>\n<span hidden class=\"cursor\" aria-hidden=\"true\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n</div>",
+      "cues": [
+        {
+          "at": 1,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 0
+        },
+        {
+          "at": 1.1,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 1,
+          "duration": 0.75
+        },
+        {
+          "at": 1.9,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 2,
+          "duration": 0.32
+        },
+        {
+          "at": 2.5,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 3,
+          "duration": 0.75
+        },
+        {
+          "at": 3.3,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 4,
+          "duration": 0.32
+        },
+        {
+          "at": 3.95,
+          "target": "#single",
+          "prop": "gesture",
+          "value": 5,
+          "duration": 0.7
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 6.4,
+      "tag": "List Box",
+      "headline": "Listbox multi selection",
+      "lede": "Choose more than one with the same clarity.",
+      "zoom": 1.9,
+      "html": "<div class=\"gesture\" id=\"multi\">\n<nve-listbox>\n  <label for=\"cameras\">Replay cameras</label>\n  <select id=\"cameras\" name=\"views\" multiple>\n    <option value=\"front\" selected><span nve-text=\"label semibold\">Front stereo cameras</span><span nve-text=\"body muted\">Watch the approach</span></option>\n    <option id=\"rear\" value=\"rear\"><span nve-text=\"label semibold\">Rear camera</span><span nve-text=\"body muted\">Check clearance</span></option>\n    <option id=\"fork\" value=\"fork\"><span nve-text=\"label semibold\">Fork camera</span><span nve-text=\"body muted\">Inspect alignment</span></option>\n  </select>\n</nve-listbox>\n<span hidden class=\"cursor\" aria-hidden=\"true\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n</div>",
+      "cues": [
+        {
+          "at": 1,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 0
+        },
+        {
+          "at": 1.05,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 1,
+          "duration": 0.75
+        },
+        {
+          "at": 1.85,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 2,
+          "duration": 0.3
+        },
+        {
+          "at": 2.25,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 3,
+          "duration": 0.68
+        },
+        {
+          "at": 3,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 4,
+          "duration": 0.3
+        },
+        {
+          "at": 3.45,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 5,
+          "duration": 0.68
+        },
+        {
+          "at": 4.2,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 6,
+          "duration": 0.3
+        },
+        {
+          "at": 4.65,
+          "target": "#multi",
+          "prop": "gesture",
+          "value": 7,
+          "duration": 0.65
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 7,
+      "tag": "Dropdown Group",
+      "headline": "Dropdown hover previews",
+      "lede": "Use interestfor to preview submenus without moving keyboard focus.",
+      "zoom": 1.55,
+      "html": "<div id=\"export\" class=\"gesture\">\n  <nve-toolbar aria-label=\"Image editor\">\n    <nve-button interestfor=\"file-menu\" popovertarget=\"file-menu\" aria-haspopup=\"menu\">File</nve-button>\n    <nve-button container=\"flat\">Edit</nve-button>\n    <nve-button container=\"flat\">View</nve-button>\n    <span slot=\"suffix\" nve-text=\"body muted\">winter.svg</span>\n  </nve-toolbar>\n  <div class=\"artboard\" nve-layout=\"column gap:sm align:center\">\n    <svg width=\"238\" height=\"190\" viewBox=\"-280 -224 560 448\" role=\"img\" aria-label=\"Christmas tree illustration\">\n      <use href=\"/__video/assets/winter.svg#valley\"/>\n      <use href=\"/__video/assets/winter.svg#decorations\"/>\n      <use href=\"/__video/assets/winter.svg#gifts\"/>\n    </svg>\n  </div>\n<nve-dropdown-group>\n  <nve-dropdown id=\"file-menu\">\n    <nve-menu style=\"--min-width: 90px\">\n      <nve-menu-item>Open</nve-menu-item>\n      <nve-menu-item>Save</nve-menu-item>\n      <nve-menu-item interestfor=\"export-menu\" popovertarget=\"export-menu\">\n        Export <nve-icon name=\"caret\" direction=\"right\" size=\"sm\" slot=\"suffix\"></nve-icon>\n      </nve-menu-item>\n      <nve-menu-item>Rename</nve-menu-item>\n    </nve-menu>\n  </nve-dropdown>\n  <nve-dropdown id=\"export-menu\" position=\"right\">\n    <nve-menu style=\"--min-width: 90px\">\n      <nve-menu-item>PDF</nve-menu-item>\n      <nve-menu-item interestfor=\"image-menu\" popovertarget=\"image-menu\">\n        Image <nve-icon name=\"caret\" direction=\"right\" size=\"sm\" slot=\"suffix\"></nve-icon>\n      </nve-menu-item>\n    </nve-menu>\n  </nve-dropdown>\n  <nve-dropdown id=\"image-menu\" position=\"right\">\n    <nve-menu style=\"--min-width: 90px\">\n      <nve-menu-item id=\"png\">PNG</nve-menu-item>\n      <nve-menu-item>WebP</nve-menu-item>\n      <nve-menu-item>JPG</nve-menu-item>\n    </nve-menu>\n  </nve-dropdown>\n</nve-dropdown-group>\n  <span popover=\"manual\" class=\"cursor\" aria-hidden=\"true\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n</div>",
+      "cues": [
+        {
+          "at": 0.98,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 0
+        },
+        {
+          "at": 1.05,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 1,
+          "duration": 0.62
+        },
+        {
+          "at": 2.12,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 2,
+          "duration": 0.78
+        },
+        {
+          "at": 3.38,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 3,
+          "duration": 0.76
+        },
+        {
+          "at": 4.68,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 4,
+          "duration": 0.72
+        },
+        {
+          "at": 6.24,
+          "target": "#export",
+          "prop": "gesture",
+          "value": 5,
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "duration": 7,
+      "tag": "Viewport · DetailSet",
+      "headline": "Zoom for detail",
+      "lede": "DetailSet can reduce rendering work by adding detail as users zoom in.",
+      "zoom": 1,
+      "html": "<nve-viewport id=\"winter\" behavior-pan behavior-zoom min-scale=\"0.5\" max-scale=\"1.2\" scale=\"0.6\" style=\"height: 548px\">\n  <nve-viewport-gridlines step=\"40\" style=\"--color: var(--nve-ref-border-color)\"></nve-viewport-gridlines>\n  <nve-viewport-detailset overview-threshold=\"0.72\" reduced-threshold=\"0.96\" style=\"width: 440px; height: 352px\">\n    <svg slot=\"overview\" width=\"440\" height=\"352\" viewBox=\"-280 -224 560 448\" role=\"img\" aria-label=\"A fir tree between two cabins in a snowy valley\">\n      <use href=\"/__video/assets/winter.svg#valley\"/>\n    </svg>\n    <svg slot=\"reduced\" width=\"440\" height=\"352\" viewBox=\"-280 -224 560 448\" role=\"img\" aria-label=\"A Christmas tree with a gold star, garlands, and ornaments\">\n      <use href=\"/__video/assets/winter.svg#valley\"/>\n      <use href=\"/__video/assets/winter.svg#decorations\"/>\n    </svg>\n    <svg width=\"440\" height=\"352\" viewBox=\"-280 -224 560 448\" role=\"img\" aria-label=\"Lights on the branches and wrapped gifts under the tree as snow falls\">\n      <use href=\"/__video/assets/winter.svg#valley\"/>\n      <use href=\"/__video/assets/winter.svg#decorations\"/>\n      <use href=\"/__video/assets/winter.svg#gifts\"/>\n      <use href=\"/__video/assets/winter.svg#lights\"/>\n      <use href=\"/__video/assets/winter.svg#snow\"/>\n    </svg>\n  </nve-viewport-detailset>\n  <div class=\"gesture\" slot=\"overlay\"\n    style=\"position: absolute; inset-block-start: var(--nve-ref-space-md); inset-inline-start: var(--nve-ref-space-md); width: fit-content\">\n    <nve-toolbar orientation=\"vertical\" aria-label=\"Viewport zoom controls\">\n      <nve-viewport-zoom-range commandfor=\"winter\" orientation=\"vertical\" aria-label=\"Viewport zoom\"></nve-viewport-zoom-range>\n    </nve-toolbar>\n    <span class=\"cursor\" aria-hidden=\"true\" style=\"--away: 1\"><nve-icon name=\"pointer\" style=\"--color: var(--nve-sys-text-emphasis-color)\" appearance=\"solid\" size=\"lg\"></nve-icon></span>\n  </div>\n  <nve-viewport-minimap style=\"inline-size: 120px\"></nve-viewport-minimap>\n</nve-viewport>",
+      "cues": [
+        {
+          "at": 1.05,
+          "duration": 0.5,
+          "target": "#winter .cursor",
+          "style": "--away",
+          "value": 0
+        },
+        {
+          "at": 1.55,
+          "duration": 1.35,
+          "target": "#winter",
+          "prop": "centeredScale",
+          "value": 0.84
+        },
+        {
+          "at": 3.65,
+          "duration": 1.35,
+          "target": "#winter",
+          "prop": "centeredScale",
+          "value": 1.08
+        },
+        {
+          "at": 5.18,
+          "duration": 0.55,
+          "target": "#winter .cursor",
+          "style": "--away",
+          "value": 1
+        }
+      ],
+      "surface": false
+    },
+    {
+      "type": "list",
+      "duration": 5.6,
+      "headline": "Also in December",
+      "items": [
+        {
+          "icon": "drag",
+          "text": "Move jobs between lists"
+        },
+        {
+          "icon": "code",
+          "text": "Load parsers on demand"
+        },
+        {
+          "icon": "image",
+          "text": "Register custom SVG icons"
+        },
+        {
+          "icon": "markdown",
+          "text": "Opt in to trusted HTML"
+        }
+      ]
+    },
+    {
+      "type": "end",
+      "line": "Read the December 2026 update",
+      "url": "nvidia.github.io/elements/docs/whats-new/12-2026/",
+      "packages": ["core 2.34.0", "viewport 1.3.2", "foundations 1.5.0"]
+    }
+  ],
+  "css": "      .scene:first-of-type .lede { max-width: none; }\n      .scene:has(#rows, #columns, #single, #multi) .lede { text-wrap: balance; }\n      .gesture { position: relative; }\n      .cursor, .strip, .slide { position: absolute; inset: 0 auto auto 0; pointer-events: none; }\n      .cursor { z-index: 5; color: var(--ink); transform-origin: top left; filter: drop-shadow(0 1px 2px var(--nve-sys-layer-canvas-background)); }\n      .cursor::before { content: ''; position: absolute; inset: 0; border-radius: var(--nve-ref-border-radius-full);\n        transform: translate(-50%, -50%); background: var(--ink); opacity: var(--press, 0); }\n      .slide { overflow: hidden; background: var(--nve-sys-layer-container-background); }\n      .strip { overflow: hidden; }\n      .lift { z-index: 3; border-radius: var(--nve-ref-border-radius-sm); box-shadow: var(--nve-ref-shadow-400);\n        outline: var(--nve-ref-border-width-md) solid color-mix(in srgb, var(--muted) var(--raised, 0%), transparent); }\n      .demo:has(#columns, #rows) { padding-inline: var(--nve-ref-space-xl); overflow: visible; }\n      .preview { position: absolute; }\n      .scene:has(#columns, #rows) .mega { font-size: calc(var(--nve-ref-font-size-1200) * 1.28); }\n      #winter use[href$=\"#snow\"] { animation: v-snow 7s linear infinite; }\n      #winter use[href$=\"#lights\"] { animation: v-twinkle .8s ease-in-out infinite alternate; }\n      @keyframes v-snow { from { transform: translate(-15px,-62px); } to { transform: translate(15px,62px); } }\n      @keyframes v-twinkle { from { opacity: .35; } to { opacity: 1; } }\n      .demo:has(#winter) { border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color); background: var(--nve-sys-layer-canvas-background); }\n      #winter .cursor { --inset: calc(var(--nve-ref-size-100) + var(--nve-ref-size-150)); inset: auto auto calc(var(--progress, 0) * (100% - 2 * var(--inset)) + var(--inset)) 50%;\n        transform: translate(calc(var(--away) * 48px), calc(100% + var(--away) * 24px)); opacity: calc(1 - var(--away)); --press: .45; }\n      .scene:has(.hero)::before, .scene:has(.hero)::after {\n        content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;\n        background: var(--ink); opacity: .52;\n        mask: url('/__video/assets/snowfall.svg') 0 0 / 1280px 960px repeat;\n        clip-path: path(evenodd, 'M0 0H1280V720H0Z M640 128C750 128 767 211 963 224S1120 527 981 558Q640 629 299 558C160 527 121 237 317 224S530 128 640 128Z');\n        animation: v-snowfall 6s linear var(--in) both;\n      }\n      .scene:has(.hero)::after { opacity: .28; mask-size: 900px 675px; transform: scaleX(-1); animation-duration: 10s; }\n      .scene:last-of-type { --snow-x: -46px; --snow-y: 38px; }\n      @keyframes v-snowfall {\n        from { mask-position: var(--snow-x, 0px) var(--snow-y, 0px); }\n        50% { mask-position: calc(var(--snow-x, 0px) + 24px) calc(var(--snow-y, 0px) + 112px); }\n        to { mask-position: var(--snow-x, 0px) calc(var(--snow-y, 0px) + 224px); }\n      }\n      .scene:has(#export) .mega { font-size: calc(var(--nve-ref-font-size-1200) * 1.28); }\n      .demo:has(#export) { padding: 0; }\n      #export .artboard { height: 268px; background: var(--nve-sys-layer-canvas-background); }\n      #export .artboard svg { border-radius: var(--nve-ref-border-radius-md); transition: opacity .18s ease; }\n      #export:has(nve-dropdown:popover-open) .artboard svg { opacity: .2; }\n      #export .cursor { position: fixed; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; }\n      #export .cursor::after { content: ''; position: absolute; inset: 0 auto auto 0; transform: translate(-70%, -55%);\n        width: var(--item-width); height: var(--item-height); border-radius: var(--nve-ref-border-radius-xs);\n        background: var(--nve-ref-color-white); opacity: var(--hover, 0); transition: opacity .1s; z-index: -1; }"
+}
