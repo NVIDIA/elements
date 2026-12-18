@@ -3,6 +3,7 @@
 
 :host {
   --background: var(--state-color-background);
+  --border: 0;
   --color: var(--state-color);
   --gap: var(--nve-ref-space-xs);
   --height: var(--nve-ref-size-800);
@@ -22,6 +23,7 @@
   color: var(--color);
   width: var(--width);
   height: var(--height);
+  border: var(--border);
   border-radius: var(--border-radius);
   display: inline-flex;
   place-items: center;
@@ -51,4 +53,8 @@
 
 :host([color]) [internal-host] {
   background: var(--background);
+}
+
+:host([color]:not([prominence='emphasis'])) {
+  --border: var(--nve-ref-border-width-sm) solid var(--state-color-border);
 }

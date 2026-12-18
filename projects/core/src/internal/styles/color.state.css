@@ -3,6 +3,15 @@
 
 :host {
   --state-color-base: var(--nve-sys-status-color);
+  --state-color-border: oklch(
+    from
+      color-mix(
+        in oklab,
+        var(--state-color-base) var(--nve-sys-contrast-mute-border-ratio, 40%),
+        var(--nve-sys-contrast-mute-color)
+      )
+      l calc(c * 1.25) h
+  );
   --state-color-background: color-mix(
     in oklab,
     var(--state-color-base) var(--nve-sys-contrast-mute-ratio),

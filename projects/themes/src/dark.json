@@ -1355,6 +1355,11 @@
         "ratio": {
           "value": "40%",
           "type": "percentage"
+        },
+        "border-ratio": {
+          "value": "55%",
+          "type": "percentage",
+          "description": "Use when mixing colors for muted status borders"
         }
       }
     },
