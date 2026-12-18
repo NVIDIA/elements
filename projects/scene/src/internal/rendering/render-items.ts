@@ -115,16 +115,15 @@ export function hasPickTargets(items: readonly SceneRenderItem[]): boolean {
 }
 
 export function isTransparentItem(item: SceneRenderItem): boolean {
-  return (
-    item.data.transparent ||
-    (isMarkerRenderItem(item) && item.data.outlineTransparent) ||
-    (isMeshRenderItem(item) && item.instances?.transparent === true)
-  );
+  if (isMeshRenderItem(item) && !item.data.identityInstance) {
+    return item.instances?.transparent === true || (item.instances?.opaque === true && item.data.transparent);
+  }
+  return item.data.transparent || (isMarkerRenderItem(item) && item.data.outlineTransparent);
 }
 
-/** Mesh opacity remains conservative because texture alpha is not available to CPU classification. */
+/** Texture and material alpha can reduce instance opacity but cannot increase it. */
 export function isOpaqueItem(item: SceneRenderItem): boolean {
-  return isMeshRenderItem(item) || item.data.opaque;
+  return isMeshRenderItem(item) ? item.data.identityInstance || item.instances?.opaque === true : item.data.opaque;
 }
 
 export function getStreamSize(item: PointRenderItem | LineRenderItem | TriangleRenderItem): number {

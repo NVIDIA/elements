@@ -11,6 +11,7 @@ import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storag
 import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
 import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
 import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
+import type { RecordPublicationRange } from '../../records/packed-record-source.js';
 import {
   capturePackedPublication,
   createRecordRangeValidator,
@@ -219,14 +220,15 @@ export class MarkerInstanceBuffer {
     }
     assertCommitRange(start, count, this.capacity);
     const resolvedCount = count ?? this.capacity - start;
-    const ownedBytes = resolvedCount === 0 ? null : this.#ensureMutableState();
+    if (resolvedCount === 0) return;
+    this.#commitSingleRange(getArrayBufferViewBytes(this.#source), { start, count: resolvedCount });
+  }
+
+  #commitSingleRange(source: Uint8Array, range: RecordPublicationRange): void {
+    const ownedBytes = this.#ensureMutableState();
     if (!ownedBytes) return;
-    const sourceBytes = getArrayBufferViewBytes(this.#source);
-    const offset = start * MARKER.stride;
-    const size = resolvedCount * MARKER.stride;
-    ownedBytes.set(sourceBytes.subarray(offset, offset + size), offset);
-    this.#refreshCommittedRecords(ownedBytes, start, resolvedCount);
-    this.#dirtyRanges.add(offset, size);
+    this.#copyRecords(source, ownedBytes, range);
+    this.#refreshCommittedRecords(ownedBytes, range.start, range.count);
     this.#version += 1;
   }
 
@@ -235,7 +237,7 @@ export class MarkerInstanceBuffer {
     return (
       this.#structuralIssues.size === 0 &&
       capturePackedPublication({
-        commit: range => this.commit(range.start, range.count),
+        commit: ranges => this.#commitPublication(source, ranges),
         capacity: this.capacity,
         invalidFlag: INVALID_RECORD,
         publication,
@@ -247,6 +249,31 @@ export class MarkerInstanceBuffer {
     );
   }
 
+  #commitPublication(source: Uint8Array, ranges: readonly RecordPublicationRange[]): void {
+    const first = ranges[0];
+    if (!first) return;
+    if (ranges.length === 1) {
+      this.#commitSingleRange(source, first);
+      return;
+    }
+    const ownedBytes = this.#ensureMutableState();
+    if (!ownedBytes) return;
+    const boundsSource = this.#getBoundsSource(ownedBytes);
+    for (const range of ranges) {
+      this.#copyRecords(source, ownedBytes, range);
+      this.#refreshCommittedFlags(boundsSource, range.start, range.count);
+    }
+    this.#bounds.updateRanges({ ...boundsSource, ranges, recordCount: this.capacity });
+    this.#version += 1;
+  }
+
+  #copyRecords(source: Uint8Array, target: Uint8Array, range: RecordPublicationRange): void {
+    const offset = range.start * MARKER.stride;
+    const size = range.count * MARKER.stride;
+    target.set(source.subarray(offset, offset + size), offset);
+    this.#dirtyRanges.add(offset, size);
+  }
+
   #refreshCommittedRecords(ownedBytes: Uint8Array, start: number, count: number): void {
     const recordCount = ownedBytes.byteLength / MARKER.stride;
     if (start === 0 && count === recordCount) {
@@ -255,17 +282,19 @@ export class MarkerInstanceBuffer {
     }
     const source = this.#getBoundsSource(ownedBytes);
     if (count === 1) this.#summary.updateFlags(start, this.#scanRecordFlags(start, source));
-    else {
-      for (let index = start; index < start + count; index += 1) {
-        this.#summary.updateFlagsBatched(index, this.#scanRecordFlags(index, source));
-      }
-    }
+    else this.#refreshCommittedFlags(source, start, count);
     this.#bounds.updateBlocks({
       ...source,
       count,
       recordCount,
       start
     });
+  }
+
+  #refreshCommittedFlags(source: MarkerBoundsSource, start: number, count: number): void {
+    for (let index = start; index < start + count; index += 1) {
+      this.#summary.updateFlagsBatched(index, this.#scanRecordFlags(index, source));
+    }
   }
 
   getIssues(): ReadonlySet<MarkerInstanceIssue> {

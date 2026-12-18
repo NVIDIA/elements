@@ -8,7 +8,7 @@ import {
   resolvePublishOptions,
   type AnyPackedRecordSource,
   type RecordPublicationRange,
-  type ScenePublishOptions
+  type SceneMarkerPublishOptions
 } from './packed-record-source.js';
 
 export interface PackedSourcePublication {
@@ -34,7 +34,7 @@ export function publishPackedRecords(
   state: PackedPublicationState,
   source: AnyPackedRecordSource,
   options: {
-    requested?: ScenePublishOptions;
+    requested?: SceneMarkerPublishOptions;
     unavailableStateMessage: string;
     capture?: (bytes: Uint8Array, publication: PackedSourcePublication) => boolean;
     commitRange?: (range: RecordPublicationRange) => void;
@@ -66,7 +66,7 @@ export function publishPackedRecords(
 export function resolvePackedSourcePublication(options: {
   readonly currentActiveCount: number;
   readonly currentSourceVersion: number;
-  readonly requested: ScenePublishOptions | undefined;
+  readonly requested: SceneMarkerPublishOptions | undefined;
   readonly source: AnyPackedRecordSource;
   readonly unavailableStateMessage: string;
 }): PackedSourcePublication & { readonly bytes: Uint8Array } {
@@ -75,6 +75,7 @@ export function resolvePackedSourcePublication(options: {
     capacity: source.capacity,
     currentActiveCount,
     requested,
+    source,
     sourceActiveCount: source.count
   });
   const sourceState = getPackedRecordState(source);
@@ -91,7 +92,7 @@ export function resolvePackedSourcePublication(options: {
 }
 
 interface PackedCaptureOptions {
-  readonly commit: (range: RecordPublicationRange) => void;
+  readonly commit: (ranges: readonly RecordPublicationRange[]) => void;
   readonly capacity: number;
   readonly invalidFlag: number;
   readonly publication: PackedSourcePublication;
@@ -106,7 +107,7 @@ export function capturePackedPublication(options: PackedCaptureOptions): boolean
   const { publication } = options;
   const ranges = publication.geometryChanged ? publication.resolved.ranges : [];
   if (!validCaptureRanges(options, ranges)) return false;
-  for (const range of ranges) options.commit(range);
+  if (ranges.length > 0) options.commit(ranges);
   return true;
 }
 

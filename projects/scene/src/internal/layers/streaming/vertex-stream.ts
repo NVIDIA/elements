@@ -3,6 +3,7 @@
 
 import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID, TRIANGLES_COUNT } from '../../diagnostics/errors.js';
 import { POINT } from '../../records/layouts/built-ins.js';
+import type { WriteDeferredRecords } from '../../records/packed-record-buffer.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
 import { getFieldOffset, type FieldSpec, type LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
@@ -33,6 +34,7 @@ export interface VertexStreamRenderData {
   readonly planar?: boolean;
   readonly bytes: Uint8Array | null;
   readonly count: number;
+  readonly countLimit?: number;
   readonly capacity: number;
   readonly opaque: boolean;
   readonly ready: boolean;
@@ -40,6 +42,11 @@ export interface VertexStreamRenderData {
   readonly uploadRanges: readonly RangeInterval[];
   readonly issues: ReadonlySet<VertexStreamIssue>;
   readonly version: number;
+}
+
+interface PlanarSnapshot {
+  readonly bytes: Uint8Array;
+  readonly count: number;
 }
 
 interface VertexStreamStatus {
@@ -119,7 +126,8 @@ export class VertexStreamBuffer {
 
   readonly #dirtyRanges = new RangeSet();
   #source: ArrayBufferView | null = null;
-  #planes?: Uint8Array;
+  #planes?: PlanarSnapshot;
+  #sparePlanes?: Uint8Array;
   #sourceCount: number | undefined;
   #status?: VertexStreamStatus;
   #structuralIssues = new Set<VertexStreamIssue>();
@@ -130,7 +138,7 @@ export class VertexStreamBuffer {
   #version = 0;
 
   get #ownedBytes(): Uint8Array | null {
-    return this.#planes ?? this.#storage.bytes;
+    return this.#planes?.bytes ?? this.#storage.bytes;
   }
 
   get #ownedFloats(): Float32Array | null {
@@ -294,12 +302,19 @@ export class VertexStreamBuffer {
     if (resolvedCount > 0) this.#commitRange(this.#source, { start, count: resolvedCount });
   }
 
-  #commitRange(source: ArrayBufferView, range: RecordPublicationRange, validatedPasses?: number): void {
+  #commitRange(
+    source: ArrayBufferView,
+    range: RecordPublicationRange,
+    options: { validatedPasses?: number; replacesActivePrefix?: boolean } = {}
+  ): void {
     const { start, count } = range;
+    const { validatedPasses, replacesActivePrefix } = options;
     const ownedBytes = this.#ensureMutableState();
     if (!ownedBytes) return;
-    if (this.#planes && count !== this.capacity) packSnapshot(ownedBytes, this.#planes);
-    this.#planes = undefined;
+    if (this.#planes) {
+      const retainedCount = count === this.capacity || replacesActivePrefix ? 0 : this.#planes.count;
+      this.#leavePlanarLayout(ownedBytes, retainedCount);
+    }
     const offset = start * this.layout.stride;
     const size = count * this.layout.stride;
     ownedBytes.set(new Uint8Array(source.buffer, source.byteOffset + offset, size), offset);
@@ -307,6 +322,17 @@ export class VertexStreamBuffer {
     else this.#commitPackedPasses(ownedBytes, range, validatedPasses);
     this.#dirtyRanges.add(offset, size);
     this.#version += 1;
+  }
+
+  #leavePlanarLayout(ownedBytes: Uint8Array, retainedCount: number): void {
+    const snapshot = this.#planes;
+    if (!snapshot) return;
+    this.#planes = undefined;
+    this.#dirtyRanges.clear();
+    // Count growth always recaptures the newly exposed records from the producer.
+    if (retainedCount === 0) return;
+    packSnapshot(ownedBytes, snapshot.bytes, { start: 0, count: retainedCount });
+    this.#dirtyRanges.add(0, retainedCount * POINT.stride);
   }
 
   #commitPackedPasses(bytes: Uint8Array, { start, count }: RecordPublicationRange, passes: number): void {
@@ -325,35 +351,69 @@ export class VertexStreamBuffer {
     return this.#getStatus().issues;
   }
 
-  /** Retains a full cloud as contiguous XYZ and RGBA planes in a single upload. */
-  capturePlanes({ xyz, rgba }: PlanarPoints): ((bytes: Uint8Array) => void) | undefined {
-    const count = this.capacity;
+  /** Retains the active XYZ and RGBA prefixes in capacity-sized planes. */
+  capturePlanes(planar: PlanarPoints, count: number): WriteDeferredRecords | undefined {
+    const flags = this.#getPlanarFlags(planar, count);
+    if (!flags) return;
+    const bytes = this.#planes?.bytes ?? new Uint8Array(this.capacity * POINT.stride);
+    copyPlanes(bytes, planar);
+    return this.#commitPlanes({ bytes, count }, flags);
+  }
+
+  /** Captures the next generation without touching the current render data. */
+  preparePlanes(planar: PlanarPoints, count: number): number {
+    const flags = this.#getPlanarFlags(planar, count);
+    if (flags) {
+      this.#sparePlanes ??= new Uint8Array(this.capacity * POINT.stride);
+      copyPlanes(this.#sparePlanes, planar);
+    }
+    return flags;
+  }
+
+  /** Rotates the live and spare allocations after validating the preparation ticket. */
+  publishPreparedPlanes(flags: number, count: number): WriteDeferredRecords | undefined {
+    const bytes = this.#sparePlanes;
+    if (!bytes) return;
+    this.#sparePlanes = this.#planes?.bytes;
+    return this.#commitPlanes({ bytes, count }, flags);
+  }
+
+  #commitPlanes(snapshot: PlanarSnapshot, flags: number): WriteDeferredRecords {
+    const { bytes, count } = snapshot;
+    this.#planes = snapshot;
+    this.#replaceSharedSummary();
+    // Growth validates newly exposed records before their flags affect rendering.
+    this.#summary.finishInitialFlags(flags);
+    this.#dirtyRanges.clear();
+    if (count * POINT.stride === bytes.byteLength) {
+      this.#dirtyRanges.add(0, bytes.byteLength);
+    } else {
+      this.#dirtyRanges.add(0, count * 12);
+      this.#dirtyRanges.add(getPlanarColorOffset(bytes), count * 4);
+    }
+    this.#version += 1;
+    return (target, range) => packSnapshot(target, bytes, range);
+  }
+
+  #getPlanarFlags({ xyz, rgba }: PlanarPoints, count: number): number {
     if (
       !PLATFORM_IS_LITTLE_ENDIAN ||
       !count ||
+      count > this.capacity ||
       !(xyz.buffer instanceof ArrayBuffer) ||
       !(rgba.buffer instanceof ArrayBuffer)
     )
-      return;
-    if (xyz.byteLength !== count * 12 || rgba.byteLength !== count * 4) return;
-    const flags = uniformPlanarFlags(xyz, rgba, count);
-    if (!flags) return;
-    const snapshot = this.#planes ?? new Uint8Array(count * POINT.stride);
-    snapshot.set(getArrayBufferViewBytes(xyz));
-    snapshot.set(getArrayBufferViewBytes(rgba), xyz.byteLength);
-    this.#planes = snapshot;
-    this.#replaceSharedSummary();
-    this.#summary.finishInitialFlags(flags);
-    this.#dirtyRanges.add(0, snapshot.byteLength);
-    this.#version += 1;
-    return bytes => packSnapshot(bytes, snapshot);
+      return 0;
+    if (xyz.byteLength !== count * 12 || rgba.byteLength !== count * 4) return 0;
+    return uniformPlanarFlags(xyz, rgba, count);
   }
 
   capturePlanar(source: Uint8Array, planar: PlanarPoints, count: number): boolean {
     if (source.byteLength !== this.capacity * POINT.stride || source !== this.#source) return false;
     const passes = packPlanarPoints(source, planar, count);
     if (passes & INVALID_RECORD) return false;
-    if (count > 0) this.#commitRange(source, { start: 0, count }, passes);
+    if (count > 0)
+      this.#commitRange(source, { start: 0, count }, { validatedPasses: passes, replacesActivePrefix: true });
     return true;
   }
 
@@ -367,9 +427,12 @@ export class VertexStreamBuffer {
     let passes = 0;
     return capturePackedPublication({
       capacity: this.capacity,
-      commit: range => {
-        if (packed && range.start + range.count <= activeCount) this.#commitRange(source, range, passes);
-        else this.commit(range.start, range.count);
+      commit: ranges => {
+        for (const range of ranges) {
+          if (packed && range.start + range.count <= activeCount)
+            this.#commitRange(source, range, { validatedPasses: passes });
+          else this.commit(range.start, range.count);
+        }
       },
       invalidFlag: INVALID_RECORD,
       publication,
@@ -416,6 +479,7 @@ export class VertexStreamBuffer {
       planar: this.#planes !== undefined,
       capacity: this.capacity,
       count: status.ready ? this.effectiveCount : 0,
+      countLimit: this.#count,
       issues: status.issues,
       opaque: status.opaque,
       ready: status.ready,
@@ -536,6 +600,7 @@ export class VertexStreamBuffer {
   #resetValidation(): void {
     // A detached producer can still request its last generation through a packed view.
     this.#planes = undefined;
+    this.#sparePlanes = undefined;
     this.#dirtyRanges.clear();
     this.#status = undefined;
     this.#structuralIssues.clear();
@@ -683,11 +748,20 @@ function uniformPlanarFlags(xyz: DataView, rgba: DataView, count: number): numbe
   return passes;
 }
 
-function packSnapshot(bytes: Uint8Array, snapshot: Uint8Array): void {
-  const count = snapshot.byteLength / POINT.stride;
-  const xyz = new DataView(snapshot.buffer, 0, count * 12);
-  const rgba = new DataView(snapshot.buffer, count * 12);
-  packPlanarPoints(bytes, { xyz, rgba }, count);
+function copyPlanes(snapshot: Uint8Array, { xyz, rgba }: PlanarPoints): void {
+  snapshot.set(getArrayBufferViewBytes(xyz));
+  snapshot.set(getArrayBufferViewBytes(rgba), getPlanarColorOffset(snapshot));
+}
+
+function getPlanarColorOffset(snapshot: Uint8Array): number {
+  return (snapshot.byteLength / POINT.stride) * 12;
+}
+
+function packSnapshot(bytes: Uint8Array, snapshot: Uint8Array, { start, count }: RecordPublicationRange): void {
+  const xyz = new DataView(snapshot.buffer, snapshot.byteOffset + start * 12, count * 12);
+  const colorOffset = snapshot.byteOffset + getPlanarColorOffset(snapshot) + start * 4;
+  const rgba = new DataView(snapshot.buffer, colorOffset, count * 4);
+  packPlanarPoints(bytes.subarray(start * POINT.stride), { xyz, rgba }, count);
 }
 
 /** Write the complete producer edit even when a coordinate invalidates the candidate snapshot. */

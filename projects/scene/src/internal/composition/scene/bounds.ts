@@ -5,7 +5,7 @@ import { FrameEvaluation } from '../frame/state.js';
 import { POLYLINE_MITER_LIMIT } from '../../math/polyline.js';
 import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
 import { getMarkerLayerRenderData, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
-import { getStreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
+import { getStreamingLayerRenderData, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
 import { getLabelLayerRenderData } from '../../layers/labels/layer-state.js';
 import { getMeshRenderData } from '../../layers/mesh/layer-state.js';
 import { takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
@@ -18,7 +18,7 @@ import { BoundsAccumulator, type SceneBounds } from '../../math/bounds.js';
 import { composeMat4Into, multiplyMat4Into } from '../../math/mat4.js';
 import { PRIMITIVE_BOUNDS } from '../../math/primitive-bounds.js';
 import { PreparedAffineTransform } from '../../math/affine-transform.js';
-import type { Matrix4, Quaternion, Vec3 } from '../../math/types.js';
+import type { Matrix4, PreciseMat4, Quaternion, Vec3 } from '../../math/types.js';
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
 import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import { resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
@@ -32,6 +32,14 @@ export interface SceneBoundsQueryOptions {
   readonly includeHidden?: boolean;
 }
 
+interface LayerBoundsCacheEntry {
+  readonly bounds: BoundsAccumulator;
+  readonly frame: PreciseMat4;
+  readonly radius: number;
+  readonly version: number;
+}
+
+const layerBoundsCache = new WeakMap<HTMLElement, LayerBoundsCacheEntry>();
 const WIDTH_OFFSET = getFieldOffset(LINE_VERTEX, 'width');
 const POSITION_OFFSET = getFieldOffset(MARKER, 'position');
 const ORIENTATION_OFFSET = getFieldOffset(MARKER, 'orientation');
@@ -84,11 +92,16 @@ function ownedElements(scene: HTMLElement, elements: Iterable<Element>): Element
   return [...result];
 }
 
-function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame: Matrix4): void {
+function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame: PreciseMat4): void {
   if (record.status === 'pending') return;
   if (record.kind === 'marker') {
     const data = getMarkerLayerRenderData(record.layer);
-    includeInstances(bounds, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] });
+    includeCachedLayerBounds(bounds, record.layer, {
+      data,
+      frame,
+      radius: 0,
+      scan: target => includeInstances(target, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] })
+    });
   } else if (record.kind === 'label') {
     const data = getLabelLayerRenderData(record.layer);
     if (data.ready && data.bytes) includePositions(bounds, { ...data, frame, stride: LABEL.stride, radius: 0 });
@@ -100,7 +113,7 @@ function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame
 function includeStream(
   bounds: BoundsAccumulator,
   record: Extract<SceneLayerRecord, { kind: 'point' | 'line' | 'triangle' }>,
-  frame: Matrix4
+  frame: PreciseMat4
 ): void {
   const data = getStreamingLayerRenderData(record.layer);
   if (!data.ready || !data.bytes) return;
@@ -108,12 +121,49 @@ function includeStream(
   const stride =
     record.kind === 'point' ? POINT.stride : record.kind === 'line' ? LINE_VERTEX.stride : TRIANGLE_VERTEX.stride;
   const radius = streamRadius(record, data);
-  includePositions(bounds, { ...data, frame, stride: data.planar ? 12 : stride, radius });
+  const positions = { bytes: data.bytes, count: data.count, frame, stride: data.planar ? 12 : stride, radius };
+  if (record.kind === 'point') {
+    includeCachedLayerBounds(bounds, record.layer, {
+      data,
+      frame,
+      radius,
+      scan: target => includePositions(target, positions)
+    });
+  } else includePositions(bounds, positions);
+}
+
+function includeCachedLayerBounds(
+  bounds: BoundsAccumulator,
+  layer: HTMLElement,
+  options: {
+    readonly data: MarkerLayerRenderData | StreamingLayerRenderData;
+    readonly frame: PreciseMat4;
+    readonly radius: number;
+    readonly scan: (target: BoundsAccumulator) => void;
+  }
+): void {
+  const { data, frame, radius, scan } = options;
+  if (!data.ready || !data.bytes || data.count === 0) return;
+  const cached = layerBoundsCache.get(layer);
+  if (
+    cached &&
+    cached.version === data.version &&
+    cached.radius === radius &&
+    frame.every((value, index) => Object.is(value, cached.frame[index]))
+  ) {
+    bounds.merge(cached.bounds);
+    return;
+  }
+  const layerBounds = new BoundsAccumulator();
+  scan(layerBounds);
+  // Published versions cover source replacements and count changes without retaining captured bytes.
+  layerBoundsCache.set(layer, { bounds: layerBounds, frame, radius, version: data.version });
+  bounds.merge(layerBounds);
 }
 
 function streamRadius(
   record: Extract<SceneLayerRecord, { kind: 'point' | 'line' | 'triangle' }>,
-  data: ReturnType<typeof getStreamingLayerRenderData>
+  data: StreamingLayerRenderData
 ): number {
   if (record.kind === 'point') return pointRadius(record.layer);
   if (record.kind !== 'line' || data.widthUnit !== 'world' || !data.bytes) return 0;
@@ -141,17 +191,40 @@ function includePositions(
     readonly radius: number;
   }
 ): void {
-  if (!options.bytes) return;
+  if (!options.bytes || options.count === 0) return;
   const view = new DataView(options.bytes.buffer, options.bytes.byteOffset, options.bytes.byteLength);
   const transform = new PreparedAffineTransform(options.frame);
+  // Transform each vertex for tight rotated bounds. The common radius only needs to expand the extrema.
+  const { minimum, maximum } = scanPositions(view, transform, options);
+  bounds.include(minimum, options.radius);
+  bounds.include(maximum, options.radius);
+}
+
+function scanPositions(
+  view: DataView,
+  transform: PreparedAffineTransform,
+  { count, stride }: { count: number; stride: number }
+): SceneBounds {
   const position: Vec3 = [0, 0, 0];
-  for (let index = 0; index < options.count; index++) {
-    const offset = index * options.stride;
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity;
+  let maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  for (let offset = 0; offset < count * stride; offset += stride) {
     position[0] = view.getFloat32(offset, true);
     position[1] = view.getFloat32(offset + 4, true);
     position[2] = view.getFloat32(offset + 8, true);
-    bounds.include(transform.writePosition(position, 0, position, 0), options.radius);
+    transform.writePosition(position, 0, position, 0);
+    minX = Math.min(minX, position[0]);
+    minY = Math.min(minY, position[1]);
+    minZ = Math.min(minZ, position[2]);
+    maxX = Math.max(maxX, position[0]);
+    maxY = Math.max(maxY, position[1]);
+    maxZ = Math.max(maxZ, position[2]);
   }
+  return { minimum: [minX, minY, minZ], maximum: [maxX, maxY, maxZ] };
 }
 
 function includeInstances(

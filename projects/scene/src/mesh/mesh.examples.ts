@@ -141,7 +141,7 @@ export const TextureCapture = {
 export const Turbofan = {
   render: () => html`
     <div id="turbofan" nve-layout="column gap:md pad:md">
-      <nve-scene aria-label="Turbofan with 18 swept blades" style="height: 420px; background: #0b1624">
+      <nve-scene aria-label="Turbofan with 18 swept blades" style="height: 420px">
         <nve-scene-camera behavior="orbit" distance="3.65" polar-angle="0.34" azimuth="-1.1"></nve-scene-camera>
         <nve-scene-body name="hub">
           <nve-scene-shape type="cylinder" scale="[0.64,0.64,0.22]" color="#65778b"></nve-scene-shape>

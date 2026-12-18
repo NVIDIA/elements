@@ -8,6 +8,7 @@ import { MARKER } from '../../records/layouts/built-ins.js';
 import { composePreciseMat4, transformPointMat4 } from '../../math/mat4.js';
 import { createPrimitiveGeometry } from '../../math/primitive-geometry.js';
 import type { Quaternion } from '../../math/types.js';
+import { MarkerBoundsIndex } from './bounds.js';
 import { MarkerInstanceBuffer } from './instance-buffer.js';
 
 /** Half the diagonal of a unit cube, the enclosing radius of an unscaled cube record. */
@@ -198,6 +199,55 @@ describe('marker instance buffer', () => {
     expect(sibling.hasPartialOutlineAlpha(count)).toBe(false);
     expect(buffer.getBounds(count)).toMatchObject({ minimumX: -UNIT_CUBE_RADIUS, maximumX: UNIT_CUBE_RADIUS });
     expect(buffer.takeUploadRanges()).toEqual([{ offset: 0, size: source.byteLength }]);
+  });
+
+  it('rebuilds each touched bounds block once across disjoint updates', () => {
+    const count = 1024;
+    const source = new Uint8Array(MARKER.stride * count);
+    for (let index = 0; index < count; index += 1) writeMarker(source, index, { position: [0, 0, 0] });
+    const buffer = new MarkerInstanceBuffer('cube');
+    buffer.replace(source, count);
+    buffer.takeUploadRanges();
+    writeMarker(source, 1, { position: [-4, 0, 0] });
+    writeMarker(source, 20, { position: [6, 0, 0] });
+    writeMarker(source, 255, { position: [8, 0, 0] });
+    writeMarker(source, 256, { position: [2, 0, 0] });
+    writeMarker(source, 260, { position: [9, 0, 0] });
+    writeMarker(source, 518, { position: [1000, 0, 0] });
+    writeMarker(source, 780, { position: [0, 0, 0], color: [1, 1, 1, 0.5] });
+    const ranges = [
+      { start: 1, count: 1 },
+      { start: 20, count: 1 },
+      { start: 255, count: 2 },
+      { start: 260, count: 1 },
+      { start: 780, count: 1 }
+    ];
+    const included = vi.spyOn(MarkerBoundsIndex.prototype, 'includeRecord');
+
+    try {
+      expect(
+        buffer.capturePublication(source, {
+          geometryChanged: true,
+          resolved: { activeCount: count, ranges },
+          sourceVersion: 1,
+          visualChanged: true
+        })
+      ).toBe(true);
+      expect(included.mock.calls.map(([index]) => index)).toEqual([
+        ...Array.from({ length: 512 }, (_, index) => index),
+        ...Array.from({ length: 256 }, (_, index) => index + 768)
+      ]);
+      expect(buffer.getBounds(count)).toMatchObject({
+        maximumX: 9 + UNIT_CUBE_RADIUS,
+        minimumX: -4 - UNIT_CUBE_RADIUS
+      });
+      expect(buffer.hasPartialFaceAlpha(count)).toBe(true);
+      expect(buffer.takeUploadRanges()).toEqual(
+        ranges.map(range => ({ offset: range.start * MARKER.stride, size: range.count * MARKER.stride }))
+      );
+    } finally {
+      included.mockRestore();
+    }
   });
 
   it('should reject invalid commit ranges and no-op without a source', () => {

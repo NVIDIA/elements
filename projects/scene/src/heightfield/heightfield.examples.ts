@@ -191,7 +191,7 @@ export const RobotSurvey = {
 export const TerrainExplorer = {
   render: () => html`
     <div id="crater-survey" nve-layout="column gap:md pad:md">
-      <nve-scene aria-label="Select a point on the Martian crater field to measure elevation and slope" style="width: 100%; aspect-ratio: 1.6; max-height: 420px; background: #101624">
+      <nve-scene aria-label="Select a point on the Martian crater field to measure elevation and slope" style="width: 100%; aspect-ratio: 1.6; max-height: 420px">
         <nve-scene-camera behavior="orbit" target="[0,0,-7]" distance="145" polar-angle="0.75" azimuth="-1.28"></nve-scene-camera>
         <nve-scene-heightfield interactive color="white"></nve-scene-heightfield>
         <nve-scene-spheres source='[{"size":[3,3,3],"color":"#31efff"}]'></nve-scene-spheres>

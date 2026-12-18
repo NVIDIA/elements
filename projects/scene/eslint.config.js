@@ -27,10 +27,15 @@ const decoderImportBoundary = {
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
+  { ignores: ['.webgpu/'] },
   ...elementsRecommended,
   ...browserTypescriptConfig.map(config =>
     config.files?.includes('**/*.test.ts') ? { ...config, files: [...config.files, 'test/**/*.ts'] } : config
   ),
+  ...browserJavaScriptConfig.map(config =>
+    config.files ? { ...config, files: ['performance/perf/**/*.js'] } : config
+  ),
+  ...nodeJavaScriptConfig.map(config => (config.files ? { ...config, files: ['performance/perf/**/*.mjs'] } : config)),
   ...performanceConfig,
   ...libraryConfig,
   ...litConfig,

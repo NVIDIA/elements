@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { bindFrameConstraints, hasFrameConstraintFailure } from './constraints.js';
+import { invalidatePointCache } from './point-cache.js';
 import { resolveFrameName } from './registry.js';
 import { captureJointConnections, reportJointConnections } from '../joint/connections.js';
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
@@ -135,6 +136,7 @@ function isFrameTag(name: string): boolean {
 export function registerFrameState(frame: HTMLElement): void {
   const state: FrameState = { constraintValid: true, transform: null, valid: true };
   frameStates.set(frame, state);
+  invalidatePointCache(frame);
   bindFrameConstraints(frame, state);
 }
 
@@ -153,6 +155,7 @@ export function setFrameTransform(frame: HTMLElement, transform: ScenePose): voi
   const validityChanged = !state.valid;
   state.transform = normalized;
   state.valid = true;
+  invalidatePointCache(frame);
   notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
 }
 
@@ -162,6 +165,7 @@ export function clearFrameTransform(frame: HTMLElement): void {
     const validityChanged = !state.valid;
     state.transform = null;
     state.valid = true;
+    invalidatePointCache(frame);
     notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
   }
 }
@@ -170,6 +174,7 @@ export function invalidateFrameTransform(frame: HTMLElement): void {
   const state = getFrameState(frame);
   if (!state.valid) return;
   state.valid = false;
+  invalidatePointCache(frame);
   notifyOwningScene(frame, 'frame-validity');
 }
 
@@ -302,7 +307,7 @@ export function resolveSceneFrameReferences(
   const connections = captureJointConnections(scene, frames.filter(isFrameStateRegistered));
   const previous = sceneReferences.get(scene);
   if (references.size === 0 && connections.parents.size === 0) {
-    sceneReferences.delete(scene);
+    commitSceneFrameReferences(scene);
     updateReferenceErrors(previous?.references, references);
     return;
   }
@@ -312,9 +317,16 @@ export function resolveSceneFrameReferences(
     sameParents(authoredParents, previous?.authoredParents) && previous
       ? previous.parents
       : checkedReferenceParents(authoredParents);
-  sceneReferences.set(scene, { parents, authoredParents, references });
+  commitSceneFrameReferences(scene, { parents, authoredParents, references });
   reportJointConnections(connections, parents);
   updateReferenceErrors(previous?.references, references);
+}
+
+function commitSceneFrameReferences(scene: HTMLElement, next?: SceneFrameReferences): void {
+  if (next) sceneReferences.set(scene, next);
+  else sceneReferences.delete(scene);
+  // A diagnostic listener can read points while we resolve the new parents.
+  invalidatePointCache(scene);
 }
 
 function captureReferences(elements: readonly HTMLElement[]): Map<HTMLElement, string> {

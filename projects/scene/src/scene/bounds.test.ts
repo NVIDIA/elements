@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Scene } from './scene.js';
 import { SceneFrame } from '../frame/frame.js';
 import { CubeBuffer, SceneCubes } from '../cubes/cubes.js';
@@ -29,6 +29,9 @@ import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
 import { TriangleVertexBuffer } from '../internal/layers/triangles/buffer.js';
 import { LabelBuffer } from '../internal/layers/labels/buffer.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
+import { PreparedAffineTransform } from '../internal/math/affine-transform.js';
+import { BoundsAccumulator } from '../internal/math/bounds.js';
+import { PRIMITIVE_BOUNDS } from '../internal/math/primitive-bounds.js';
 import './define.js';
 import '../frame/define.js';
 import '../cubes/define.js';
@@ -49,6 +52,96 @@ import '../heightfield/define.js';
 import { createExternalRecordFixture } from '../../test/records.js';
 
 describe('published scene bounds', () => {
+  it('reuses exact layer bounds across queries and independent point and marker publications', ({ onTestFinished }) => {
+    const scene = new Scene();
+    const points = new ScenePoints();
+    const cubes = new SceneCubes();
+    const cloud = new PointBuffer({ records: [{ position: [0, 0, 0] }, { position: [10, 0, 0] }] });
+    const markers = new CubeBuffer({ records: [{ position: [-10, 0, 0] }, { position: [4, 3, 2], size: [2, 4, 6] }] });
+    points.source = cloud;
+    cubes.source = markers;
+    scene.append(points, cubes);
+    const query = () => scene.getBounds({ content: [scene] });
+    const initial = { minimum: [-10.5, -0.5, -1], maximum: [10, 5, 5] };
+    expect(query()).toEqual(initial);
+
+    const pointTransforms = vi.spyOn(PreparedAffineTransform.prototype, 'writePosition');
+    const boxes = vi.spyOn(BoundsAccumulator.prototype, 'includeBox');
+    const primitiveBoxes = () => boxes.mock.calls.filter(([box]) => box === PRIMITIVE_BOUNDS.cube);
+    onTestFinished(() => {
+      pointTransforms.mockRestore();
+      boxes.mockRestore();
+    });
+
+    expect(query()).toEqual(initial);
+    expect(scene.getBounds({ content: [scene], exclude: [cubes] })).toEqual({
+      minimum: [0, 0, 0],
+      maximum: [10, 0, 0]
+    });
+    expect(pointTransforms).not.toHaveBeenCalled();
+    expect(primitiveBoxes()).toHaveLength(0);
+
+    cloud.at(1).position.x = 2;
+    points.publish({ start: 1, count: 1 });
+    expect(query()).toEqual({ minimum: [-10.5, -0.5, -1], maximum: [5, 5, 5] });
+    expect(primitiveBoxes()).toHaveLength(0);
+
+    markers.at(0).position.x = -2;
+    cubes.publish({ start: 0, count: 1 });
+    pointTransforms.mockClear();
+    expect(query()).toEqual({ minimum: [-2.5, -0.5, -1], maximum: [5, 5, 5] });
+    expect(pointTransforms).not.toHaveBeenCalled();
+  });
+
+  it('keeps warmed point bounds exact across rotated frames, size changes, and independent captures', () => {
+    const scene = new Scene();
+    const frame = new SceneFrame();
+    const points = new ScenePoints();
+    const peer = new ScenePoints();
+    const source = new PointBuffer({ records: [{ position: [0, 0, 0] }, { position: [2, 2, 0] }] });
+    points.source = peer.source = source;
+    scene.append(frame, peer);
+    frame.append(points);
+    const query = () => scene.getBounds({ content: [frame] });
+    const original = { minimum: [0, 0, 0], maximum: [2, 2, 0] };
+    expect(query()).toEqual(original);
+    expect(scene.getBounds({ content: [peer] })).toEqual(original);
+
+    frame.position = [1e12, 10, 0];
+    frame.orientation = [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)];
+    expect(query()).toEqual({ minimum: [1e12, 10, 0], maximum: [1e12, expect.closeTo(10 + 2 * Math.SQRT2, 10), 0] });
+    points.sizeUnit = 'world';
+    points.size = Math.SQRT2;
+    expect(query()?.minimum).toEqual([1e12 - 1, 9, -1]);
+    points.size = 2 * Math.SQRT2;
+    expect(query()?.maximum).toEqual([1e12 + 2, expect.closeTo(12 + 2 * Math.SQRT2, 10), 2]);
+
+    points.sizeUnit = 'pixel';
+    points.countLimit = 1;
+    expect(query()).toEqual({ minimum: [1e12, 10, 0], maximum: [1e12, 10, 0] });
+    points.countLimit = undefined;
+    points.publishPlanar(new Float32Array([0, 0, 0, -2, -2, 0]), new Uint8Array(8).fill(255));
+    expect(query()).toEqual({ minimum: [1e12, expect.closeTo(10 - 2 * Math.SQRT2, 10), 0], maximum: [1e12, 10, 0] });
+    expect(scene.getBounds({ content: [peer] })).toEqual(original);
+  });
+
+  it('keeps the previous bounds until a prepared cloud publishes and drops them on source replacement', () => {
+    const scene = new Scene();
+    const points = new ScenePoints();
+    points.source = new PointBuffer({ capacity: 1 }).setCount(1);
+    scene.append(points);
+    const query = () => scene.getBounds({ content: [points] });
+    const colors = new Uint8Array(4).fill(255);
+    points.publishPlanar(new Float32Array([1, 2, 3]), colors);
+    expect(query()?.minimum).toEqual([1, 2, 3]);
+    const next = points.preparePlanar(new Float32Array([4, 5, 6]), colors);
+    expect(query()?.minimum).toEqual([1, 2, 3]);
+    expect(next?.publish()).toBe(true);
+    expect(query()?.minimum).toEqual([4, 5, 6]);
+    points.source = new PointBuffer({ records: [{ position: [-1, -2, -3] }] });
+    expect(query()?.minimum).toEqual([-1, -2, -3]);
+  });
+
   it('accepts documented zero-capacity sources without inventing geometry', () => {
     const scene = new Scene();
     const cubes = new SceneCubes();

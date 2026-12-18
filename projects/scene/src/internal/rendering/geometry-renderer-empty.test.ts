@@ -83,6 +83,7 @@ describe('empty geometry sources', () => {
       renderer.initialize(document.createElement('canvas'), gpu.device, 'bgra8unorm');
       const fixture = create();
       const empty = fixture.take();
+      const retainsStorage = empty.type === 'line';
       expect(empty.data).toMatchObject({ count: 0, ready: true });
       expect(empty.data.bytes?.byteLength).toBe(fixture.source.capacity * fixture.stride);
       renderer.prepare([empty], identityMat4());
@@ -102,7 +103,8 @@ describe('empty geometry sources', () => {
       fixture.publish();
       const populated = [fixture.take(), peer];
       renderer.prepare(populated, identityMat4());
-      const instance = gpu.buffers.filter(buffer => buffer.size === fixture.activeCount * fixture.stride).at(-1);
+      const reservedCount = retainsStorage ? fixture.source.capacity : fixture.activeCount;
+      const instance = gpu.buffers.filter(buffer => buffer.size === reservedCount * fixture.stride).at(-1);
       expect(instance).toBeDefined();
       gpu.pass.draw.mockClear();
       gpu.pass.drawIndexed.mockClear();
@@ -120,7 +122,7 @@ describe('empty geometry sources', () => {
       renderer.drawItems(gpu.pass, shrunk, false);
       expect(gpu.device.createBuffer).not.toHaveBeenCalled();
       expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
-      expect(instance?.destroy).toHaveBeenCalledOnce();
+      expect(instance?.destroy).toHaveBeenCalledTimes(retainsStorage ? 0 : 1);
       expect(gpu.pass.draw).not.toHaveBeenCalled();
       expect(gpu.pass.drawIndexed).toHaveBeenCalledOnce();
 
@@ -128,6 +130,7 @@ describe('empty geometry sources', () => {
       fixture.publish({ count: 0, start: fixture.activeCount });
       const regrown = [fixture.take(), peer];
       renderer.prepare(regrown, identityMat4());
+      if (retainsStorage) expect(gpu.device.createBuffer).not.toHaveBeenCalled();
       gpu.pass.draw.mockClear();
       gpu.pass.drawIndexed.mockClear();
       renderer.drawItems(gpu.pass, regrown, false);

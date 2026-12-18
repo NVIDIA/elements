@@ -364,14 +364,18 @@ export const EpisodeReplay = {
         const jaw = arm.bodies.get('jaw');
         const observed = new LineVertexBuffer({capacity: recording.length});
         const commanded = new LineVertexBuffer({capacity: recording.length});
-        for (const sample of recording) {
-          for (const [buffer, positions, color] of [[observed, sample.observed, 'cyan'], [commanded, sample.commanded, 'magenta']]) {
-            arm.joints.set(positions);
-            // Jaw tip in the official Moving_Jaw mesh's local frame; no world-space FK reimplementation.
-            const point = jaw.getWorldPoint(replay.jawTip);
-            if (!point) throw new Error('Robot frame chain is unresolved.');
-            buffer.add({position: point, width: 2, color});
-          }
+        const cyan = [0, 1, 1, 1];
+        const magenta = [1, 0, 1, 1];
+        function jawPosition(positions) {
+          arm.joints.set(positions);
+          const point = jaw.getWorldPoint(replay.jawTip);
+          if (!point) throw new Error('Robot frame chain is unresolved.');
+          return point;
+        }
+        for (let index = 0; index < recording.length; index++) {
+          const sample = recording[index];
+          observed.set(index, {position: jawPosition(sample.observed), width: 2, color: cyan});
+          commanded.set(index, {position: jawPosition(sample.commanded), width: 2, color: magenta});
         }
         observedPath.source = observed;
         commandedPath.source = commanded;

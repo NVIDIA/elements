@@ -157,7 +157,7 @@ export const TrafficLight = {
  */
 export const Intersection = {
   render: () => html`
-    <nve-scene id="intersection-scene" aria-label="signalized four-way intersection with lane markings, directional arrows, crosswalks, and traffic lights" style="height: 100%; background: black">
+    <nve-scene id="intersection-scene" aria-label="signalized four-way intersection with lane markings, directional arrows, crosswalks, and traffic lights" style="height: 100%">
       <nve-scene-camera behavior="orbit" projection="perspective" target="[0,0,0]" distance="48" polar-angle="0.55" azimuth="-0.15" vertical-field-of-view="0.86" min-distance="14" max-distance="90"></nve-scene-camera>
       <nve-scene-lines id="intersection-lanes" topology="segments"></nve-scene-lines>
       <nve-scene-lines id="intersection-dividers" topology="segments"></nve-scene-lines>

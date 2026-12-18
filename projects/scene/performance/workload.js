@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LABEL, LINE_VERTEX, MARKER, MarkerBuffer, POINT, TRIANGLE_VERTEX } from '../dist/index.js';
+import { ArrowBuffer } from '../dist/arrows/index.js';
 import { CubeBuffer } from '../dist/cubes/index.js';
 import { LabelBuffer } from '../dist/labels/index.js';
 import { LineVertexBuffer } from '../dist/lines/index.js';
 import { PointBuffer } from '../dist/points/index.js';
 import { TriangleVertexBuffer } from '../dist/triangles/index.js';
+import '../dist/arrows/define.js';
 import '../dist/camera/define.js';
 import '../dist/cubes/define.js';
 import '../dist/frame/define.js';
@@ -233,6 +235,8 @@ const meshMarkerSource = profileLayers.mesh ? createGenericMarkerBuffer(2, 255) 
 if (profileLayers.mesh && meshMarkerSource) profileLayers.mesh.source = meshMarkerSource;
 
 let activePointSources = profile.translucent ? translucentPointSources : opaquePointSources;
+let labelOutputProbe;
+let planarPointInput;
 let pointSourceIndex = 0;
 let markerPublishIndex = 0;
 let meshGeometryRevision = 0;
@@ -296,6 +300,9 @@ const baselineUpdateTraffic =
       };
 
 globalThis.__webgpuTestWorkload = {
+  closeLabelOutputProbe,
+  coalescedPublicationProbe,
+  detectionMarkerOutputProbe,
   expectedDynamicBytesPerSecond: baselineUpdateTraffic.expectedDynamicBytesPerSecond,
   fanoutProbe,
   featureIdentityProbe,
@@ -313,7 +320,13 @@ globalThis.__webgpuTestWorkload = {
     markerStride: MARKER.stride,
     triangleVertexCount: TRIANGLE_VERTEX_COUNT
   }),
+  linePublicationProbe,
+  openLabelOutputProbe,
   pause,
+  pickLabelOutputProbe,
+  preparePlanarPoints,
+  preparedPlanarPublicationProbe,
+  publishLabelOutputEdits,
   ready,
   recoverDevice,
   reconnectLoop,
@@ -321,6 +334,7 @@ globalThis.__webgpuTestWorkload = {
   resize,
   resume,
   runProfileProbe,
+  scatteredMarkerOutputProbe,
   shaderCoverageProbe,
   setOpaque: () => setTransparency(false),
   setInteraction,
@@ -328,10 +342,17 @@ globalThis.__webgpuTestWorkload = {
   startMeasurement,
   stopMeasurement,
   teardown,
-  triggerMarkerPublish: () => triggerMarkerPublish(true),
+  triggerCameraMove,
+  triggerMarkerPublish: async start => {
+    publishMarkerRange(start);
+    await waitFrames(4);
+  },
+  triggerScatteredMarkerPublish,
   triggerAutomaticPointer,
+  triggerPlanarPointUpdate,
   triggerPointUpdate: () => triggerPointUpdate(true),
-  uniformTrafficProbe
+  uniformTrafficProbe,
+  waitForIdleFrames: () => waitFrames(8)
 };
 
 async function initialize() {
@@ -383,12 +404,41 @@ async function triggerPointUpdate(force = false, operationName) {
   if (force) await waitFrames(4);
 }
 
-async function triggerMarkerPublish(force = false, operationName) {
-  if (paused && !force) return;
-  if (operationName) noteProfileOperation(operationName);
-  else noteUpdate('marker');
+async function preparePlanarPoints() {
+  const positions = new Float32Array(profile.pointCount * 3);
+  const colors = new Uint8Array(profile.pointCount * 4).fill(255);
+  for (let index = 0; index < profile.pointCount; index += 1) {
+    positions[index * 3] = (index % 500) * 0.05 - 12.5;
+    positions[index * 3 + 1] = Math.floor(index / 500) * 0.05 - 5;
+  }
+  planarPointInput = { colors, positions };
+  points.source = new PointBuffer({ capacity: profile.pointCount }).setCount(profile.pointCount);
+  points.publishPlanar(positions, colors);
+  await waitFrames(4);
+}
+
+async function triggerPlanarPointUpdate() {
+  if (!planarPointInput) throw new Error('The planar workload is not initialized.');
+  const { colors, positions } = planarPointInput;
+  positions[2] += 0.01;
+  points.publishPlanar(positions, colors);
+  await waitFrames(4);
+}
+
+async function triggerCameraMove() {
+  camera.azimuth += 0.25;
+  await waitFrames(4);
+}
+
+function triggerMarkerPublish() {
+  if (paused) return;
+  noteUpdate('marker');
   const start = (markerPublishIndex * profileMarkerPublishCount) % profile.markerCount;
   markerPublishIndex += 1;
+  publishMarkerRange(start);
+}
+
+function publishMarkerRange(start) {
   const bytes = markerSource.mutableBytes;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const positionOffset = MARKER.fields.position.offset;
@@ -397,7 +447,20 @@ async function triggerMarkerPublish(force = false, operationName) {
     view.setFloat32(offset, view.getFloat32(offset, true) + 0.0005, true);
   }
   markers.publish({ count: profileMarkerPublishCount, start });
-  if (force) await waitFrames(4);
+}
+
+async function triggerScatteredMarkerPublish(count) {
+  const bytes = markerSource.mutableBytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const step = profile.markerCount / count;
+  const ranges = Array.from({ length: count }, (_, index) => {
+    const start = index * step;
+    const offset = start * MARKER.stride + MARKER.fields.position.offset + 8;
+    view.setFloat32(offset, view.getFloat32(offset, true) + 0.0005, true);
+    return { count: 1, start };
+  });
+  markers.publish({ ranges });
+  await waitFrames(4);
 }
 
 function noteUpdate(kind) {
@@ -509,18 +572,21 @@ function triggerLabelUpdate() {
   const labels = profileLayers.labels;
   if (!labels || !labelSource) throw new Error('The label workload did not create its packed source.');
   noteProfileOperation('label-numeric-publication');
-  const bytes = labelSource.mutableBytes;
-  const records = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const phase = (profileOperationRevision % 120) * 0.0005;
-  for (let index = 0; index < LABEL_COUNT; index += 1) {
-    records.setFloat32(index * LABEL.stride + LABEL.fields.position.offset + 8, phase, true);
-  }
-  labels.publish({ activeCount: LABEL_COUNT, count: LABEL_COUNT, start: 0 });
   if (profileOperationRevision % 15 === 0) {
     noteProfileOperation('label-text-preparation');
     labelSource.at(0).text = profileOperationRevision % 30 === 0 ? 'value-000000' : 'label-000000';
   }
+  publishLabelPositions(labels, labelSource, (profileOperationRevision % 120) * 0.0005);
   if (profileOperationRevision % 15 === 0) requestPick('label-glyph-pick');
+}
+
+function publishLabelPositions(labels, source, height) {
+  const bytes = source.mutableBytes;
+  const records = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let index = 0; index < LABEL_COUNT; index += 1) {
+    records.setFloat32(index * LABEL.stride + LABEL.fields.position.offset + 8, height, true);
+  }
+  labels.publish({ activeCount: LABEL_COUNT, count: LABEL_COUNT, start: 0 });
 }
 
 function triggerCameraComposition() {
@@ -633,7 +699,7 @@ function profileMeasurementEvidence() {
   if (profile.mode === 'labels-10k') {
     return {
       numericUpload: '10,000 packed label records published at 30 Hz',
-      textUpload: 'one text edit rebuilds the 10,000-label glyph run every 15 operations'
+      textUpload: 'one same-length label edit is published every 15 operations'
     };
   }
   return {};
@@ -762,6 +828,438 @@ async function uniformTrafficProbe(count) {
   return snapshot;
 }
 
+async function coalescedPublicationProbe() {
+  const observer = requireObserver();
+  const probe = createProbeScene(new PointBuffer({ capacity: 3 }).setCount(3));
+  const cubes = document.createElement('nve-scene-cubes');
+  const source = createCubeBuffer(3, 255);
+  const marker = source.at(1);
+  marker.size.set(0.75, 0.75, 0.75);
+  const positions = new Float32Array(9);
+  const colors = new Uint8Array(12).fill(255);
+  const pointPosition = [-2, 0, 0];
+  const markerPosition = [2, 0, 0];
+  const publish = (index, boxPosition) => {
+    positions.fill(100);
+    positions.set(pointPosition, index * 3);
+    probe.points.publishPlanar(positions, colors);
+    marker.position.set(...boxPosition);
+    cubes.publish({ count: 1, start: 1 });
+  };
+  cubes.source = source;
+  probe.points.size = 6;
+  probe.camera.polarAngle = 0;
+  probe.camera.azimuth = 0;
+  probe.scene.append(cubes);
+  publish(0, [0, 0, 0]);
+  document.body.append(probe.scene);
+  try {
+    await probe.scene.ready;
+    await waitFrames(4);
+    observer.reset();
+    publish(1, [1, 0, 0]);
+    publish(2, markerPosition);
+    await waitFrames(4);
+    const snapshot = observer.snapshot();
+    const markerTarget = await pickTarget(probe.scene, markerPosition);
+    const pointTarget = await pickTarget(probe.scene, pointPosition);
+    return { afterPicking: observer.snapshot(), markerTarget, pointTarget, snapshot };
+  } finally {
+    probe.scene.remove();
+    await waitFrames(3);
+  }
+}
+
+async function scatteredMarkerOutputProbe() {
+  const observer = requireObserver();
+  const probe = createProbeScene(new PointBuffer({ capacity: 0 }));
+  const cubes = document.createElement('nve-scene-cubes');
+  const firstPosition = [-2, 1.5, 0];
+  const gapPosition = [0, -1.5, 0];
+  const unpublishedPosition = [0, 1.5, 0];
+  const tailPosition = [2, 1.5, 0];
+  const restoredPosition = [2, -1.5, 0];
+  const source = new CubeBuffer({
+    records: Array.from({ length: 6 }, (_, index) => ({
+      color: 'orange',
+      featureId: 100 + index,
+      position: index === 3 ? gapPosition : [100, 0, 0],
+      size: [0.75, 0.75, 0.75]
+    }))
+  });
+  cubes.source = source;
+  probe.camera.polarAngle = 0;
+  probe.camera.azimuth = 0;
+  probe.scene.append(cubes);
+  document.body.append(probe.scene);
+
+  const observePublication = async options => {
+    observer.reset();
+    cubes.publish(options);
+    await waitFrames(4);
+    return observer.snapshot();
+  };
+  const pick = async position => {
+    const hit = await pickAtPosition(probe.scene, position);
+    return hit ? { featureId: hit.featureId, target: hit.target } : null;
+  };
+
+  try {
+    await probe.scene.ready;
+    await waitFrames(4);
+    const tail = source.at(5);
+    source.at(0).position.set(...firstPosition);
+    source.at(3).position.set(...unpublishedPosition);
+    tail.position.set(...tailPosition);
+    const published = await observePublication({
+      ranges: [
+        { start: 5, count: 1 },
+        { start: 1, count: 2 },
+        { start: 2, count: 1 },
+        { start: 0, count: 1 }
+      ]
+    });
+    const first = await pick(firstPosition);
+    const gap = await pick(gapPosition);
+    const unpublished = await pick(unpublishedPosition);
+    const last = await pick(tailPosition);
+
+    const shrink = await observePublication({ ranges: [], activeCount: 5 });
+    const hidden = await pick(tailPosition);
+    tail.position.set(...restoredPosition);
+    tail.featureId = 205;
+    const regrow = await observePublication({ ranges: [] });
+    const restored = await pick(restoredPosition);
+    const stale = await pick(tailPosition);
+    const idle = await observePublication({ ranges: [] });
+    return { hits: { first, gap, hidden, last, restored, stale, unpublished }, idle, published, regrow, shrink };
+  } finally {
+    probe.scene.remove();
+    await waitFrames(3);
+  }
+}
+
+async function detectionMarkerOutputProbe(kind) {
+  const observer = requireObserver();
+  const probe = createProbeScene(new PointBuffer({ capacity: 0 }));
+  const tag = kind === 'arrows' ? 'nve-scene-arrows' : 'nve-scene-mesh';
+  const layer = document.createElement(tag);
+  const sibling = document.createElement(tag);
+  const frame = document.createElement('nve-scene-frame');
+  frame.position = [0, 2.5, 0];
+  frame.append(sibling);
+  probe.camera.polarAngle = 0;
+  probe.camera.azimuth = 0;
+  probe.scene.append(layer, frame);
+
+  const original = [
+    [-2, 0, 0],
+    [0, 0, 0],
+    [2, 0, 0]
+  ];
+  const edited = [
+    [-2, -1.5, 0],
+    [0, -1.5, 0],
+    [2, -1.5, 0]
+  ];
+  const restored = [2, -3, 0];
+  const records = original.map((position, index) => ({ featureId: 100 + index, position }));
+  const source =
+    kind === 'arrows'
+      ? new ArrowBuffer({
+          records: records.map(({ featureId, position }) => ({
+            featureId,
+            origin: position,
+            shaftDiameter: 0.65,
+            vector: [0, 0, 1]
+          }))
+        })
+      : new MarkerBuffer({ records });
+  if (kind === 'mesh') {
+    const geometry = {
+      indices: new Uint32Array([0, 1, 2]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      positions: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0, 0.5, 0])
+    };
+    layer.geometry = geometry;
+    sibling.geometry = geometry;
+  }
+  layer.source = source;
+  sibling.source = source;
+  // Fork the initial captures before allocating GPU storage so edits can be measured in steady state.
+  layer.publish({ start: 0, count: 1 });
+
+  const first = source.at(0);
+  const tail = source.at(2);
+  const move = (record, position) => (record.origin ?? record.position).set(...position);
+  const pick = async position => {
+    const hit = await pickAtPosition(probe.scene, position);
+    if (!hit) return null;
+    if (hit.layer !== layer && hit.layer !== sibling) throw new Error('The pick hit an unexpected layer.');
+    return { featureId: hit.featureId, layer: hit.layer === layer ? 'edited' : 'sibling', target: hit.target };
+  };
+  const publish = options => observeDetectionDraws(observer, () => layer.publish(options));
+
+  document.body.append(probe.scene);
+  try {
+    await probe.scene.ready;
+    await waitFrames(4);
+    move(first, edited[0]);
+    first.color = [1, 0, 0, 0.5];
+    first.featureId = 200;
+    move(source.at(1), edited[1]);
+    move(tail, edited[2]);
+    const published = await publish({
+      ranges: [
+        { start: 2, count: 1 },
+        { start: 0, count: 1 }
+      ]
+    });
+    const publishedHits = {
+      first: await pick(edited[0]),
+      oldFirst: await pick(original[0]),
+      gap: await pick(original[1]),
+      unpublishedGap: await pick(edited[1]),
+      tail: await pick(edited[2]),
+      siblingFirst: await pick([-2, 2.5, 0]),
+      unpublishedSibling: await pick([-2, 1, 0])
+    };
+
+    const shrink = await publish({ activeCount: 1, ranges: [] });
+    const shrinkHits = { first: await pick(edited[0]), tail: await pick(edited[2]) };
+    move(tail, restored);
+    tail.featureId = 202;
+    const regrow = await publish({ ranges: [] });
+    const regrowHits = {
+      gap: await pick(edited[1]),
+      tail: await pick(restored),
+      staleTail: await pick(edited[2]),
+      siblingTail: await pick([2, 2.5, 0])
+    };
+    return { hits: { published: publishedHits, regrow: regrowHits, shrink: shrinkHits }, published, regrow, shrink };
+  } finally {
+    probe.scene.remove();
+    await waitFrames(3);
+  }
+}
+
+// The shared observer records draw methods. Capture the indexed instance count in each color pass here.
+async function observeDetectionDraws(observer, operation) {
+  const encoder = GPUCommandEncoder.prototype;
+  const beginRenderPass = encoder.beginRenderPass;
+  const instancesByPass = [];
+  encoder.beginRenderPass = function (...args) {
+    const pass = beginRenderPass.apply(this, args);
+    const drawIndexed = pass.drawIndexed;
+    const instances = [];
+    instancesByPass.push(instances);
+    pass.drawIndexed = function (...drawArgs) {
+      instances.push(drawArgs[1] ?? 1);
+      return drawIndexed.apply(this, drawArgs);
+    };
+    return pass;
+  };
+  try {
+    observer.reset();
+    operation();
+    await waitFrames(4);
+    return {
+      instancesByPass: instancesByPass.map(counts => counts.sort((left, right) => left - right)),
+      snapshot: observer.snapshot()
+    };
+  } finally {
+    encoder.beginRenderPass = beginRenderPass;
+  }
+}
+
+async function preparedPlanarPublicationProbe() {
+  const observer = requireObserver();
+  const source = new PointBuffer({ capacity: 3 }).setCount(3);
+  const probe = createProbeScene(source);
+  const original = [-2, 0, 0];
+  const updated = [2, 0, 0];
+  const retained = [0, 2, 0];
+  const positions = new Float32Array(9).fill(100);
+  const colors = new Uint8Array(12).fill(255);
+  positions.set(original, 0);
+  positions.set(retained, 6);
+  source.featureIds = new Uint32Array([100, 200, 300]);
+  probe.points.size = 6;
+  probe.camera.polarAngle = 0;
+  probe.camera.azimuth = 0;
+  probe.points.publishPlanar(positions, colors);
+  document.body.append(probe.scene);
+  try {
+    await probe.scene.ready;
+    await waitFrames(4);
+    observer.reset();
+    positions.fill(100);
+    positions.set(updated, 3);
+    source.setCount(2);
+    const prefixPositions = positions.subarray(0, 6);
+    const prefixColors = colors.subarray(0, 8);
+    const sharedPositions = new Float32Array(new SharedArrayBuffer(prefixPositions.byteLength));
+    const sharedColors = new Uint8Array(new SharedArrayBuffer(prefixColors.byteLength)).fill(255);
+    if (probe.points.preparePlanar(sharedPositions, prefixColors) !== undefined) {
+      throw new Error('Preparation accepted a shared point position plane.');
+    }
+    if (probe.points.preparePlanar(prefixPositions, sharedColors) !== undefined) {
+      throw new Error('Preparation accepted a shared point color plane.');
+    }
+    const preparation = probe.points.preparePlanar(prefixPositions, prefixColors);
+    if (!preparation) throw new Error('The prepared active point prefix was unavailable.');
+    positions.fill(100);
+    colors.fill(0);
+    await waitFrames(4);
+    const prepared = observer.snapshot();
+    const originalTarget = await pickTarget(probe.scene, original);
+    const pendingTarget = await pickTarget(probe.scene, updated);
+    const pendingTail = await pickTarget(probe.scene, retained);
+    observer.reset();
+    if (!preparation.publish()) throw new Error('The prepared point publication was rejected.');
+    await waitFrames(4);
+    const published = observer.snapshot();
+    const staleTarget = await pickTarget(probe.scene, original);
+    const updatedTarget = await pickTarget(probe.scene, updated);
+    const hiddenTail = await pickTarget(probe.scene, retained);
+
+    observer.reset();
+    source.setCount(1);
+    probe.points.publish({ count: 0 });
+    await waitFrames(4);
+    const shrink = observer.snapshot();
+    const hiddenUpdate = await pickTarget(probe.scene, updated);
+
+    source.setCount(3);
+    probe.points.publish({ count: 0 });
+    await waitFrames(4);
+    const restored = await pickAtPosition(probe.scene, retained);
+    return {
+      hiddenTail,
+      hiddenUpdate,
+      originalTarget,
+      pendingTail,
+      pendingTarget,
+      prepared,
+      published,
+      retainedFeatureId: restored?.featureId,
+      retainedTarget: restored?.target,
+      shrink,
+      staleTarget,
+      updatedTarget
+    };
+  } finally {
+    probe.scene.remove();
+    await waitFrames(3);
+  }
+}
+
+async function linePublicationProbe(topology, length) {
+  const observer = requireObserver();
+  const probe = createProbeScene(new PointBuffer({ capacity: 0 }));
+  const lines = document.createElement('nve-scene-lines');
+  const independent = topology === 'segments';
+  const capacity = length + (independent ? 2 : 1);
+  const record = (x, y) => ({ position: [x, y, 0], width: 3 });
+  // Collapsed interior edges leave room to pick the first segment and both sides of tail edits.
+  const records = Array(length).fill(record(-3, 2));
+  records[0] = record(-3, -3);
+  records.splice(length - 5, 5, record(-1, 2), record(0, 2), record(1, 2), record(3, 2), record(3, 0));
+  const source = new LineVertexBuffer({ capacity, records });
+  lines.interactive = true;
+  lines.source = source;
+  lines.topology = topology;
+  lines.widthUnit = 'pixel';
+  probe.camera.polarAngle = 0;
+  probe.camera.azimuth = 0;
+  probe.scene.append(lines);
+  document.body.append(probe.scene);
+
+  const first = [-3, -0.5, 0];
+  const initialClosure = [0, -1.5, 0];
+  const appended = independent ? [2, -3, 0] : [3, -1.5, 0];
+  const appendedClosure = [0, -3, 0];
+  const shrunkClosure = [-1, -0.5, 0];
+  const oldTail = [3, 1, 0];
+  const restored = independent ? [1.5, -2, 0] : [2, -1, 0];
+  const publish = async (options, positions) => {
+    observer.reset();
+    lines.publish(options);
+    await waitFrames(4);
+    const snapshot = observer.snapshot();
+    const hits = {};
+    for (const [name, position] of Object.entries(positions)) {
+      hits[name] = await pickTarget(probe.scene, position);
+    }
+    return { hits, snapshot };
+  };
+  try {
+    await probe.scene.ready;
+    await waitFrames(4);
+    const initial = await pickTarget(probe.scene, initialClosure);
+    source.set(length, record(3, -3));
+    if (independent) source.set(length + 1, record(1, -3));
+    const append = await publish(
+      { count: capacity - length, start: length },
+      { appended, appendedClosure, first, initialClosure, priorTailToAppend: [3, -1.5, 0] }
+    );
+
+    source.set(length - 5, record(-2, 0));
+    source.set(length - 4, record(0, 0));
+    const edit = await publish(
+      { count: 2, start: length - 5 },
+      { incoming: [-2.5, 1, 0], outgoing: [0.5, 1, 0], staleIncoming: [-2, 2, 0], staleOutgoing: [0.5, 2, 0] }
+    );
+
+    source.setCount(length - 2);
+    const shrink = await publish({ count: 0 }, { appended, appendedClosure, first, oldTail, shrunkClosure });
+
+    source.set(length - 2, record(2, 2));
+    source.set(length - 1, record(2, 0));
+    source.set(length, record(2, -2));
+    if (independent) source.set(length + 1, record(1, -2));
+    const regrow = await publish(
+      { count: 0 },
+      {
+        appended,
+        appendedClosure,
+        first,
+        oldTail,
+        restored,
+        restoredClosure: [-0.5, -2.5, 0],
+        restoredTail: [2, 1, 0],
+        shrunkClosure
+      }
+    );
+
+    for (let index = 0; index < length; index += 1) source.set(index, record(-2, 1));
+    source.set(0, record(-2, -1));
+    source.set(length - 2, record(2, 1));
+    source.set(length - 1, record(2, -0.5));
+    source.setCount(length);
+    const replace = await publish(undefined, {
+      first: [-2, 0, 0],
+      last: [2, 0.25, 0],
+      staleFirst: first,
+      staleLast: restored
+    });
+    return { append, edit, initial, regrow, replace, shrink, stride: LINE_VERTEX.stride };
+  } finally {
+    probe.scene.remove();
+    await waitFrames(3);
+  }
+}
+
+async function pickTarget(targetScene, worldPosition) {
+  return (await pickAtPosition(targetScene, worldPosition))?.target ?? null;
+}
+
+async function pickAtPosition(targetScene, worldPosition) {
+  const projection = targetScene.getClientPoint(worldPosition);
+  if (!projection) throw new Error('The workload position could not be projected.');
+  return targetScene.pick(projection.clientX, projection.clientY);
+}
+
 /** Runs one observer-backed structural operation for each named matrix profile. */
 async function runProfileProbe() {
   if (profile.mode === 'shader-coverage') {
@@ -802,15 +1300,7 @@ async function runProfileProbe() {
     };
   }
   if (profile.mode === 'labels-10k') {
-    if (!profileLayers.labels || !labelSource) throw new Error('The label workload did not create its packed source.');
-    triggerLabelUpdate();
-    labelSource.at(0).text = 'value-000000';
-    await waitFrames(8);
-    return {
-      expectedNumericWriteBytes: LABEL_COUNT * LABEL.stride,
-      profile: profile.name,
-      snapshot: observer.snapshot()
-    };
+    return { profile: profile.name, ...(await labelEditTrafficProbe(observer)) };
   }
   if (profile.mode === 'camera-composition') {
     const { camera: followCamera, frame } = profileLayers;
@@ -884,7 +1374,7 @@ async function runProfileProbe() {
   throw new Error(`No matrix probe is available for profile ${profile.name}.`);
 }
 
-function createLabelBuffer(count) {
+function createLabelBuffer(count, text) {
   const source = new LabelBuffer({ capacity: count });
   for (let index = 0; index < count; index += 1) {
     const column = index % 100;
@@ -893,10 +1383,130 @@ function createLabelBuffer(count) {
       color: [0.46, 0.73, 0, 0.9],
       position: [(column - 49.5) * 0.45, (row - 49.5) * 0.45, 0],
       scale: 12,
-      text: `label-${String(index).padStart(6, '0')}`
+      text: text ?? `label-${String(index).padStart(6, '0')}`
     });
   }
   return source;
+}
+
+async function labelEditTrafficProbe(observer) {
+  const labels = profileLayers.labels;
+  if (!labels) throw new Error('The label workload did not create its layer.');
+  observer.reset();
+  const source = createLabelBuffer(LABEL_COUNT, 'car 123');
+  labels.source = source;
+  await waitForLabelGlyphWrite(observer, LABEL_COUNT * 216);
+
+  const index = LABEL_COUNT / 2;
+  const label = source.at(index);
+  const range = { count: 1, start: index };
+  observer.reset();
+  label.text = 'car 124';
+  labels.publish(range);
+  await waitForLabelGlyphWrite(observer);
+  const text = observer.snapshot();
+
+  const observe = async edit => {
+    observer.reset();
+    edit();
+    await waitFrames(3);
+    return observer.snapshot();
+  };
+  const snapshot = await observe(() => publishLabelPositions(labels, source, 0.08));
+  const position = await observe(() => {
+    label.position.z += 0.01;
+    labels.publish(range);
+  });
+  const color = await observe(() => {
+    label.color = [1, 1, 1, 1];
+    labels.publish(range);
+  });
+
+  return { color, index, position, snapshot, text };
+}
+
+async function waitForLabelGlyphWrite(observer, exactBytes) {
+  for (let frame = 0; frame < 60; frame += 1) {
+    if (
+      observer
+        .snapshot()
+        .writes.some(
+          write =>
+            write.usage & GPUBufferUsage.STORAGE &&
+            (exactBytes === undefined ? write.size > LABEL.stride : write.size === exactBytes)
+        )
+    ) {
+      // An asynchronous rebuild uploads before it requests the next color frame.
+      await waitFrames(2);
+      return;
+    }
+    await waitFrames(0);
+  }
+  throw new Error('The published label edit did not upload glyphs.');
+}
+
+async function openLabelOutputProbe() {
+  const edited = createLabelOutputScene(0, 'car 123');
+  const reference = createLabelOutputScene(320, 'car 123');
+  labelOutputProbe = { edited, reference };
+  document.body.append(edited.scene, reference.scene);
+  await Promise.all([edited.scene.ready, reference.scene.ready]);
+}
+
+async function publishLabelOutputEdits(superseded, latest) {
+  if (!labelOutputProbe) throw new Error('The label output probe is unavailable.');
+  const { edited, reference } = labelOutputProbe;
+  const label = edited.labels.source.at(1);
+  for (const text of [superseded, latest]) {
+    label.text = text;
+    edited.labels.publish({ count: 1, start: 1 });
+    await waitFrames(0);
+  }
+  const nextReference = createLabelOutputScene(320, latest);
+  labelOutputProbe.reference = nextReference;
+  reference.scene.replaceWith(nextReference.scene);
+  await nextReference.scene.ready;
+}
+
+function createLabelOutputScene(left, text) {
+  const probeScene = document.createElement('nve-scene');
+  probeScene.style.cssText = `position:fixed;left:${left}px;top:0;width:320px;height:192px;background:black;z-index:1`;
+  const probeCamera = document.createElement('nve-scene-camera');
+  probeCamera.setAttribute('behavior', 'top');
+  probeCamera.setAttribute('altitude', '6');
+  probeCamera.setAttribute('frustum-height', '6');
+  const labels = document.createElement('nve-scene-labels');
+  labels.source = createLabelOutputSource(text);
+  labels.interactive = true;
+  probeScene.append(probeCamera, labels);
+  return { labels, scene: probeScene };
+}
+
+function createLabelOutputSource(text) {
+  // Offscreen labels keep the length-changing edits on the asynchronous preparation path.
+  const records = Array.from({ length: LABEL_COUNT }).fill({ position: [100, 100, 0], text: 'car 123' });
+  records[0] = { color: 'red', featureId: 101, position: [0, -1.75, 0], scale: 40, text: 'ahead' };
+  records[1] = { color: 'lime', featureId: 102, position: [0, 0, 0], scale: 40, text };
+  records[2] = { color: 'blue', featureId: 103, position: [0, 1.75, 0], scale: 40, text: 'behind' };
+  return new LabelBuffer({ records });
+}
+
+async function pickLabelOutputProbe(points) {
+  if (!labelOutputProbe) throw new Error('The label output probe is unavailable.');
+  const { edited } = labelOutputProbe;
+  const hits = [];
+  for (const [x, y] of points) {
+    const hit = await edited.scene.pick(x + 0.5, y + 0.5);
+    hits.push(hit ? { featureId: hit.featureId, target: hit.target } : null);
+  }
+  return hits;
+}
+
+async function closeLabelOutputProbe() {
+  labelOutputProbe?.edited.scene.remove();
+  labelOutputProbe?.reference.scene.remove();
+  labelOutputProbe = undefined;
+  await waitFrames(3);
 }
 
 async function shaderCoverageProbe() {

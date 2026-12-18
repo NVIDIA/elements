@@ -14,7 +14,7 @@ import {
   getPackedRecordKind,
   isPackedRecordSource,
   type AnyPackedRecordSource,
-  type ScenePublishOptions
+  type SceneMarkerPublishOptions
 } from '../../records/packed-record-source.js';
 import {
   publishPackedRecords,
@@ -119,7 +119,7 @@ export function setLayerCount(layer: HTMLElement, value: number | undefined): vo
   notifyOwningScene(layer);
 }
 
-export function publishLayerInstances(layer: HTMLElement, options?: ScenePublishOptions): void {
+export function publishLayerInstances(layer: HTMLElement, options?: SceneMarkerPublishOptions): void {
   const state = getLayerState(layer);
   const source = state.source;
   if (source === null) return;

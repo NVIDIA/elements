@@ -69,7 +69,7 @@ export const BufferSource = {
 export const WarehouseClearance = {
   render: () => html`
     <div id="warehouse-clearance" nve-layout="column gap:md pad:md">
-      <nve-scene aria-label="Teal travel area and amber clearance zones around six pallet stacks" style="width: 100%; aspect-ratio: 1.6; max-height: 420px; background: #0b1624">
+      <nve-scene aria-label="Teal travel area and amber clearance zones around six pallet stacks" style="width: 100%; aspect-ratio: 1.6; max-height: 420px">
         <nve-scene-camera behavior="orbit" projection="perspective" distance="23" polar-angle="0.73" azimuth="-1.3"></nve-scene-camera>
         <nve-scene-polygon color="#eda83b" geometry='{"outer":[[-9,-6],[9,-6],[9,6],[-9,6]]}'></nve-scene-polygon>
         <nve-scene-polygon id="travel-area" color="#167e80" source='[{"position":[0,0,0.01]}]'></nve-scene-polygon>

@@ -435,7 +435,7 @@ export const Lidar = {
  */
 export const WarehouseScan = {
   render: () => html`
-    <nve-scene aria-label="Warehouse scan with one million points, a forklift and three rows of pallet racks" style="height: 100%; min-height: 480px; background: #09121c">
+    <nve-scene aria-label="Warehouse scan with one million points, a forklift and three rows of pallet racks" style="height: 100%; min-height: 480px">
       <nve-scene-camera behavior="orbit" projection="perspective" target="[-0.55,-0.7,0.35]" distance="26" polar-angle="1.04" azimuth="-1.12" vertical-field-of-view="0.76"></nve-scene-camera>
       <nve-scene-points id="warehouse-scan" size="1.8"></nve-scene-points>
     </nve-scene>

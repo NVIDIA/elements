@@ -9,6 +9,8 @@ import {
 import { maximumStoragePartitionByteLength, planStoragePartitions } from '../gpu/partition.js';
 import type { StoragePartition, StoragePartitionSourceRange } from '../gpu/partition.js';
 import type { SceneGPUDevice } from '../gpu/platform.js';
+import type { SharedInstanceBufferLease } from '../gpu/shared-instance-buffer.js';
+import type { RangeInterval } from '../structures/range-interval.js';
 import { lineJoinCount, lineSegmentCount } from '../algorithms/line-topology.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
 import { PICK_UNIFORM_OFFSETS } from './picking/uniform-offsets.js';
@@ -27,23 +29,38 @@ export interface ConnectedLineDrawPartition {
 export interface InstanceAllocation {
   readonly byteLength: number;
   readonly key: string;
+  readonly initialRanges?: readonly RangeInterval[];
   readonly linePartitions?: readonly ConnectedLineDrawPartition[];
   readonly partitions?: readonly StoragePartition[];
   readonly primitiveRecordCount: number;
   readonly stride: number;
 }
 
-export function getInstanceAllocation(item: SceneRenderItem, device: SceneGPUDevice): InstanceAllocation {
+export function getMarkerInstanceByteLength(
+  source: { readonly bytes: Uint8Array | null; readonly count: number },
+  previous?: Pick<SharedInstanceBufferLease, 'bytes' | 'byteLength'>
+): number {
+  // A new snapshot can have different records beyond its active prefix.
+  const retainedByteLength = previous && previous.bytes === source.bytes ? previous.byteLength : 0;
+  return Math.max(source.count * MARKER.stride, retainedByteLength);
+}
+
+export function getInstanceAllocation(
+  item: SceneRenderItem,
+  device: SceneGPUDevice,
+  previous?: Pick<SharedInstanceBufferLease, 'bytes' | 'byteLength'>
+): InstanceAllocation {
   if (isMarkerRenderItem(item)) {
+    const byteLength = getMarkerInstanceByteLength(item.data, previous);
     return {
-      byteLength: item.data.count * MARKER.stride,
-      key: `marker/${item.data.count}`,
+      byteLength,
+      key: `marker/${byteLength}`,
       primitiveRecordCount: 1,
       stride: MARKER.stride
     };
   }
   if (item.type === 'mesh') throw new TypeError('Mesh geometry uses its own instance partition owner.');
-  if (item.type === 'line') return getLineAllocation(item, device);
+  if (item.type === 'line') return getLineAllocation(item, device, previous);
   if (item.type === 'point' && item.data.planar) return getPlanarAllocation(item.data, device);
   const stride = item.type === 'point' ? POINT.stride : TRIANGLE_VERTEX.stride;
   const primitiveRecordCount = item.type === 'triangle' ? 3 : 1;
@@ -55,17 +72,47 @@ export function getInstanceAllocation(item: SceneRenderItem, device: SceneGPUDev
   };
 }
 
+export function partitionHasActiveRecords(
+  item: SceneRenderItem,
+  partition: Pick<StoragePartition, 'firstRecord'>
+): boolean {
+  if (item.type === 'line') return item.data.count > 0;
+  return !isMarkerRenderItem(item) || partition.firstRecord < item.data.count;
+}
+
+export function getActivePartitionRecordCount(
+  count: number,
+  { firstRecord, recordCount }: Pick<StoragePartition, 'firstRecord' | 'recordCount'>
+): number {
+  return Math.max(0, Math.min(recordCount, count - firstRecord));
+}
+
 function getPlanarAllocation(
-  { count, capacity }: { count: number; capacity: number },
+  { count, capacity, countLimit }: { count: number; capacity: number; countLimit?: number },
   device: SceneGPUDevice
 ): InstanceAllocation {
   const stride = POINT.stride;
   const byteLength = capacity * stride;
-  const allocation = { byteLength, key: `planar/${capacity}/${count}`, primitiveRecordCount: 1, stride };
-  if (count === capacity && byteLength <= maximumStoragePartitionByteLength(device)) return allocation;
+  // Shader color offsets depend on the bound storage size. Keep it stable across scans.
+  const reserved = countLimit ?? capacity;
+  const initialRanges =
+    count < reserved
+      ? [
+          { offset: 0, size: count * 12 },
+          { offset: capacity * 12, size: count * 4 }
+        ]
+      : undefined;
+  const allocation = {
+    byteLength,
+    key: `planar/${capacity}/${reserved}`,
+    initialRanges,
+    primitiveRecordCount: 1,
+    stride
+  };
+  if (reserved === capacity && byteLength <= maximumStoragePartitionByteLength(device)) return allocation;
 
   // Each GPU partition stores its own position plane followed by its color plane.
-  const partitions = planStoragePartitions({ device, byteLength: count * stride, stride }).map(partition => {
+  const partitions = planStoragePartitions({ device, byteLength: reserved * stride, stride }).map(partition => {
     const { firstRecord, recordCount } = partition;
     return {
       ...partition,
@@ -111,10 +158,44 @@ export function writeInstancePartitionUniforms(
   );
 }
 
-function getLineAllocation(item: LineRenderItem, device: SceneGPUDevice): InstanceAllocation {
+function getLineAllocation(
+  item: LineRenderItem,
+  device: SceneGPUDevice,
+  previous: Pick<SharedInstanceBufferLease, 'bytes' | 'byteLength'> | undefined
+): InstanceAllocation {
+  const maximum = maximumStoragePartitionByteLength(device);
   const byteLength = item.data.count * LINE_VERTEX.stride;
+  if (byteLength <= maximum) return getSingleLineAllocation({ item, device, maximum, previous });
   if (item.topology === 'segments') return getSegmentLineAllocation(item, device, byteLength);
-  return getConnectedLineAllocation(item, device, byteLength);
+  return getConnectedLineAllocation(item, byteLength, Math.floor(maximum / LINE_VERTEX.stride));
+}
+
+function getSingleLineAllocation(options: {
+  readonly item: LineRenderItem;
+  readonly device: SceneGPUDevice;
+  readonly maximum: number;
+  readonly previous?: Pick<SharedInstanceBufferLease, 'bytes' | 'byteLength'>;
+}): InstanceAllocation {
+  const { item, device, maximum, previous } = options;
+  const stride = LINE_VERTEX.stride;
+  const { bytes, capacity, count, countLimit } = item.data;
+  const activeBytes = count * stride;
+  const block = item.topology === 'segments' ? 2 * stride : stride;
+  const requested = (countLimit ?? capacity) * stride;
+  const reserved = requested - (requested % block);
+  const retained = previous && previous.bytes.byteLength === bytes?.byteLength ? previous.byteLength : 0;
+  const available = Math.max(activeBytes, retained <= maximum ? retained : 0, reserved <= maximum ? reserved : 0);
+  const byteLength = available - (available % block);
+  const primitiveRecordCount = item.topology === 'segments' ? 2 : Math.max(1, byteLength / stride);
+  return {
+    byteLength,
+    initialRanges: activeBytes < byteLength ? [{ offset: 0, size: activeBytes }] : undefined,
+    key: `line/${item.topology}/${byteLength / stride}/single`,
+    linePartitions: [completeConnectedLineDraw(item)],
+    partitions: planStoragePartitions({ byteLength, device, primitiveRecordCount, stride }),
+    primitiveRecordCount,
+    stride
+  };
 }
 
 function getSegmentLineAllocation(
@@ -147,27 +228,9 @@ function getSegmentLineAllocation(
 
 function getConnectedLineAllocation(
   item: LineRenderItem,
-  device: SceneGPUDevice,
-  byteLength: number
+  byteLength: number,
+  maximumRecords: number
 ): InstanceAllocation {
-  const maximum = maximumStoragePartitionByteLength(device);
-  if (byteLength <= maximum) {
-    const partitions = planStoragePartitions({
-      byteLength,
-      device,
-      primitiveRecordCount: item.data.count,
-      stride: LINE_VERTEX.stride
-    });
-    return {
-      byteLength,
-      key: `line/${item.topology}/${item.data.count}/single`,
-      linePartitions: [completeConnectedLineDraw(item)],
-      partitions,
-      primitiveRecordCount: item.data.count,
-      stride: LINE_VERTEX.stride
-    };
-  }
-  const maximumRecords = Math.floor(maximum / LINE_VERTEX.stride);
   if (maximumRecords < 3) {
     throw new RangeError('The device cannot bind the records required for one connected line segment.');
   }

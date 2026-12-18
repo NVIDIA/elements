@@ -15,6 +15,22 @@ import type { Matrix4, Quaternion, Vec3 } from './types.js';
 
 const box: SceneBounds = { minimum: [-1, -2, -3], maximum: [2, 3, 4] };
 
+describe(BoundsAccumulator.name, () => {
+  it('merges exact extrema without sharing storage or expanding empty bounds', () => {
+    const scene = new BoundsAccumulator();
+    const layer = new BoundsAccumulator();
+    scene.merge(layer);
+    expect(scene.bounds).toBeNull();
+    layer.include([-0, -2, 3]);
+    scene.merge(layer);
+    scene.include([1, 4, -5]);
+    expect(layer.bounds).toEqual({ minimum: [-0, -2, 3], maximum: [0, -2, 3] });
+    layer.include([-1, 8, 10]);
+    scene.merge(new BoundsAccumulator());
+    expect(scene.bounds).toEqual({ minimum: [-0, -2, -5], maximum: [1, 4, 3] });
+  });
+});
+
 function cornerBounds(bounds: SceneBounds, matrix: Matrix4): SceneBounds {
   const result = new BoundsAccumulator();
   for (const corner of boundsCorners(bounds)) result.include(transformPointMat4(matrix, corner));

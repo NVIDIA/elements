@@ -13,7 +13,7 @@ import {
   isPackedRecordSource,
   type AnyPackedRecordSource,
   type ExternalMarkerSource,
-  type ScenePublishOptions
+  type SceneMarkerPublishOptions
 } from '../../records/packed-record-source.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
@@ -123,12 +123,12 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
   }
 
   /**
-   * Synchronously captures changed instance records for this layer. Start and count select
-   * a range. activeCount selects the active prefix and defaults to the source count.
-   * Invalid input makes the layer inert until a valid publication. Each layer retains
-   * its own snapshot. For mesh vertices or indices, use publishGeometry().
+   * Captures instance geometry for this layer and feature IDs for the entire source.
+   * Use start and count for one range or ranges for a batch. Includes newly active records.
+   * Invalid options throw. Invalid geometry hides the layer until a valid publication.
+   * For mesh vertices or indices, use publishGeometry().
    */
-  publish(options?: ScenePublishOptions): void {
+  publish(options?: SceneMarkerPublishOptions): void {
     publishLayerInstances(this, options);
   }
 

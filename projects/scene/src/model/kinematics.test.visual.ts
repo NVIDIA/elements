@@ -446,6 +446,21 @@ describe('example kinematics preservation', () => {
             const wrapper = document.querySelector<HTMLElement>('#lerobot-episode-replay')!;
             const output = wrapper.querySelector<HTMLOutputElement>('#lerobot-frame-time')!;
             if (!output.value.startsWith('Frame 0 / 961')) throw new Error(output.value);
+            const paths = actual.querySelectorAll('nve-scene-lines');
+            const pathErrors = Array.from(paths, (layer, side) => {
+              const source = layer.source;
+              if (!source || !('at' in source) || source.count * 2 !== points.length) return 'Invalid path length';
+              const color = side === 0 ? [0, 1, 1, 1] : [1, 0, 1, 1];
+              for (let index = 0; index < source.count; index++) {
+                const vertex = source.at(index);
+                const expected = points[2 * index + side]!;
+                if (vertex.width !== 2 || !vertex.color.every((channel, i) => channel === color[i]))
+                  return `Style at ${index}`;
+                if (!vertex.position.toArray().every((value, i) => Math.abs(value - expected[i]!) < 1e-7))
+                  return `Position at ${index}`;
+              }
+              return null;
+            });
             wrapper.before(actual);
             wrapper.hidden = true;
             for (const layer of actual.querySelectorAll('nve-scene-gridlines, nve-scene-axes, nve-scene-lines'))
@@ -542,6 +557,7 @@ describe('example kinematics preservation', () => {
             }
             return {
               maxPointError,
+              pathErrors,
               equal,
               visible,
               count: values.length,
@@ -562,6 +578,7 @@ describe('example kinematics preservation', () => {
       }
     );
     expect(result.count).toBe(1924);
+    expect(result.pathErrors).toEqual([null, null]);
     expect(result.bodyCount).toBe(7);
     expect(result.jointCount).toBe(6);
     expect(result.visible).toBe(true);

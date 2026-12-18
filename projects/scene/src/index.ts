@@ -32,7 +32,7 @@ export type {
   RecordBufferOptions
 } from './internal/records/packed-record-buffer.js';
 export type { SceneColor } from './internal/color/types.js';
-export type { ScenePublishOptions } from './internal/records/packed-record-source.js';
+export type { SceneMarkerPublishOptions, ScenePublishOptions } from './internal/records/packed-record-source.js';
 export type { TriangleVertex, TriangleVertexInit, TriangleVertexSource } from './internal/layers/triangles/buffer.js';
 export type {
   SceneClick,

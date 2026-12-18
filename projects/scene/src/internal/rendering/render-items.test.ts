@@ -40,4 +40,29 @@ describe('render item classification', () => {
     expect(isMeshRenderItem(mesh)).toBe(true);
     expect(isOpaqueItem(mesh)).toBe(true);
   });
+
+  it('skips the opaque pass when all visible mesh instances are translucent', () => {
+    const mesh = createMeshItem();
+    const item = {
+      ...mesh,
+      data: { ...mesh.data, identityInstance: false },
+      instances: { ...createMarkerItem().data, opaque: false, transparent: true }
+    };
+    expect([isOpaqueItem(item), isTransparentItem(item)]).toEqual([false, true]);
+  });
+
+  it('allows material transparency only when mesh instances can contribute pixels', () => {
+    const mesh = createMeshItem();
+    const data = { ...mesh.data, identityInstance: false, transparent: true };
+    const item = { ...mesh, data, instances: createMarkerItem().data };
+    expect([isOpaqueItem(item), isTransparentItem(item)]).toEqual([true, true]);
+    const invisible = { ...item, instances: { ...item.instances, opaque: false, transparent: false } };
+    expect([isOpaqueItem(invisible), isTransparentItem(invisible)]).toEqual([false, false]);
+  });
+
+  it('keeps identity meshes independent of the empty instance buffer', () => {
+    const mesh = createMeshItem();
+    const item = { ...mesh, data: { ...mesh.data, transparent: true }, instances: createMarkerItem(0).data };
+    expect([isOpaqueItem(item), isTransparentItem(item)]).toEqual([true, true]);
+  });
 });

@@ -4,8 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureTestMeshGeometry, createGpu, createMeshItem } from '../../../../test/rendering.js';
 import { scenePlatform } from '../../gpu/platform.js';
 import { composePreciseMat4, identityMat4 } from '../../math/mat4.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
 import { createPickPipelines } from '../../rendering/picking/pipelines.js';
 import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
+import type { MeshRenderItem } from '../../rendering/render-items.js';
+import { MarkerBuffer } from '../markers/buffer.js';
+import {
+  publishLayerInstances,
+  setLayerCount,
+  setLayerInstances,
+  takeMarkerLayerRenderData
+} from '../markers/layer-state.js';
 import { MeshRenderer } from './renderer.js';
 import {
   getMeshRenderData,
@@ -264,6 +273,74 @@ describe('MeshRenderer', () => {
     expect(renderer.readyFor(item)).toBe(false);
   });
 
+  it('clips retained nonindexed instance partitions in color and picking', () => {
+    expectRetainedInstancePartitions(false);
+  });
+
+  it('clips retained indexed instance partitions in color and picking', () => {
+    expectRetainedInstancePartitions(true);
+  });
+
+  it('uploads hidden edits when the layer count limit rises from zero', () => {
+    const gpu = createGpu();
+    renderer = new MeshRenderer(gpu.device, 'bgra8unorm');
+    const item = createMeshItem();
+    const source = new MarkerBuffer({ records: [{}, {}] });
+    setLayerInstances(item.layer, source);
+    publishLayerInstances(item.layer, { start: 0, count: 1 });
+    const projection = identityMat4();
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+    const allocations = gpu.buffers.length;
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    writes.mockClear();
+    setLayerCount(item.layer, 0);
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+    setLayerCount(item.layer, 2);
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+    expect(writes).not.toHaveBeenCalled();
+    expect(gpu.buffers).toHaveLength(allocations);
+
+    setLayerCount(item.layer, 0);
+    source.at(1).position.x = 7;
+    publishLayerInstances(item.layer, { start: 1, count: 1 });
+    const hidden = takeMeshInstanceItem(item);
+    renderer.prepare(hidden, projection);
+    renderer.draw(gpu.pass, hidden, false);
+    expect(gpu.pass.draw).not.toHaveBeenCalled();
+    expect(writes).not.toHaveBeenCalled();
+
+    setLayerCount(item.layer, 2);
+    const restored = takeMeshInstanceItem(item);
+    renderer.prepare(restored, projection);
+    renderer.draw(gpu.pass, restored, false);
+    expect(gpu.pass.draw).toHaveBeenCalledExactlyOnceWith(3, 2);
+    const upload = writes.mock.calls.find(([, , data]) => data instanceof Uint8Array)?.[2];
+    expect(upload?.byteLength).toBe(2 * MARKER.stride);
+    expect(new DataView(upload!.buffer, upload!.byteOffset).getFloat32(MARKER.stride, true)).toBe(7);
+  });
+
+  it('loads a new instance capture when an empty layer becomes visible again', () => {
+    const gpu = createGpu();
+    renderer = new MeshRenderer(gpu.device, 'bgra8unorm');
+    const item = createMeshItem();
+    const projection = identityMat4();
+    setLayerInstances(item.layer, new MarkerBuffer({ records: [{}] }));
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+
+    setLayerCount(item.layer, 0);
+    setLayerInstances(item.layer, new MarkerBuffer({ records: [{ position: [7, 0, 0] }] }));
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    writes.mockClear();
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+    expect(writes).not.toHaveBeenCalled();
+
+    setLayerCount(item.layer, 1);
+    renderer.prepare(takeMeshInstanceItem(item), projection);
+    const upload = writes.mock.calls.find(([, , data]) => data instanceof Uint8Array)?.[2];
+    expect(upload?.byteLength).toBe(MARKER.stride);
+    expect(new DataView(upload!.buffer, upload!.byteOffset).getFloat32(0, true)).toBe(7);
+  });
+
   it('uploads the mesh ID at its uniform offset and uses the matching pick pipeline', () => {
     const gpu = createGpu();
     renderer = new MeshRenderer(gpu.device, 'bgra8unorm');
@@ -311,3 +388,97 @@ describe('MeshRenderer', () => {
     for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledTimes(1);
   });
 });
+
+function takeMeshInstanceItem(item: MeshRenderItem): MeshRenderItem {
+  return {
+    ...item,
+    data: takeMeshLayerRenderData(item.layer),
+    instances: takeMarkerLayerRenderData(item.layer)
+  };
+}
+
+function expectRetainedInstancePartitions(indexed: boolean): void {
+  const gpu = createGpu();
+  const device = {
+    ...gpu.device,
+    limits: { maxStorageBufferBindingSize: 2 * MARKER.stride, maxBufferSize: 4096 }
+  };
+  const mesh = new MeshRenderer(device, 'bgra8unorm');
+  renderer = mesh;
+  const item = createMeshItem();
+  if (indexed) setMeshGeometryProperty(item.layer, 'indices', new Uint32Array([0, 1, 2]));
+  const source = new MarkerBuffer({ records: [{}, {}, {}, {}, { color: [1, 1, 1, 0.5] }] });
+  setLayerInstances(item.layer, source);
+  publishLayerInstances(item.layer, { start: 0, count: 1 });
+  const projection = identityMat4();
+  mesh.prepare(takeMeshInstanceItem(item), projection);
+  const allocations = gpu.buffers.length;
+  const writes = vi.mocked(device.queue.writeBuffer);
+  const draws = indexed ? gpu.pass.drawIndexed : gpu.pass.draw;
+  const pipelines = createPickPipelines(device).mesh;
+  const ids: number[] = [];
+  for (const [count, expected, pickIds] of [
+    [
+      3,
+      [
+        [3, 2],
+        [3, 1]
+      ],
+      [42, 44]
+    ],
+    [1, [[3, 1]], [42]]
+  ] as const) {
+    publishLayerInstances(item.layer, { ranges: [], activeCount: count });
+    const shrunk = takeMeshInstanceItem(item);
+    writes.mockClear();
+    mesh.prepare(shrunk, projection);
+    expect(gpu.buffers).toHaveLength(allocations);
+    expect(writes).not.toHaveBeenCalled();
+    for (const transparent of [false, true]) {
+      draws.mockClear();
+      mesh.draw(gpu.pass, shrunk, transparent);
+      expect(draws.mock.calls).toEqual(expected);
+    }
+    draws.mockClear();
+    writes.mockImplementation((_, offset, data) => {
+      if (offset === PICK_UNIFORM_OFFSETS.mesh && data instanceof Uint32Array) ids.push(data[0]!);
+    });
+    mesh.drawPick({ item: shrunk, pass: gpu.pass, pickId: 42, pipelines, transparent: false });
+    writes.mockReset();
+    expect(draws.mock.calls).toEqual(expected);
+    expect(ids.splice(0)).toEqual(pickIds);
+  }
+
+  source.at(4).position.x = 7;
+  publishLayerInstances(item.layer, { ranges: [], activeCount: 5 });
+  const regrown = takeMeshInstanceItem(item);
+  mesh.prepare(regrown, projection);
+  expect(gpu.buffers).toHaveLength(allocations);
+  expect(writes.mock.calls.map(([, offset, data]) => [offset, data.byteLength])).toEqual([
+    [MARKER.stride, MARKER.stride],
+    [0, 2 * MARKER.stride],
+    [0, MARKER.stride]
+  ]);
+  const restoredTail = writes.mock.calls[2]![2];
+  expect(new DataView(restoredTail.buffer, restoredTail.byteOffset).getFloat32(0, true)).toBe(7);
+  draws.mockClear();
+  mesh.draw(gpu.pass, regrown, true);
+  expect(draws.mock.calls).toEqual([
+    [3, 2],
+    [3, 2],
+    [3, 1]
+  ]);
+
+  writes.mockClear();
+  const movedProjection = composePreciseMat4([1, 0, 0], [0, 0, 0, 1]);
+  setLayerCount(item.layer, 3);
+  mesh.prepare(takeMeshInstanceItem(item), movedProjection);
+  expect(writes).toHaveBeenCalledTimes(2);
+  expect(writes.mock.calls.every(([, , data]) => data instanceof Float32Array)).toBe(true);
+
+  writes.mockClear();
+  setLayerCount(item.layer, 5);
+  mesh.prepare(takeMeshInstanceItem(item), movedProjection);
+  expect(writes).toHaveBeenCalledExactlyOnceWith(expect.anything(), 0, expect.any(Float32Array));
+  expect(gpu.buffers).toHaveLength(allocations);
+}

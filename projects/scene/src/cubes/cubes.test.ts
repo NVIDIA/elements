@@ -10,7 +10,10 @@ import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import { SphereBuffer } from '../internal/layers/markers/semantic-buffer.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import './define.js';
-import { createExternalRecordFixture } from '../../test/records.js';
+import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
+import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
+import { takeMarkerLayerRenderData, takeMarkerLayerFeatureIdSnapshot } from '../internal/layers/markers/layer-state.js';
+import { createExternalRecordFixture, readMarker } from '../../test/records.js';
 
 class ThrowingMarkerLayer extends MarkerLayerElement<CubeBuffer, object> {
   constructor() {
@@ -114,4 +117,141 @@ describe(SceneCubes.metadata.tag, () => {
     expect(layer.source).toBeNull();
     expect(error).toHaveBeenCalledOnce();
   });
+
+  it('publishes merged dirty ranges once and retains gaps and other layers’ snapshots', async () => {
+    fixture = await createFixture(html`
+      <nve-scene>
+        <nve-scene-cubes></nve-scene-cubes>
+        <nve-scene-cubes></nve-scene-cubes>
+      </nve-scene>
+    `);
+    const scene = required(fixture.querySelector('nve-scene'), 'Expected a Scene fixture.');
+    const [first, second] = fixture.querySelectorAll<SceneCubes>(SceneCubes.metadata.tag);
+    const layer = required(first, 'Expected the first cubes layer.');
+    const other = required(second, 'Expected the second cubes layer.');
+    await Promise.all([elementIsStable(layer), elementIsStable(other)]);
+    const records = new CubeBuffer({ records: [{}, {}, {}, {}, {}, {}] });
+    layer.source = records;
+    other.source = records;
+    takeMarkerLayerRenderData(layer);
+    takeMarkerLayerRenderData(other);
+    const notify = vi.fn();
+    const unobserve = registerSceneRenderNotifications(scene, notify);
+
+    for (const index of [0, 1, 2, 3, 5]) records.at(index).position.x = index + 10;
+    layer.publish({
+      ranges: [
+        { start: 5, count: 1 },
+        { start: 2, count: 1 },
+        { start: 1, count: 1 },
+        { start: 0, count: 2 },
+        { start: 3, count: 0 }
+      ]
+    });
+    unobserve();
+
+    const changed = takeMarkerLayerRenderData(layer);
+    const retained = takeMarkerLayerRenderData(other);
+    expect(notify).toHaveBeenCalledExactlyOnceWith(layer, 'render');
+    expect(changed.uploadRanges).toEqual([
+      { offset: 0, size: 3 * MARKER.stride },
+      { offset: 5 * MARKER.stride, size: MARKER.stride }
+    ]);
+    expect(readPositions(changed)).toEqual([10, 11, 12, 0, 0, 15]);
+    expect(retained.uploadRanges).toEqual([]);
+    expect(readPositions(retained)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it('includes a growing prefix without publishing unlisted active records', async () => {
+    fixture = await createFixture(html`<nve-scene-cubes></nve-scene-cubes>`);
+    const layer = required(fixture.querySelector<SceneCubes>(SceneCubes.metadata.tag), 'Expected cubes fixture.');
+    await elementIsStable(layer);
+    const records = new CubeBuffer({ records: [{}, {}, {}, { featureId: 31 }] });
+    layer.source = records;
+    takeMarkerLayerRenderData(layer);
+
+    layer.publish({ ranges: [], activeCount: 2 });
+    expect(takeMarkerLayerRenderData(layer)).toMatchObject({ count: 2, uploadRanges: [] });
+    for (const index of [0, 1, 2, 3]) records.at(index).position.x = index + 10;
+    records.at(3).featureId = 42;
+    layer.publish({ ranges: [{ start: 0, count: 1 }] });
+
+    const regrown = takeMarkerLayerRenderData(layer);
+    expect(regrown.count).toBe(4);
+    expect(regrown.uploadRanges).toEqual([
+      { offset: 0, size: MARKER.stride },
+      { offset: 2 * MARKER.stride, size: 2 * MARKER.stride }
+    ]);
+    expect(readPositions(regrown)).toEqual([10, 0, 12, 13]);
+    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 4), 3)).toBe(42);
+  });
+
+  it('rejects malformed batches before changing a published snapshot', async () => {
+    fixture = await createFixture(html`<nve-scene-cubes></nve-scene-cubes>`);
+    const layer = required(fixture.querySelector<SceneCubes>(SceneCubes.metadata.tag), 'Expected cubes fixture.');
+    await elementIsStable(layer);
+    const records = new CubeBuffer({ records: [{}, {}, {}, {}] });
+    layer.source = records;
+    const initial = takeMarkerLayerRenderData(layer);
+    records.at(0).position.x = 10;
+
+    for (const ranges of [undefined, null, {}, [{ start: 0 }], [{ start: '1', count: 1 }], [null]]) {
+      expect(() => Reflect.apply(layer.publish, layer, [{ ranges }])).toThrow(TypeError);
+    }
+    for (const single of [{ start: 0 }, { count: 0 }]) {
+      expect(() => Reflect.apply(layer.publish, layer, [{ ...single, ranges: [] }])).toThrow(TypeError);
+    }
+    for (const invalid of [
+      { start: 4, count: 1 },
+      { start: 2, count: -1 },
+      { start: 2.5, count: 1 }
+    ]) {
+      expect(() => layer.publish({ ranges: [{ start: 0, count: 1 }, invalid], activeCount: 1 })).toThrow(RangeError);
+    }
+    expect(() => layer.publish({ ranges: [], activeCount: 5 })).toThrow(RangeError);
+    const current = takeMarkerLayerRenderData(layer);
+    expect(current).toMatchObject({ count: 4, ready: true, uploadRanges: [], version: initial.version });
+    expect(readPositions(current)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('keeps earlier edits unpublished when later geometry fails validation and recovers on retry', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fixture = await createFixture(html`<nve-scene-cubes></nve-scene-cubes>`);
+    const layer = required(fixture.querySelector<SceneCubes>(SceneCubes.metadata.tag), 'Expected cubes fixture.');
+    await elementIsStable(layer);
+    const records = new CubeBuffer({ records: [{}, {}, { featureId: 3 }] });
+    layer.source = records;
+    takeMarkerLayerRenderData(layer);
+    records.at(0).position.x = 10;
+    records.at(2).featureId = 33;
+    records.mutableBytes.fill(0, 2 * MARKER.stride + 12, 2 * MARKER.stride + 28);
+
+    layer.publish({
+      ranges: [
+        { start: 0, count: 1 },
+        { start: 2, count: 1 }
+      ]
+    });
+    const failed = takeMarkerLayerRenderData(layer);
+    expect(failed).toMatchObject({ count: 0, ready: false, uploadRanges: [] });
+    expect(readPositions(failed)).toEqual([0, 0, 0]);
+    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 3), 2)).toBe(3);
+    expect(error).toHaveBeenCalledOnce();
+
+    records.at(2).orientation.set(0, 0, 0, 1);
+    layer.publish({ ranges: [{ start: 2, count: 1 }] });
+    const recovered = takeMarkerLayerRenderData(layer);
+    expect(recovered).toMatchObject({
+      count: 3,
+      ready: true,
+      uploadRanges: [{ offset: 2 * MARKER.stride, size: MARKER.stride }]
+    });
+    expect(readPositions(recovered)).toEqual([0, 0, 0]);
+    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 3), 2)).toBe(33);
+  });
 });
+
+function readPositions(snapshot: ReturnType<typeof takeMarkerLayerRenderData>): number[] {
+  const bytes = required(snapshot.bytes, 'Expected a marker snapshot.');
+  return Array.from({ length: bytes.length / MARKER.stride }, (_, index) => readMarker(bytes, index).position[0]);
+}

@@ -2,10 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixture, removeFixture } from '@internals/testing';
 import { getLocalPoint, getWorldPoint } from './points.js';
-import { invalidateFrameTransform, registerFrameState, setFrameTransform } from './state.js';
+import { updateFrameRegistry } from './registry.js';
+import {
+  invalidateFrameTransform,
+  registerFrameState,
+  resolveSceneFrameReferences,
+  setFrameTransform
+} from './state.js';
+import { setFrameConstraint } from './constraints.js';
 
 describe('frame point conversion', () => {
   let fixture: HTMLElement | undefined;
@@ -38,6 +45,59 @@ describe('frame point conversion', () => {
     invalidateFrameTransform(parent);
     expect(getWorldPoint(frame, input)).toBeNull();
     expect(getLocalPoint(frame, world)).toBeNull();
+  });
+
+  it('shares ancestor evaluation across point reads until the pose or validity changes', async ({ onTestFinished }) => {
+    fixture = await createFixture();
+    const scene = document.createElement('nve-scene');
+    const root = document.createElement('div');
+    const tip = document.createElement('div');
+    fixture.append(scene);
+    scene.append(root);
+    root.append(tip);
+    registerFrameState(root);
+    registerFrameState(tip);
+    const parent = vi.spyOn(root, 'parentElement', 'get');
+    onTestFinished(() => parent.mockRestore());
+    expect(getWorldPoint(tip, [1, 2, 3])).toEqual([1, 2, 3]);
+    expect(getLocalPoint(root, [3, 2, 1])).toEqual([3, 2, 1]);
+    expect(getLocalPoint(tip, [1, 2, 3])).toEqual([1, 2, 3]);
+    expect(parent).toHaveBeenCalledTimes(1);
+
+    setFrameTransform(root, { position: [1, 0, 0], orientation: [0, 0, 0, 1] });
+    expect(getWorldPoint(tip, [1, 2, 3])).toEqual([2, 2, 3]);
+    setFrameConstraint(root, 'pose', false);
+    expect(getLocalPoint(tip, [2, 2, 3])).toBeNull();
+    setFrameConstraint(root, 'pose', true);
+    expect(getLocalPoint(tip, [2, 2, 3])).toEqual([1, 2, 3]);
+
+    scene.remove();
+    setFrameTransform(root, { position: [5, 0, 0], orientation: [0, 0, 0, 1] });
+    fixture.append(scene);
+    expect(getWorldPoint(tip, [1, 2, 3])).toEqual([6, 2, 3]);
+  });
+
+  it('discards reads from diagnostic listeners when new reference parents take effect', async ({ onTestFinished }) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    fixture = await createFixture();
+    const scene = document.createElement('nve-scene');
+    const model = document.createElement('nve-scene-model');
+    const tool = document.createElement('div');
+    const sensor = document.createElement('div');
+    tool.setAttribute('name', 'tool');
+    sensor.setAttribute('frame', 'absent/tool');
+    fixture.append(scene);
+    scene.append(model, sensor);
+    model.append(tool);
+    const frames = [model, tool, sensor];
+    for (const frame of frames) registerFrameState(frame);
+    updateFrameRegistry(scene, frames, []);
+    const read = vi.fn(() => getWorldPoint(sensor, [0, 0, 0]));
+    model.addEventListener('nve-scene-error', read, { once: true });
+    resolveSceneFrameReferences(scene, frames, []);
+    expect(read).toHaveReturnedWith([0, 0, 0]);
+    expect(getWorldPoint(sensor, [0, 0, 0])).toBeNull();
   });
 
   it('returns null outside a connected scene and after removal', async () => {

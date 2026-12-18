@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SceneFeatureIds } from '../interaction/feature-ids.js';
+import { RangeSet } from '../structures/range-set.js';
 
 export type PackedRecordKind = 'label' | 'line-vertex' | 'marker' | 'point' | 'triangle-vertex';
 
@@ -9,8 +10,24 @@ export type PackedRecordKind = 'label' | 'line-vertex' | 'marker' | 'point' | 't
 export interface ScenePublishOptions {
   readonly activeCount?: number;
   readonly count?: number;
+  readonly ranges?: never;
   readonly start?: number;
 }
+
+/**
+ * Selects a single range or a batch of marker records. Each batch entry requires
+ * nonnegative integer start and count within capacity. Overlapping and adjacent
+ * ranges merge in any order. Gaps keep their captured geometry. An empty batch
+ * selects no explicit edits. The active count defaults to the source count.
+ */
+export type SceneMarkerPublishOptions =
+  | ScenePublishOptions
+  | {
+      readonly activeCount?: number;
+      readonly count?: never;
+      readonly ranges: readonly RecordPublicationRange[];
+      readonly start?: never;
+    };
 
 export interface RecordPublicationRange {
   readonly count: number;
@@ -126,12 +143,23 @@ function isValidRecordRange(capacity: unknown, count: unknown): boolean {
   );
 }
 
-export function resolvePublishOptions(options: {
+interface RecordPublicationOptions {
   readonly capacity: number;
   readonly currentActiveCount: number;
-  readonly requested?: ScenePublishOptions;
+  readonly requested?: SceneMarkerPublishOptions;
+  readonly source?: AnyPackedRecordSource;
   readonly sourceActiveCount: number;
-}): ResolvedRecordPublication {
+}
+
+export function resolvePublishOptions(options: RecordPublicationOptions): ResolvedRecordPublication {
+  const { requested } = options;
+  if (requested && typeof requested === 'object' && 'ranges' in requested) {
+    return resolveMarkerBatch(options, requested);
+  }
+  return resolveSingleRange(options);
+}
+
+function resolveSingleRange(options: RecordPublicationOptions): ResolvedRecordPublication {
   const { capacity, currentActiveCount, requested = {}, sourceActiveCount } = options;
   const activeCount = requested.activeCount ?? sourceActiveCount;
   assertRecordCount(activeCount, capacity, 'Published active count');
@@ -152,6 +180,43 @@ export function resolvePublishOptions(options: {
     }
   }
   return { activeCount, ranges };
+}
+
+function resolveMarkerBatch(
+  options: RecordPublicationOptions,
+  requested: SceneMarkerPublishOptions
+): ResolvedRecordPublication {
+  const { capacity, currentActiveCount, source, sourceActiveCount } = options;
+  if (!source || getPackedRecordKind(source) !== 'marker') {
+    throw new TypeError('Published ranges are supported on marker layers.');
+  }
+  if ('start' in requested || 'count' in requested) {
+    throw new TypeError('Publish options must select either ranges or start and count.');
+  }
+  const activeCount = requested.activeCount === undefined ? sourceActiveCount : requested.activeCount;
+  assertRecordCount(activeCount, capacity, 'Published active count');
+
+  const ranges = collectMarkerRanges(requested.ranges, capacity);
+  if (activeCount > currentActiveCount) ranges.add(currentActiveCount, activeCount - currentActiveCount);
+  return { activeCount, ranges: ranges.snapshot().map(({ offset, size }) => ({ start: offset, count: size })) };
+}
+
+function collectMarkerRanges(input: unknown, capacity: number): RangeSet {
+  if (!Array.isArray(input)) throw new TypeError('Published ranges must be an array.');
+  const entries: readonly unknown[] = input;
+  const ranges = new RangeSet();
+  for (const entry of entries) {
+    if (entry === null || typeof entry !== 'object' || !('start' in entry) || !('count' in entry)) {
+      throw new TypeError('Each published range must provide start and count.');
+    }
+    const { start, count } = entry;
+    if (typeof start !== 'number' || typeof count !== 'number') {
+      throw new TypeError('Published range start and count must be numbers.');
+    }
+    assertRecordRange(start, count, capacity);
+    ranges.add(start, count);
+  }
+  return ranges;
 }
 
 function assertRecordCount(value: number, capacity: number, label: string): void {

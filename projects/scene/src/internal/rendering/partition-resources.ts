@@ -1,7 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneGPUBuffer, SceneGPUBufferDescriptor } from '../gpu/platform.js';
+import type {
+  SceneGPUBindGroup,
+  SceneGPUBuffer,
+  SceneGPUBufferDescriptor,
+  SceneGPURenderPipeline
+} from '../gpu/platform.js';
+
+export type LayerBindGroups = readonly [SceneGPUBindGroup, SceneGPUBindGroup, SceneGPUBindGroup?];
+
+export type LayerPartitionResources = PartitionUniformResources & {
+  readonly bindGroups: WeakMap<SceneGPURenderPipeline, LayerBindGroups>;
+};
 
 interface PartitionUniformResources {
   readonly buffer: SceneGPUBuffer;

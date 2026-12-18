@@ -3,7 +3,7 @@
 
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import {
   WEBGPU_BUFFER_USAGE,
   WebGPUTestRunner,
@@ -74,9 +74,12 @@ type ProfileProbeResult =
       readonly snapshot: WebGPUObserverSnapshot;
     }
   | {
-      readonly expectedNumericWriteBytes: number;
+      readonly color: WebGPUObserverSnapshot;
+      readonly index: number;
+      readonly position: WebGPUObserverSnapshot;
       readonly profile: 'labels-10k';
       readonly snapshot: WebGPUObserverSnapshot;
+      readonly text: WebGPUObserverSnapshot;
     }
   | {
       readonly after: { readonly framePosition: readonly number[]; readonly orbitTheta: number };
@@ -174,6 +177,8 @@ const profiles: readonly ProfileName[] = [
 ];
 const matrixProfiles: readonly ProfileName[] = profiles.slice(4);
 const oitUsage = 0x14;
+const indexBufferUsage = 0x10;
+const geometryBufferUsage = WEBGPU_BUFFER_USAGE.storage | WEBGPU_BUFFER_USAGE.vertex | indexBufferUsage;
 const baselineHarness = process.env.WEBGPU_TEST_BASELINE === '1';
 const legacyBaselineHookTokens: readonly string[] = [
   'nve.scene.pick-driver.set',
@@ -287,14 +292,305 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
     expect(writes[0]?.size).toBe(workload.pointCount * workload.pointStride);
   });
 
-  test('uploads only the published marker range', async () => {
+  test('uploads an opaque planar replacement once and reuses geometry buffers', async () => {
+    await session.call('preparePlanarPoints');
     await session.resetObserver();
-    await session.call('triggerMarkerPublish');
-    const writes = getWebGPUWrites(await session.snapshotObserver(), WEBGPU_BUFFER_USAGE.storage);
-    checks.markerRangeWrites = writes;
+    await session.call('triggerPlanarPointUpdate');
+    const snapshot = await session.snapshotObserver();
+    const writes = getWebGPUWrites(snapshot, geometryBufferUsage);
+    const expectedBytes = workload.pointCount * workload.pointStride;
+    const created = geometryBufferCreates(snapshot);
+    checks.planarReplacement = { created, expectedBytes, writes };
 
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.size).toBe(workload.markerPublishCount * workload.markerStride);
+    expect(writes[0]?.offset).toBe(0);
+    expect(writes[0]?.size).toBeGreaterThanOrEqual(expectedBytes);
+    expect(writes[0]?.size).toBeLessThanOrEqual(expectedBytes * 1.05);
+    expect(created).toHaveLength(0);
+  });
+
+  test('keeps preparation off the GPU, uploads only active points, and reuses buffers when shrinking', async () => {
+    const result = await session.call<{
+      readonly hiddenTail: unknown;
+      readonly hiddenUpdate: unknown;
+      readonly originalTarget: unknown;
+      readonly pendingTail: unknown;
+      readonly pendingTarget: unknown;
+      readonly prepared: WebGPUObserverSnapshot;
+      readonly published: WebGPUObserverSnapshot;
+      readonly retainedFeatureId: number;
+      readonly retainedTarget: unknown;
+      readonly shrink: WebGPUObserverSnapshot;
+      readonly staleTarget: unknown;
+      readonly updatedTarget: unknown;
+    }>('preparedPlanarPublicationProbe');
+    const { prepared, published, shrink, ...hits } = result;
+    const writes = getWebGPUWrites(published, geometryBufferUsage);
+    const shrinkWrites = getWebGPUWrites(shrink, geometryBufferUsage);
+    checks.preparedPlanarPublication = { ...hits, shrinkWrites, writes };
+
+    expect(prepared.submits).toHaveLength(0);
+    expect(prepared.writes).toHaveLength(0);
+    expect(geometryBufferCreates(prepared)).toHaveLength(0);
+    expect(published.submits).toHaveLength(1);
+    expect(writes).toMatchObject([
+      { offset: 0, size: 24 },
+      { offset: 36, size: 8 }
+    ]);
+    expect(geometryBufferCreates(published)).toHaveLength(0);
+    expect(shrink.submits).toHaveLength(1);
+    expect(shrinkWrites).toHaveLength(0);
+    expect(geometryBufferCreates(shrink)).toHaveLength(0);
+    expect(hits).toEqual({
+      hiddenTail: null,
+      hiddenUpdate: null,
+      originalTarget: { index: 0, kind: 'point' },
+      pendingTail: { index: 2, kind: 'point' },
+      pendingTarget: null,
+      retainedFeatureId: 300,
+      retainedTarget: { index: 2, kind: 'point' },
+      staleTarget: null,
+      updatedTarget: { index: 1, kind: 'point' }
+    });
+  });
+
+  test.each(
+    [1_000, 10_000].flatMap(length => (['strip', 'loop', 'segments'] as const).map(topology => ({ length, topology })))
+  )('publishes and picks $topology edits at $length vertices', async ({ length, topology }) => {
+    type Publication = { readonly hits: unknown; readonly snapshot: WebGPUObserverSnapshot };
+    const { append, edit, initial, regrow, replace, shrink, stride } = await session.call<
+      Record<'append' | 'edit' | 'regrow' | 'replace' | 'shrink', Publication> & {
+        readonly initial: unknown;
+        readonly stride: number;
+      }
+    >('linePublicationProbe', topology, length);
+    const independent = topology === 'segments';
+    const loop = topology === 'loop';
+    const appendCount = independent ? 2 : 1;
+    const segment = (first: number, last = first + 1) => ({
+      index: independent ? first / 2 : first,
+      kind: 'segment',
+      vertexIndices: [first, last]
+    });
+    const first = segment(0);
+    const appended = segment(independent ? length : length - 1);
+    const phases = [append, edit, shrink, regrow, replace].map(({ hits, snapshot }) => ({
+      allocations: geometryBufferCreates(snapshot).length,
+      hits,
+      submits: snapshot.submits.length,
+      writes: getWebGPUWrites(snapshot, geometryBufferUsage).map(({ offset, size }) => ({ offset, size }))
+    }));
+    checks[`linePublication-${topology}-${length}`] = { initial, phases };
+
+    expect
+      .soft(phases.map(phase => phase.writes))
+      .toEqual([
+        [{ offset: length * stride, size: appendCount * stride }],
+        [{ offset: (length - 5) * stride, size: 2 * stride }],
+        [],
+        [{ offset: (length - 2) * stride, size: (2 + appendCount) * stride }],
+        [{ offset: 0, size: length * stride }]
+      ]);
+    expect.soft(phases.map(phase => phase.allocations)).toEqual([0, 0, 0, 0, 0]);
+    expect.soft(phases.map(phase => phase.submits)).toEqual([1, 1, 1, 1, 1]);
+    expect.soft(initial).toEqual(loop ? segment(length - 1, 0) : null);
+    expect(phases.map(phase => phase.hits)).toEqual([
+      {
+        appended,
+        appendedClosure: loop ? segment(length, 0) : null,
+        first,
+        initialClosure: null,
+        priorTailToAppend: independent ? null : appended
+      },
+      { incoming: segment(length - 6), outgoing: segment(length - 4), staleIncoming: null, staleOutgoing: null },
+      {
+        appended: null,
+        appendedClosure: null,
+        first,
+        oldTail: null,
+        shrunkClosure: loop ? segment(length - 3, 0) : null
+      },
+      {
+        appended: null,
+        appendedClosure: null,
+        first,
+        oldTail: null,
+        restored: appended,
+        restoredClosure: loop ? segment(length, 0) : null,
+        restoredTail: segment(length - 2),
+        shrunkClosure: null
+      },
+      { first, last: segment(length - 2), staleFirst: null, staleLast: null }
+    ]);
+  });
+
+  test('uploads only the published 100-box range', async () => {
+    const start = 100;
+    await session.resetObserver();
+    await session.call('triggerMarkerPublish', start);
+    const snapshot = await session.snapshotObserver();
+    const writes = getWebGPUWrites(snapshot, geometryBufferUsage);
+    checks.markerRangeWrites = writes;
+
+    expect(writes).toMatchObject([{ offset: start * workload.markerStride, size: 100 * workload.markerStride }]);
+    expect(geometryBufferCreates(snapshot)).toHaveLength(0);
+  });
+
+  test.each([100, 1_000])('uploads only %i spaced changes among 10,000 boxes in one frame', async count => {
+    await session.resetObserver();
+    await session.call('triggerScatteredMarkerPublish', count);
+    const snapshot = await session.snapshotObserver();
+    const writes = getWebGPUWrites(snapshot, geometryBufferUsage);
+    const stride = workload.markerStride;
+    const stepBytes = (workload.markerCount / count) * stride;
+    const upload = summarizeWebGPUWrites(writes);
+    const allocations = geometryBufferCreates(snapshot).length;
+    const submits = snapshot.submits.length;
+    checks[`scatteredMarkerWrites-${count}`] = { allocations, changedBytes: count * stride, submits, upload };
+
+    expect(upload.count).toBe(count);
+    expect(writes.every((write, index) => write.offset === index * stepBytes && write.size === stride)).toBe(true);
+    expect(allocations).toBe(0);
+    expect(submits).toBe(1);
+  });
+
+  test('merges adjacent and overlapping marker ranges and preserves gap geometry and pick identity', async () => {
+    const { hits, idle, published, regrow, shrink } = await session.call<{
+      readonly hits: unknown;
+      readonly idle: WebGPUObserverSnapshot;
+      readonly published: WebGPUObserverSnapshot;
+      readonly regrow: WebGPUObserverSnapshot;
+      readonly shrink: WebGPUObserverSnapshot;
+    }>('scatteredMarkerOutputProbe');
+    const stride = workload.markerStride;
+    const writes = getWebGPUWrites(published, geometryBufferUsage);
+    const regrowWrites = getWebGPUWrites(regrow, geometryBufferUsage);
+    checks.scatteredMarkerOutput = { hits, regrowWrites, writes };
+
+    expect(writes).toMatchObject([
+      { offset: 0, size: 3 * stride },
+      { offset: 5 * stride, size: stride }
+    ]);
+    expect(getWebGPUWrites(shrink, geometryBufferUsage)).toHaveLength(0);
+    expect(regrowWrites).toMatchObject([{ offset: 5 * stride, size: stride }]);
+    expect(getWebGPUWrites(idle, geometryBufferUsage)).toHaveLength(0);
+    for (const snapshot of [published, shrink, regrow, idle]) {
+      expect(geometryBufferCreates(snapshot)).toHaveLength(0);
+    }
+    expect([published, shrink, regrow, idle].map(snapshot => snapshot.submits.length)).toEqual([1, 1, 1, 0]);
+    expect(hits).toEqual({
+      first: { featureId: 100, target: { index: 0, kind: 'instance' } },
+      gap: { featureId: 103, target: { index: 3, kind: 'instance' } },
+      hidden: null,
+      last: { featureId: 105, target: { index: 5, kind: 'instance' } },
+      restored: { featureId: 205, target: { index: 5, kind: 'instance' } },
+      stale: null,
+      unpublished: null
+    });
+  });
+
+  test.each(['arrows', 'mesh'])('publishes scattered detection ranges for %s', async kind => {
+    type Publication = {
+      readonly instancesByPass: readonly (readonly number[])[];
+      readonly snapshot: WebGPUObserverSnapshot;
+    };
+    const { hits, published, regrow, shrink } = await session.call<{
+      readonly hits: unknown;
+      readonly published: Publication;
+      readonly regrow: Publication;
+      readonly shrink: Publication;
+    }>('detectionMarkerOutputProbe', kind);
+    const stride = workload.markerStride;
+    const stages = [published, shrink, regrow].map(({ instancesByPass, snapshot }) => ({
+      allocations: geometryBufferCreates(snapshot).length,
+      composites: snapshot.draws.filter(draw => draw.method === 'draw').length,
+      instancesByPass,
+      submits: snapshot.submits.length,
+      writes: getWebGPUWrites(snapshot, geometryBufferUsage).map(({ offset, size }) => ({ offset, size }))
+    }));
+    checks[`detectionMarkerOutput-${kind}`] = { hits, stages };
+
+    expect.soft(stages.map(stage => stage.writes)).toEqual([
+      [
+        { offset: 0, size: stride },
+        { offset: 2 * stride, size: stride }
+      ],
+      [],
+      [{ offset: stride, size: 2 * stride }]
+    ]);
+    expect.soft(stages.map(stage => stage.allocations)).toEqual([0, 0, 0]);
+    expect.soft(stages.map(stage => stage.submits)).toEqual([1, 1, 1]);
+    expect.soft(stages.map(stage => stage.composites)).toEqual([1, 1, 1]);
+    // Each submission has an opaque pass, a translucent pass, and the fullscreen composite.
+    expect.soft(stages.map(stage => stage.instancesByPass)).toEqual([
+      [[3, 3], [3], []],
+      [[3], [1], []],
+      [[3, 3], [3], []]
+    ]);
+    const hit = (index: number, featureId: number, layer = 'edited') => ({
+      featureId,
+      layer,
+      target: { index, kind: 'instance' }
+    });
+    expect(hits).toEqual({
+      published: {
+        first: hit(0, 200),
+        gap: hit(1, 101),
+        oldFirst: null,
+        siblingFirst: hit(0, 200, 'sibling'),
+        tail: hit(2, 102),
+        unpublishedGap: null,
+        unpublishedSibling: null
+      },
+      regrow: { gap: hit(1, 101), siblingTail: hit(2, 202, 'sibling'), staleTail: null, tail: hit(2, 202) },
+      shrink: { first: hit(0, 200), tail: null }
+    });
+  });
+
+  test('submits a camera move without uploading or reallocating geometry', async () => {
+    await session.resetObserver();
+    await session.call('triggerCameraMove');
+    const snapshot = await session.snapshotObserver();
+    const writes = getWebGPUWrites(snapshot, geometryBufferUsage);
+    const created = geometryBufferCreates(snapshot);
+    checks.cameraMove = { created, submits: snapshot.submits.length, writes };
+
+    expect(snapshot.submits).toHaveLength(1);
+    expect(writes).toHaveLength(0);
+    expect(created).toHaveLength(0);
+  });
+
+  test('coalesces simultaneous publications and renders the latest point and box data', async () => {
+    const { afterPicking, markerTarget, pointTarget, snapshot } = await session.call<{
+      readonly afterPicking: WebGPUObserverSnapshot;
+      readonly markerTarget: unknown;
+      readonly pointTarget: unknown;
+      readonly snapshot: WebGPUObserverSnapshot;
+    }>('coalescedPublicationProbe');
+    const writes = getWebGPUWrites(snapshot, geometryBufferUsage);
+    const created = geometryBufferCreates(snapshot);
+    checks.coalescedPublications = { created, markerTarget, pointTarget, submits: snapshot.submits.length, writes };
+
+    expect(snapshot.submits).toHaveLength(1);
+    expect(writes).toHaveLength(2);
+    expect(writes).toContainEqual(expect.objectContaining({ offset: 0, size: 3 * workload.pointStride }));
+    expect(writes).toContainEqual(
+      expect.objectContaining({ offset: workload.markerStride, size: workload.markerStride })
+    );
+    expect(created).toHaveLength(0);
+    expect(markerTarget).toEqual({ index: 1, kind: 'instance' });
+    expect(pointTarget).toEqual({ index: 2, kind: 'point' });
+    expect(getWebGPUWrites(afterPicking, geometryBufferUsage)).toEqual(writes);
+  });
+
+  test('submits no work after the paused scene settles', async () => {
+    await session.call('pause');
+    await session.resetObserver();
+    await session.call('waitForIdleFrames');
+    const snapshot = await session.snapshotObserver();
+    checks.pausedIdle = summarizeWebGPUResources(snapshot);
+
+    expect(snapshot.submits).toHaveLength(0);
   });
 
   test('shares one cacheable GPU payload across scene fan-out', async () => {
@@ -436,6 +732,30 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
     }
   });
 
+  test('renders and picks the latest label text and both neighbors after rapid edits', async () => {
+    const edits = [
+      ['car 124', 'car 129'],
+      ['car 129 mph', 'car 129 MPH'],
+      ['car 9', 'car 7']
+    ] as const;
+    try {
+      await session.call('openLabelOutputProbe');
+      let previous = await waitForLabelOutput(session);
+      for (const [superseded, latest] of edits) {
+        await session.call('publishLabelOutputEdits', superseded, latest);
+        const current = await waitForLabelOutput(session, previous.checksum);
+        expect(await session.call('pickLabelOutputProbe', current.points)).toEqual([
+          { featureId: 101, target: { index: 0, kind: 'label' } },
+          { featureId: 102, target: { index: 1, kind: 'label' } },
+          { featureId: 103, target: { index: 2, kind: 'label' } }
+        ]);
+        previous = current;
+      }
+    } finally {
+      await session.call('closeLabelOutputProbe');
+    }
+  });
+
   test('keeps uniform traffic independent of record count', async () => {
     const small = summarizeWebGPUWrites(
       getWebGPUWrites(
@@ -493,6 +813,7 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
     checks.cleanup = summarizeWebGPUResources(snapshot);
     checks.sourceModes = {
       fanout: 'cacheable versioned source shared across two scenes',
+      planarReplacement: 'opaque planar publication to a fixed-capacity PointBuffer',
       pointReplacement: 'raw mutable source with per-layer staging and GPU copy'
     };
 
@@ -768,8 +1089,7 @@ function expectMatrixProfileProbe(probe: ProfileProbeResult): void {
       return;
     }
     case 'labels-10k': {
-      const writes = getWebGPUWrites(probe.snapshot, WEBGPU_BUFFER_USAGE.storage);
-      expect(writes.some(write => write.size === probe.expectedNumericWriteBytes)).toBe(true);
+      expectLabelEditTraffic(probe);
       return;
     }
     case 'camera-composition':
@@ -792,6 +1112,73 @@ function expectMatrixProfileProbe(probe: ProfileProbeResult): void {
     case 'lazy-recovery':
       expect(probe.sceneConnected).toBe(true);
   }
+}
+
+function expectLabelEditTraffic(probe: Extract<ProfileProbeResult, { readonly profile: 'labels-10k' }>): void {
+  const recordBytes = 24;
+  const glyphBytes = 216; // Six drawable glyphs in "car 124".
+  const full = getWebGPUWrites(probe.snapshot, WEBGPU_BUFFER_USAGE.storage);
+  expect(full).toMatchObject([{ offset: 0, size: 10_000 * recordBytes }]);
+
+  const record = { bufferId: full[0]?.bufferId, offset: probe.index * recordBytes, size: recordBytes };
+  for (const edit of [probe.position, probe.color]) {
+    expect(getWebGPUWrites(edit, WEBGPU_BUFFER_USAGE.storage)).toMatchObject([record]);
+    expect(edit.submits).toHaveLength(1);
+    expect(geometryBufferCreates(edit)).toHaveLength(0);
+  }
+
+  const textWrites = getWebGPUWrites(probe.text, WEBGPU_BUFFER_USAGE.storage);
+  expect(textWrites).toHaveLength(2);
+  expect(textWrites).toContainEqual(expect.objectContaining(record));
+  expect(textWrites).toContainEqual(expect.objectContaining({ offset: probe.index * glyphBytes, size: glyphBytes }));
+  expect(probe.text.submits).toHaveLength(1);
+  expect(geometryBufferCreates(probe.text)).toHaveLength(0);
+}
+
+function waitForLabelOutput(session: WebGPUTestSession, previousChecksum?: number) {
+  return vi.waitFor(
+    async () => {
+      const output = await readLabelOutput(session);
+      expect(output.difference).toBe(0);
+      expect(output.checksum).not.toBe(previousChecksum);
+      return output;
+    },
+    { timeout: 5_000 }
+  );
+}
+
+async function readLabelOutput(session: WebGPUTestSession) {
+  const labelWidth = 320;
+  const labelHeight = 192;
+  const screenshot = await session.page.screenshot({
+    clip: { x: 0, y: 0, width: labelWidth * 2, height: labelHeight }
+  });
+  return session.page.evaluate(
+    async ({ png, width, height }) => {
+      const bytes = Uint8Array.from(atob(png), character => character.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      try {
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+        if (!context) throw new Error('Could not read the label screenshot.');
+        context.drawImage(bitmap, 0, 0);
+        const actual = context.getImageData(0, 0, width, height).data;
+        const reference = context.getImageData(width, 0, width, height).data;
+        const difference = actual.reduce((total, value, index) => total + Number(value !== reference[index]), 0);
+        const checksum = actual.reduce((hash, value) => Math.imul(hash ^ value, 16_777_619), 2_166_136_261);
+        // Select a solid pixel from each red, green, and blue label for the pick pass.
+        const points = [0, 1, 2].map(channel => {
+          const component = actual.findIndex((value, index) => index % 4 === channel && value >= 250);
+          if (component < 0) throw new Error(`No visible label for color channel ${channel}.`);
+          const pixel = Math.floor(component / 4);
+          return [pixel % width, Math.floor(pixel / width)];
+        });
+        return { checksum, difference, points };
+      } finally {
+        bitmap.close();
+      }
+    },
+    { png: screenshot.toString('base64'), width: labelWidth, height: labelHeight }
+  );
 }
 
 function expectShaderVariant(
@@ -827,4 +1214,10 @@ function featureIdentityGPUActivity(snapshot: WebGPUObserverSnapshot) {
     textureCopies: snapshot.textureCopies.filter(inEpoch).length,
     writes: snapshot.writes.filter(inEpoch).map(write => ({ size: write.size, usage: write.usage }))
   };
+}
+
+function geometryBufferCreates(snapshot: WebGPUObserverSnapshot) {
+  return snapshot.buffers.filter(
+    buffer => buffer.epoch === snapshot.epoch && (buffer.usage & geometryBufferUsage) !== 0
+  );
 }

@@ -107,6 +107,14 @@ export class BoundsAccumulator {
     }
   }
 
+  /** Combines world-space extrema without feeding frozen snapshots through the per-vertex loop. */
+  merge(other: BoundsAccumulator): void {
+    for (let axis = 0; axis < 3; axis++) {
+      this.#minimum[axis] = Math.min(this.#minimum[axis]!, other.#minimum[axis]!);
+      this.#maximum[axis] = Math.max(this.#maximum[axis]!, other.#maximum[axis]!);
+    }
+  }
+
   includeBox(bounds: SceneBounds, matrix: Matrix4): void {
     if (matrix[3] !== 0 || matrix[7] !== 0 || matrix[11] !== 0 || matrix[15] !== 1) {
       for (const corner of boundsCorners(bounds)) this.include(transformPointMat4(matrix, corner));

@@ -26,18 +26,23 @@ export interface SharedInstanceBufferLease {
   readonly byteLength: number;
   readonly partitions: readonly SharedInstanceBufferPartition[];
   readonly transferIndex: ByteTransferIndex;
+  /** Keeps the lease live while preventing future consumers from treating its bytes as initialized. */
+  invalidateCache(): void;
   release(): void;
   tryReassign(bytes: Uint8Array): boolean;
 }
 
 interface SharedInstanceBufferEntry {
   readonly partitions: readonly SharedInstanceBufferPartition[];
+  cached: boolean;
   transferIndex?: ByteTransferIndex;
   references: number;
 }
 
 interface SharedInstanceBufferOptions {
   readonly byteLength?: number;
+  /** Only these portions of a newly allocated snapshot contain active data. */
+  readonly initialRanges?: readonly RangeInterval[];
   readonly onValidationError?: (error: unknown) => void;
   readonly partitions?: readonly StoragePartition[];
   readonly primitiveRecordCount?: number;
@@ -55,8 +60,6 @@ interface ResolvedSharedInstanceBufferOptions {
   readonly byteLength: number;
   readonly key: string;
   readonly partitions: readonly StoragePartition[];
-  readonly primitiveRecordCount: number;
-  readonly stride: number;
 }
 
 const deviceCaches = new WeakMap<
@@ -73,19 +76,33 @@ export function acquireSharedInstanceBuffer(
   const resolved = resolveSharedInstanceBufferOptions(device, bytes, options);
   const cache = getDeviceCache(device);
   const entries = getSnapshotEntries(cache, bytes);
-  let entry = entries.get(resolved.key);
-  if (!entry) {
-    entry = createEntry(device, bytes, {
-      byteLength: resolved.byteLength,
-      onValidationError: options.onValidationError ?? (() => undefined),
-      partitions: resolved.partitions,
-      primitiveRecordCount: resolved.primitiveRecordCount,
-      stride: resolved.stride
-    });
-    entries.set(resolved.key, entry);
+  const { byteLength, key } = resolved;
+  const existing = entries.get(key);
+  if (existing) {
+    existing.references += 1;
+    return createLease({ byteLength, bytes, cache, entry: existing, key });
   }
-  entry.references += 1;
-  return createLease({ byteLength: resolved.byteLength, bytes, cache, entry, key: resolved.key });
+  return withValidationScope(device, options.onValidationError ?? (() => undefined), () => {
+    const partitions: SharedInstanceBufferPartition[] = [];
+    try {
+      for (const partition of resolved.partitions) {
+        const buffer = device.createBuffer({ size: partition.byteLength, usage: BUFFER_COPY_DST | BUFFER_STORAGE });
+        partitions.push({ ...partition, buffer });
+        if (options.initialRanges) continue;
+        // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each bounded allocation requires one upload.
+        device.queue.writeBuffer(buffer, 0, partitionUpload(bytes, partition, resolved.partitions.length === 1));
+      }
+      const entry = { cached: true, partitions, references: 1 };
+      const lease = createLease({ byteLength, bytes, cache, entry, key });
+      if (options.initialRanges)
+        writeSharedInstanceBufferRanges({ device, bytes, lease, ranges: options.initialRanges });
+      entries.set(key, entry);
+      return lease;
+    } catch (error) {
+      for (const partition of partitions) partition.buffer.destroy();
+      throw error;
+    }
+  });
 }
 
 /** Routes one byte update across every intersecting GPU partition. */
@@ -107,11 +124,17 @@ export function writeSharedInstanceBuffer(options: WriteSharedInstanceBufferOpti
 
 /** Plans a dirty range union before routing writes into duplicated or wrapped GPU partitions. */
 export function writeSharedInstanceBufferRanges(
-  options: Omit<WriteSharedInstanceBufferOptions, 'range'> & { readonly ranges: readonly Readonly<RangeInterval>[] }
+  options: Omit<WriteSharedInstanceBufferOptions, 'range'> & {
+    readonly uploadByteLength?: number;
+    readonly ranges: readonly Readonly<RangeInterval>[];
+  }
 ): void {
   const { bytes, device, lease } = options;
   if (options.ranges.length === 0) return;
-  const ranges = planBufferUploads({ byteLength: lease.byteLength, ranges: options.ranges });
+  const ranges = planBufferUploads({
+    byteLength: options.uploadByteLength ?? lease.byteLength,
+    ranges: options.ranges
+  });
   for (const range of ranges) writeSharedInstanceBuffer({ bytes, device, lease, range });
 }
 
@@ -147,12 +170,11 @@ function resolveSharedInstanceBufferOptions(
     throw new RangeError('Shared instance buffer length must be positive and within its byte snapshot.');
   }
   const partitions = options.partitions ?? planStoragePartitions({ byteLength, device, primitiveRecordCount, stride });
+  const initialized = options.initialRanges?.map(range => `${range.offset},${range.size}`).join(';') ?? 'full';
   return {
     byteLength,
-    key: `${byteLength}/${stride}/${primitiveRecordCount}/${partitionSignature(partitions)}`,
-    partitions,
-    primitiveRecordCount,
-    stride
+    key: `${byteLength}/${stride}/${primitiveRecordCount}/${partitionSignature(partitions)}/${initialized}`,
+    partitions
   };
 }
 
@@ -187,19 +209,27 @@ function createLease(options: {
     get transferIndex() {
       return (entry.transferIndex ??= createTransferIndex(entry.partitions));
     },
+    invalidateCache: () => {
+      if (released || !entry.cached) return;
+      cache.get(source)?.delete(key);
+      entry.cached = false;
+    },
     release: () => {
       if (released) return;
       released = true;
       entry.references -= 1;
       if (entry.references !== 0) return;
-      cache.get(source)?.delete(key);
+      if (entry.cached) cache.get(source)?.delete(key);
       for (const partition of entry.partitions) partition.buffer.destroy();
     },
     tryReassign: next => {
-      const nextEntries = cache.get(next);
-      if (released || entry.references !== 1 || next.byteLength !== source.byteLength || nextEntries?.has(key)) {
-        return false;
+      if (released || entry.references !== 1 || next.byteLength !== source.byteLength) return false;
+      if (!entry.cached) {
+        source = next;
+        return true;
       }
+      const nextEntries = cache.get(next);
+      if (nextEntries?.has(key)) return false;
       cache.get(source)?.delete(key);
       source = next;
       const entries = nextEntries ?? new Map<string, SharedInstanceBufferEntry>();
@@ -238,30 +268,6 @@ function getDeviceCache(
     deviceCaches.set(device, cache);
   }
   return cache;
-}
-
-function createEntry(
-  device: SharedInstanceBufferDevice,
-  bytes: Uint8Array,
-  options: Required<Omit<SharedInstanceBufferOptions, 'partitions'>> & {
-    readonly partitions: readonly StoragePartition[];
-  }
-): SharedInstanceBufferEntry {
-  return withValidationScope(device, options.onValidationError, () => {
-    const partitions: SharedInstanceBufferPartition[] = [];
-    try {
-      for (const partition of options.partitions) {
-        const buffer = device.createBuffer({ size: partition.byteLength, usage: BUFFER_COPY_DST | BUFFER_STORAGE });
-        partitions.push({ ...partition, buffer });
-        // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each bounded allocation requires one upload.
-        device.queue.writeBuffer(buffer, 0, partitionUpload(bytes, partition, options.partitions.length === 1));
-      }
-    } catch (error) {
-      for (const partition of partitions) partition.buffer.destroy();
-      throw error;
-    }
-    return { partitions, references: 0 };
-  });
 }
 
 function partitionUpload(bytes: Uint8Array, partition: StoragePartition, onlyPartition: boolean): Uint8Array {

@@ -7,7 +7,12 @@ import { StreamingLayerElement } from '../internal/layers/streaming/layer-elemen
 import { POINT } from '../internal/records/layouts/built-ins.js';
 import { normalizePointSizeUnit, type PointSizeUnit } from '../internal/layers/points/data.js';
 import { PointBuffer, type PointSource } from '../internal/layers/points/buffer.js';
-import { publishPlanarPoints } from '../internal/layers/streaming/layer-state.js';
+import {
+  preparePlanarPoints,
+  publishPlanarPoints,
+  type PreparedPlanarPublication
+} from '../internal/layers/streaming/layer-state.js';
+import type { PlanarPoints } from '../internal/layers/streaming/vertex-stream.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
 import styles from '../internal/dom/host.css?inline';
 
@@ -48,12 +53,30 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
 
   /**
    * Writes three XYZ floats and four RGBA bytes per active PointBuffer record and
-   * publishes this layer synchronously. Use separate input storage and reuse it on return.
+   * publishes this layer synchronously. Set the source count before calling.
+   * Use separate input storage and reuse it on return.
    * Like mutableBytes, this disables prepared source caching. Invalid coordinates
    * remain in the buffer. The layer retains its last snapshot until a valid publication.
    * Use publish() for partial edits.
    */
   publishPlanar(positions: Float32Array, colors: Uint8Array): void {
+    const source = this.#getPlanarSource(positions, colors);
+    publishPlanarPoints(this, source, createPlanarViews(positions, colors));
+  }
+
+  /**
+   * Copies one upcoming nonempty PointBuffer cloud with all points opaque or all translucent.
+   * Set the source count first and provide one position and color per active point.
+   * Reuse inputs on success. For undefined, use publishPlanar() at release. Both methods
+   * throw for invalid types, lengths, or aliased storage. Call cancel() to discard.
+   * The handle's publish() succeeds once and returns false for stale or canceled work.
+   */
+  preparePlanar(positions: Float32Array, colors: Uint8Array): PreparedPlanarPublication | undefined {
+    const source = this.#getPlanarSource(positions, colors);
+    return preparePlanarPoints(this, source, createPlanarViews(positions, colors));
+  }
+
+  #getPlanarSource(positions: Float32Array, colors: Uint8Array): PointBuffer {
     const source = this.source;
     if (!(source instanceof PointBuffer)) throw new TypeError('Planar publication requires a PointBuffer source.');
     if (!(positions instanceof Float32Array) || !(colors instanceof Uint8Array)) {
@@ -62,9 +85,13 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
     if (positions.length !== source.count * 3 || colors.length !== source.count * 4) {
       throw new RangeError('Provide one XYZ position and RGBA color per active point.');
     }
-    publishPlanarPoints(this, source, {
-      xyz: new DataView(positions.buffer, positions.byteOffset, positions.byteLength),
-      rgba: new DataView(colors.buffer, colors.byteOffset, colors.byteLength)
-    });
+    return source;
   }
+}
+
+function createPlanarViews(positions: Float32Array, colors: Uint8Array): PlanarPoints {
+  return {
+    xyz: new DataView(positions.buffer, positions.byteOffset, positions.byteLength),
+    rgba: new DataView(colors.buffer, colors.byteOffset, colors.byteLength)
+  };
 }

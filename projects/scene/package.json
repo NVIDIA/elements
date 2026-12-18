@@ -245,7 +245,10 @@
     "test:watch": "wireit",
     "test:lighthouse": "wireit",
     "test:bench": "wireit",
+    "test:perf": "wireit",
     "test:webgpu": "wireit",
+    "webgpu:perf": "pnpm run webgpu:perf:prepare >&2 && node performance/perf/run.mjs",
+    "webgpu:perf:prepare": "wireit",
     "webgpu:measure": "wireit",
     "webgpu:diagnostic": "wireit",
     "webgpu:lifecycle": "wireit"
@@ -299,6 +302,7 @@
         "test:ssr",
         "test:coverage",
         "test:types",
+        "test:perf",
         "test:webgpu",
         "test:visual"
       ]
@@ -397,12 +401,24 @@
         "../internals/vite:ci"
       ]
     },
+    "test:perf": {
+      "command": "node --test performance/perf/*.test.mjs",
+      "files": [
+        "performance/perf/**",
+        "package.json"
+      ],
+      "output": [],
+      "dependencies": [
+        "../internals/vite:ci"
+      ]
+    },
     "test:webgpu": {
       "command": "playwright-lock 'WEBGPU_TEST_MODE=check vitest run --config=vitest.webgpu.ts'",
       "clean": false,
       "files": [
         "dist/**/*.js",
         "performance/**",
+        "!performance/perf/**",
         "src/**/*.test.webgpu.ts",
         "package.json",
         "vitest.webgpu.ts"
@@ -411,6 +427,12 @@
         ".webgpu/*-check-*",
         "coverage/webgpu/**"
       ],
+      "dependencies": [
+        "build",
+        "../internals/vite:ci"
+      ]
+    },
+    "webgpu:perf:prepare": {
       "dependencies": [
         "build",
         "../internals/vite:ci"
@@ -610,8 +632,9 @@
       ]
     },
     "lint:eslint": {
-      "command": "eslint -c ./eslint.config.js --color",
+      "command": "eslint -c ./eslint.config.js --color . 'performance/**/*.{js,mjs}'",
       "files": [
+        "performance/**/*.{js,mjs}",
         "src/**/*.{ts,css}",
         "test/**/*.ts",
         "eslint.config.js",

@@ -5,7 +5,8 @@ import { createGpu, createLabelItem } from '../../../../test/rendering.js';
 import { identityMat4 } from '../../math/mat4.js';
 import { LabelRenderer, supportsLabelRenderer } from './renderer.js';
 import { LabelBuffer } from './buffer.js';
-import { LABEL_GLYPH_STRIDE } from './glyph-run.js';
+import { createLabelGlyphRun, LABEL_GLYPH_STRIDE } from './glyph-run.js';
+import { getLabelFontAtlas } from './font/atlas.js';
 import { publishLabelLayer, setLabelLayerCount, setLabelLayerSource, takeLabelLayerRenderData } from './layer-state.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
 import { MAX_LABEL_TEXT_UNITS } from './limits.js';
@@ -165,20 +166,61 @@ describe('LabelRenderer', () => {
     expect(gpu.pass.draw).toHaveBeenCalledWith(6);
   });
 
+  it('recovers skipped record uploads after rejecting an equal-glyph edit above the text-unit budget', () => {
+    const gpu = createGpu();
+    Object.defineProperty(gpu.device, 'limits', {
+      value: { maxBufferSize: 1024, maxStorageBufferBindingSize: 3 * LABEL_GLYPH_STRIDE }
+    });
+    renderer = new LabelRenderer(gpu.device);
+    const { item, source } = createLabelTestItem(['A', 'B', 'C']);
+    const errors: CustomEvent[] = [];
+    item.layer.addEventListener('nve-scene-error', event => errors.push(event));
+    renderer.prepare(item, identityMat4(), frame);
+    const glyph = gpu.buffers.at(-1);
+    const records = gpu.buffers[1];
+    const first = source.at(0);
+    first.position.x = 1;
+    publishLabelLayer(item.layer, { start: 0, count: 1 });
+    renderer.prepare(snapshot(item), identityMat4(), frame);
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    writes.mockClear();
+
+    first.position.x = 5;
+    source.at(2).text = ' C';
+    publishLabelLayer(item.layer, { start: 0, count: 3 });
+    const rejected = snapshot(item);
+    renderer.prepare(rejected, identityMat4(), frame);
+    renderer.draw(gpu.pass, rejected);
+    expect(errors.at(-1)?.detail.code).toBe(LABEL_TEXT_LIMIT);
+    expect(writes).not.toHaveBeenCalled();
+    expect(gpu.pass.draw).not.toHaveBeenCalled();
+
+    setLabelLayerCount(item.layer, 2);
+    source.at(1).text = 'D';
+    publishLabelLayer(item.layer, { start: 1, count: 1 });
+    const recovered = snapshot(item);
+    renderer.prepare(recovered, identityMat4(), frame);
+    expect(renderer.readyFor(recovered)).toBe(true);
+    expect(bufferUploadRanges(gpu, glyph)).toEqual([[LABEL_GLYPH_STRIDE, LABEL_GLYPH_STRIDE]]);
+    expect(bufferUploadRanges(gpu, records)).toEqual([[0, 3 * LABEL.stride]]);
+    const bytes = writes.mock.calls.find(([buffer]) => buffer === records)?.[2];
+    if (!bytes) throw new Error('Recovery record upload is unavailable.');
+    expect(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getFloat32(0, true)).toBe(5);
+  });
+
   it('ignores a stale scheduling failure without removing the latest pending glyph task', async () => {
     const gpu = createGpu();
     const requestRender = vi.fn();
     const onFailure = vi.fn();
     const yields = controlledLabelYields();
     renderer = new LabelRenderer(gpu.device, requestRender, onFailure);
-    const first = createLabelItem('A'.repeat(9000));
-    const latest = {
-      ...first,
-      data: { ...first.data, texts: ['B'.repeat(9001)], textVersion: first.data.textVersion + 1 }
-    };
-    renderer.prepare(first, identityMat4(), frame);
-    renderer.prepare(first, identityMat4(), frame);
+    const { item, source } = createLabelTestItem(['A'.repeat(9000)]);
+    renderer.prepare(item, identityMat4(), frame);
+    renderer.prepare(item, identityMat4(), frame);
     expect(yields).toHaveLength(1);
+    source.at(0).text = 'B'.repeat(9001);
+    publishLabelLayer(item.layer, { start: 0, count: 1 });
+    const latest = snapshot(item);
     renderer.prepare(latest, identityMat4(), frame);
     expect(yields).toHaveLength(2);
     yields[0]!.reject(new Error('obsolete label failure'));
@@ -193,6 +235,42 @@ describe('LabelRenderer', () => {
     expect(renderer.readyFor(latest)).toBe(true);
     renderer.draw(gpu.pass, latest);
     expect(gpu.pass.draw).toHaveBeenCalledWith(54006);
+  });
+
+  it('discards an obsolete glyph task after publication and before preparing the next frame', async () => {
+    const gpu = createGpu();
+    const requestRender = vi.fn();
+    const yields = controlledLabelYields();
+    renderer = new LabelRenderer(gpu.device, requestRender);
+    const { item, source } = createLabelTestItem(['A', 'B']);
+    renderer.prepare(item, identityMat4(), frame);
+    const glyph = gpu.buffers.at(-1);
+    source.at(0).text = 'A'.repeat(20_000);
+    publishLabelLayer(item.layer, { start: 0, count: 1 });
+    const longer = snapshot(item);
+    renderer.prepare(longer, identityMat4(), frame);
+    expect(renderer.readyFor(longer)).toBe(false);
+    yields[0]?.resolve();
+    await vi.waitFor(() => expect(yields).toHaveLength(2));
+
+    source.at(0).text = 'Z';
+    publishLabelLayer(item.layer, { start: 0, count: 1 });
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    writes.mockClear();
+    configureSceneTesting({ yieldForPreparation: async () => undefined });
+    yields[1]?.resolve();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    expect(writes).not.toHaveBeenCalled();
+    expect(requestRender).not.toHaveBeenCalled();
+
+    const latest = snapshot(item);
+    renderer.prepare(latest, identityMat4(), frame);
+    expect(renderer.readyFor(latest)).toBe(true);
+    expect(
+      writes.mock.calls.filter(([buffer]) => buffer === glyph).map(([, offset, bytes]) => [offset, bytes])
+    ).toEqual([[0, createLabelGlyphRun(['Z'], 1, getLabelFontAtlas()).bytes]]);
+    renderer.drawPick(gpu.pass, latest, 12);
+    expect(gpu.pass.draw).toHaveBeenCalledWith(12);
   });
 
   it('reports a current glyph preparation failure once and permits a fresh attempt', async () => {
@@ -348,6 +426,135 @@ describe('LabelRenderer', () => {
     expect(gpu.buffers).toHaveLength(allocations);
   });
 
+  it('uploads just the edited record and its glyphs in a large prepared layer', async () => {
+    const gpu = createGpu();
+    const requestRender = vi.fn();
+    configureSceneTesting({ yieldForPreparation: async () => undefined });
+    renderer = new LabelRenderer(gpu.device, requestRender);
+    const { item, source } = createLabelTestItem(Array<string>(10_000).fill('car 123'));
+    renderer.prepare(item, identityMat4(), frame);
+    await vi.waitFor(() => expect(requestRender).toHaveBeenCalledOnce());
+    const glyphCount = 6;
+    const glyphBuffer = gpu.buffers.at(-1);
+    const labelBuffer = gpu.buffers[1];
+    const allocations = gpu.buffers.length;
+    const index = 517;
+    const label = source.at(index);
+    label.text = 'car 124';
+    publishLabelLayer(item.layer, { start: index, count: 1 });
+    const changed = snapshot(item);
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    writes.mockClear();
+    renderer.prepare(changed, identityMat4(), frame);
+    expect(renderer.readyFor(changed)).toBe(true);
+    expect(
+      writes.mock.calls
+        .filter(([buffer]) => buffer === labelBuffer || buffer === glyphBuffer)
+        .map(([buffer, offset, bytes]) => [buffer, offset, bytes.byteLength])
+    ).toEqual([
+      [labelBuffer, index * LABEL.stride, LABEL.stride],
+      [glyphBuffer, index * glyphCount * LABEL_GLYPH_STRIDE, glyphCount * LABEL_GLYPH_STRIDE]
+    ]);
+    expect(gpu.buffers).toHaveLength(allocations);
+
+    label.position.x = 5;
+    label.color = [1, 0, 0, 1];
+    publishLabelLayer(item.layer, { start: index, count: 1 });
+    writes.mockClear();
+    renderer.prepare(snapshot(item), identityMat4(), frame);
+    expect(writes.mock.calls.some(([buffer]) => buffer === glyphBuffer)).toBe(false);
+  });
+
+  it('merges adjacent edits across publications and preserves the glyphs and record indices between edits', () => {
+    const gpu = createGpu();
+    renderer = new LabelRenderer(gpu.device);
+    const { item, source } = createLabelTestItem(['guard', 'A', 'B', 'keep', 'D', 'tail']);
+    renderer.prepare(item, identityMat4(), frame);
+    const glyph = gpu.buffers.at(-1);
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    const original = writes.mock.calls.find(([buffer]) => buffer === glyph)?.[2];
+    expect(original).toBeInstanceOf(Uint8Array);
+    if (!(original instanceof Uint8Array)) throw new Error('Initial glyph upload is unavailable.');
+    const installed = original.slice();
+
+    for (const [index, text] of [
+      [1, '🙂'],
+      [2, '\tB'],
+      [4, 'Z']
+    ] as const) {
+      source.at(index).text = text;
+      publishLabelLayer(item.layer, { start: index, count: 1 });
+    }
+    writes.mockClear();
+    const latest = snapshot(item);
+    renderer.prepare(latest, identityMat4(), frame);
+    const patches = writes.mock.calls.filter(([buffer]) => buffer === glyph);
+    expect(patches.map(([, offset, bytes]) => [offset, bytes.byteLength])).toEqual([
+      [5 * LABEL_GLYPH_STRIDE, 2 * LABEL_GLYPH_STRIDE],
+      [11 * LABEL_GLYPH_STRIDE, LABEL_GLYPH_STRIDE]
+    ]);
+    for (const [, offset, bytes] of patches)
+      installed.set(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), offset);
+    expect(installed).toEqual(createLabelGlyphRun(latest.data.texts, latest.data.count, getLabelFontAtlas()).bytes);
+  });
+
+  it('updates retained glyph ranges for a hidden text edit when the layer grows again', () => {
+    const gpu = createGpu();
+    renderer = new LabelRenderer(gpu.device);
+    const { item, source } = createLabelTestItem(['A', 'BB', 'C']);
+    renderer.prepare(item, identityMat4(), frame);
+    const glyph = gpu.buffers.at(-1);
+    const writes = vi.mocked(gpu.device.queue.writeBuffer);
+    setLabelLayerCount(item.layer, 1);
+    source.at(0).text = 'Z';
+    source.at(1).text = 'XY';
+    publishLabelLayer(item.layer, { count: 2, start: 0 });
+    writes.mockClear();
+    renderer.prepare(snapshot(item), identityMat4(), frame);
+    expect(bufferUploadRanges(gpu, glyph)).toEqual([[0, LABEL_GLYPH_STRIDE]]);
+
+    setLabelLayerCount(item.layer, 3);
+    const grown = snapshot(item);
+    writes.mockClear();
+    renderer.prepare(grown, identityMat4(), frame);
+    expect(renderer.readyFor(grown)).toBe(true);
+    expect(bufferUploadRanges(gpu, glyph)).toEqual([[LABEL_GLYPH_STRIDE, 2 * LABEL_GLYPH_STRIDE]]);
+    renderer.draw(gpu.pass, grown);
+    expect(gpu.pass.draw).toHaveBeenCalledWith(24);
+  });
+
+  it('applies a glyph edit only when each layer sharing the source publishes it', () => {
+    const gpu = createGpu();
+    renderer = new LabelRenderer(gpu.device);
+    const { item, source } = createLabelTestItem(['A', 'B']);
+    renderer.prepare(item, identityMat4(), frame);
+    const firstGlyph = gpu.buffers.at(-1);
+    const other = createLabelItem();
+    setLabelLayerSource(other.layer, source);
+    renderer.prepare(snapshot(other), identityMat4(), frame);
+    const otherGlyph = gpu.buffers.at(-1);
+    const otherRecords = gpu.buffers.at(-3);
+    vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+
+    source.at(1).text = 'C';
+    publishLabelLayer(item.layer, { start: 1, count: 1 });
+    renderer.prepare(snapshot(item), identityMat4(), frame);
+    renderer.prepare(snapshot(other), identityMat4(), frame);
+    expect(bufferUploadRanges(gpu, firstGlyph)).toEqual([[LABEL_GLYPH_STRIDE, LABEL_GLYPH_STRIDE]]);
+    expect(bufferUploadRanges(gpu, otherGlyph)).toEqual([]);
+
+    publishLabelLayer(other.layer, { start: 1, count: 1 });
+    renderer.prepare(snapshot(other), identityMat4(), frame);
+    expect(bufferUploadRanges(gpu, otherGlyph)).toEqual([[LABEL_GLYPH_STRIDE, LABEL_GLYPH_STRIDE]]);
+
+    vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+    const replacement = new LabelBuffer({ records: [{ text: 'A', position: [10, 0, 0] }, { text: 'C' }] });
+    setLabelLayerSource(other.layer, replacement);
+    renderer.prepare(snapshot(other), identityMat4(), frame);
+    expect(bufferUploadRanges(gpu, otherRecords)).toEqual([[0, 2 * LABEL.stride]]);
+    expect(bufferUploadRanges(gpu, otherGlyph)).toEqual([]);
+  });
+
   it('rebuilds glyph ranges after text edits and when growing beyond the new prepared prefix', () => {
     const gpu = createGpu();
     renderer = new LabelRenderer(gpu.device);
@@ -454,6 +661,13 @@ function glyphUploads(gpu: ReturnType<typeof createGpu>): ArrayBufferView[] {
     .mocked(gpu.device.queue.writeBuffer)
     .mock.calls.map(([, , bytes]) => bytes)
     .filter(bytes => bytes instanceof Uint8Array);
+}
+
+function bufferUploadRanges(gpu: ReturnType<typeof createGpu>, target: (typeof gpu.buffers)[number] | undefined) {
+  return vi
+    .mocked(gpu.device.queue.writeBuffer)
+    .mock.calls.filter(([buffer]) => buffer === target)
+    .map(([, offset, bytes]) => [offset, bytes.byteLength]);
 }
 
 function controlledLabelYields() {

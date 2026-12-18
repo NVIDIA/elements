@@ -61,6 +61,7 @@ import type {
   RGBA,
   SceneFeatureIdMap,
   SceneFeatureIds,
+  SceneMarkerPublishOptions,
   ScenePickHit,
   ScenePickTarget,
   ScenePointerEnter,
@@ -504,5 +505,20 @@ describe('@nvidia-elements/scene', () => {
     for (const buffer of [ArrowBuffer, ConeBuffer, CubeBuffer, CylinderBuffer, PyramidBuffer, SphereBuffer]) {
       expect(scenePackage).not.toHaveProperty(buffer.name);
     }
+  });
+
+  it('types batch publication for marker layers only', () => {
+    type Batch = { readonly ranges: readonly { start: number; count: number }[]; readonly activeCount: number };
+    expectTypeOf<Parameters<SceneCubes['publish']>[0]>().toEqualTypeOf<SceneMarkerPublishOptions | undefined>();
+    expectTypeOf<Parameters<SceneArrows['publish']>[0]>().toEqualTypeOf<SceneMarkerPublishOptions | undefined>();
+    expectTypeOf<ScenePublishOptions>().toExtend<SceneMarkerPublishOptions>();
+    expectTypeOf<Batch>().toExtend<SceneMarkerPublishOptions>();
+    expectTypeOf<Batch & { start: number }>().not.toExtend<SceneMarkerPublishOptions>();
+    expectTypeOf<Batch & { count: number }>().not.toExtend<SceneMarkerPublishOptions>();
+    expectTypeOf<{ ranges: readonly { start: number }[] }>().not.toExtend<SceneMarkerPublishOptions>();
+    expectTypeOf<Batch>().not.toExtend<Parameters<ScenePoints['publish']>[0]>();
+    expectTypeOf<Batch>().not.toExtend<Parameters<SceneLines['publish']>[0]>();
+    expectTypeOf<Batch>().not.toExtend<Parameters<SceneTriangles['publish']>[0]>();
+    expectTypeOf<Batch>().not.toExtend<Parameters<SceneLabels['publish']>[0]>();
   });
 });

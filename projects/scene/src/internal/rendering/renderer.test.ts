@@ -5,12 +5,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
 import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../records/layouts/codecs.js';
 import { identityMat4 } from '../math/mat4.js';
+import { LabelBuffer } from '../layers/labels/buffer.js';
+import { setLabelLayerSource, takeLabelLayerRenderData } from '../layers/labels/layer-state.js';
 import type { MarkerBounds } from '../layers/markers/bounds.js';
 import type { VertexStreamIssue } from '../layers/streaming/vertex-stream.js';
 import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { createPickTargetDecoder } from './picking/renderer.js';
 import { SceneRenderer, parseComputedBackgroundColor } from './renderer.js';
 import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
+import { createLabelItem } from '../../../test/rendering.js';
 import { type SceneGPUDevice, type SceneGPUDeviceLostInfo } from '../gpu/platform.js';
 import type {
   LabelRenderItem,
@@ -175,16 +178,13 @@ describe(SceneRenderer.name, () => {
     });
     const { renderer, waitForRenderRequest, requestRender } = createObservedRenderer();
     renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
-    const source = createLabelRenderItem(1);
-    const first = { ...source, data: { ...source.data, texts: ['a'.repeat(9_000)] } };
+    const first = createLabelItem('a'.repeat(9_000));
 
     expect(renderer.render([first])).toBe(false);
     await waitForRenderRequest();
     expect(renderer.render([first])).toBe(false);
-    const latest = {
-      ...first,
-      data: { ...first.data, texts: ['b'.repeat(9_001)], textVersion: first.data.textVersion + 1 }
-    };
+    setLabelLayerSource(first.layer, new LabelBuffer({ records: [{ text: 'b'.repeat(9_001) }] }));
+    const latest = { ...first, data: takeLabelLayerRenderData(first.layer) };
     renderer.render([latest]);
     expect(releases).toHaveLength(2);
 
@@ -599,6 +599,48 @@ describe(SceneRenderer.name, () => {
     expect(gpu.destroyedBuffers).toContain(replacementBuffer);
     resetSceneTesting();
   });
+
+  it('retains planar storage for changing active counts in a single buffer', () => checkPlanarStorage(128));
+
+  it('retains planar storage as the active prefix crosses partitions', () => checkPlanarStorage(32));
+
+  async function checkPlanarStorage(limit: number): Promise<void> {
+    const gpu = createAdvancedDevice();
+    Reflect.set(gpu.device, 'limits', { maxStorageBufferBindingSize: limit });
+    configureSceneTesting({
+      getCanvasContext: () => ({
+        configure: () => undefined,
+        unconfigure: () => undefined,
+        getCurrentTexture: () => ({ createView: () => ({}) })
+      })
+    });
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
+    const canvas = document.createElement('canvas');
+    renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
+    renderer.resize(20, 10);
+    const point = createPointRenderItem({ count: 5 });
+    const render = (count: number) => {
+      const uploadRanges = [
+        { offset: 0, size: count * 12 },
+        { offset: 60, size: count * 4 }
+      ];
+      renderer.render([{ ...point, data: { ...point.data, count, planar: true, uploadRanges } }]);
+    };
+    const uploaded = () =>
+      gpu.writes.reduce((sum, write) => sum + (write instanceof Uint8Array ? write.byteLength : 0), 0);
+    render(3);
+    await waitForRenderRequest();
+    expect(uploaded()).toBe(3 * POINT.stride);
+    for (const count of [5, 1, 0, 4, 3]) {
+      resetObservedGPUActivity(gpu);
+      render(count);
+      expect(gpu.bufferDescriptors).toHaveLength(0);
+      expect(uploaded()).toBe(count * POINT.stride);
+      expect(gpu.draws.reduce((sum, draw) => sum + (draw.vertexCount ?? 0), 0)).toBe(count * 6);
+    }
+    renderer.disconnect();
+    resetSceneTesting();
+  }
 
   it('partitions marker, paired-line, and mesh-instance storage while preserving draw and pick IDs', async () => {
     const gpu = createAdvancedDevice();
@@ -1281,6 +1323,88 @@ describe(SceneRenderer.name, () => {
     resetSceneTesting();
   });
 
+  it('clips marker face, outline, and pick draws to the active prefix of retained partitions', async () => {
+    const gpu = createAdvancedDevice();
+    Reflect.set(gpu.device, 'limits', { maxStorageBufferBindingSize: 2 * MARKER.stride });
+    configureSceneTesting({
+      getCanvasContext: () => ({
+        configure: () => undefined,
+        unconfigure: () => undefined,
+        getCurrentTexture: () => ({ createView: () => ({}) })
+      })
+    });
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
+    const canvas = document.createElement('canvas');
+    renderer.initialize(canvas, { device: gpu.device, format: 'bgra8unorm' });
+    renderer.resize(20, 10);
+    const marker = createRenderItem({ count: 5, kind: 'cube', outlineColor: [0, 1, 1, 1], transparent: false });
+
+    renderer.render([marker]);
+    await waitForRenderRequest();
+    renderer.render([{ ...marker, data: { ...marker.data, uploadRanges: [] } }]);
+    const allocations = gpu.bufferDescriptors.length;
+    gpu.draws.length = 0;
+    gpu.writes.length = 0;
+    renderer.render([{ ...marker, data: { ...marker.data, count: 3, uploadRanges: [] } }]);
+
+    expect(gpu.bufferDescriptors).toHaveLength(allocations);
+    expect(gpu.writes.filter(write => write instanceof Uint8Array)).toHaveLength(0);
+    expect(gpu.draws.map(draw => draw.instanceCount)).toEqual([2, 1, 2, 1]);
+    expect(gpu.writes.filter(write => write instanceof Float32Array).map(write => write[32])).toContain(1);
+
+    gpu.draws.length = 0;
+    gpu.mappedBytes[0] = 3;
+    new DataView(gpu.mappedBytes.buffer).setFloat32(256, 0.5, true);
+    await expect(renderer.pick({ canvas, clientX: 2, clientY: 3, pixelX: 2, pixelY: 3 })).resolves.toMatchObject({
+      instanceIndex: 2,
+      layer: marker.layer
+    });
+    expect(gpu.draws.map(draw => draw.instanceCount)).toEqual([2, 1, 2, 1]);
+
+    const allocationsAfterPick = gpu.bufferDescriptors.length;
+    gpu.draws.length = 0;
+    gpu.writes.length = 0;
+    const uploadRanges = [{ offset: 3 * MARKER.stride, size: 2 * MARKER.stride }];
+    renderer.render([{ ...marker, data: { ...marker.data, uploadRanges } }]);
+    expect(gpu.bufferDescriptors).toHaveLength(allocationsAfterPick);
+    expect(gpu.draws.map(draw => draw.instanceCount)).toEqual([2, 2, 1, 2, 2, 1]);
+    expect(gpu.writes.filter(write => write instanceof Uint8Array).map(write => write.byteLength)).toEqual([
+      MARKER.stride,
+      MARKER.stride
+    ]);
+    renderer.disconnect();
+    resetSceneTesting();
+  });
+
+  it('allocates only the active marker prefix when attaching or replacing a larger capture', async () => {
+    const gpu = createAdvancedDevice();
+    configureSceneTesting({
+      getCanvasContext: () => ({
+        configure: () => undefined,
+        unconfigure: () => undefined,
+        getCurrentTexture: () => ({ createView: () => ({}) })
+      })
+    });
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
+    renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
+    renderer.resize(20, 10);
+    const marker = createRenderItem({ count: 8, kind: 'cube', transparent: false });
+    renderer.render([{ ...marker, data: { ...marker.data, count: 2 } }]);
+    await waitForRenderRequest();
+    renderer.render([{ ...marker, data: { ...marker.data, uploadRanges: [] } }]);
+
+    const replacement = createRenderItem({ count: 8, kind: 'cube', layer: marker.layer, transparent: false });
+    writeMarker(replacement.data.bytes!, 7, { position: [42, 0, 0] });
+    renderer.render([{ ...replacement, data: { ...replacement.data, count: 2 } }]);
+    renderer.render([{ ...replacement, data: { ...replacement.data, uploadRanges: [] } }]);
+
+    const storageSizes = gpu.bufferDescriptors.filter(descriptor => descriptor.usage === 0x88).map(({ size }) => size);
+    expect(storageSizes).toEqual([2, 8, 2, 8].map(count => count * MARKER.stride));
+    expect(gpu.writes.filter(write => write instanceof Uint8Array).at(-1)).toBe(replacement.data.bytes);
+    renderer.disconnect();
+    resetSceneTesting();
+  });
+
   it('should compact large outline-free marker layers and draw opaque and transparent pass buffers indirectly', async () => {
     const gpu = createAdvancedDevice();
     configureSceneTesting({
@@ -1644,6 +1768,48 @@ describe(SceneRenderer.name, () => {
     );
     renderer.disconnect();
     resetSceneTesting();
+  });
+
+  it('reuses strip storage when the active line grows', async () => {
+    const gpu = createAdvancedDevice();
+    configureSceneTesting({
+      getCanvasContext: () => ({
+        configure: () => undefined,
+        unconfigure: () => undefined,
+        getCurrentTexture: () => ({ createView: () => ({}) })
+      })
+    });
+    const { renderer, waitForRenderRequest } = createObservedRenderer();
+    renderer.initialize(document.createElement('canvas'), { device: gpu.device, format: 'bgra8unorm' });
+    renderer.resize(80, 40);
+    const line = createLineRenderItem({ capacity: 10_000, count: 1000, topology: 'strip' });
+    const stride = LINE_VERTEX.stride;
+
+    try {
+      renderer.render([line]);
+      await waitForRenderRequest();
+      renderer.render([{ ...line, data: { ...line.data, uploadRanges: [] } }]);
+      resetObservedGPUActivity(gpu);
+
+      renderer.render([
+        {
+          ...line,
+          data: {
+            ...line.data,
+            count: line.data.count + 1,
+            uploadRanges: [{ offset: line.data.count * stride, size: stride }],
+            version: line.data.version + 1
+          }
+        }
+      ]);
+
+      expect(gpu.writes.filter(write => write instanceof Uint8Array).map(write => write.byteLength)).toEqual([stride]);
+      expect(gpu.bufferDescriptors).toHaveLength(0);
+      expect(gpu.createBindGroup).not.toHaveBeenCalled();
+    } finally {
+      renderer.disconnect();
+      resetSceneTesting();
+    }
   });
 
   it('should draw loop joins in world units and map pick IDs to loop segments', async () => {
@@ -2612,7 +2778,7 @@ describe(SceneRenderer.name, () => {
     resetSceneTesting();
   });
 
-  it('should honor mesh transparency from a translucent marker instance in color and pick ordering', async () => {
+  it('draws a translucent mesh instance only in the transparent pass and keeps it pickable', async () => {
     const gpu = createAdvancedDevice();
     configureSceneTesting({
       getCanvasContext: () => ({
@@ -2647,9 +2813,9 @@ describe(SceneRenderer.name, () => {
 
     renderer.render([transparent, opaque]);
     await waitForRenderRequest();
+    gpu.draws.length = 0;
     renderer.render([transparent, opaque]);
-    expect(gpu.draws.slice(-4)).toEqual([
-      { instanceCount: 1, pipeline: gpu.pipelines[1], vertexCount: 3 },
+    expect(gpu.draws).toEqual([
       { indexCount: 3, instanceCount: 1, pipeline: gpu.pipelines[1] },
       { instanceCount: 1, pipeline: gpu.pipelines[2], vertexCount: 3 },
       { instanceCount: undefined, pipeline: gpu.pipelines[0], vertexCount: 3 }
@@ -2800,43 +2966,32 @@ function createPointRenderItem(options: {
 }
 
 function createLabelRenderItem(count: number, options: { readonly interactive?: boolean } = {}): LabelRenderItem {
-  const bytes = new Uint8Array(count * LABEL.stride);
+  const item = createLabelItem();
+  setLabelLayerSource(
+    item.layer,
+    new LabelBuffer({ records: Array.from({ length: count }, () => ({ text: 'label' })) })
+  );
   return {
-    data: {
-      bytes,
-      capacity: count,
-      count,
-      hasVisibleText: count > 0,
-      opaque: false,
-      pickable: count > 0,
-      ready: true,
-      sourceCount: count,
-      texts: Array.from<string>({ length: count }).fill('label'),
-      textVersion: 1,
-      transparent: count > 0,
-      uploadRanges: [{ offset: 0, size: bytes.byteLength }],
-      version: 1
-    },
-    frameMatrix: identityMat4(),
-    interactive: options.interactive ?? false,
-    layer: document.createElement('div'),
-    scaleUnit: 'pixel',
-    type: 'label'
+    ...item,
+    data: takeLabelLayerRenderData(item.layer),
+    interactive: options.interactive ?? false
   };
 }
 
 function createLineRenderItem(options: {
+  capacity?: number;
   count: number;
   interactive?: boolean;
   topology?: 'strip' | 'loop' | 'segments';
   widthUnit?: 'pixel' | 'world';
 }): LineRenderItem {
-  const bytes = new Uint8Array(options.count * LINE_VERTEX.stride);
-  for (let index = 0; index < options.count; index += 1) {
+  const capacity = options.capacity ?? options.count;
+  const bytes = new Uint8Array(capacity * LINE_VERTEX.stride);
+  for (let index = 0; index < capacity; index += 1) {
     writeLineVertex(bytes, index, { position: [index, 0, 0] });
   }
   return {
-    data: createStreamData(bytes, options.count, { kind: 'line' }),
+    data: { ...createStreamData(bytes, options.count, { kind: 'line' }), capacity },
     frameMatrix: identityMat4(),
     interactive: options.interactive ?? false,
     layer: document.createElement('div'),

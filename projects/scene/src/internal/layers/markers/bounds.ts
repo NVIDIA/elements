@@ -8,6 +8,7 @@ import { multiplyMat4Into } from '../../math/mat4.js';
 import { scaledEnclosingRadius } from '../../math/bounds.js';
 import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
 import { classifyAabbFrustum, type AabbBounds, type FrustumRelation } from '../../math/frustum.js';
+import type { RecordPublicationRange } from '../../records/packed-record-source.js';
 
 const BLOCK_SIZE = 256;
 const FACE_ALPHA_OFFSET = getFieldOffset(MARKER, 'color') + 3;
@@ -82,10 +83,32 @@ export class MarkerBoundsIndex {
   ): void {
     if (options.count === 0) return;
     const firstBlock = Math.floor(options.start / BLOCK_SIZE);
-    const lastBlock = Math.floor((options.start + options.count - 1) / BLOCK_SIZE);
-    this.#blocks.clear(firstBlock, lastBlock + 1);
+    const endBlock = Math.ceil((options.start + options.count) / BLOCK_SIZE);
+    this.#rebuildBlocks(options, firstBlock, endBlock);
+  }
+
+  /** Rebuilds every block touched by the normalized publication ranges once. */
+  updateRanges(
+    options: MarkerBoundsSource & { readonly ranges: readonly RecordPublicationRange[]; readonly recordCount: number }
+  ): void {
+    let nextBlock = 0;
+    for (const { start, count } of options.ranges) {
+      const firstBlock = Math.max(Math.floor(start / BLOCK_SIZE), nextBlock);
+      const endBlock = Math.ceil((start + count) / BLOCK_SIZE);
+      if (firstBlock >= endBlock) continue;
+      this.#rebuildBlocks(options, firstBlock, endBlock);
+      nextBlock = endBlock;
+    }
+  }
+
+  #rebuildBlocks(
+    options: MarkerBoundsSource & { readonly recordCount: number },
+    firstBlock: number,
+    endBlock: number
+  ): void {
+    this.#blocks.clear(firstBlock, endBlock);
     const firstRecord = firstBlock * BLOCK_SIZE;
-    const lastRecord = Math.min(options.recordCount, (lastBlock + 1) * BLOCK_SIZE);
+    const lastRecord = Math.min(options.recordCount, endBlock * BLOCK_SIZE);
     for (let index = firstRecord; index < lastRecord; index += 1) this.includeRecord(index, options);
   }
 

@@ -9,6 +9,8 @@ import type { Vec3 } from '../internal/math/types.js';
 import { Scene } from '../scene/scene.js';
 import { SceneFrame } from './frame.js';
 import './define.js';
+import '../joint/define.js';
+import '../model/define.js';
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
 import { getNamedSceneFrame } from '../internal/composition/frame/state.js';
 import { type SceneGPUCanvasContext, type SceneGPUDevice } from '../internal/gpu/platform.js';
@@ -164,13 +166,14 @@ describe(SceneFrame.metadata.tag, () => {
     it('keeps precise point conversion while preserving the Float32 world-matrix API', async () => {
       const { gpu, scene } = await createScene(html`
         <nve-scene aria-label="Large coordinates">
-          <nve-scene-frame position="[1000000,0,0]">
+          <nve-scene-frame id="origin" position="[1000000,0,0]">
             <nve-scene-frame id="detail" position="[0.01,0,0]"></nve-scene-frame>
           </nve-scene-frame>
         </nve-scene>
       `);
+      const origin = required(scene.querySelector<SceneFrame>('#origin'), 'Expected origin frame.');
       const detail = required(scene.querySelector<SceneFrame>('#detail'), 'Expected detail frame.');
-      await elementIsStable(detail);
+      await Promise.all([elementIsStable(origin), elementIsStable(detail)]);
       gpu.resolveNextDevice();
       await scene.ready;
 
@@ -178,57 +181,84 @@ describe(SceneFrame.metadata.tag, () => {
       expect(detail.getWorldMatrix()[12]).toBe(1_000_000);
       expect(detail.getWorldPoint([0, 0, 0])?.[0]).toBeCloseTo(1_000_000.01, 6);
       expect(detail.getLocalPoint([1_000_000.01, 0, 0])?.[0]).toBeCloseTo(0, 6);
+
+      origin.position = [2_000_000, 0, 0];
+      const world = required(detail.getWorldPoint([0.02, 0, 0]), 'Expected precise world coordinates.');
+      expect(world[0]).toBeCloseTo(2_000_000.03, 6);
+      expect(detail.getLocalPoint(world)?.[0]).toBeCloseTo(0.02, 6);
     });
 
     it('should compose nested matrices and re-root a moved frame through transparent containers', async () => {
       const { gpu, scene } = await createScene(html`
         <nve-scene aria-label="Scene">
           <nve-scene-frame id="first" position="[1,0,0]" orientation="[0,0,1,0]">
-            <div><nve-scene-frame id="child" position="[2,0,0]"></nve-scene-frame></div>
+            <div id="container"><nve-scene-frame id="child" position="[2,0,0]"></nve-scene-frame></div>
           </nve-scene-frame>
           <nve-scene-frame id="second" position="[10,0,0]"></nve-scene-frame>
         </nve-scene>
       `);
+      const first = required(scene.querySelector<SceneFrame>('#first'), 'Expected first frame.');
+      const container = required(scene.querySelector('#container'), 'Expected transparent container.');
       const child = required(scene.querySelector<SceneFrame>('#child'), 'Expected child frame.');
       const second = required(scene.querySelector<SceneFrame>('#second'), 'Expected second frame.');
-      await Promise.all([elementIsStable(child), elementIsStable(second)]);
+      await Promise.all([elementIsStable(first), elementIsStable(child), elementIsStable(second)]);
       gpu.resolveNextDevice();
       await scene.ready;
       expect(transformPointMat4(child.getWorldMatrix(), [0, 0, 0])).toEqual([-1, 0, 0]);
+      expect(child.getWorldPoint([0, 0, 0])).toEqual([-1, 0, 0]);
 
       const submissions = gpu.submissions.length;
-      second.append(child);
+      second.append(container);
+      expect(child.getWorldPoint([0, 0, 0])).toEqual([12, 0, 0]);
+      expect(child.getLocalPoint([12, 0, 0])).toEqual([0, 0, 0]);
       await elementIsStable(child);
       await vi.waitFor(() => expect(gpu.submissions.length).toBeGreaterThan(submissions));
       expect(transformPointMat4(child.getWorldMatrix(), [0, 0, 0])).toEqual([12, 0, 0]);
+
+      container.remove();
+      expect(child.getWorldPoint([0, 0, 0])).toBeNull();
+      expect(child.getLocalPoint([12, 0, 0])).toBeNull();
+      first.append(container);
+      expect(child.getWorldPoint([0, 0, 0])).toEqual([-1, 0, 0]);
     });
 
-    it('converts points through the current nested frame chain', async () => {
+    it('converts points immediately after nested frame pose changes and returns independent tuples', async () => {
       const { gpu, scene } = await createScene(html`
         <nve-scene aria-label="Scene">
-          <nve-scene-frame position="[1,2,0]" orientation="[0,0,0.70710678,0.70710678]">
+          <nve-scene-frame id="parent" position="[1,2,0]" orientation="[0,0,0.70710678,0.70710678]">
             <nve-scene-frame id="child" position="[2,0,0]"></nve-scene-frame>
           </nve-scene-frame>
         </nve-scene>
       `);
+      const parent = required(scene.querySelector<SceneFrame>('#parent'), 'Expected parent frame.');
       const child = required(scene.querySelector<SceneFrame>('#child'), 'Expected child frame.');
+      await Promise.all([elementIsStable(parent), elementIsStable(child)]);
       gpu.resolveNextDevice();
       await scene.ready;
 
-      const world = child.getWorldPoint([1, 0, 0]);
-      expect(world).toEqual([expect.closeTo(1), expect.closeTo(5), expect.closeTo(0)]);
+      const world = required(child.getWorldPoint([1, 0, 0]), 'Expected world coordinates.');
+      const local = required(child.getLocalPoint(world), 'Expected local coordinates.');
+      const expectedWorld = [expect.closeTo(1), expect.closeTo(5), expect.closeTo(0)];
+      const expectedLocal = [expect.closeTo(1), expect.closeTo(0), expect.closeTo(0)];
+      expect(world).toEqual(expectedWorld);
+      expect(local).toEqual(expectedLocal);
       expect(child.getLocalPoint([Number.NaN, 0, 0])).toBeNull();
-      expect(child.getLocalPoint(world as [number, number, number])).toEqual([
-        expect.closeTo(1),
-        expect.closeTo(0),
-        expect.closeTo(0)
-      ]);
+      expect(child.getWorldPoint([1, 0, 0])).not.toBe(world);
+      expect(child.getLocalPoint(world)).not.toBe(local);
       expect(Object.isFrozen(world)).toBe(true);
-      child.remove();
-      expect(child.getWorldPoint([0, 0, 0])).toBeNull();
+      expect(Object.isFrozen(local)).toBe(true);
+
+      parent.position = [3, 4, 0];
+      expect(child.getWorldPoint([1, 0, 0])).toEqual([expect.closeTo(3), expect.closeTo(7), 0]);
+
+      parent.orientation = [0, 0, 1, 0];
+      expect(child.getWorldPoint([1, 0, 0])).toEqual([0, 4, 0]);
+      expect(child.getLocalPoint([0, 4, 0])).toEqual([1, 0, 0]);
+      expect(world).toEqual(expectedWorld);
+      expect(local).toEqual(expectedLocal);
     });
 
-    it('should reject world matrices beneath an invalid ancestor and recover the chain', async () => {
+    it('rejects world matrices and point conversions beneath an invalid ancestor and recovers the chain', async () => {
       consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { gpu, scene } = await createScene(html`
         <nve-scene aria-label="Scene">
@@ -243,7 +273,10 @@ describe(SceneFrame.metadata.tag, () => {
       gpu.resolveNextDevice();
       await scene.ready;
 
+      expect(child.getWorldPoint([0, 0, 0])).toEqual([3, 0, 0]);
       Reflect.set(parent, 'position', [0, 0]);
+      expect(child.getWorldPoint([0, 0, 0])).toBeNull();
+      expect(child.getLocalPoint([3, 0, 0])).toBeNull();
       await elementIsStable(parent);
       expect(() => parent.getWorldMatrix()).toThrow(expect.objectContaining({ name: 'InvalidStateError' }));
       expect(() => child.getWorldMatrix()).toThrow(expect.objectContaining({ name: 'InvalidStateError' }));
@@ -251,10 +284,40 @@ describe(SceneFrame.metadata.tag, () => {
       expect(getNamedSceneFrame(scene, 'child')).toBeUndefined();
 
       parent.position = [3, 0, 0];
+      expect(child.getWorldPoint([0, 0, 0])).toEqual([5, 0, 0]);
+      expect(child.getLocalPoint([5, 0, 0])).toEqual([0, 0, 0]);
       await elementIsStable(parent);
       expect(transformPointMat4(child.getWorldMatrix(), [0, 0, 0])).toEqual([5, 0, 0]);
       await vi.waitFor(() => expect(getNamedSceneFrame(scene, 'parent')).toBe(parent));
       expect(getNamedSceneFrame(scene, 'child')).toBe(child);
+    });
+
+    it('converts sensor points immediately after joint and named parent changes', async () => {
+      const { gpu, scene } = await createScene(html`
+        <nve-scene aria-label="Articulated sensor">
+          <nve-scene-model position="[10,0,0]">
+            <nve-scene-body name="base"></nve-scene-body>
+            <nve-scene-body name="tool"></nve-scene-body>
+            <nve-scene-joint name="lift" parent="base" child="tool" type="prismatic" axis="[0,0,1]" value="2"></nve-scene-joint>
+            <nve-scene-frame frame="tool" position="[0,1,0]"></nve-scene-frame>
+          </nve-scene-model>
+        </nve-scene>
+      `);
+      const model = required(scene.querySelector('nve-scene-model'), 'Expected sensor model.');
+      const sensor = required(scene.querySelector('nve-scene-frame'), 'Expected sensor frame.');
+      await Promise.all([elementIsStable(model), elementIsStable(sensor)]);
+      gpu.resolveNextDevice();
+      await scene.ready;
+
+      expect(sensor.getWorldPoint([0, 0, 1])).toEqual([10, 1, 3]);
+      model.joints.set({ lift: 4 });
+      expect(sensor.getWorldPoint([0, 0, 1])).toEqual([10, 1, 5]);
+      expect(sensor.getLocalPoint([10, 1, 5])).toEqual([0, 0, 1]);
+
+      sensor.frame = 'base';
+      expect(sensor.getWorldPoint([0, 0, 1])).toEqual([10, 1, 1]);
+      sensor.frame = 'tool';
+      expect(sensor.getWorldPoint([0, 0, 1])).toEqual([10, 1, 5]);
     });
 
     it('should exclude duplicate names from lookup and recover each warning episode', async () => {

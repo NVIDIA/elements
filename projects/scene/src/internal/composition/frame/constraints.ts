@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { notifyOwningScene } from '../scene/notifications.js';
+import { invalidatePointCache } from './point-cache.js';
 
 interface ConstraintTarget {
   constraintValid: boolean;
@@ -31,6 +32,7 @@ export function setFrameConstraint(element: HTMLElement, code: string, valid: bo
   const state = targets.get(element);
   const isValid = !invalid.has(element);
   if (state) state.constraintValid = isValid;
+  invalidatePointCache(element);
   notifyOwningScene(element, isValid === wasValid ? 'render' : 'frame-validity');
 }
 

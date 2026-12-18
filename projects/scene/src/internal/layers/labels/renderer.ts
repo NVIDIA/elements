@@ -24,7 +24,17 @@ import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
 import type { Matrix4 } from '../../math/types.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
 import { getLabelFontAtlas, LABEL_REFERENCE_LINE_HEIGHT, type LabelFontAtlas } from './font/atlas.js';
-import { createLabelGlyphRun, LABEL_GLYPH_STRIDE, prepareLabelGlyphRun, type LabelGlyphRun } from './glyph-run.js';
+import {
+  createLabelGlyphRun,
+  createLabelGlyphUpdates,
+  LABEL_GLYPH_STRIDE,
+  prepareLabelGlyphRun,
+  type LabelGlyphLayout,
+  type LabelGlyphRun,
+  type LabelGlyphUpdate,
+  type LabelWidthPrecision
+} from './glyph-run.js';
+import type { LabelLayerRenderData } from './layer-state.js';
 import { createPreparationContext, PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
 import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
@@ -71,14 +81,15 @@ interface LabelLayerResources {
   glyph: SceneGPUBuffer;
   glyphCapacity: number;
   glyphCount: number;
-  // Offsets describe the prepared prefix, even when fewer labels draw.
-  glyphOffsets: Uint32Array;
+  glyphLayout: LabelGlyphLayout | undefined;
   label: SceneGPUBuffer;
   labelByteLength: number;
   labelCount: number;
-  sourceBytes: Uint8Array;
+  labelUploadPending: boolean;
   sourceCount: number;
   textVersion: number;
+  // Hidden glyphs can still occupy their old ranges after a visible-prefix update.
+  verifiedLabelCount: number;
   readonly uniform: SceneGPUBuffer;
   readonly uniformValues: Float32Array;
 }
@@ -97,8 +108,9 @@ interface LabelPreparation {
   readonly count: number;
   readonly resources: LabelLayerResources;
   readonly sourceCount: number;
-  readonly texts: readonly string[];
+  readonly texts: string[];
   readonly textVersion: number;
+  readonly widthPrecision: LabelWidthPrecision;
 }
 
 /** Owns the SDF atlas and GPU storage used by packed label layers. */
@@ -141,7 +153,7 @@ export class LabelRenderer {
   ): void {
     const bytes = item.data.bytes;
     if (!bytes || !item.data.ready || !this.#checkBudget(item)) {
-      this.#suspendLayer(item.layer);
+      this.#suspendLayer(item);
       return;
     }
     const resources = this.#ensureResources(item, bytes);
@@ -231,10 +243,13 @@ export class LabelRenderer {
     }
   }
 
-  #suspendLayer(layer: HTMLElement): void {
+  #suspendLayer({ data, layer }: LabelRenderItem): void {
     this.#preparations.cancel(layer);
     const resources = this.#layers.get(layer);
-    if (resources) resources.glyphCount = 0;
+    if (!resources) return;
+    resources.glyphCount = 0;
+    // A rejected render can consume dirty ranges before they reach the GPU.
+    if (data.ready && data.uploadRanges.length > 0) resources.labelUploadPending = true;
   }
 
   draw(pass: SceneGPURenderPass, item: LabelRenderItem): void {
@@ -318,42 +333,33 @@ export class LabelRenderer {
       glyph: this.#device.createBuffer({ size: glyphCapacity, usage: BUFFER_COPY_DST | BUFFER_STORAGE }),
       glyphCapacity,
       glyphCount: 0,
-      glyphOffsets: new Uint32Array(),
+      glyphLayout: undefined,
       label: this.#device.createBuffer({
         size: Math.max(4, labelByteLength),
         usage: BUFFER_COPY_DST | BUFFER_STORAGE
       }),
       labelByteLength,
       labelCount: -1,
-      sourceBytes: bytes,
+      labelUploadPending: false,
       sourceCount: -1,
       textVersion: -1,
+      verifiedLabelCount: 0,
       uniform: this.#device.createBuffer({ size: LABEL_UNIFORM_BYTE_LENGTH, usage: BUFFER_COPY_DST | BUFFER_UNIFORM }),
       uniformValues: new Float32Array(LABEL_UNIFORM_BYTE_LENGTH / 4)
     };
-    if (labelByteLength > 0)
-      this.#device.queue.writeBuffer(
-        resources.label,
-        0,
-        bytes.byteLength === labelByteLength ? bytes : bytes.subarray(0, labelByteLength)
-      );
+    this.#writeAllLabels(resources, bytes);
     if (previous) destroyLayerResources(previous);
     this.#layers.set(item.layer, resources);
     return resources;
   }
 
   #writeChangedLabels(resources: LabelLayerResources, item: LabelRenderItem, bytes: Uint8Array): void {
-    const byteLength = resources.labelByteLength;
-    if (resources.sourceBytes !== bytes) {
-      if (byteLength > 0)
-        this.#device.queue.writeBuffer(
-          resources.label,
-          0,
-          bytes.byteLength === byteLength ? bytes : bytes.subarray(0, byteLength)
-        );
-      resources.sourceBytes = bytes;
+    if (resources.labelUploadPending) {
+      this.#writeAllLabels(resources, bytes);
       return;
     }
+    // A copy-on-write publication can replace the CPU array while retaining the clean ranges.
+    const byteLength = resources.labelByteLength;
     for (const range of planBufferUploads({ byteLength, ranges: item.data.uploadRanges })) {
       // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- The planner supplies disjoint aligned ranges to this bounded upload loop.
       this.#device.queue.writeBuffer(
@@ -364,31 +370,45 @@ export class LabelRenderer {
     }
   }
 
-  // eslint-disable-next-line complexity -- Prepared prefixes and pending generations have independent count and text identities.
-  #prepareChangedText(resources: LabelLayerResources, item: LabelRenderItem): void {
-    if (resources.textVersion === item.data.textVersion && item.data.count < resources.glyphOffsets.length) {
-      this.#preparations.cancel(item.layer);
-      this.#selectGlyphPrefix(resources, item.data);
-      return;
+  #writeAllLabels(resources: LabelLayerResources, bytes: Uint8Array): void {
+    const byteLength = resources.labelByteLength;
+    if (byteLength > 0) {
+      this.#device.queue.writeBuffer(
+        resources.label,
+        0,
+        bytes.byteLength === byteLength ? bytes : bytes.subarray(0, byteLength)
+      );
     }
-    const pending = this.#preparations.get(item.layer);
+    resources.labelUploadPending = false;
+  }
+
+  #prepareChangedText(resources: LabelLayerResources, item: LabelRenderItem): void {
+    const { data, layer } = item;
+    const pending = this.#preparations.get(layer);
     if (
       pending?.resources === resources &&
-      pending.textVersion === item.data.textVersion &&
-      pending.sourceCount === item.data.sourceCount &&
-      pending.count === item.data.count
+      pending.textVersion === data.textVersion &&
+      pending.sourceCount === data.sourceCount &&
+      pending.count === data.count
     )
       return;
-    const preparation = {
+    if (this.#reuseGlyphLayout(resources, item)) return;
+    this.#prepareFullGlyphLayout(resources, item);
+  }
+
+  #prepareFullGlyphLayout(resources: LabelLayerResources, { data, layer }: LabelRenderItem): void {
+    const preparation: LabelPreparation = {
       maxGlyphBytes: this.#glyphByteLimit(),
-      count: item.data.count,
+      count: data.count,
       resources,
-      sourceCount: item.data.sourceCount,
-      texts: item.data.texts,
-      textVersion: item.data.textVersion
+      sourceCount: data.sourceCount,
+      // eslint-disable-next-line local-performance/no-hot-path-collection-allocation -- Full rebuilds retain a stable capture across yields and later publications.
+      texts: data.texts.slice(0, data.count),
+      textVersion: data.textVersion,
+      widthPrecision: labelGlyphWorkIsBounded(data.texts, data.count) ? 'number' : 'float32'
     };
-    if (labelGlyphWorkIsBounded(preparation.texts, preparation.count)) {
-      this.#preparations.cancel(item.layer);
+    if (preparation.widthPrecision === 'number') {
+      this.#preparations.cancel(layer);
       this.#installGlyphRun(
         resources,
         preparation,
@@ -396,28 +416,58 @@ export class LabelRenderer {
       );
       return;
     }
-    const task = this.#preparations.start(item.layer, preparation);
-    if (resources.sourceCount !== item.data.sourceCount || resources.labelCount !== item.data.count) {
+    const task = this.#preparations.start(layer, preparation);
+    if (resources.sourceCount !== data.sourceCount || resources.labelCount !== data.count) {
       resources.glyphCount = 0;
     }
-    void this.#runTextPreparation(task);
+    void this.#runTextPreparation(task, data.isCurrentText);
   }
 
-  async #runTextPreparation(task: GenerationTask<LabelPreparation>): Promise<void> {
+  #reuseGlyphLayout(resources: LabelLayerResources, item: LabelRenderItem): boolean {
+    const { data, layer } = item;
+    const layout = resources.glyphLayout;
+    if (!layout || data.count >= layout.offsets.length) return false;
+    if (resources.textVersion !== data.textVersion || data.count > resources.verifiedLabelCount) {
+      const updates = createLabelGlyphUpdates({ atlas: this.#atlas, count: data.count, layout, texts: data.texts });
+      if (!updates) return false;
+      this.#writeGlyphUpdates(resources.glyph, layout, updates);
+      resources.verifiedLabelCount = data.count;
+      resources.textVersion = data.textVersion;
+    }
+    this.#preparations.cancel(layer);
+    this.#selectGlyphPrefix(resources, data);
+    return true;
+  }
+
+  #writeGlyphUpdates(glyph: SceneGPUBuffer, layout: LabelGlyphLayout, updates: readonly LabelGlyphUpdate[]): void {
+    for (const { bytes, offset, start, texts } of updates) {
+      // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- Bounded, adjacent updates share one glyph range.
+      if (bytes.byteLength > 0) this.#device.queue.writeBuffer(glyph, offset, bytes);
+      for (let index = 0; index < texts.length; index += 1) layout.texts[start + index] = texts[index] ?? '';
+    }
+  }
+
+  async #runTextPreparation(
+    task: GenerationTask<LabelPreparation>,
+    isCurrentText: LabelLayerRenderData['isCurrentText']
+  ): Promise<void> {
     const preparation = task.value;
+    const isCurrent = () => task.isCurrent() && isCurrentText(preparation);
     try {
       const glyphRun = await prepareLabelGlyphRun({
         atlas: this.#atlas,
         maxGlyphBytes: preparation.maxGlyphBytes,
-        context: createPreparationContext(task.isCurrent),
+        context: createPreparationContext(isCurrent),
         count: preparation.count,
         texts: preparation.texts
       });
-      if (!glyphRun || !task.isCurrent()) return;
+      if (!glyphRun || !isCurrent()) return;
       this.#installGlyphRun(preparation.resources, preparation, glyphRun);
       if (task.complete()) this.#requestRender();
     } catch (error) {
-      if (task.fail()) this.#onFailure(error);
+      if (isCurrent() && task.fail()) this.#onFailure(error);
+    } finally {
+      task.complete();
     }
   }
 
@@ -436,16 +486,21 @@ export class LabelRenderer {
       resources.bindGroups = new WeakMap();
     }
     if (required > 0) this.#device.queue.writeBuffer(resources.glyph, 0, glyphRun.bytes);
-    resources.glyphOffsets = glyphRun.offsets;
+    resources.glyphLayout = {
+      offsets: glyphRun.offsets,
+      texts: preparation.texts,
+      widthPrecision: preparation.widthPrecision
+    };
+    resources.verifiedLabelCount = preparation.count;
     this.#selectGlyphPrefix(resources, preparation);
     resources.textVersion = preparation.textVersion;
   }
 
   #selectGlyphPrefix(
     resources: LabelLayerResources,
-    prefix: { readonly count: number; readonly sourceCount: number }
+    prefix: Pick<LabelLayerRenderData, 'count' | 'sourceCount'>
   ): void {
-    resources.glyphCount = resources.glyphOffsets[prefix.count]!;
+    resources.glyphCount = resources.glyphLayout?.offsets[prefix.count] ?? 0;
     resources.labelCount = prefix.count;
     resources.sourceCount = prefix.sourceCount;
   }

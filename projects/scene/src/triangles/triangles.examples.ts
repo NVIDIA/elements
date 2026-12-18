@@ -89,7 +89,7 @@ export const Path = {
 export const SonarSurvey = {
   render: () => html`
     <div id="sonar-survey" nve-layout="column gap:md pad:md">
-      <nve-scene aria-label="Survey boat and sonar fan mapping a blue seabed and an amber quay wall" style="width: 100%; aspect-ratio: 1.6; max-height: 420px; background: #081627">
+      <nve-scene aria-label="Survey boat and sonar fan mapping a blue seabed and an amber quay wall" style="width: 100%; aspect-ratio: 1.6; max-height: 420px">
         <nve-scene-camera behavior="orbit" target="[0,-1,-5.3]" distance="26" polar-angle="1" azimuth="-0.74"></nve-scene-camera>
         <nve-scene-triangles id="seabed"></nve-scene-triangles>
         <nve-scene-triangles id="sonar-fan"></nve-scene-triangles>

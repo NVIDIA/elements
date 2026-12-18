@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getFrameWorldMatrixPrecise } from './state.js';
+import { FrameEvaluation } from './state.js';
+import { getPointCache } from './point-cache.js';
 import { transformPointMat4 } from '../../math/mat4.js';
 import type { Matrix4, Vec3 } from '../../math/types.js';
 import { isFiniteVec3 } from '../../math/tuples.js';
@@ -19,9 +20,14 @@ function convertPoint(
   point: Readonly<Vec3>,
   convert: (matrix: Matrix4, point: Readonly<Vec3>) => Vec3
 ): Readonly<Vec3> | null {
-  if (!element.isConnected || !element.closest('nve-scene') || !isFiniteVec3(point)) return null;
+  if (!element.isConnected || !isFiniteVec3(point)) return null;
+  const scene = element.closest<HTMLElement>('nve-scene');
+  if (!scene) return null;
   try {
-    return Object.freeze(convert(getFrameWorldMatrixPrecise(element), point));
+    const cache = getPointCache(scene);
+    cache.evaluation ??= new FrameEvaluation(scene);
+    const matrix = cache.evaluation.getWorldMatrix(element);
+    return matrix && Object.freeze(convert(matrix, point));
   } catch {
     return null;
   }

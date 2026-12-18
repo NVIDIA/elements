@@ -7,7 +7,11 @@ import {
   LINES_COUNT,
   TRIANGLES_COUNT
 } from '../../diagnostics/errors.js';
-import { DEFER_PACKED_RECORDS } from '../../records/packed-record-buffer.js';
+import {
+  CAN_DEFER_PACKED_RECORDS,
+  DEFER_PACKED_RECORDS,
+  PRESERVE_DEFERRED_RECORD_TAIL
+} from '../../records/packed-record-buffer.js';
 import type { PointBuffer } from '../points/buffer.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
@@ -67,14 +71,31 @@ interface StreamingLayerState extends PackedPublicationState {
   readonly kind: StreamingLayerKind;
   readonly depthBias: boolean;
   readonly pickable: boolean;
+  preparedPlanar?: PreparedPlanarState;
   topology: LineTopology;
   widthUnit: LineWidthUnit;
   source: StreamingLayerSource | null;
 }
 
+interface PreparedPlanarState {
+  readonly flags: number;
+  readonly layerVersion: number;
+  readonly publication: object;
+  readonly source: PointBuffer;
+  readonly sourceVersion: number;
+  readonly token: object;
+}
+
+export interface PreparedPlanarPublication {
+  publish(): boolean;
+  cancel(): void;
+}
+
 export type StreamingLayerSource = AnyPackedRecordSource;
 
 const states = new WeakMap<HTMLElement, StreamingLayerState>();
+// Planar publication bypasses producer versions. Track publication across all consumers of the source.
+const sourcePublications = new WeakMap<StreamingLayerSource, object>();
 const RECORD_KINDS: Readonly<Record<StreamingLayerKind, PackedRecordKind>> = {
   line: 'line-vertex',
   point: 'point',
@@ -103,6 +124,7 @@ export function getStreamingLayerSource(layer: HTMLElement): StreamingLayerSourc
 export function setStreamingLayerSource(layer: HTMLElement, source: StreamingLayerSource | null): void {
   const state = getState(layer);
   assertMatchingSource(state.kind, source);
+  state.preparedPlanar = undefined;
   state.source = source;
   state.publicationError = false;
   replaceStreamedBuffer(state, source);
@@ -124,28 +146,115 @@ export function setStreamingLayerCount(layer: HTMLElement, count: number | undef
 
 export function publishPlanarPoints(layer: HTMLElement, source: PointBuffer, planar: PlanarPoints): void {
   const state = getState(layer);
-  const count = source.count;
-  const storage = state.buffer.source?.buffer;
-  if (planar.xyz.buffer === storage || planar.rgba.buffer === storage) {
-    throw new TypeError('Planar inputs must use separate storage from the PointBuffer.');
-  }
-  if (source[DEFER_PACKED_RECORDS](() => state.buffer.capturePlanes(planar))) {
-    state.publicationError = false;
-    state.sourceCount = count;
-    state.buffer.setSourceCount(count);
-    state.sourceVersion = publishPackedSourceGeneration(source, source.version);
-    updateDataDiagnostics(layer, state);
-    notifyOwningScene(layer);
+  assertSeparatePlanarStorage(state.buffer, planar);
+  if (source[DEFER_PACKED_RECORDS](() => state.buffer.capturePlanes(planar, source.count))) {
+    finishPlanarPublication(layer, state, source);
     return;
   }
 
-  publishStreamingLayer(layer, { count }, planar);
+  publishStreamingLayer(layer, { count: source.count }, planar);
+}
+
+export function preparePlanarPoints(
+  layer: HTMLElement,
+  source: PointBuffer,
+  planar: PlanarPoints
+): PreparedPlanarPublication | undefined {
+  const state = getState(layer);
+  assertSeparatePlanarStorage(state.buffer, planar);
+  state.preparedPlanar = undefined;
+  if (!source[CAN_DEFER_PACKED_RECORDS]) return;
+  const flags = state.buffer.preparePlanes(planar, source.count);
+  if (!flags) return;
+  source[PRESERVE_DEFERRED_RECORD_TAIL]();
+  const token = {};
+  state.preparedPlanar = {
+    flags,
+    layerVersion: state.buffer.getVersion(),
+    publication: getSourcePublication(source),
+    source,
+    sourceVersion: source.version,
+    token
+  };
+  return createPlanarPublicationHandle(new WeakRef(layer), token);
+}
+
+function getSourcePublication(source: StreamingLayerSource): object {
+  const publication = sourcePublications.get(source);
+  if (publication) return publication;
+  const created = {};
+  sourcePublications.set(source, created);
+  return created;
+}
+
+function createPlanarPublicationHandle(target: WeakRef<HTMLElement>, token: object): PreparedPlanarPublication {
+  return {
+    publish() {
+      const element = target.deref();
+      return element !== undefined && publishPreparedPlanarPoints(element, token);
+    },
+    cancel() {
+      const element = target.deref();
+      if (!element) return;
+      const state = getState(element);
+      if (state.preparedPlanar?.token === token) state.preparedPlanar = undefined;
+    }
+  };
+}
+
+function publishPreparedPlanarPoints(layer: HTMLElement, token: object): boolean {
+  const state = getState(layer);
+  const { preparedPlanar } = state;
+  if (preparedPlanar?.token !== token) return false;
+  state.preparedPlanar = undefined;
+  if (!matchesPlanarPreparation(state, preparedPlanar)) return false;
+  const { source } = preparedPlanar;
+  const accepted = source[DEFER_PACKED_RECORDS](() =>
+    state.buffer.publishPreparedPlanes(preparedPlanar.flags, source.count)
+  );
+  if (accepted) finishPlanarPublication(layer, state, source);
+  return accepted;
+}
+
+function matchesPlanarPreparation(state: StreamingLayerState, prepared: PreparedPlanarState): boolean {
+  const { source } = prepared;
+  return (
+    state.source === source &&
+    source[CAN_DEFER_PACKED_RECORDS] &&
+    source.version === prepared.sourceVersion &&
+    sourcePublications.get(source) === prepared.publication &&
+    state.buffer.getVersion() === prepared.layerVersion
+  );
+}
+
+function assertSeparatePlanarStorage(buffer: VertexStreamBuffer, { xyz, rgba }: PlanarPoints): void {
+  const storage = buffer.source?.buffer;
+  if (xyz.buffer === storage || rgba.buffer === storage) {
+    throw new TypeError('Planar inputs must use separate storage from the PointBuffer.');
+  }
+}
+
+function markSourcePublication(state: StreamingLayerState, source: StreamingLayerSource): void {
+  state.preparedPlanar = undefined;
+  sourcePublications.delete(source);
+}
+
+function finishPlanarPublication(layer: HTMLElement, state: StreamingLayerState, source: PointBuffer): void {
+  markSourcePublication(state, source);
+  const count = source.count;
+  state.publicationError = false;
+  state.sourceCount = count;
+  state.buffer.setSourceCount(count);
+  state.sourceVersion = publishPackedSourceGeneration(source, source.version);
+  updateDataDiagnostics(layer, state);
+  notifyOwningScene(layer);
 }
 
 export function publishStreamingLayer(layer: HTMLElement, options?: ScenePublishOptions, planar?: PlanarPoints): void {
   const state = getState(layer);
   const source = state.source;
   if (source === null) return;
+  markSourcePublication(state, source);
   const visualChanged = publishPackedRecords(state, source, {
     requested: options,
     unavailableStateMessage: 'Packed vertex source state is unavailable.',

@@ -111,6 +111,22 @@ describe('shared instance buffers', () => {
     otherDevice.release();
   });
 
+  it('keeps a partial initial upload separate from a full view of the same snapshot', () => {
+    const { buffers, device } = createMemoryDevice();
+    const bytes = new Uint8Array(32).fill(42);
+    const partial = acquireSharedInstanceBuffer(device, bytes, {
+      initialRanges: [
+        { offset: 0, size: 12 },
+        { offset: 24, size: 4 }
+      ]
+    });
+    const full = acquireSharedInstanceBuffer(device, bytes);
+    expect(buffers.get(partial.buffer)?.slice(12, 24)).toEqual(new Uint8Array(12));
+    expect(buffers.get(full.buffer)).toEqual(bytes);
+    full.release();
+    partial.release();
+  });
+
   it('should reassign an exclusive same-sized buffer but refuse to reassign shared storage', () => {
     const { device } = createDevice();
     const firstBytes = new Uint8Array(48);

@@ -60,9 +60,11 @@ import {
 } from './render-items.js';
 import type { StreamPipelines } from './stream-pipelines.js';
 import {
+  getActivePartitionRecordCount,
   getInstanceAllocation,
   getPartitionPickId,
   getPickUniformOffset,
+  partitionHasActiveRecords,
   writeInstancePartitionUniforms,
   type ConnectedLineDrawPartition,
   type InstanceAllocation
@@ -71,8 +73,11 @@ import { createDeferredResource, DeferredResourceTask, type DeferredResource } f
 import {
   createPartitionUniformResources,
   destroyPartitionUniformResources,
-  hasSameUniformValues
+  hasSameUniformValues,
+  type LayerBindGroups,
+  type LayerPartitionResources
 } from './partition-resources.js';
+import { canRetainEmptyLine, getInitializedLineBytes, writeLineInstance } from './line-resources.js';
 
 const IDENTITY_MAT4 = identityMat4();
 const BUFFER_COPY_DST = 0x08;
@@ -95,8 +100,6 @@ interface OutlineGeometryResources {
   readonly vertex: SceneGPUBuffer;
 }
 
-type LayerBindGroups = readonly [SceneGPUBindGroup, SceneGPUBindGroup, SceneGPUBindGroup?];
-
 interface LayerResources {
   readonly allocationKey: string;
   compactOpaqueBindGroups: WeakMap<SceneGPURenderPipeline, LayerBindGroups>;
@@ -105,17 +108,9 @@ interface LayerResources {
   compactionReady: boolean;
   frustumRelation: FrustumRelation;
   readonly instance: SharedInstanceBufferLease;
-  readonly linePartitions?: readonly ConnectedLineDrawPartition[];
+  linePartitions?: readonly ConnectedLineDrawPartition[];
+  lineUploadedByteLength?: number;
   readonly partitions: readonly LayerPartitionResources[];
-}
-
-interface LayerPartitionResources {
-  readonly bindGroups: WeakMap<SceneGPURenderPipeline, LayerBindGroups>;
-  readonly buffer: SceneGPUBuffer;
-  readonly firstRecord: number;
-  readonly recordCount: number;
-  readonly uniform: SceneGPUBuffer;
-  readonly uniformValues: Float32Array;
 }
 
 interface RenderPipelines {
@@ -290,9 +285,10 @@ export class GeometryRenderer {
       return;
     }
     if (item.data.count === 0) {
-      // Empty captures can consume upload ranges. Rebuild from the published
-      // snapshot on regrowth instead of retaining stale storage or compaction.
+      // A planar replacement supplies both active planes on refill, even after an empty scan.
+      if (item.type === 'point' && item.data.planar && item.data.ready && item.data.countLimit !== 0) return;
       const resources = this.#layers.get(item.layer);
+      if (item.type === 'line' && canRetainEmptyLine(item, resources) && this.#ensureLayerResources(item)) return;
       if (resources) destroyLayerResources(resources);
       this.#layers.delete(item.layer);
       return;
@@ -301,6 +297,7 @@ export class GeometryRenderer {
     if (!this.#device || !bytes || !item.data.ready || bytes.byteLength === 0) return;
     if (isMarkerRenderItem(item)) this.#ensureGeometry(item.data.kind);
     const resources = this.#ensureLayerResources(item);
+    if (!resources) return;
     this.#writeLayerUniforms(resources, item, { pixelRatio, projection });
     resources.compactionReady = false;
     if (isMarkerRenderItem(item)) {
@@ -319,12 +316,13 @@ export class GeometryRenderer {
     for (let index = 0; index < resources.instance.partitions.length; index += 1) {
       const partition = resources.partitions[index]!;
       if (isMarkerRenderItem(item)) {
-        uniforms[32] = partition.recordCount;
+        if (!partitionHasActiveRecords(item, partition)) break;
+        uniforms[32] = getActivePartitionRecordCount(item.data.count, partition);
       } else if (!isMeshRenderItem(item) && !isLabelRenderItem(item)) {
         writeInstancePartitionUniforms(uniforms, {
           item,
           line: resources.linePartitions?.[index],
-          recordCount: partition.recordCount
+          recordCount: resources.lineUploadedByteLength === undefined ? partition.recordCount : item.data.count
         });
       }
       if (hasSameUniformValues(partition.uniformValues, uniforms)) continue;
@@ -390,24 +388,24 @@ export class GeometryRenderer {
     return resources;
   }
 
-  #ensureLayerResources(item: SceneRenderItem): LayerResources {
+  #ensureLayerResources(
+    item: MarkerRenderItem | PointRenderItem | LineRenderItem | TriangleRenderItem
+  ): LayerResources | undefined {
     const device = this.#device;
     const bytes = item.data.bytes;
-    if (!device || !bytes) throw new TypeError('Marker geometry resources are unavailable.');
-    let resources = this.#layers.get(item.layer);
-    const allocation = getInstanceAllocation(item, device);
-    if (!resources) {
-      resources = this.#replaceLayerResources({ allocation, bytes, device, item, resources });
-      return resources;
-    }
+    if (!device || !bytes) return undefined;
+    const resources = this.#layers.get(item.layer);
+    const allocation = getInstanceAllocation(item, device, resources?.instance);
     if (
-      resources.instance.byteLength !== allocation.byteLength ||
+      !resources ||
       resources.allocationKey !== allocation.key ||
       (resources.instance.bytes !== bytes && !resources.instance.tryReassign(bytes))
     ) {
+      if (item.data.count === 0) return undefined;
       return this.#replaceLayerResources({ allocation, bytes, device, item, resources });
     }
-    writeSharedInstanceBufferRanges({ bytes, device, lease: resources.instance, ranges: item.data.uploadRanges });
+    if (item.type === 'line') writeLineInstance({ bytes, device, draws: allocation.linePartitions, item, resources });
+    else writeSharedInstanceBufferRanges({ bytes, device, lease: resources.instance, ranges: item.data.uploadRanges });
     return resources;
   }
 
@@ -440,7 +438,8 @@ export class GeometryRenderer {
       compactionReady: false,
       frustumRelation: 'intersecting' as const,
       instance,
-      linePartitions: options.allocation.linePartitions
+      linePartitions: options.allocation.linePartitions,
+      lineUploadedByteLength: getInitializedLineBytes(options.item, instance)
     };
     if (options.resources) destroyLayerResources(options.resources);
     this.#layers.set(options.item.layer, replacement);
@@ -488,6 +487,7 @@ export class GeometryRenderer {
     const resources = this.#layers.get(item.layer);
     if (!device || !resources) return undefined;
     const partition = resources.partitions[partitionIndex]!;
+    if (!partitionHasActiveRecords(item, partition)) return undefined;
     const instance = getInstanceDraw({
       marker: isMarkerRenderItem(item),
       partition,
@@ -582,11 +582,12 @@ export class GeometryRenderer {
     pass.setVertexBuffer(0, outline.vertex);
     pass.setIndexBuffer(outline.index, 'uint32');
     resources.partitions.forEach((partition, index) => {
+      if (!partitionHasActiveRecords(item, partition)) return;
       if (pickId !== undefined) {
         this.#writePickId(partition.uniform, PICK_UNIFORM_OFFSETS.marker, pickId + partition.firstRecord);
       }
       this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
-      pass.drawIndexed(outline.indexCount, partition.recordCount);
+      pass.drawIndexed(outline.indexCount, getActivePartitionRecordCount(item.data.count, partition));
     });
   }
 
@@ -598,19 +599,19 @@ export class GeometryRenderer {
     index: number,
     indirect?: { readonly buffer: SceneGPUBuffer; readonly offset: number }
   ): void {
-    const count = resources.partitions[index]!.recordCount;
+    const partition = resources.partitions[index]!;
     if (isMarkerRenderItem(item)) {
       const geometry = this.#geometries.get(item.data.kind);
       if (!geometry) return;
       pass.setVertexBuffer(0, geometry.vertex);
       pass.setIndexBuffer(geometry.index, 'uint32');
       if (indirect && pass.drawIndexedIndirect) pass.drawIndexedIndirect(indirect.buffer, indirect.offset);
-      else pass.drawIndexed(geometry.indexCount, count);
+      else pass.drawIndexed(geometry.indexCount, getActivePartitionRecordCount(item.data.count, partition));
       return;
     }
     if (isCheckerboardRenderItem(item)) pass.draw(6);
-    else if (item.type === 'point') pass.draw(count * 6);
-    else if (item.type === 'triangle') pass.draw(count);
+    else if (item.type === 'point') pass.draw(getActivePartitionRecordCount(item.data.count, partition) * 6);
+    else if (item.type === 'triangle') pass.draw(partition.recordCount);
     else {
       const line = resources.linePartitions?.[index];
       if (line) pass.draw(line.segmentCount * 6 + line.joinCount * POLYLINE_JOIN_VERTEX_COUNT);
@@ -790,11 +791,9 @@ export class GeometryRenderer {
     const pipeline = pipelines[item.type][transparent ? 'transparent' : 'opaque'];
     const offset = getPickUniformOffset(item);
     resources.partitions.forEach((partition, index) => {
+      if (!partitionHasActiveRecords(item, partition)) return;
       this.#writePickId(partition.uniform, offset, getPartitionPickId(item, partition.firstRecord, pickId));
-      this.#bindLayer(pass, {
-        groups: getDirectLayerBindGroups(device, pipeline, resources, index),
-        pipeline
-      });
+      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
       this.#drawPartition(pass, item, resources, index);
     });
     if (isMarkerRenderItem(item) && item.data.outlineVisible) {

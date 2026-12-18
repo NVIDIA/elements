@@ -245,7 +245,7 @@ export const StreamingTrail = {
 export const DroneApproach = {
   render: () => html`
     <div id="drone-approach" nve-layout="column gap:md pad:md">
-      <nve-scene aria-label="Drone descent through five approach gates to a landing pad" style="height: 420px; background: #0b1624">
+      <nve-scene aria-label="Drone descent through five approach gates to a landing pad" style="height: 420px">
         <nve-scene-camera behavior="orbit" target="[1,0,2.6]" distance="26" polar-angle="1.02" azimuth="-1.07"></nve-scene-camera>
         <nve-scene-gridlines spacing="2" count="14" style="--color: #263c53"></nve-scene-gridlines>
         <nve-scene-lines id="pad" topology="loop" width-unit="pixel"></nve-scene-lines>

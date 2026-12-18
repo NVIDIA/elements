@@ -18,7 +18,9 @@
 | `pnpm run test:types`        | Type-check source, tests, and examples      |
 | `pnpm run test:visual`       | Run visual regression tests                 |
 | `pnpm run test:lighthouse`   | Run Lighthouse performance tests            |
+| `pnpm run test:perf`         | Check playback scoring and saved builds     |
 | `pnpm run test:webgpu`       | Check external WebGPU call/resource budgets |
+| `pnpm run webgpu:perf`       | Compare or diagnose native GPU playback     |
 | `pnpm run webgpu:measure`    | Run three native timing passes per profile  |
 | `pnpm run webgpu:diagnostic` | Capture an external DevTools trace          |
 | `pnpm run webgpu:lifecycle`  | Check lifecycle memory and cleanup          |
@@ -30,13 +32,251 @@ Pass Vitest benchmark comparison options directly to the script:
 pnpm run test:bench -- --reporter=json --outputFile=benchmark.json
 ```
 
-The shared `vitest.webgpu.ts` configuration runs the package-owned `*.test.webgpu.ts` suite against the production build.
-The native performance commands require a native Chromium WebGPU adapter. The timing suite uses headed Chromium, warms
-each profile for five seconds, measures for 30 seconds, and writes reproducible JSON reports to `.webgpu/`. Record
-the host power state with `WEBGPU_TEST_POWER_STATE`. `WEBGPU_TEST_HEADLESS=1` is available on hosts whose headless
-Chromium exposes a native adapter; the runner rejects software adapters. The deterministic `test:webgpu` command
-uses software WebGPU because it checks API call and resource invariants rather than timing. Set
-`WEBGPU_TEST_EXECUTABLE_PATH` when the native Chrome or Chromium executable is outside a standard installation path.
+The shared `vitest.webgpu.ts` configuration runs the package-owned `*.test.webgpu.ts` suite against the production build. The native performance commands require a native Chromium WebGPU adapter. The timing suite uses headed Chromium, warms each profile for five seconds, measures for 30 seconds, and writes reproducible JSON reports to `.webgpu/`. Record the host power state with `WEBGPU_TEST_POWER_STATE`. `WEBGPU_TEST_HEADLESS=1` is available on hosts whose headless Chromium exposes a native adapter; the runner rejects software adapters. The deterministic `test:webgpu` command uses software WebGPU because it checks API call and resource invariants rather than timing. Set `WEBGPU_TEST_EXECUTABLE_PATH` when the native Chrome or Chromium executable is outside a standard installation path.
 
-Use `WEBGPU_TEST_WARMUP_MS`, `WEBGPU_TEST_DURATION_MS`, and `WEBGPU_TEST_RUNS` to adjust native timing. Use
-`WEBGPU_TEST_TRACE_MS` for diagnostic capture and `WEBGPU_TEST_LIFECYCLE_LOOPS` for lifecycle testing.
+Use `WEBGPU_TEST_WARMUP_MS`, `WEBGPU_TEST_DURATION_MS`, and `WEBGPU_TEST_RUNS` to adjust native timing. Use `WEBGPU_TEST_TRACE_MS` for diagnostic capture and `WEBGPU_TEST_LIFECYCLE_LOOPS` for lifecycle testing.
+
+## Verify playback performance
+
+Run these commands from `projects/scene`. Capture the starting build **before editing**. A capture includes uncommitted changes. Capturing again changes the baseline for future comparisons. Each snapshot keeps its production JavaScript chunks under a SHA-256 hash in `.webgpu/perf/builds/`.
+
+```shell
+mise exec -- pnpm run webgpu:perf -- capture
+```
+
+After making a change, run both deterministic checks. CI runs these checks on every relevant change. The Node tests exercise scheduling, saved builds, and scoring. The software WebGPU suite checks the upload budget, buffer reuse, camera movement, paused playback, and the final rendered state after two publications.
+
+```shell
+mise exec -- pnpm run test:perf
+mise exec -- pnpm run test:webgpu
+```
+
+For timing measurements, connect to AC power, close other workloads and keep the browser visible on one display. Set the power state to record the conditions you verified. The runner checks the native adapter, browser, host, viewport, and display refresh rate across each comparison. It rejects refresh changes above 5%.
+
+```shell
+export WEBGPU_TEST_POWER_STATE=AC
+mise exec -- pnpm run webgpu:perf -- quick
+mise exec -- pnpm run webgpu:perf -- verify
+```
+
+The runner loads both builds with the same current workload. Each size uses a seeded recording at 1280 × 720 and a device pixel ratio of 1. A player replaces one million or two million points at 10 Hz and changes 100
+of 10,000 boxes at 30 Hz. It skips obsolete updates when behind. Each scheduled update has one period to reach a color submission. Skipped updates and late submissions both count as misses. Timing ends at CPU submission.
+GPU completion and display presentation can occur later. Network access and decoding are outside the workload.
+
+At one million points, the player also changes camera position and picks a known cube during playback. Picking includes the wait for the hit. After playback, it alternates between resident snapshots and measures recovery from the last request in each burst of four seeks. Screenshots, projected positions, and pick results check the rendered state. The two-million-point workload isolates playback.
+
+| Mode                     | Pairs per size | Warmup | Playback | Camera moves | Picks | Seeks | Scrub bursts |
+| ------------------------ | -------------: | -----: | -------: | -----------: | ----: | ----: | -----------: |
+| `quick`                  |              1 |    2 s |      8 s |            5 |     5 |     4 |            2 |
+| `verify` and `reference` |              3 |    5 s |     30 s |          300 |   300 |   200 |          200 |
+| `calibrate` (1M only)    |          5 × 3 |    5 s |     30 s |          300 |   300 |   200 |          200 |
+
+The table gives durations and sample counts per build in each pair. Quick interaction samples check correctness. Run a full comparison to assess a change.
+
+During full playback the player schedules a camera move and a pick 50 ms apart in each 100 ms window. It shifts both requests by one of five offsets, from −6.67 to +6.67 ms in steps of 3.33 ms. This spreads both camera directions and picks across the display cycle at 60 and 120 Hz. Camera timing starts at the position change and ends at color submission. Pick timing runs from the call to the hit result. Before playback, the runner estimates refresh rate from the median of 121 frame intervals.
+
+After the previous picks finish, the player waits for a fresh animation frame. It schedules each seek or scrub burst at one of five offsets across the measured refresh interval. Both snapshots visit each offset equally often in full runs. This keeps the timing of pick readback from setting the next request time. The wait precedes the timer. Scrub timing still starts immediately before the fourth publication. The player checks the new targets and the absence of stale targets after every submission.
+
+For each round's p95, the scorer keeps all samples, including stalls. It sorts latencies in ascending order and uses rank 285 of 300 for camera and pick, and rank 190 of 200 for seek and scrub. Older reports with fewer samples remain available for inspection. Run a new `verify` before promoting a build measured with the older workload.
+
+### Prepare recorded point clouds ahead of playback
+
+When the player already has the next decoded cloud, call `preparePlanar` between scheduled updates. The call validates and copies the data synchronously. It leaves the current frame visible and schedules no GPU work. The player controls when to publish, so Scene needs no second clock or frame queue.
+
+Use a `PointBuffer` with enough capacity for the largest scan. Call `scheduleCloud` when the next frame arrives. Pass a deadline on the `performance.now()` clock. Call the returned function before seeking, rescheduling, or stopping.
+
+```js
+function scheduleCloud(layer, positions, colors, deadline) {
+  layer.source.setCount(positions.length / 3);
+  const prepared = layer.preparePlanar(positions, colors);
+  const timer = setTimeout(() => {
+    if (prepared) prepared.publish();
+    else layer.publishPlanar(positions, colors);
+  }, Math.max(0, deadline - performance.now()));
+  return () => {
+    clearTimeout(timer);
+    prepared?.cancel();
+  };
+}
+```
+
+Pass three position floats and four color bytes per active point. Use typed array views for the active prefix when the decoder reuses larger arrays. Changing the source count leaves the last published scan visible. Canceling preparation leaves the source count as set by the player. Set it again for the next scan.
+
+After successful preparation, the decoder can immediately reuse its arrays. If preparation returns `undefined`, retain the arrays until synchronous publication or cancellation. Preparation requires a nonempty active prefix, finite coordinates, and ordinary array buffers. All alpha values must equal 255 or all must be below 255. Use synchronous publication for other data and for sources with exposed record handles or mutable bytes.
+
+Each new preparation with valid argument types, lengths, and storage supersedes the previous one, even if the new data needs synchronous publication. Changing the source, editing geometry, exposing mutable data, changing the count limit, or publishing through any layer sharing the source invalidates the handle. A stale or canceled handle returns `false` from `publish()`. Discard that frame. Feature IDs follow the existing publication rules and use the source mapping at publication time.
+
+Each layer can keep one extra snapshot of 16 bytes per point of capacity, or 32 MB for two million points. Canceling a frame leaves that allocation available for reuse. Replacing the source releases it.
+
+Run the following comparisons with the same power and display settings as the synchronous workload.
+
+```shell
+mise exec -- pnpm run webgpu:perf -- quick --prepared
+mise exec -- pnpm run webgpu:perf -- verify --prepared
+```
+
+The player schedules preparation 50 ms before each cloud deadline on the playback clock. Older baselines use synchronous publication. The candidate must exercise preparation. Reports list both modes, preparation duration, canceled frames, fallback counts, and the extra snapshot size. Submission latency still starts at the scheduled release. The runner checks cancellation during a seek separately from timed seeks and scrubs. Omit `--prepared` to compare synchronous playback. Use `reference --prepared` to compare against an approved reference.
+
+### Compare variable point counts
+
+The [playback plan](PERFORMANCE.md#1-publish-variable-size-point-clouds) tracks variable counts separately from fixed playback. Both scenarios retain a capacity of two million points and the same box stream. Use one count option per run.
+
+| Option          | Repeating active counts                       |
+| --------------- | --------------------------------------------- |
+| `--variable`    | 2,000,000 → 1,600,000 → 1,900,000 → 1,800,000 |
+| `--alternating` | 2,000,000 → 1,999,999                         |
+
+```shell
+mise exec -- pnpm run webgpu:perf -- quick --variable
+mise exec -- pnpm run webgpu:perf -- quick --variable --prepared
+mise exec -- pnpm run webgpu:perf -- quick --alternating
+mise exec -- pnpm run webgpu:perf -- quick --alternating --prepared
+```
+
+Replace `quick` with `verify` for three pairs or `reference` to check an approved build. Only a passing fixed-size verification can become a reference. The runner checks each scan's color, last active point, and absence of stale points before timing. An older build can fall back to synchronous publication when it cannot prepare a short scan. Check the preparation attempts, successes, shorter publications, cancellations, and fallbacks alongside release latency. The candidate must accept each preparation attempt and publish shorter prepared scans in each round.
+
+### Compare label text updates
+
+Use the same capture and native GPU setup as playback. Run this comparison after changing label publication, glyph generation, or label uploads.
+
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- labels
+```
+
+Each of three pairs compares the saved build with the current build using 10,000 labels. One workload changes a digit in `car 123` at 10 Hz. Two others change 100 adjacent labels with vehicle numbers, speeds, and confidence values at 10 Hz and 30 Hz. Each workload warms up for one second.
+
+The runner timestamps color submissions and checks the first changed label against independently rendered text. A frame that still shows the previous text cannot complete an edit. The reported latency starts with the edit and ends at the matching submission. Pixel checks can affect later frames. The measurement excludes display presentation. Check the number of missed updates alongside p95 since only completed edits contribute to the percentile.
+
+The report includes separate runs with WebGPU observation enabled. Compare storage bytes, writes, and submissions per completed edit. Use `test:webgpu` for the deterministic upload and picking checks. The label comparison is diagnostic. Keep using `verify` for the playback regression check.
+
+### Publish scattered marker updates
+
+When a tracker changes disjoint groups of boxes, pass their record ranges to one `publish()` call on each consuming marker layer. For example, with at least 82 active cubes in `source`, update three positions together.
+
+```js
+source.at(4).position.x = 12;
+source.at(80).position.x = 18;
+source.at(81).position.x = 20;
+cubes.publish({
+  ranges: [
+    { start: 4, count: 1 },
+    { start: 80, count: 2 }
+  ]
+});
+```
+
+Use `publish({ start, count })` for a single contiguous edit. For a batch, supply both fields on each range and omit them at the top level. Each value must be a nonnegative integer and each range must fit within capacity. Scene merges adjacent and overlapping ranges in any order. Geometry in the gaps keeps its previous values. Feature IDs still publish as one mapping for the source.
+
+The optional top-level `activeCount` defaults to the source count. Growing the active prefix also captures every newly active record. Use `publish({ ranges: [], activeCount })` for a count change alone. Invalid range arguments throw before capture. Invalid geometry in the active records leaves the previous snapshot intact and suppresses the layer until a valid publication.
+
+Use the saved baseline and native GPU setup from [Verify playback performance](#verify-playback-performance).
+
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- scattered
+```
+
+The comparison changes 100 or 1,000 of 10,000 boxes at 30 Hz. Both builds use one range for adjacent changes. For evenly spaced and seeded random changes, an older baseline uses individual calls. The candidate must support batches. Compare p95 CPU time for edits and publication with the intervals between color submissions and the number of missed updates. A separate pass measures storage writes and bytes. One box occupies 48 bytes. Use `test:webgpu` to check the changed offsets, gaps, picking, and resource budgets. Run `verify` to check full playback.
+
+### Compare detection marker updates
+
+Use the same baseline and native GPU setup for arrows and repeated mesh instances.
+
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- markers
+```
+
+The comparison changes 100 of 10,000 instances at 30 Hz. It tests position, orientation, and color independently on `SceneArrows` and `SceneMesh`. Each field uses one contiguous range, evenly spaced slots, and seeded random slots. The player writes the packed quaternion to change an arrow's heading without changing its length. Mesh instances share static geometry.
+
+Each of three pairs uses eight warmup updates and 60 timed updates per case. CPU timing covers the packed edits and `publish()` with the ranges ready. The report lists submission intervals and skipped, dropped, and late updates separately. Picking checks two changed records and one unchanged record. Color checks read pixels from the final submission after taking its timestamp.
+
+A separate observation checks the 4,800 changed bytes, one submission, zero geometry allocations, and zero vertex or index uploads. Use `test:webgpu` to check geometry isolation between layers sharing a source, picking, draw counts, and uploads when instances disappear and return. Use `scattered` for the cube comparison and `verify` for playback regressions.
+
+### Compare trajectory updates
+
+Use the captured build and native GPU setup for a fixed-capacity `LineVertexBuffer`.
+
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- trajectories
+```
+
+Each strip starts timing at 1,000 or 10,000 vertices. The three cases append one vertex per update, edit eight adjacent vertices near the end, or replace the active path. Each case runs eight warmup updates and 60 timed updates per build in three alternating pairs. Every update waits for a color submission before the next edit.
+
+Compare coordinate calculation and packing with the synchronous cost of `SceneLines.publish()`. These CPU times exclude rendering and presentation. A separate pass observes the first update after warmup. Check the byte ranges and geometry allocations in `results.json`. An append should write 40 bytes, an eight-vertex edit 320 bytes, and a full replacement 40 bytes per active vertex.
+
+Run `test:webgpu` to check strips, loops, and independent segments during edits, backward seeks, and regrowth. Run `mise exec -- pnpm run test:visual -- src/model/kinematics.test.visual.ts` to check both tool paths against all 962 samples in the local SO-100 recording.
+
+### Measure bounds and camera fitting
+
+Run the CPU benchmarks from `projects/scene` to measure the cost of framing a recording.
+
+```shell
+mise exec -- pnpm run test:bench -- src/internal/composition/scene/bounds.test.bench.ts
+```
+
+The unchanged cases time 64 calls to `scene.getBounds()` per sample. The camera case times 64 calls to `scene.fitCamera()` with bounds computed before timing. The two changing cases time one query after publishing 100 box edits or rotating the parent frame. They exclude the edit itself. These benchmarks use a detached scene and exclude rendering.
+
+Fit the recording on load and refit when the desired framing changes. For continuous tracking, use a [follow camera](src/camera/camera.examples.ts) on the vehicle frame. It tracks motion without scanning the geometry. A bounds query reuses exact point and marker bounds while the published data, world transform, and world radius stay the same.
+
+### Measure sensor and tool coordinates
+
+Run the CPU benchmarks on connected models with 6, 32, and 64 joints.
+
+```shell
+mise exec -- pnpm run test:bench -- src/internal/composition/frame/points.test.bench.ts
+```
+
+Each sample calls `getWorldPoint()` or `getLocalPoint()` once per link or 100 times on the same tip. Compare a fixed parent with a translation and rotation immediately before each batch. Timing excludes the pose edit and rendering. The benchmark checks both directions against known coordinates before timing.
+
+Convert points for the same pose synchronously to reuse ancestor transforms. The first read after a pose change uses the new transform. Each successful call returns its own frozen coordinates. Scene uses `queueMicrotask()` to release the shared evaluation.
+
+### Diagnose a point cloud update
+
+When box updates slow down during cloud replacement, run the following command on the same idle machine. It measures the current production build without requiring a capture or changing the saved baseline or reference.
+
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- diagnose
+```
+
+The diagnostic plays 100,000, 500,000, one million, and two million points at 10 Hz alongside the 30 Hz box stream. At each size, it skips five warmup cloud updates and records the next 30 updates where both streams change. Open `report.md` in the printed directory for median and p95 times. Use `results.json` to inspect individual updates.
+
+Scene validates coordinates and classifies opacity before the first snapshot copy. The report separates this interval from the two copies totaling 16 bytes per point and the bookkeeping between and after them. Storage uploads include the cloud and 4,800 bytes for 100 changed boxes. WebGPU call times measure CPU work through submission. GPU execution and display presentation happen separately.
+
+Use these measurements to locate expensive stages. Each percentile describes one stage independently. Instrumentation affects timing, so confirm improvements with `verify`.
+
+### Interpret results
+
+Read `report.md` or parse `results.json` in `.webgpu/perf/runs/<run-id>/`. The JSON retains raw timestamps, interaction samples, build identities, and the environment. Quick results are provisional. Confirm a change with `verify`, which alternates the order of the two builds between rounds.
+
+To check playback repeatability on a machine, capture the build and run five quick comparisons without changing the code. Run a full verification to check repeatability over longer playback. When the two hashes match, any measured change reflects noise.
+
+A latency change must exceed both 5% and 1 ms in at least two pairs and in the median paired result. Each stream must maintain its previous capacity of at least 99% on time in every round. The scorer also checks for an increase of at least 0.1 percentage points in the combined miss rate for each stream across rounds. Individual goals such as 99.9% on time and a 38 ms p95 box interval appear separately in the report. A faster metric cannot offset a regression in another metric.
+
+| Exit | Meaning                                           | Action                                                                                                               |
+| ---: | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+|    0 | No confirmed regression or a clean quick screen   | Check the verdict and individual metrics before claiming an improvement.                                             |
+|    1 | Confirmed regression or loss of capacity          | Inspect the affected workload and repeat after fixing the change.                                                    |
+|    2 | Potential regression or inconclusive measurements | Confirm quick results with `verify`. Repeat a noisy confirmation once under stable conditions and keep both reports. |
+|    3 | Invalid measurement or setup                      | Correct the reported problem and rerun.                                                                              |
+
+### Calibrate interaction measurements
+
+Run this check after changing interaction timing or when camera, pick, seek, or scrub results conflict. Use the same native GPU and AC power conditions as `verify`.
+
+```shell
+mise exec -- pnpm run webgpu:perf -- calibrate
+```
+
+Both sides use the current production build. The command leaves the capture and approved reference unchanged. Each of five comparisons uses three fresh pairs. The starting side alternates across all 15 pairs. The runner uses the same one-million-point playback, warmup, interaction counts, and correctness checks as `verify`. Allow about 25 minutes on a 120 Hz display.
+
+For each comparison, the scorer checks each of the four interactions twice. It first compares the observed samples. It then adds 1.5 ms to each candidate interaction latency in memory and scores the synthetic slowdown with the same paired thresholds. This checks whether the scorer can detect a known latency shift in the measured noise. The browser runs without an injected delay. The JSON keeps the original timings.
+
+Exit 0 requires all 20 observed results to be stable and all 20 synthetic slowdowns to register as regressions. Exit 2 identifies noise or a missed slowdown. Inspect the paired deltas in `report.md` before relying on that metric. Exit 3 indicates an invalid run. Use `verify` to assess playback deadlines and compare two different builds.
+
+### Check cumulative changes
+
+After reviewing a successful `verify` report, explicitly promote that run's candidate to set the local long-term reference. Replace `<verify-run-id>` with the directory name printed by the command. Only promotion changes the reference. The `reference` command measures that build against the current build using the same procedure as `verify`.
+
+```shell
+mise exec -- pnpm run webgpu:perf -- promote "<verify-run-id>"
+mise exec -- pnpm run webgpu:perf -- reference
+```

@@ -25,6 +25,8 @@ export interface LabelLayerRenderData {
   readonly capacity: number;
   readonly count: number;
   readonly hasVisibleText: boolean;
+  /** Check for superseding publications between asynchronous preparation chunks. */
+  readonly isCurrentText: (capture: Pick<LabelLayerRenderData, 'count' | 'sourceCount' | 'textVersion'>) => boolean;
   readonly opaque: false;
   readonly pickable: boolean;
   readonly ready: boolean;
@@ -38,6 +40,7 @@ export interface LabelLayerRenderData {
 
 interface LabelLayerState extends PackedPublicationState {
   readonly buffer: VertexStreamBuffer;
+  readonly isCurrentText: LabelLayerRenderData['isCurrentText'];
   source: LabelSource | null;
   texts: string[];
   textVersion: number;
@@ -47,8 +50,13 @@ interface LabelLayerState extends PackedPublicationState {
 const states = new WeakMap<HTMLElement, LabelLayerState>();
 
 export function registerLabelLayer(layer: HTMLElement): void {
-  states.set(layer, {
+  const state: LabelLayerState = {
     buffer: new VertexStreamBuffer(LABEL, { validateRecord: labelRecordIsValid }),
+    isCurrentText: capture =>
+      !state.publicationError &&
+      state.textVersion === capture.textVersion &&
+      state.sourceCount === capture.sourceCount &&
+      state.buffer.effectiveCount === capture.count,
     publicationError: false,
     source: null,
     sourceCount: 0,
@@ -56,7 +64,8 @@ export function registerLabelLayer(layer: HTMLElement): void {
     texts: [],
     textVersion: 0,
     version: 0
-  });
+  };
+  states.set(layer, state);
 }
 
 export function getLabelLayerSource(layer: HTMLElement): LabelSource | null {
@@ -144,6 +153,7 @@ function createLabelLayerRenderData(
     capacity: data.capacity,
     count,
     hasVisibleText,
+    isCurrentText: state.isCurrentText,
     opaque: false,
     pickable: hasVisibleText,
     ready,

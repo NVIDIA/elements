@@ -14,6 +14,7 @@ import {
   PACKED_RECORD_STATE,
   type PackedRecordKind,
   type PackedRecordState,
+  type RecordPublicationRange,
   type VersionedPackedRecordSource
 } from './packed-record-source.js';
 import type { Quaternion, Vec3 } from '../math/types.js';
@@ -55,8 +56,15 @@ export interface MutableQuaternion {
   toArray(): Quaternion;
 }
 
+export const CAN_DEFER_PACKED_RECORDS = Symbol('can-defer-packed-records');
 export const DEFER_PACKED_RECORDS = Symbol('defer-packed-records');
-type WriteRecords = (bytes: Uint8Array) => void;
+export const PRESERVE_DEFERRED_RECORD_TAIL = Symbol('preserve-deferred-record-tail');
+export type WriteDeferredRecords = (bytes: Uint8Array, range: RecordPublicationRange) => void;
+
+interface DeferredRecords {
+  count: number;
+  readonly write: WriteDeferredRecords;
+}
 
 interface RecordHandleOptions {
   readonly featureIdSource: object;
@@ -96,7 +104,7 @@ export class PackedRecordBuffer<
   readonly #bytes: Uint8Array;
   #mutableStateEscaped = false;
   #cacheable = true;
-  #pendingWrite?: WriteRecords;
+  #deferredRecords?: DeferredRecords;
   #count = 0;
   readonly #createHandle: (options: RecordHandleOptions) => RecordHandle;
   readonly #defaultInit: () => Init;
@@ -227,22 +235,36 @@ export class PackedRecordBuffer<
     return this;
   }
 
-  /** A complete replacement can stay in its captured layout until the first packed access. */
-  [DEFER_PACKED_RECORDS](capture: () => WriteRecords | undefined): boolean {
+  /** A replacement of the active prefix can stay in its captured layout until packed access. */
+  [DEFER_PACKED_RECORDS](capture: () => WriteDeferredRecords | undefined): boolean {
     // Bulk producer writes bypass the per-record version counter, even on the packed path.
     this.#cacheable = false;
-    // Existing handles and byte views must see edits without another call to the buffer.
-    if (this.#mutableStateEscaped || this.#handles.size > 0 || this.#count !== this.capacity) return false;
+    if (!this[CAN_DEFER_PACKED_RECORDS]) return false;
     const write = capture();
     if (!write) return false;
-    this.#pendingWrite = write;
+    this[PRESERVE_DEFERRED_RECORD_TAIL]();
+    this.#deferredRecords = { count: this.#count, write };
     return true;
   }
 
+  get [CAN_DEFER_PACKED_RECORDS](): boolean {
+    // Existing handles and byte views must see edits without another call to the buffer.
+    return !this.#mutableStateEscaped && this.#handles.size === 0 && this.#count > 0;
+  }
+
+  /** Keep deferred records that the next active-prefix replacement would leave inactive. */
+  [PRESERVE_DEFERRED_RECORD_TAIL](): void {
+    const deferred = this.#deferredRecords;
+    if (!deferred || deferred.count <= this.#count) return;
+    deferred.write(this.#bytes, { start: this.#count, count: deferred.count - this.#count });
+    deferred.count = this.#count;
+  }
+
   #materialize(): void {
-    if (!this.#pendingWrite) return;
-    this.#pendingWrite(this.#bytes);
-    this.#pendingWrite = undefined;
+    const deferred = this.#deferredRecords;
+    if (!deferred) return;
+    deferred.write(this.#bytes, { start: 0, count: deferred.count });
+    this.#deferredRecords = undefined;
   }
 
   [PACKED_RECORD_STATE](): PackedRecordState {

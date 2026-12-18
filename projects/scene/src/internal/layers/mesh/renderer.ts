@@ -34,7 +34,8 @@ import {
 } from './processing.js';
 import type { PickPipelinePair } from '../../rendering/picking/pipelines.js';
 import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
-import type { MeshRenderItem } from '../../rendering/render-items.js';
+import { getPickItemCount, type MeshRenderItem } from '../../rendering/render-items.js';
+import { getActivePartitionRecordCount, getMarkerInstanceByteLength } from '../../rendering/instance-partitions.js';
 import type { HeightfieldMeshData } from './render-data.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import type {
@@ -175,7 +176,7 @@ export class MeshRenderer {
   prepare(item: MeshRenderItem, projection: Matrix4): void {
     if (!isReadyMesh(item)) {
       this.#cancelLayerPreparations(item.layer);
-      return;
+      return this.#retireInstanceResources(item.layer);
     }
     this.#installPrepared(item);
     if (item.data.heightfield && this.#heightfieldCompiler) {
@@ -590,24 +591,9 @@ export class MeshRenderer {
   }
 
   draw(pass: SceneGPUIndexedDrawPass, item: MeshRenderItem, transparent: boolean): void {
-    if (!isReadyMesh(item)) return;
-    const resources = this.#getRenderableResources(item.layer);
-    const layer = this.#instanceLayers.get(item.layer);
-    if (!resources || !layer || meshInstanceCount(item) === 0) return;
     const pipelines = this.#pipelines[item.data.shading ?? 'lit'];
     const pipeline = transparent ? pipelines.transparent : pipelines.opaque;
-    const texture = getMeshTexture(resources) ?? this.#whiteTexture;
-    pass.setVertexBuffer(0, resources.geometry.positions);
-    pass.setVertexBuffer(1, resources.geometry.normals);
-    pass.setVertexBuffer(2, resources.geometry.uvs);
-    pass.setVertexBuffer(3, resources.geometry.colors);
-    layer.partitions.forEach((partition, partitionIndex) => {
-      this.#bindMesh(pass, { layer, partitionIndex, pipeline, resources, texture });
-      if (resources.geometry.index) {
-        pass.setIndexBuffer(resources.geometry.index, 'uint32');
-        pass.drawIndexed(resources.geometry.indexCount, partition.recordCount);
-      } else pass.draw(resources.geometry.vertexCount, partition.recordCount);
-    });
+    this.#drawMesh({ item, pass, pipeline });
   }
 
   /** Draws the prepared mesh through the matching ID pipeline. */
@@ -619,26 +605,37 @@ export class MeshRenderer {
     readonly transparent: boolean;
   }): void {
     const { item, pass, pickId, pipelines, transparent } = options;
+    const pipeline = transparent ? pipelines.transparent : pipelines.opaque;
+    this.#drawMesh({ item, pass, pickId, pipeline });
+  }
+
+  #drawMesh(options: {
+    readonly item: MeshRenderItem;
+    readonly pass: SceneGPUIndexedDrawPass;
+    readonly pickId?: number;
+    readonly pipeline: SceneGPURenderPipeline;
+  }): void {
+    const { item, pass, pickId, pipeline } = options;
     if (!isReadyMesh(item)) return;
     const resources = this.#getRenderableResources(item.layer);
     const layer = this.#instanceLayers.get(item.layer);
-    const pipeline = transparent ? pipelines.transparent : pipelines.opaque;
-    const texture = getMeshTexture(resources) ?? this.#whiteTexture;
-    const count = item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
+    const count = getPickItemCount(item);
     if (!resources || !layer || count === 0) return;
-    pass.setVertexBuffer(0, resources.geometry.positions);
-    pass.setVertexBuffer(1, resources.geometry.normals);
-    pass.setVertexBuffer(2, resources.geometry.uvs);
-    pass.setVertexBuffer(3, resources.geometry.colors);
-    layer.partitions.forEach((partition, partitionIndex) => {
-      this.#pickIdScratch[0] = pickId + partition.firstRecord;
-      // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each partition retains an independent ID base.
-      this.#device.queue.writeBuffer(partition.uniform, PICK_UNIFORM_OFFSETS.mesh, this.#pickIdScratch);
-      this.#bindMesh(pass, { layer, partitionIndex, pipeline, resources, texture });
+    const texture = getMeshTexture(resources) ?? this.#whiteTexture;
+    bindMeshVertexBuffers(pass, resources.geometry);
+    layer.partitions.forEach(partition => {
+      const recordCount = getActivePartitionRecordCount(count, partition);
+      if (recordCount === 0) return;
+      if (pickId !== undefined) {
+        this.#pickIdScratch[0] = pickId + partition.firstRecord;
+        // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each partition retains an independent ID base.
+        this.#device.queue.writeBuffer(partition.uniform, PICK_UNIFORM_OFFSETS.mesh, this.#pickIdScratch);
+      }
+      this.#bindMesh(pass, { partition, pipeline, resources, texture });
       if (resources.geometry.index) {
         pass.setIndexBuffer(resources.geometry.index, 'uint32');
-        pass.drawIndexed(resources.geometry.indexCount, partition.recordCount);
-      } else pass.draw(resources.geometry.vertexCount, partition.recordCount);
+        pass.drawIndexed(resources.geometry.indexCount, recordCount);
+      } else pass.draw(resources.geometry.vertexCount, recordCount);
     });
   }
 
@@ -655,11 +652,8 @@ export class MeshRenderer {
         this.#heightfields.delete(layer);
       }
     }
-    for (const [layer, resources] of this.#instanceLayers) {
-      if (!liveLayers.has(layer)) {
-        destroyLayerResources(resources);
-        this.#instanceLayers.delete(layer);
-      }
+    for (const layer of this.#instanceLayers.keys()) {
+      if (!liveLayers.has(layer)) this.#retireInstanceResources(layer);
     }
     this.#pending.retain(liveLayers);
     for (const layer of this.#prepared.keys()) {
@@ -674,26 +668,35 @@ export class MeshRenderer {
 
   #ensureInstanceResources(item: MeshRenderItem): LayerResources | undefined {
     const source = meshInstanceSource(item);
-    if (!source) return undefined;
-    const { bytes, count, ranges } = source;
-    const existing = this.#instanceLayers.get(item.layer);
-    if (!existing) {
-      return this.#replaceInstanceResources(item.layer, bytes, count);
+    if (!source || source.count === 0) {
+      this.#retireStaleHiddenInstances(item.layer, source);
+      return undefined;
     }
+    const existing = this.#instanceLayers.get(item.layer);
+    const { bytes, ranges } = source;
+    const byteLength = getMarkerInstanceByteLength(source, existing?.instance);
     if (
-      existing.instance.byteLength !== count * MARKER.stride ||
+      !existing ||
+      existing.instance.byteLength !== byteLength ||
       (existing.instance.bytes !== bytes && !existing.instance.tryReassign(bytes))
     ) {
-      return this.#replaceInstanceResources(item.layer, bytes, count);
+      return this.#replaceInstanceResources(item.layer, bytes, byteLength);
     }
     writeSharedInstanceBufferRanges({ bytes, device: this.#device, lease: existing.instance, ranges });
     return existing;
   }
 
-  #replaceInstanceResources(layer: HTMLElement, bytes: Uint8Array, count: number): LayerResources {
-    const previous = this.#instanceLayers.get(layer);
+  #retireStaleHiddenInstances(layer: HTMLElement, source: MeshInstanceSource | undefined): void {
+    const existing = this.#instanceLayers.get(layer);
+    // Hidden edits and source swaps can consume upload ranges before the mesh returns.
+    if (existing && (source?.bytes !== existing.instance.bytes || source.ranges.length > 0)) {
+      this.#retireInstanceResources(layer);
+    }
+  }
+
+  #replaceInstanceResources(layer: HTMLElement, bytes: Uint8Array, byteLength: number): LayerResources {
     const instance = acquireSharedInstanceBuffer(this.#device, bytes, {
-      byteLength: count * MARKER.stride,
+      byteLength,
       onValidationError: this.#onFailure,
       primitiveRecordCount: 1,
       stride: MARKER.stride
@@ -711,18 +714,27 @@ export class MeshRenderer {
       })),
       instance
     };
-    if (previous) destroyLayerResources(previous);
+    this.#retireInstanceResources(layer);
     this.#instanceLayers.set(layer, resources);
     return resources;
   }
 
+  #retireInstanceResources(layer: HTMLElement): void {
+    const resources = this.#instanceLayers.get(layer);
+    if (!resources) return;
+    destroyPartitionUniformResources(resources.instance, resources.partitions);
+    this.#instanceLayers.delete(layer);
+  }
+
   #writeUniforms(resources: LayerResources, item: MeshRenderItem, projection: Matrix4): void {
+    const count = getPickItemCount(item);
     const uniforms = this.#uniformScratch;
     uniforms.fill(0);
     writeMat4ToFloat32(uniforms, multiplyMat4Into(projection, item.frameMatrix, this.#matrixScratch));
     writeFrameNormalTransform(uniforms, item.frameMatrix);
     uniforms.set(item.data.color, 32);
     for (const partition of resources.partitions) {
+      if (partition.firstRecord >= count) break;
       if (hasSameUniformValues(partition.uniformValues, uniforms)) continue;
       partition.uniformValues.set(uniforms);
       // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each partition owns one uniform buffer.
@@ -733,27 +745,21 @@ export class MeshRenderer {
   #bindMesh(
     pass: SceneGPUIndexedDrawPass,
     options: {
-      readonly layer: LayerResources;
-      readonly partitionIndex?: number;
+      readonly partition: LayerPartitionResources;
       readonly pipeline: SceneGPURenderPipeline;
       readonly resources: RenderableMeshResources;
       readonly texture: SceneGPUTexture;
     }
   ): void {
-    const { layer, pipeline, resources, texture } = options;
-    const groups = this.#getLayerBindGroups(layer, pipeline, options.partitionIndex ?? 0);
+    const { partition, pipeline, resources, texture } = options;
+    const groups = this.#getLayerBindGroups(partition, pipeline);
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, groups[0]);
     pass.setBindGroup(1, groups[1]);
     pass.setBindGroup(2, this.#getTextureBindGroup(resources, pipeline, texture));
   }
 
-  #getLayerBindGroups(
-    layer: LayerResources,
-    pipeline: SceneGPURenderPipeline,
-    partitionIndex: number
-  ): LayerBindGroups {
-    const partition = layer.partitions[partitionIndex]!;
+  #getLayerBindGroups(partition: LayerPartitionResources, pipeline: SceneGPURenderPipeline): LayerBindGroups {
     const cached = partition.bindGroups.get(pipeline);
     if (cached) return cached;
     const groups: LayerBindGroups = [
@@ -833,10 +839,6 @@ function isReadyMesh(item: MeshRenderItem): boolean {
   return item.data.ready && !item.data.geometryError;
 }
 
-function meshInstanceCount(item: MeshRenderItem): number {
-  return item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
-}
-
 function getMeshTexture(resources: RenderableMeshResources | undefined): SceneGPUTexture | undefined {
   return resources && 'texture' in resources ? resources.texture?.texture : undefined;
 }
@@ -849,13 +851,16 @@ function meshInstanceSource(item: MeshRenderItem): MeshInstanceSource | undefine
       ranges: []
     };
   }
-  const bytes = item.instances?.bytes;
-  const count = item.instances?.count ?? 0;
-  return bytes && bytes.byteLength > 0 && count > 0
-    ? { bytes, count, ranges: item.instances?.uploadRanges ?? [] }
+  const instances = item.instances;
+  const bytes = instances?.bytes;
+  return instances?.ready && bytes && bytes.byteLength > 0
+    ? { bytes, count: instances.count, ranges: instances.uploadRanges }
     : undefined;
 }
 
-function destroyLayerResources(resources: LayerResources): void {
-  destroyPartitionUniformResources(resources.instance, resources.partitions);
+function bindMeshVertexBuffers(pass: SceneGPUIndexedDrawPass, geometry: RenderableMeshResources['geometry']): void {
+  pass.setVertexBuffer(0, geometry.positions);
+  pass.setVertexBuffer(1, geometry.normals);
+  pass.setVertexBuffer(2, geometry.uvs);
+  pass.setVertexBuffer(3, geometry.colors);
 }

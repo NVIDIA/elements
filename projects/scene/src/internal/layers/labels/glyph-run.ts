@@ -11,12 +11,28 @@ import {
 } from '../../rendering/preparation.js';
 
 import { LABEL_GLYPH_STRIDE, validateLabelTextBudget } from './limits.js';
+import type { RangeInterval } from '../../structures/range-set.js';
 export { LABEL_GLYPH_STRIDE } from './limits.js';
+
+export type LabelWidthPrecision = 'number' | 'float32';
 
 export interface LabelGlyphRun {
   readonly bytes: Uint8Array;
   /** Prefix sums delimit each label's glyph range; the final entry holds the total. */
   readonly offsets: Uint32Array;
+}
+
+export interface LabelGlyphLayout {
+  readonly offsets: Uint32Array;
+  readonly texts: string[];
+  readonly widthPrecision: LabelWidthPrecision;
+}
+
+export interface LabelGlyphUpdate {
+  readonly start: number;
+  readonly texts: readonly string[];
+  readonly offset: number;
+  readonly bytes: Uint8Array;
 }
 
 interface LabelGlyphPreparationOptions {
@@ -48,6 +64,7 @@ interface LabelMetricCursor extends LabelTextCursor {
 }
 
 interface LabelGlyphCursor extends LabelTextCursor {
+  readonly firstLabel: number;
   readonly metrics: LabelMetrics;
   readonly view: DataView;
   cursor: number;
@@ -60,8 +77,55 @@ export function createLabelGlyphRun(texts: readonly string[], count: number, atl
   const metrics = runPreparationSync(
     buildLabelMetrics({ ...options, chunkSize: Number.MAX_SAFE_INTEGER, widthPrecision: 'number' })
   );
-  const bytes = runPreparationSync(buildGlyphBytes(options, metrics, Number.MAX_SAFE_INTEGER));
+  const bytes = runPreparationSync(buildGlyphBytes(options, metrics, { chunkSize: Number.MAX_SAFE_INTEGER }));
   return { bytes, offsets: metrics.offsets };
+}
+
+/** Packs bounded edits that preserve the glyph range of each label in the installed layout. */
+export function createLabelGlyphUpdates(options: {
+  readonly atlas: LabelFontAtlas;
+  readonly count: number;
+  readonly layout: LabelGlyphLayout;
+  readonly texts: readonly string[];
+}): LabelGlyphUpdate[] | undefined {
+  const { atlas, count, layout, texts } = options;
+  const ranges = findChangedLabels(texts, layout.texts, count);
+  if (!ranges) return undefined;
+  const updates: LabelGlyphUpdate[] = [];
+  for (const { offset: start, size } of ranges) {
+    const range = { atlas, count: size, texts: texts.slice(start, start + size) };
+    const metrics = runPreparationSync(
+      buildLabelMetrics({ ...range, chunkSize: Number.MAX_SAFE_INTEGER, widthPrecision: layout.widthPrecision })
+    );
+    const firstGlyph = layout.offsets[start]!;
+    if (metrics.offsets.some((offset, index) => firstGlyph + offset !== layout.offsets[start + index])) {
+      return undefined;
+    }
+    const bytes = runPreparationSync(
+      buildGlyphBytes(range, metrics, { chunkSize: Number.MAX_SAFE_INTEGER, firstLabel: start })
+    );
+    updates.push({ start, texts: range.texts, offset: firstGlyph * LABEL_GLYPH_STRIDE, bytes });
+  }
+  return updates;
+}
+
+function findChangedLabels(
+  texts: readonly string[],
+  installed: readonly string[],
+  count: number
+): RangeInterval[] | undefined {
+  const ranges: RangeInterval[] = [];
+  let work = 0;
+  for (let index = 0; index < count; index += 1) {
+    const text = texts[index] ?? '';
+    if (text === (installed[index] ?? '')) continue;
+    work += 1 + text.length * 2;
+    if (work > PREPARATION_CHUNK_SIZE) return undefined;
+    const previous = ranges.at(-1);
+    if (previous && previous.offset + previous.size === index) previous.size += 1;
+    else ranges.push({ offset: index, size: 1 });
+  }
+  return ranges;
 }
 
 /** Builds a glyph run in bounded tasks and returns undefined when its generation is obsolete. */
@@ -83,7 +147,7 @@ function* buildLabelMetrics(options: {
   readonly count: number;
   readonly texts: readonly string[];
   readonly chunkSize: number;
-  readonly widthPrecision: 'number' | 'float32';
+  readonly widthPrecision: LabelWidthPrecision;
 }): Generator<void, LabelMetrics, void> {
   const { atlas, count, texts, chunkSize } = options;
   // Preserve the existing width rounding of each caller before packing glyph coordinates.
@@ -141,7 +205,7 @@ function writeLabelMetricChunk(state: LabelMetricCursor, chunkSize: number): num
 function* buildGlyphBytes(
   options: Pick<LabelGlyphPreparationOptions, 'atlas' | 'count' | 'texts'>,
   metrics: LabelMetrics,
-  chunkSize = PREPARATION_CHUNK_SIZE
+  { chunkSize = PREPARATION_CHUNK_SIZE, firstLabel = 0 }: { chunkSize?: number; firstLabel?: number } = {}
 ): Generator<void, Uint8Array, void> {
   const { atlas, count, texts } = options;
   const glyphCount = metrics.offsets[count] ?? 0;
@@ -149,6 +213,7 @@ function* buildGlyphBytes(
   const state: LabelGlyphCursor = {
     atlas,
     count,
+    firstLabel,
     texts,
     metrics,
     labelIndex: 0,
@@ -165,7 +230,7 @@ function* buildGlyphBytes(
 
 // eslint-disable-next-line max-statements -- @hotpath Character traversal runs outside the generator's scheduling loop.
 function writeGlyphChunk(state: LabelGlyphCursor, chunkSize: number): number {
-  const { atlas, count, texts, view } = state;
+  const { atlas, count, firstLabel, texts, view } = state;
   const { offsets, widths } = state.metrics;
   let { labelIndex, characterOffset, cursor, glyphIndex } = state;
   let work = 0;
@@ -181,7 +246,7 @@ function writeGlyphChunk(state: LabelGlyphCursor, chunkSize: number): number {
       if (character !== ' ') {
         writeGlyph(view, (glyphIndex + start) * LABEL_GLYPH_STRIDE, {
           glyph,
-          labelIndex,
+          labelIndex: firstLabel + labelIndex,
           x: cursor - textWidth * 0.5,
           y: glyph.yOffset - atlas.lineHeight * 0.5
         });
