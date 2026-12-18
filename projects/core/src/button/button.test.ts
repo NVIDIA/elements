@@ -67,6 +67,26 @@ describe(Button.metadata.tag, () => {
     await elementIsStable(element);
     expect(element.getAttribute('size')).toBe('sm');
   });
+
+  it('should support a 24px size without changing label typography', async () => {
+    const host = element.shadowRoot.querySelector<HTMLElement>('[internal-host]');
+    const fontSize = getComputedStyle(host).fontSize;
+    const lineHeight = getComputedStyle(host).lineHeight;
+    const padding = getComputedStyle(host).padding;
+
+    element.size = 'xs';
+    await elementIsStable(element);
+
+    expect(element.getAttribute('size')).toBe('xs');
+    expect(host.getBoundingClientRect().height).toBe(24);
+    expect(getComputedStyle(host).fontSize).toBe(fontSize);
+    expect(getComputedStyle(host).lineHeight).toBe(lineHeight);
+    expect(getComputedStyle(host).padding).toBe(padding);
+
+    element.size = 'sm';
+    await elementIsStable(element);
+    expect(host.getBoundingClientRect().height).toBe(28);
+  });
 });
 
 describe(`${Button.metadata.tag} - submit`, () => {

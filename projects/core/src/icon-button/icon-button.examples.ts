@@ -31,11 +31,12 @@ export const Interactions = {
 }
 
 /**
- * @summary Icon buttons in different sizes (small, medium, large) for varying contexts and visual hierarchy.
+ * @summary Icon buttons in different sizes for varying layout densities and visual hierarchy.
  * @tags test-case
  */
 export const Size = {
   render: () => html`
+    <nve-icon-button size="xs" icon-name="menu"></nve-icon-button>
     <nve-icon-button size="sm" icon-name="menu"></nve-icon-button>
     <nve-icon-button icon-name="menu"></nve-icon-button>
     <nve-icon-button size="lg" icon-name="menu"></nve-icon-button>

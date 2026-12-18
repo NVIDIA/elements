@@ -74,4 +74,5 @@ Anchors can wrap button instances, but its recommended to slot the anchor into t
 
 ## Size
 
+{% api 'nve-icon-button' 'property' 'size' %}
 {% example '@nvidia-elements/core/icon-button/icon-button.examples.json' 'Size' %}

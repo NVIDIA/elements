@@ -92,6 +92,10 @@
   --nve-sys-interaction-state-ratio: 0;
 }
 
+:host([size='xs']) {
+  --height: var(--nve-ref-size-600);
+}
+
 :host([size='sm']) {
   --height: var(--nve-ref-size-700);
 }
