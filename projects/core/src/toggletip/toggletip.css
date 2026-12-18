@@ -8,14 +8,14 @@
   --nve-sys-layer-popover-arrow-offset: 2px;
   --nve-sys-layer-popover-offset: 2px;
   --arrow-transform: translate(0, -2px) rotate(225deg);
-  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
-  --border-radius: var(--nve-ref-border-radius-md);
+  --border: var(--nve-sys-layer-popover-border);
+  --border-radius: var(--nve-sys-layer-popover-border-radius);
   --background: var(--nve-sys-layer-overlay-background);
   --color: var(--nve-sys-layer-overlay-color);
   --font-size: var(--nve-ref-font-size-100);
   --font-weight: var(--nve-ref-font-weight-regular);
   --padding: var(--nve-ref-size-400);
-  --box-shadow: var(--nve-ref-shadow-400);
+  --box-shadow: var(--nve-sys-layer-popover-box-shadow);
   --width: fit-content;
   --min-width: fit-content;
   --gap: var(--nve-ref-space-sm);

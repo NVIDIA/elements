@@ -43,7 +43,7 @@
     padding: var(--nve-ref-size-400);
     padding-inline: var(--nve-ref-size-400)
       calc(var(--_indicator-inset) + var(--_indicator-size) + var(--nve-ref-size-300));
-    border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+    border: var(--nve-sys-layer-container-border);
     border-radius: var(--nve-ref-border-radius-md);
     background: var(--nve-sys-layer-container-background);
     color: inherit;

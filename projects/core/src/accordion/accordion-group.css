@@ -21,9 +21,9 @@
 }
 
 :host(:not([container])) ::slotted(nve-accordion:not(:last-child)) {
-  border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border-bottom: var(--nve-sys-layer-container-border);
 }
 
 :host([container='full']) ::slotted(nve-accordion:not(:last-child)) {
-  border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border-bottom: var(--nve-sys-layer-container-border);
 }

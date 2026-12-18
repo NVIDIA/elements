@@ -10,7 +10,7 @@
 }
 
 [internal-host] {
-  border-top: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border-top: var(--nve-sys-layer-container-border);
   background: var(--background);
   color: var(--color);
   padding: var(--padding);

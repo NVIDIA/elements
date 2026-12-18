@@ -3,9 +3,9 @@
 
 :host {
   --gap: var(--nve-ref-size-150);
-  --border-radius: var(--nve-ref-border-radius-lg);
+  --border-radius: var(--nve-sys-layer-container-border-radius);
   --tab-min-width: calc(3 * var(--nve-ref-size-1000));
-  --tab-border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --tab-border: var(--nve-sys-layer-container-border);
   --close-button-inset: var(--nve-ref-size-200);
   --header-control-size: var(--nve-ref-size-700);
   --header-control-inset: var(--nve-ref-size-100);
@@ -308,7 +308,7 @@ nve-resize-handle:hover:not(:state(active))::part(_line) {
   place-items: center;
   width: var(--nve-ref-size-800);
   height: var(--nve-ref-size-800);
-  border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border: var(--nve-sys-layer-container-border);
   border-radius: var(--nve-ref-border-radius-full);
   background: var(--nve-sys-layer-container-background);
   /* eslint-disable-next-line @nvidia-elements/lint/no-unexpected-css-variable -- The seam badge uses the same accent as the operating outline. */

@@ -46,7 +46,7 @@ slot[name='suffix']::slotted(*) {
   min-width: 0;
   padding: var(--suffix-padding);
   box-sizing: border-box;
-  border-inline-start: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border-inline-start: var(--nve-sys-layer-container-border);
 }
 
 .suffix[data-empty] {

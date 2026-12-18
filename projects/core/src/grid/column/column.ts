@@ -237,7 +237,7 @@ export class GridColumn extends LitElement {
         ${selector} {
           box-shadow: var(--scroll-shadow);
           clip-path: inset(0px ${side === 'left' ? '-4px' : '0'} 0px ${side === 'right' ? '-4px' : '0'});
-          --border-${side === 'right' ? 'left' : 'right'}: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+          --border-${side === 'right' ? 'left' : 'right'}: var(--nve-sys-layer-container-border);;
         }
       `;
   }

@@ -40,6 +40,7 @@ type GridControllerRegistry = ReturnType<typeof createControllerRegistry<Grid, '
  * @cssprop --border-radius
  * @cssprop --box-shadow
  * @cssprop --font-size
+ * @cssprop --border
  * @cssprop --row-height - fixed height of each row
  * @cssprop --scroll-height - height of the scrollable area
  * @cssprop --scroll-shadow - Shadow on pinned columns while the grid scrolls.
