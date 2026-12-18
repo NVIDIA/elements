@@ -2192,6 +2192,14 @@
           "value": "{ref.size.300}",
           "type": "spacing",
           "description": "Use for padding of container surfaces"
+        },
+        "border-radius": {
+          "value": "{ref.border.radius.md}",
+          "description": "Use for border-radius of standalone container surfaces"
+        },
+        "border": {
+          "value": "{ref.border.width.sm} solid {ref.border.color.muted}",
+          "description": "Use for the outline border of standalone container surfaces"
         }
       },
       "overlay": {
@@ -2252,6 +2260,18 @@
           "value": "{ref.size.150}",
           "type": "spacing",
           "description": "Use for padding around popover arrow indicators"
+        },
+        "border-radius": {
+          "value": "{ref.border.radius.md}",
+          "description": "Use for border-radius of popover elements"
+        },
+        "border": {
+          "value": "{ref.border.width.sm} solid {ref.border.color.muted}",
+          "description": "Use for the outline border of popover elements"
+        },
+        "box-shadow": {
+          "value": "{ref.shadow.400}",
+          "description": "Use for the box shadow of popover elements"
         }
       }
     },
