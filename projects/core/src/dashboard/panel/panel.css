@@ -3,7 +3,7 @@
 :host {
   --background: var(--nve-sys-layer-container-background);
   --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color);
-  --border-radius: var(--nve-ref-border-radius-lg);
+  --border-radius: var(--nve-ref-border-radius-md);
   --box-shadow: var(--nve-ref-shadow-100);
   --control-width: calc(var(--nve-ref-size-700) + 2 * var(--nve-ref-size-100));
   --control-height: calc(var(--nve-ref-size-1000) + var(--nve-ref-size-200));
