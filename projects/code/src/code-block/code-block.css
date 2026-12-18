@@ -6,8 +6,8 @@
   --font-family: var(--nve-ref-font-family-roboto-mono);
   --padding: var(--nve-sys-layer-container-padding);
   --border-radius: var(--nve-ref-border-radius-md);
+  --border: 0; /* var(--nve-sys-layer-container-border); */
   --white-space: initial;
-  --border: 0;
   all: initial;
   display: block;
   visibility: inherit;
@@ -78,9 +78,11 @@ code {
 
 :host([container='flat']) {
   --background: none;
+  --border: 0;
 }
 
 :host([container='inline']) {
   --background: none;
   --padding: 0;
+  --border: 0;
 }

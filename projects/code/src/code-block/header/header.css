@@ -4,7 +4,7 @@
 :host {
   --gap: var(--nve-ref-space-sm);
   --color: var(--nve-sys-text-color);
-  --border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border-bottom: var(--nve-sys-layer-container-border);
   --min-height: var(--nve-sys-layer-container-min-height);
   --padding: var(--nve-sys-layer-container-padding);
   display: block;
