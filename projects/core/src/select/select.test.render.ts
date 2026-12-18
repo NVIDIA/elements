@@ -64,6 +64,8 @@ describe('nve-select: rendering', () => {
               caretTransition: false
             },
             content,
+            // Preparation runs up to three reconnect/resize cycles before measuring; shared CI runners need more than the 10 s default.
+            timeoutMs: 30000,
             prepare: async page => {
               await page.evaluate('window.renderWorkload.ready()');
               if (operation === 'close') {
