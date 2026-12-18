@@ -91,7 +91,7 @@
 @container style(--nve-sys-color-scheme: dark) {
   :host {
     --nve-sys-interaction-state-ratio-selected: 16% !important;
-    --nve-sys-interaction-state-ratio-hover: 12% !important;
+    --nve-sys-interaction-state-ratio-hover: 16% !important;
   }
 }
 

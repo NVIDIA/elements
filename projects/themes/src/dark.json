@@ -1402,10 +1402,13 @@
     },
     "interaction-state": {
       "ratio-hover": {
-        "value": "12%"
+        "value": "16%"
       },
       "ratio-active": {
-        "value": "7%"
+        "value": "20%"
+      },
+      "ratio-selected": {
+        "value": "16%"
       }
     },
     "layer": {
