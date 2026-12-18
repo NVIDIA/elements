@@ -3,12 +3,21 @@
 
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { theme } from '@nvidia-elements/themes';
 
 async function readThemeCss(theme: string) {
   return readFile(new URL(`../dist/${theme}.css`, import.meta.url), 'utf8');
 }
 
 describe('@nvidia-elements/themes', () => {
+  it('should generate the container border shorthand with both token references', async () => {
+    const value = 'var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted)';
+    const css = await readThemeCss('index');
+
+    expect(css).toContain(`--nve-sys-layer-container-border:${value}`);
+    expect(theme['nve-sys-layer-container-border']).toBe(value);
+  });
+
   it('should generate compact theme scale overrides', async () => {
     const css = await readThemeCss('compact');
 

@@ -28,7 +28,8 @@ body:has([nve-popover]:popover-open) {
 
 *:has([nve-popover]) {
   contain: initial;
-}`;
+}
+`;
 
 StyleDictionary.registerFormat({
   name: 'custom/schema',
@@ -38,7 +39,7 @@ StyleDictionary.registerFormat({
       definitions: {
         reference: {
           type: 'string',
-          enum: dictionary.allTokens.map(property => `{${property.path.join('.')}.value}`)
+          enum: dictionary.allTokens.map(property => `{${property.path.join('.')}}`)
         }
       },
       type: 'object',
@@ -179,20 +180,17 @@ StyleDictionary.registerFormat({
   name: 'custom/javascript',
   transformGroup: 'web',
   format: ({ dictionary }) => {
-    const content = formattedVariables({ format: 'javascript', dictionary, outputReferences: true })
-      .replaceAll(';', '')
+    const content = formattedVariables({
+      format: 'css',
+      dictionary,
+      outputReferences: true,
+      formatting: { indentation: '', separator: ' =', suffix: '' }
+    })
       .split('\n')
-      .map(i => {
-        let [key, value] = i.split(' = ');
-
-        if (value.includes(' * ')) {
-          const [nveRef, base] = value.split(' * ');
-          value = `calc(var(--${nveRef}) * ${base})`;
-        } else if (value.startsWith('nve-')) {
-          value = `var(--${value})`;
-        }
-
-        return `  '${key}': "${value}"`;
+      .map(line => {
+        const [key, value] = line.split(' = ');
+        const formattedValue = value.includes(' * ') ? `calc(${value})` : value;
+        return `  '${key.slice(2)}': ${JSON.stringify(formattedValue)}`;
       })
       .join(',\n');
     return `export const VERSION = '0.0.0';\nexport const theme = {\n${content}\n}`;
