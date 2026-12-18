@@ -40,19 +40,22 @@ export class TypePopoverInvokerController implements ReactiveController {
   #inferredInterestForElement: HTMLElement | null = null;
   #popoverInterest: ReturnType<typeof getPopoverInterest>;
   #activePopover?: PopoverInterest;
+  #listeners?: AbortController;
 
   constructor(private host: PopoverInvokerHost) {
     this.host.addController(this);
   }
 
   hostConnected() {
-    this.host.addEventListener('mouseenter', this.#onInterest);
-    this.host.addEventListener('mouseleave', this.#onLoseInterest);
-    this.host.addEventListener('focus', this.#onInterest);
-    this.host.addEventListener('blur', this.#onLoseInterest);
-    this.host.addEventListener('pointerenter', this.#onPointerEnter);
-    this.host.addEventListener('pointerleave', this.#onPointerLeave);
-    this.host.addEventListener('click', this.#onClick);
+    this.#listeners?.abort();
+    const options = { signal: (this.#listeners = new AbortController()).signal };
+    this.host.addEventListener('mouseenter', this.#onInterest, options);
+    this.host.addEventListener('mouseleave', this.#onLoseInterest, options);
+    this.host.addEventListener('focus', this.#onInterest, options);
+    this.host.addEventListener('blur', this.#onLoseInterest, options);
+    this.host.addEventListener('pointerenter', this.#onPointerEnter, options);
+    this.host.addEventListener('pointerleave', this.#onPointerLeave, options);
+    this.host.addEventListener('click', this.#onClick, options);
   }
 
   hostUpdated() {
@@ -64,13 +67,8 @@ export class TypePopoverInvokerController implements ReactiveController {
   }
 
   hostDisconnected() {
-    this.host.removeEventListener('mouseenter', this.#onInterest);
-    this.host.removeEventListener('mouseleave', this.#onLoseInterest);
-    this.host.removeEventListener('focus', this.#onInterest);
-    this.host.removeEventListener('blur', this.#onLoseInterest);
-    this.host.removeEventListener('pointerenter', this.#onPointerEnter);
-    this.host.removeEventListener('pointerleave', this.#onPointerLeave);
-    this.host.removeEventListener('click', this.#onClick);
+    this.#listeners?.abort();
+    this.#listeners = undefined;
     this.#popoverInterest?.unlink(this.host);
     this.#popoverInterest = undefined;
     if (this.#activePopover) this.#finishInterest(this.#activePopover);
