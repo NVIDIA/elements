@@ -4,7 +4,7 @@
   --background: var(--nve-sys-layer-container-background);
   --color: var(--nve-sys-text-muted-color);
   --indicator-color: var(--nve-sys-support-accent-color);
-  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border: var(--nve-sys-layer-container-border);
   --border-radius: 0;
 
   position: absolute;
