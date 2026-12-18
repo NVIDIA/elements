@@ -456,6 +456,7 @@
         "!../foundations/dist/**/*.examples.js",
         "../core/dist/**/*.js",
         "!../core/dist/**/*.examples.js",
+        "../themes/dist/**/*.css",
         "src/**",
         "!src/**/*.test.ts",
         "!src/**/*.test.lighthouse.ts",
@@ -477,6 +478,10 @@
         "../internals/vite:ci",
         {
           "script": "../core:build",
+          "cascade": false
+        },
+        {
+          "script": "../themes:build",
           "cascade": false
         },
         {
