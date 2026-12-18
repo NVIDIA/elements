@@ -3,7 +3,7 @@
 
 :host {
   --background: var(--nve-sys-layer-container-accent-background);
-  --border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border-bottom: var(--nve-sys-layer-container-border);
   --padding: 0 1px 0 0;
   position: sticky;
   z-index: 100;

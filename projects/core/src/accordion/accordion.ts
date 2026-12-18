@@ -116,6 +116,7 @@ export class AccordionContent extends LitElement {
  * @cssprop --header-padding - Padding around the header content.
  * @cssprop --cursor
  * @cssprop --transition
+ * @cssprop --border
  * @csspart icon-button - The toggle icon button element
  * @aria https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
  */

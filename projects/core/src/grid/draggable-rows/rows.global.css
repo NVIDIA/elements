@@ -39,7 +39,7 @@ nve-grid-row[nve-draggable~='lifted']::after {
 }
 
 nve-grid-row[nve-draggable~='lifted'] + nve-grid-row::before {
-  border-block-start: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  border-block-start: var(--nve-sys-layer-container-border);
 }
 
 nve-grid-placeholder[nve-draggable~='target']::after {

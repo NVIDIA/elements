@@ -284,10 +284,10 @@ describe(Grid.metadata.tag, () => {
     await vi.waitFor(() => expect(refreshLayout).toHaveBeenCalled());
 
     expect(first.hasAttribute('left')).toBe(true);
-    const gridLeft = element.getBoundingClientRect().left;
+    const viewportLeft = scrollbox.getBoundingClientRect().left;
     const firstCell = element.querySelector('nve-grid-cell')!;
-    expect(first.getBoundingClientRect().left).toBeCloseTo(gridLeft);
-    expect(firstCell.getBoundingClientRect().left).toBeCloseTo(gridLeft);
+    expect(first.getBoundingClientRect().left).toBeCloseTo(viewportLeft);
+    expect(firstCell.getBoundingClientRect().left).toBeCloseTo(viewportLeft);
   });
 });
 

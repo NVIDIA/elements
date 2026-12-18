@@ -7,9 +7,9 @@
   --prefix-padding: 0;
   --prefix-border: none;
   --suffix-padding: initial;
-  --suffix-border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --suffix-border: var(--nve-sys-layer-container-border);
   --gap: var(--nve-ref-space-xs);
-  --border-bottom: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border-bottom: var(--nve-sys-layer-container-border);
   --font-size: var(--nve-ref-font-size-100);
   --font-weight: var(--nve-ref-font-weight-medium);
   --color: var(--nve-sys-text-muted-color);

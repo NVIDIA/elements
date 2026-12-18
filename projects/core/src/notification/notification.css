@@ -7,12 +7,12 @@
   --nve-sys-layer-popover-offset: var(--nve-ref-space-xl);
   --nve-sys-interaction-color: var(--color);
   --nve-sys-interaction-hover-color: var(--color);
-  --border-radius: var(--nve-ref-border-radius-md);
+  --border-radius: var(--nve-sys-layer-popover-border-radius);
   --status-color: var(--nve-sys-support-color);
   --background: var(--nve-sys-layer-popover-background);
   --color: var(--nve-sys-layer-popover-color);
   --padding: var(--nve-ref-size-500) var(--nve-ref-size-900);
-  --box-shadow: var(--nve-ref-shadow-400);
+  --box-shadow: var(--nve-sys-layer-popover-box-shadow);
   --gap: var(--nve-ref-space-md);
   --min-width: 320px;
   --width: fit-content;

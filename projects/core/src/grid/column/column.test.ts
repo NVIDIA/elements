@@ -100,9 +100,7 @@ describe(GridColumn.metadata.tag, () => {
     expect(sheets[sheets.length - 1].cssRules[0].cssText.includes('var(--scroll-shadow)')).toBe(false);
     expect(sheets[sheets.length - 1].cssRules[0].cssText.includes('clip-path: inset(0px 0 0px -4px)')).toBe(false);
     expect(
-      sheets[sheets.length - 1].cssRules[0].cssText.includes(
-        '--border-right: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted)'
-      )
+      sheets[sheets.length - 1].cssRules[0].cssText.includes('--border-right: var(--nve-sys-layer-container-border)')
     ).toBe(false);
 
     columns[0].position = 'fixed';
@@ -120,9 +118,7 @@ describe(GridColumn.metadata.tag, () => {
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('var(--scroll-shadow)')).toBe(true);
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('clip-path: inset(0px 0 0px -4px)')).toBe(false);
     expect(
-      sheets[sheets.length - 1].cssRules[1].cssText.includes(
-        '--border-right: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted)'
-      )
+      sheets[sheets.length - 1].cssRules[1].cssText.includes('--border-right: var(--nve-sys-layer-container-border)')
     ).toBe(true);
   });
 
@@ -142,9 +138,7 @@ describe(GridColumn.metadata.tag, () => {
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('var(--scroll-shadow)')).toBe(true);
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('clip-path: inset(0px 0 0px -4px)')).toBe(false);
     expect(
-      sheets[sheets.length - 1].cssRules[1].cssText.includes(
-        '--border-left: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted)'
-      )
+      sheets[sheets.length - 1].cssRules[1].cssText.includes('--border-left: var(--nve-sys-layer-container-border)')
     ).toBe(true);
   });
 
@@ -165,9 +159,7 @@ describe(GridColumn.metadata.tag, () => {
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('var(--scroll-shadow)')).toBe(true);
     expect(sheets[sheets.length - 1].cssRules[1].cssText.includes('clip-path: inset(0px 0 0px -4px)')).toBe(false);
     expect(
-      sheets[sheets.length - 1].cssRules[1].cssText.includes(
-        '--border-left: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted)'
-      )
+      sheets[sheets.length - 1].cssRules[1].cssText.includes('--border-left: var(--nve-sys-layer-container-border)')
     ).toBe(true);
 
     columns[3].position = '';

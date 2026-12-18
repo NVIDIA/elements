@@ -7,12 +7,12 @@
   --nve-sys-layer-popover-arrow-padding: 6px;
   --nve-sys-layer-popover-arrow-offset: 4px;
   --nve-sys-layer-popover-offset: var(--nve-ref-space-xxl);
-  --border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
+  --border: var(--nve-sys-layer-popover-border);
   --border-radius: var(--nve-ref-border-radius-lg);
   --background: var(--nve-sys-layer-overlay-background);
   --color: var(--nve-sys-layer-overlay-color);
   --padding: var(--nve-ref-size-300) var(--nve-ref-size-400);
-  --box-shadow: var(--nve-ref-shadow-500);
+  --box-shadow: var(--nve-sys-layer-popover-box-shadow);
   --gap: var(--nve-ref-space-sm);
   --max-width: 600px;
   --min-height: 250px;
