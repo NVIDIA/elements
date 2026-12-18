@@ -1,3 +1,19 @@
+## [2.5.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.3...@nvidia-elements/code-v2.5.4) (2026-12-18)
+
+### Features
+
+* **core:** listbox input ([e8f38d3](https://github.com/NVIDIA/elements/commit/e8f38d3b7c9a827b15765abbeb83192e541a93e9))
+* **core:** support interest invokers in dropdown groups ([15e06c8](https://github.com/NVIDIA/elements/commit/15e06c850c8e7cc3c8905066f9d92292b8af2faf))
+* **lint:** validate listbox controls ([323a972](https://github.com/NVIDIA/elements/commit/323a972f68420010e9441496f2b28c27ee988f98))
+
+### Bug Fixes
+
+* **code:** container cleanup ([5e54efe](https://github.com/NVIDIA/elements/commit/5e54efe8f6274bd3a0bdc28d099c150de197aa98))
+* **core:** container cleanup ([984b479](https://github.com/NVIDIA/elements/commit/984b4795eda90b4e764233a77c89e1caaaf8cf4f))
+* **core:** preserve form layout preferences across resizes ([ece99fb](https://github.com/NVIDIA/elements/commit/ece99fb538b56f12141f9161ac1d69594d910ec5))
+* **themes:** container token and compound property generation fix ([8818443](https://github.com/NVIDIA/elements/commit/8818443bc89c6e65661df1d397bbe98c04dad018))
+* **viewport:** container cleanup ([4c61bb8](https://github.com/NVIDIA/elements/commit/4c61bb86a8a8c673f14dcdf16f0a9bed184f6d96))
+
 ## [2.5.3](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.2...@nvidia-elements/code-v2.5.3) (2026-12-17)
 
 ### Bug Fixes
