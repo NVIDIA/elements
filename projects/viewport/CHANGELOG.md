@@ -1,3 +1,30 @@
+## [1.3.2](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.3.1...@nvidia-elements/viewport-v1.3.2) (2026-12-18)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+* **core:** listbox input ([e8f38d3](https://github.com/NVIDIA/elements/commit/e8f38d3b7c9a827b15765abbeb83192e541a93e9))
+* **core:** support interest invokers in dropdown groups ([15e06c8](https://github.com/NVIDIA/elements/commit/15e06c850c8e7cc3c8905066f9d92292b8af2faf))
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+* **lint:** validate listbox controls ([323a972](https://github.com/NVIDIA/elements/commit/323a972f68420010e9441496f2b28c27ee988f98))
+
+### Bug Fixes
+
+* **code:** allow graceful repeated language registration ([fde0e4e](https://github.com/NVIDIA/elements/commit/fde0e4e6ebb6cb65fb111211582e5fb3ba755b1e))
+* **code:** container cleanup ([5e54efe](https://github.com/NVIDIA/elements/commit/5e54efe8f6274bd3a0bdc28d099c150de197aa98))
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **code:** update @lezer/python to 1.1.22 ([08600a9](https://github.com/NVIDIA/elements/commit/08600a96cb89e0ea6a92e47b0877de5e1653a00c))
+* **code:** update @lezer/xml to 1.0.7 ([641acc1](https://github.com/NVIDIA/elements/commit/641acc1f47a5702bc4b07f54ece40a3d9e0cba2a))
+* **core:** container cleanup ([984b479](https://github.com/NVIDIA/elements/commit/984b4795eda90b4e764233a77c89e1caaaf8cf4f))
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+* **core:** drop unused scoped registry mixin dependency ([80497a2](https://github.com/NVIDIA/elements/commit/80497a2c2ff753d82e63a5c19c876b99e3d90c33))
+* **core:** improve popover semantics ([b15cf31](https://github.com/NVIDIA/elements/commit/b15cf31cc50d5c09af7b0b629a14e8c3a4dcd466))
+* **core:** preserve form layout preferences across resizes ([ece99fb](https://github.com/NVIDIA/elements/commit/ece99fb538b56f12141f9161ac1d69594d910ec5))
+* **forms:** improve command and invoker event behavior ([747bfd4](https://github.com/NVIDIA/elements/commit/747bfd4b01ddf81d3965741abaa19346eb83545f))
+* **themes:** container token and compound property generation fix ([8818443](https://github.com/NVIDIA/elements/commit/8818443bc89c6e65661df1d397bbe98c04dad018))
+* **viewport:** container cleanup ([4c61bb8](https://github.com/NVIDIA/elements/commit/4c61bb86a8a8c673f14dcdf16f0a9bed184f6d96))
+
 ## [1.3.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/viewport-v1.3.0...@nvidia-elements/viewport-v1.3.1) (2026-12-14)
 
 ### Features
