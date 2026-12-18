@@ -4,7 +4,7 @@
 :host {
   --background: inherit;
   --min-height: 50px;
-  --border-radius: var(--nve-ref-border-radius-xs);
+  --border-radius: var(--nve-ref-border-radius-sm);
   --border-color: var(--nve-ref-border-color);
   --padding: var(--nve-ref-space-lg);
 }

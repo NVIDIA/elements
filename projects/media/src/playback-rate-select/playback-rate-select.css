@@ -6,7 +6,7 @@
   --background: transparent;
   --color: var(--nve-sys-text-muted-color);
   --border: 0;
-  --border-radius: var(--nve-ref-border-radius-xs);
+  --border-radius: var(--nve-ref-border-radius-sm);
   --height: var(--nve-ref-size-800);
   --padding: 0 var(--nve-ref-size-200);
   --picker-background: var(--nve-sys-layer-overlay-background);
