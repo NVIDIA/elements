@@ -1,3 +1,9 @@
+## [2.33.1](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.33.0...@nvidia-elements/core-v2.33.1) (2026-12-18)
+
+### Bug Fixes
+
+* **core:** preserve form layout preferences across resizes ([ece99fb](https://github.com/NVIDIA/elements/commit/ece99fb538b56f12141f9161ac1d69594d910ec5))
+
 ## [2.33.0](https://github.com/NVIDIA/elements/compare/@nvidia-elements/core-v2.32.4...@nvidia-elements/core-v2.33.0) (2026-12-17)
 
 ### Features
