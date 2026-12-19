@@ -5,6 +5,27 @@ Copyright 2024-2026 NVIDIA Corporation
 
 This project includes the following bundled third-party software:
 
+- @codemirror/autocomplete v6.20.4 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/commands v6.11.2 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/language v6.13.1 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/lint v6.9.8 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/search v6.7.3 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/state v6.7.6 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/view v6.44.3 [MIT]
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
 - @lezer/common v1.5.7 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
@@ -43,6 +64,9 @@ This project includes the following bundled third-party software:
 
 - lit-html v3.3.3 [BSD-3-Clause]
   Copyright: Google LLC
+
+- vscode-languageserver-protocol v3.18.7 [MIT]
+  Copyright: Microsoft Corporation
 
 ==============================================================================
 BSD-3-Clause
@@ -84,6 +108,13 @@ MIT
 
 The following bundled components are provided under the MIT license:
 
+@codemirror/autocomplete v6.20.4 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/commands v6.11.2 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/language v6.13.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/lint v6.9.8 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/search v6.7.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/state v6.7.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/view v6.44.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
 @lezer/common v1.5.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/css v1.3.9 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/go v1.0.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
@@ -95,6 +126,7 @@ The following bundled components are provided under the MIT license:
 @lezer/python v1.1.22 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
+vscode-languageserver-protocol v3.18.7 - Copyright Microsoft Corporation
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

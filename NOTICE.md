@@ -7,6 +7,27 @@ For notices about third-party logos used in the documentation, see the [Third-Pa
 
 This product includes the following bundled third-party software:
 
+- @codemirror/autocomplete v6.20.4 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/commands v6.11.2 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/language v6.13.1 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/lint v6.9.8 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/search v6.7.3 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/state v6.7.6 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
+- @codemirror/view v6.44.3 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+
 - @eslint/css v2.0.1 [Apache-2.0] (used by: @nvidia-elements/lint)
   Copyright: Nicholas C. Zakas
 
@@ -126,6 +147,9 @@ This product includes the following bundled third-party software:
 
 - ts-morph v28.0.0 [MIT] (used by: @nvidia-elements/pi)
   Copyright: David Sherret
+
+- vscode-languageserver-protocol v3.18.7 [MIT] (used by: @nvidia-elements/code)
+  Copyright: Microsoft Corporation
 
 - yargs v18.2.0 [MIT] (used by: @nvidia-elements/cli)
   Copyright: Unknown
@@ -360,6 +384,13 @@ MIT
 
 The following bundled components are provided under the MIT license:
 
+@codemirror/autocomplete v6.20.4 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/commands v6.11.2 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/language v6.13.1 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/lint v6.9.8 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/search v6.7.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/state v6.7.6 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
+@codemirror/view v6.44.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin> (http://marijnhaverbeke.nl)
 @eslint/js v10.0.1 - Copyright Unknown
 @html-eslint/eslint-plugin v0.69.0 - Copyright yeonjuan (https://github.com/yeonjuan)
 @html-eslint/parser v0.69.0 - Copyright yeonjuan (https://github.com/yeonjuan)
@@ -395,6 +426,7 @@ monaco-editor v0.58.0 - Copyright Microsoft Corporation
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
 ts-morph v28.0.0 - Copyright David Sherret
+vscode-languageserver-protocol v3.18.7 - Copyright Microsoft Corporation
 yargs v18.2.0 - Copyright Unknown
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>
 

@@ -12,7 +12,7 @@ export interface ParsedCode extends ParsedCodeTree {
   ranges: SyntaxSpan[];
 }
 
-const highlighter = tagHighlighter([
+export const highlighter = tagHighlighter([
   { tag: tags.invalid, class: 'invalid' },
   { tag: tags.comment, class: 'comment' },
   { tag: tags.escape, class: 'escape' },

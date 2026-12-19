@@ -19,7 +19,7 @@ describe('code CDN bundle lighthouse report', () => {
     expect(report.payload.javascript.requests['syntax-javascript.js']).toBeUndefined();
     expect(report.payload.javascript.requests['syntax-html.js']).toBeUndefined();
     expect(report.payload.javascript.requests['syntax-markdown.js']).toBeUndefined();
-    expect(report.payload.javascript.kb).toBeLessThan(40);
+    expect(report.payload.javascript.kb).toBeLessThan(55);
   });
 
   test('dynamically imported bundle defers syntax within its transfer budget', async () => {
@@ -33,7 +33,7 @@ describe('code CDN bundle lighthouse report', () => {
     expect(report.payload.javascript.requests['syntax-javascript.js']).toBeUndefined();
     expect(report.payload.javascript.requests['syntax-html.js']).toBeUndefined();
     expect(report.payload.javascript.requests['syntax-markdown.js']).toBeUndefined();
-    expect(report.payload.javascript.kb).toBeLessThan(40);
+    expect(report.payload.javascript.kb).toBeLessThan(55);
   });
 
   test('CDN consumers request JSON syntax separately from the initial bundle', async () => {
@@ -51,6 +51,6 @@ describe('code CDN bundle lighthouse report', () => {
     expect(report.payload.javascript.requests['syntax-markdown.js']).toBeUndefined();
     expect(report.payload.javascript.requests['syntax-runtime.js']?.kb).toBeLessThan(10);
     expect(report.payload.javascript.requests['syntax-json.js']?.kb).toBeLessThan(2);
-    expect(report.payload.javascript.kb).toBeLessThan(50);
+    expect(report.payload.javascript.kb).toBeLessThan(65);
   });
 });

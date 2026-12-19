@@ -209,6 +209,9 @@ export const renderDocsNav = data => /* html */ `
     <nve-tree-node ${data.page.url.startsWith('/docs/code/') ? 'expanded' : ''}>
       <a href="/docs/code/code-block/">Code</a>
       <nve-tree-node ${data.page.url.includes('/docs/code/code-block/') ? 'selected' : ''}><a href="/docs/code/code-block/">Code Block</a></nve-tree-node>
+      <nve-tree-node ${data.page.url.includes('/docs/code/code-controller/') ? 'selected' : ''}><a href="/docs/code/code-controller/">Code Controller</a></nve-tree-node>
+      <nve-tree-node ${data.page.url.includes('/docs/code/code-editor/') ? 'selected' : ''}><a href="/docs/code/code-editor/">Code Editor</a></nve-tree-node>
+      <nve-tree-node ${data.page.url.includes('/docs/code/code-input/') ? 'selected' : ''}><a href="/docs/code/code-input/">Code Input</a></nve-tree-node>
       <nve-tree-node ${data.page.url.includes('/docs/code/code-textarea/') ? 'selected' : ''}><a href="/docs/code/code-textarea/">Code Textarea</a></nve-tree-node>
     </nve-tree-node>
     <nve-tree-node ${data.page.url.includes('/docs/elements/color/') ? 'selected' : ''}><a href="/docs/elements/color/">Color</a></nve-tree-node>

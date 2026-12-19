@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:host {
+  --background: var(--nve-sys-interaction-field-background);
+  --color: var(--nve-sys-interaction-field-color);
+  --border-radius: var(--nve-ref-border-radius-sm);
+  --padding: var(--nve-ref-size-200);
+}
+
+[internal-host] {
+  border-radius: var(--border-radius);
+  padding: var(--padding);
+}
+
+:host(:disabled) [data-editor] {
+  opacity: var(--nve-ref-opacity-500);
+  pointer-events: none;
+  user-select: none;
+}

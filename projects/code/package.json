@@ -350,6 +350,50 @@
     "./code-textarea/define.js": {
       "types": "./dist/code-textarea/define.d.ts",
       "default": "./dist/code-textarea/define.js"
+    },
+    "./code-input": {
+      "types": "./dist/code-input/index.d.ts",
+      "default": "./dist/code-input/index.js"
+    },
+    "./code-input/index.js": {
+      "types": "./dist/code-input/index.d.ts",
+      "default": "./dist/code-input/index.js"
+    },
+    "./code-input/define.js": {
+      "types": "./dist/code-input/define.d.ts",
+      "default": "./dist/code-input/define.js"
+    },
+    "./code-editor": {
+      "types": "./dist/code-editor/index.d.ts",
+      "default": "./dist/code-editor/index.js"
+    },
+    "./code-editor/index.js": {
+      "types": "./dist/code-editor/index.d.ts",
+      "default": "./dist/code-editor/index.js"
+    },
+    "./code-editor/define.js": {
+      "types": "./dist/code-editor/define.d.ts",
+      "default": "./dist/code-editor/define.js"
+    },
+    "./code-controller": {
+      "types": "./dist/code-controller/index.d.ts",
+      "default": "./dist/code-controller/index.js"
+    },
+    "./code-controller/index.js": {
+      "types": "./dist/code-controller/index.d.ts",
+      "default": "./dist/code-controller/index.js"
+    },
+    "./code-controller/define.js": {
+      "types": "./dist/code-controller/define.d.ts",
+      "default": "./dist/code-controller/define.js"
+    },
+    "./resources": {
+      "types": "./dist/resources/index.d.ts",
+      "default": "./dist/resources/index.js"
+    },
+    "./resources/index.js": {
+      "types": "./dist/resources/index.d.ts",
+      "default": "./dist/resources/index.js"
     }
   },
   "sideEffects": [
@@ -376,6 +420,13 @@
     "test:bench": "wireit"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "catalog:publish",
+    "@codemirror/commands": "catalog:publish",
+    "@codemirror/language": "catalog:publish",
+    "@codemirror/lint": "catalog:publish",
+    "@codemirror/search": "catalog:publish",
+    "@codemirror/state": "catalog:publish",
+    "@codemirror/view": "catalog:publish",
     "@lezer/common": "catalog:publish",
     "@lezer/css": "catalog:publish",
     "@lezer/go": "catalog:publish",
@@ -387,9 +438,11 @@
     "@lezer/python": "catalog:publish",
     "@lezer/xml": "catalog:publish",
     "@lezer/yaml": "catalog:publish",
+    "@nvidia-elements/forms": "workspace:^",
     "@nvidia-elements/foundations": "workspace:^",
     "lit": "catalog:publish",
-    "lit-html": "catalog:publish"
+    "lit-html": "catalog:publish",
+    "vscode-languageserver-protocol": "catalog:publish"
   },
   "peerDependencies": {
     "@nvidia-elements/core": "workspace:^",
@@ -482,7 +535,8 @@
         {
           "script": "../foundations:build",
           "cascade": false
-        }
+        },
+        "../forms:build"
       ]
     },
     "build:watch": {
@@ -547,7 +601,7 @@
       "files": [
         "src/**/*.ts",
         "tsconfig.json",
-        "dist/bundles/**/*.d.ts",
+        "dist/**/*.d.ts",
         "../core/dist/**/*.d.ts",
         "../forms/dist/**/*.d.ts",
         "../internals/testing/dist/**/*.d.ts",
@@ -562,7 +616,8 @@
         {
           "script": "../internals/testing:build",
           "cascade": false
-        }
+        },
+        "../forms:build"
       ]
     },
     "test:watch": {

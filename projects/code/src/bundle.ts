@@ -15,8 +15,15 @@ import '@nvidia-elements/code/languages/tsx.js';
 import '@nvidia-elements/code/languages/typescript.js';
 import '@nvidia-elements/code/languages/xml.js';
 import '@nvidia-elements/code/languages/yaml.js';
+
 import '@nvidia-elements/code/code-block/define.js';
+import '@nvidia-elements/code/code-controller/define.js';
+import '@nvidia-elements/code/code-editor/define.js';
+import '@nvidia-elements/code/code-input/define.js';
 import '@nvidia-elements/code/code-textarea/define.js';
 
 export * from '@nvidia-elements/code/code-block';
+export * from '@nvidia-elements/code/code-controller';
+export * from '@nvidia-elements/code/code-editor';
+export * from '@nvidia-elements/code/code-input';
 export * from '@nvidia-elements/code/code-textarea';

@@ -1,0 +1,144 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  --height: auto;
+  --min-height: 10rem;
+  --font-family: var(--nve-ref-font-family-roboto-mono);
+  --background: var(--nve-sys-layer-container-background);
+  --color: inherit;
+  height: var(--height);
+  min-height: var(--min-height);
+}
+
+[internal-host] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  background: var(--background);
+  color: var(--color);
+}
+
+[data-editor] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+[data-code-loading] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+  visibility: hidden;
+  transition: visibility 0s;
+}
+
+:host(:state(loading)) [data-code-loading] {
+  visibility: visible;
+  transition-delay: var(--nve-ref-animation-duration-150, 150ms);
+}
+
+.loading-progress {
+  --height: var(--nve-ref-border-width-md);
+  --background: transparent;
+  --accent-color: var(--nve-ref-border-color-emphasis);
+}
+
+.cm-editor {
+  font-size: var(--font-size, inherit);
+  color: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.cm-editor .cm-scroller {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  font-family: var(--font-family);
+}
+
+[internal-host] .cm-editor .cm-content {
+  caret-color: currentColor;
+}
+
+[internal-host] .cm-editor :is(.cm-cursor, [class~='cm-dropCursor']) {
+  border-color: currentColor;
+}
+
+.cm-editor .cm-gutters {
+  background: var(--background);
+  color: inherit;
+  border: 0;
+}
+
+.nve-code-highlight {
+  background: var(--nve-sys-accent-secondary-background);
+}
+
+.nve-code-error {
+  text-decoration: underline wavy var(--nve-sys-support-danger-emphasis-color);
+}
+
+.nve-code-warning {
+  text-decoration: underline wavy var(--nve-sys-support-warning-emphasis-color);
+}
+
+.nve-code-information {
+  text-decoration: underline dotted;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Native editor tooltips share the editor's shadow root while escaping ancestor clipping. */
+[data-code-tooltips] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[internal-host]:has(.cm-content:focus-visible),
+:host(:focus-visible) [internal-host] {
+  outline: Highlight solid 2px !important;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+:host(:state(disabled)) [internal-host],
+:host(:state(disabled)) .cm-gutters {
+  background: color-mix(
+    in oklab,
+    var(--background) 100%,
+    var(--nve-sys-interaction-state-mix) var(--nve-sys-interaction-state-ratio-disabled)
+  );
+}
+
+:host(:state(disabled)) .cm-content {
+  cursor: default;
+}

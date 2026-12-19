@@ -2,7 +2,7 @@
 
 NVIDIA Design System and UI Agent Harness for AI/ML Factories, Robotics, and Autonomous Vehicles.
 
-Code blocks and native textareas with syntax highlighting for supported languages. Both components preserve source text and use the CSS Custom Highlight API.
+Code display and editing components with syntax highlighting for supported languages. Code Block and Code Textarea use the CSS Custom Highlight API. Code Input provides private form values; Code Editor and Code Controller coordinate resource-backed editing.
 
 - [Documentation](https://NVIDIA.github.io/elements/docs/code/)
 - [Changelog](https://NVIDIA.github.io/elements/docs/changelog/)
@@ -69,3 +69,13 @@ Install the Elements agent skill with the open [skills](https://www.skills.sh/nv
 ```shell
 npx skills add https://github.com/nvidia/elements --skill elements
 ```
+
+## Editing
+
+Use [Code Input](https://nvidia.github.io/elements/docs/code/code-input/) for a
+private form value, [Code Editor](https://nvidia.github.io/elements/docs/code/code-editor/)
+for a resource view, and [Code Controller](https://nvidia.github.io/elements/docs/code/code-controller/)
+for shared editing context. Input creates its private document automatically.
+Controller starts with an empty in-memory Provider; supply explicitly created
+resources for Editor views and import their languages separately. A source URI does not fetch
+text or infer syntax. CodeMirror remains private.
