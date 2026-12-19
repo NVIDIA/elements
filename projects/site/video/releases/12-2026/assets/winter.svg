@@ -1,0 +1,110 @@
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="pine" d="M0-160 30-87 18-90 46-43 28-47 58 0H-58L-28-47-46-43-18-90-30-87Z"/>
+    <g id="grove">
+      <use href="#pine" transform="translate(-82 14) scale(.8)"/>
+      <use href="#pine" transform="translate(-36 8) scale(.55)"/>
+      <use href="#pine" transform="translate(12 12) scale(1.25)"/>
+      <use href="#pine" transform="translate(70 14) scale(.76)"/>
+    </g>
+    <path id="star" d="M0-11Q1-1 9 0 1 1 0 11-1 1-9 0-1-1 0-11Z"/>
+    <g id="stars" fill="var(--nve-ref-color-blue-sky-1200)">
+      <use href="#star" x="-187" y="-72"/>
+      <use href="#star" x="73" y="24"/>
+      <use href="#star" x="-94" y="53"/>
+      <use href="#star" x="188" y="-31"/>
+      <path d="M-211 24h1m64-40h1m50-66h1m34 64h1m36 54h1M25-72h1m111 66h1m14 70h1M-38 88h1M92-38h1"
+        stroke="var(--nve-ref-color-white)" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="cabin">
+      <path fill="var(--nve-ref-color-red-cardinal-900)" d="M-45 0V-54L0-92 45-54V0Z"/>
+      <path fill="var(--nve-ref-color-blue-indigo-300)" d="M-45-47V-60L0-98 45-60V-47L0-83ZM-12 0V-38H12V0Z"/>
+      <path fill="none" stroke="var(--nve-ref-color-white)" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" d="M-57-52 0-100 57-52"/>
+      <path fill="var(--nve-ref-color-yellow-amber-900)" d="M-37-35h16v18h-16zM21-35h16v18H21zM-7-67H7v15H-7z"/>
+    </g>
+    <g id="valley">
+      <rect x="-720" y="-550" width="1440" height="1100" fill="var(--nve-ref-color-blue-indigo-300)"/>
+      <path fill="var(--nve-ref-color-yellow-nova-1200)" d="M-186-186a38 38 0 1 0 44 56 41 41 0 0 1-44-56"/>
+      <use href="#stars" x="-430" y="-322"/>
+      <use href="#stars" x="60" y="-352"/>
+      <use href="#stars" x="494" y="-267"/>
+      <use href="#stars" x="-441" y="-120"/>
+      <use href="#stars" x="51" y="-123"/>
+      <use href="#stars" x="478" y="-53"/>
+      <g transform="scale(.6 .68)">
+        <path fill="var(--nve-ref-color-blue-indigo-1100)" opacity=".32"
+          d="M-720-128-575-46-420-224-231-10-134-87-34 8 88-55 176-22 369-236 508-113 580-160 720-35V210H-720Z"/>
+        <path fill="var(--nve-ref-color-blue-cobalt-1200)" d="M-495-138-420-224-331-123-410-160-442-146-454-159ZM288-146 369-236 479-139 386-175 361-156 347-173Z"/>
+        <path fill="var(--nve-ref-color-blue-indigo-1000)" d="M-720 76Q-491-122-180 47T385 11T720-5V550H-720Z"/>
+        <g fill="var(--nve-ref-color-blue-cobalt-500)">
+          <use href="#grove" transform="translate(-507 34) scale(1.35)"/>
+          <use href="#grove" transform="translate(-222 84) scale(.82)"/>
+          <use href="#grove" transform="translate(182 86) scale(.65)"/>
+          <use href="#grove" transform="translate(468 46) scale(1.1)"/>
+        </g>
+        <use href="#cabin" transform="translate(-363 51) scale(1.24)"/>
+        <use href="#cabin" transform="translate(350 39) scale(.92)"/>
+        <path fill="var(--nve-ref-color-blue-sky-1000)" d="M-720 71Q-488-25-260 60T232 49T720 45V550H-720Z"/>
+        <g fill="var(--nve-ref-color-teal-seafoam-300)">
+          <use href="#grove" transform="translate(-587 147) scale(1.66)"/>
+          <use href="#grove" transform="translate(602 128) scale(1.65)"/>
+        </g>
+        <path fill="var(--nve-ref-color-blue-sky-1200)" d="M-720 64Q-548 180-280 112T226 110T720 54V550H-720Z"/>
+      </g>
+      <ellipse cy="155" rx="163" ry="22" fill="var(--nve-ref-color-blue-sky-1000)"/>
+      <path fill="var(--nve-ref-color-yellow-amber-500)" d="M-17 90H17V155H-17Z"/>
+      <g stroke-linejoin="round" stroke-width="10">
+        <path fill="var(--nve-ref-color-green-jade-800)" stroke="var(--nve-ref-color-green-jade-800)" d="M0-85Q-61 27-142 94Q0 131 142 94Q61 27 0-85Z"/>
+        <path fill="var(--nve-ref-color-green-jade-900)" stroke="var(--nve-ref-color-green-jade-900)" d="M0-126Q-53-27-109 22Q0 61 109 22Q53-27 0-126Z"/>
+        <path fill="var(--nve-ref-color-green-jade-1100)" stroke="var(--nve-ref-color-green-jade-1100)" d="M0-155Q-29-98-72-49Q0-24 72-49Q29-98 0-155Z"/>
+      </g>
+    </g>
+    <g id="decorations">
+      <path fill="var(--nve-ref-color-yellow-amber-900)" stroke="var(--nve-ref-color-yellow-amber-900)" stroke-width="4" stroke-linejoin="round" d="M0-192 9-174 30-171 15-156 19-135 0-145-19-135-15-156-30-171-9-174Z"/>
+      <path fill="var(--nve-ref-color-yellow-nova-1200)" d="M0-192V-161L-30-171-9-174ZM0-161 30-171 15-156 19-135Z"/>
+      <path fill="none" stroke="var(--nve-ref-color-yellow-nova-1000)" stroke-width="5" stroke-linecap="round"
+        d="M-45-78Q-9-51 49-77M-77-11Q-47 10 0-11Q47 10 77-11M-113 66Q-66 92-25 59Q22 92 63 58Q89 70 107 57"/>
+      <g fill="var(--nve-ref-color-red-cardinal-900)">
+        <circle cx="16" cy="-97" r="10"/><circle cx="-29" cy="-53" r="10"/>
+        <circle cx="49" cy="16" r="11"/><circle cx="-70" cy="16" r="10"/>
+        <circle cx="-25" cy="65" r="11"/><circle cx="90" cy="84" r="10"/>
+      </g>
+      <g fill="var(--nve-ref-color-yellow-amber-900)">
+        <circle cx="-15" cy="-108" r="7"/><circle cx="38" cy="-51" r="7"/>
+        <circle cx="-12" cy="16" r="9"/><circle cx="-89" cy="85" r="8"/>
+        <circle cx="25" cy="87" r="9"/><circle cx="67" cy="51" r="7"/>
+      </g>
+    </g>
+    <g id="parcel">
+      <rect x="-32" y="-45" width="64" height="45" rx="3"/>
+      <rect x="-32" y="-39" width="64" height="9" opacity=".14" fill="var(--nve-ref-color-black)"/>
+      <rect x="-35" y="-48" width="70" height="13" rx="3"/>
+      <path fill="currentColor" d="M-5-48H5V0H-5Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="5" d="M0-48C-40-48-16-81 0-48 40-48 16-81 0-48Z"/>
+    </g>
+    <g id="gifts">
+      <use href="#parcel" transform="translate(-113 150) scale(1.12 1)" fill="var(--nve-ref-color-red-cardinal-900)" color="var(--nve-ref-color-yellow-amber-900)"/>
+      <use href="#parcel" transform="translate(-64 170) scale(.79 .8)" fill="var(--nve-ref-color-yellow-amber-900)" color="var(--nve-ref-color-red-cardinal-800)"/>
+      <use href="#parcel" transform="translate(89 164) scale(1.18 1.12)" fill="var(--nve-ref-color-red-cardinal-800)" color="var(--nve-ref-color-yellow-nova-1200)"/>
+      <use href="#parcel" transform="translate(36 173) scale(.75 .74)" fill="var(--nve-ref-color-blue-cobalt-900)" color="var(--nve-ref-color-white)"/>
+      <path d="M13-101h.5M-32-57h.5M46 12h.5M-73 12h.5M-28 61h.5M87 80h.5" stroke="var(--nve-ref-color-white)" stroke-linecap="round" stroke-width="5"/>
+    </g>
+    <g id="lights" fill="var(--nve-ref-color-white)">
+      <use href="#star" x="3" y="-65"/><use href="#star" x="-40" y="-2"/>
+      <use href="#star" x="40" y="-2"/><use href="#star" x="-67" y="77"/>
+      <use href="#star" x="16" y="74"/><use href="#star" x="109" y="57"/>
+    </g>
+    <g id="flake" fill="none" stroke="var(--nve-ref-color-blue-sky-1200)" stroke-width="2.5" stroke-linecap="round">
+      <path id="branch" d="M0-16V16M-5-13 0-8 5-13M-5 13 0 8 5 13"/>
+      <use href="#branch" transform="rotate(60)"/><use href="#branch" transform="rotate(-60)"/>
+    </g>
+    <g id="snow">
+      <use href="#flake" x="128" y="-135"/><use href="#flake" x="-119" y="-27"/>
+      <use href="#flake" x="205" y="-56"/><use href="#flake" x="-88" y="-139"/>
+      <path d="M-232-121h1M-116-148h1M-78-87h1M-138 15h1M-251-9h1M208-145h1M150-34h1M85-109h1M-10-222h1M196-212h1"
+        stroke="var(--nve-ref-color-white)" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>

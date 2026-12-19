@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en" nve-theme="dark" nve-transition="auto">
+  <head>
+    <title>What’s new in NVIDIA Elements: December 2026</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      @import 'https://cdn.jsdelivr.net/npm/@nvidia-elements/styles@2.2.1/dist/bundles/index.css';
+      @import 'https://cdn.jsdelivr.net/npm/@nvidia-elements/themes@2.0.4/dist/bundles/index.css';
+      @import 'https://cdn.jsdelivr.net/npm/@nvidia-elements/themes@2.0.4/dist/fonts/inter.css';
+
+      /*
+        Video art direction. Every value resolves to an Elements design token,
+        so the video follows the theme. Components are never restyled and no
+        selector targets an nve-* element. Brand green is reserved for the logo.
+      */
+      :root {
+        --signal: var(--nve-ref-border-color-emphasis);
+        --danger: var(--nve-sys-support-danger-color);
+        --warning: var(--nve-sys-support-warning-color);
+        --success: var(--nve-sys-support-success-color);
+        --muted: var(--nve-sys-text-muted-color);
+        --ink: var(--nve-sys-text-emphasis-color);
+        --line: var(--nve-ref-border-color-muted);
+        --mono: var(--nve-ref-font-family-roboto-mono);
+        --hero: calc(var(--nve-ref-font-size-1200) * 2);
+        --mega: calc(var(--nve-ref-font-size-1200) * 1.5);
+        --big: calc(var(--nve-ref-font-size-1200) * 1.15);
+        --ease-out: cubic-bezier(.16, 1, .3, 1);
+      }
+
+      /* frame: a fixed 1280x720 stage, scaled to fit the window (1.5x device scale renders 1080p) */
+      html, body { height: 100%; }
+      .frame { width: calc(1280px * var(--s, 1)); height: calc(720px * var(--s, 1)); }
+      .stage { position: relative; width: 1280px; height: 720px; overflow: hidden; transform: scale(var(--s, 1)); transform-origin: 0 0;
+        background: var(--nve-sys-layer-canvas-background); }
+      .stage:not([ready]) { visibility: hidden; }
+      .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .backdrop circle { fill: var(--line); }
+
+      /* scenes */
+      .scene { position: absolute; inset: 0; opacity: 0; padding: 64px 72px;
+        animation: v-scene-in .45s var(--ease-out) var(--in) both, v-scene-out .35s ease-in var(--out, 9999s) forwards; }
+      .stack { display: grid; }
+      .stack > * { grid-area: 1 / 1; }
+      .cell { min-width: 0; } /* lets grid columns shrink so truncating components can truncate */
+
+      /* kinetic type */
+      .hero, .mega, .big { font-family: var(--nve-ref-font-family); color: var(--ink); margin: 0; }
+      .hero, .mega { font-weight: var(--nve-ref-font-weight-semibold); line-height: 1.04; letter-spacing: -0.035em; }
+      .hero { font-size: var(--hero); }
+      .mega { font-size: var(--mega); }
+      .big { font-size: var(--big); line-height: 1.12; letter-spacing: -0.02em; }
+      .dim { color: var(--muted); font-weight: var(--nve-ref-font-weight-regular); }
+      .lede { font-family: var(--nve-ref-font-family); font-size: var(--nve-ref-font-size-600); line-height: 1.35; color: var(--muted); margin: 0; max-width: 36ch; }
+      .mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+      .word { display: inline-block; animation: v-up .6s var(--ease-out) var(--at) both; }
+      .stat { font-family: var(--nve-ref-font-family); font-size: var(--nve-ref-font-size-1100); font-weight: var(--nve-ref-font-weight-semibold); color: var(--ink); font-variant-numeric: tabular-nums; }
+      .stat-label { font-family: var(--nve-ref-font-family); font-size: var(--nve-ref-font-size-300); color: var(--muted); }
+
+      /* entrances */
+      .rise  { animation: v-rise .5s var(--ease-out) var(--at) both; }
+      .pop   { animation: v-pop .45s var(--ease-out) var(--at) both; }
+      .stamp { animation: v-stamp .5s var(--ease-out) var(--at) both; }
+      .win   { animation: v-rise .4s var(--ease-out) var(--at) both, v-fade-out .3s ease var(--until, 9999s) forwards; }
+      .type  { display: inline-block; animation: v-type var(--dur) steps(var(--steps)) var(--at) both; }
+
+      /* demo surface: a quiet, token-bordered area where real components render */
+      .demo { width: 100%; overflow: hidden; border: var(--nve-ref-border-width-sm) solid var(--line); border-radius: var(--nve-ref-border-radius-lg);
+        background: var(--nve-sys-layer-container-background); padding: var(--nve-ref-space-xl); box-shadow: var(--nve-ref-shadow-400); }
+      /* no surface, for demos that bring their own container such as nve-card */
+      .demo.bare { border: none; background: none; padding: 0; box-shadow: none; }
+
+      /* chips of code that agents tend to invent */
+      .guess { font-family: var(--mono); font-size: var(--nve-ref-font-size-600); color: var(--ink);
+        background: var(--nve-sys-layer-container-background); border: var(--nve-ref-border-width-sm) solid var(--line);
+        border-radius: var(--nve-ref-border-radius-md); padding: var(--nve-ref-space-sm) var(--nve-ref-space-md);
+        text-decoration: underline wavy transparent; text-underline-offset: 6px; text-decoration-thickness: 2px;
+        animation: v-pop .4s var(--ease-out) var(--at) both, v-squiggle .3s ease calc(var(--at) + .5s) both, v-shake .35s ease calc(var(--at) + .55s) both; }
+
+      /* terminal */
+      .term { font-family: var(--mono); font-size: var(--nve-ref-font-size-200); line-height: 1.75; color: var(--nve-sys-text-color); white-space: pre; overflow: hidden; }
+      .term .cmd { color: var(--ink); }
+      .term .prompt, .term .out { color: var(--muted); }
+      .term .hl { color: var(--nve-sys-visualization-categorical-amber); }
+      .term .ok { color: var(--success); }
+      .term .bad { color: var(--danger); }
+      .caret { display: inline-block; width: .6em; height: 1.1em; vertical-align: text-bottom; background: var(--nve-sys-text-color); animation: v-blink 1s steps(1) 0s infinite; }
+
+      /* fix editor: monospace, so token widths are exact in ch and each fix reflows like a real edit */
+      .editor { font-family: var(--mono); font-size: var(--nve-ref-font-size-300); line-height: 2; color: var(--nve-sys-text-color); white-space: pre; position: relative; overflow: hidden; }
+      .editor .ln { display: inline-block; width: 2.2em; color: var(--nve-sys-text-placeholder-color); }
+      .tk-t { color: var(--nve-sys-visualization-categorical-cyan); }
+      .tk-a { color: var(--nve-sys-visualization-categorical-lavender); }
+      .tk-s { color: var(--nve-sys-visualization-categorical-amber); }
+      .swap > * { display: inline-block; overflow: hidden; vertical-align: bottom; white-space: pre; }
+      .swap .bad { width: calc(var(--wb) * 1ch); text-decoration: underline wavy transparent; text-underline-offset: 6px; text-decoration-thickness: 2px;
+        animation: v-squiggle .3s ease var(--at) both, v-shrink .3s var(--ease-out) var(--fix) forwards; }
+      .swap .bad.warn { --danger: var(--warning); }
+      .swap .good { width: 0; border-radius: var(--nve-ref-border-radius-xs);
+        animation: v-grow .35s var(--ease-out) calc(var(--fix) + .1s) forwards, v-flash 1.2s ease calc(var(--fix) + .1s) both; }
+      .scan { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--signal); animation: v-scan 1s ease-in-out var(--at) both; }
+      .count { white-space: nowrap; font-family: var(--nve-ref-font-family); font-size: var(--nve-ref-font-size-1000); font-weight: var(--nve-ref-font-weight-semibold); font-variant-numeric: tabular-nums; }
+      .count.bad { color: var(--danger); }
+      .count.ok { color: var(--success); }
+
+      /* end card */
+      .chip { font-family: var(--mono); font-size: var(--nve-ref-font-size-500); color: var(--ink); white-space: nowrap;
+        background: var(--nve-sys-layer-overlay-background); border: var(--nve-ref-border-width-sm) solid var(--line);
+        border-radius: var(--nve-ref-border-radius-md); padding: var(--nve-ref-space-sm) var(--nve-ref-space-lg); box-shadow: var(--nve-ref-shadow-500); }
+      .url { font-family: var(--mono); font-size: var(--nve-ref-font-size-500); color: var(--muted); }
+
+      @keyframes v-scene-in  { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+      @keyframes v-scene-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.03); } }
+      @keyframes v-fade-out { from { opacity: 1; } to { opacity: 0; } }
+      @keyframes v-up    { from { transform: translateY(105%); } to { transform: none; } }
+      @keyframes v-rise  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+      @keyframes v-pop   { from { opacity: 0; transform: scale(.85) rotate(var(--r, 0deg)); } to { opacity: 1; transform: rotate(var(--r, 0deg)); } }
+      @keyframes v-stamp { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+      @keyframes v-type  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+      @keyframes v-blink { 50% { opacity: 0; } }
+      @keyframes v-squiggle { to { text-decoration-color: var(--danger); } }
+      @keyframes v-shake { 0%, 100% { translate: 0; } 25% { translate: -5px; } 50% { translate: 4px; } 75% { translate: -2px; } }
+      @keyframes v-flash { from { background: color-mix(in oklab, var(--success) 35%, transparent); } to { background: transparent; } }
+      @keyframes v-shrink { to { width: 0; opacity: 0; } }
+      @keyframes v-grow { from { width: 0; } to { width: calc(var(--wg) * 1ch); } }
+      @keyframes v-scan  { from { top: 0; opacity: 1; } 90% { opacity: 1; } to { top: 100%; opacity: 0; } }
+            /* storyboard-specific motion, tokens only */
+      .scene:first-of-type .lede { max-width: none; }
+      .scene:has(#rows, #columns, #single, #multi) .lede { text-wrap: balance; }
+      .gesture { position: relative; }
+      .cursor, .strip, .slide { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+      .cursor { z-index: 5; color: var(--ink); transform-origin: top left; filter: drop-shadow(0 1px 2px var(--nve-sys-layer-canvas-background)); }
+      .cursor::before { content: ''; position: absolute; inset: 0; border-radius: var(--nve-ref-border-radius-full);
+        transform: translate(-50%, -50%); background: var(--ink); opacity: var(--press, 0); }
+      .slide { overflow: hidden; background: var(--nve-sys-layer-container-background); }
+      .strip { overflow: hidden; }
+      .lift { z-index: 3; border-radius: var(--nve-ref-border-radius-sm); box-shadow: var(--nve-ref-shadow-400);
+        outline: var(--nve-ref-border-width-md) solid color-mix(in srgb, var(--muted) var(--raised, 0%), transparent); }
+      .demo:has(#columns, #rows) { padding-inline: var(--nve-ref-space-xl); overflow: visible; }
+      .preview { position: absolute; }
+      .scene:has(#columns, #rows) .mega { font-size: calc(var(--nve-ref-font-size-1200) * 1.28); }
+      #winter use[href$="#snow"] { animation: v-snow 7s linear infinite; }
+      #winter use[href$="#lights"] { animation: v-twinkle .8s ease-in-out infinite alternate; }
+      @keyframes v-snow { from { transform: translate(-15px,-62px); } to { transform: translate(15px,62px); } }
+      @keyframes v-twinkle { from { opacity: .35; } to { opacity: 1; } }
+      .demo:has(#winter) { border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color); background: var(--nve-sys-layer-canvas-background); }
+      #winter .cursor { --inset: calc(var(--nve-ref-size-100) + var(--nve-ref-size-150)); inset: auto auto calc(var(--progress, 0) * (100% - 2 * var(--inset)) + var(--inset)) 50%;
+        transform: translate(calc(var(--away) * 48px), calc(100% + var(--away) * 24px)); opacity: calc(1 - var(--away)); --press: .45; }
+      .scene:has(.hero)::before, .scene:has(.hero)::after {
+        content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background: var(--ink); opacity: .52;
+        mask: url('/__video/assets/snowfall.svg') 0 0 / 1280px 960px repeat;
+        clip-path: path(evenodd, 'M0 0H1280V720H0Z M640 128C750 128 767 211 963 224S1120 527 981 558Q640 629 299 558C160 527 121 237 317 224S530 128 640 128Z');
+        animation: v-snowfall 6s linear var(--in) both;
+      }
+      .scene:has(.hero)::after { opacity: .28; mask-size: 900px 675px; transform: scaleX(-1); animation-duration: 10s; }
+      .scene:last-of-type { --snow-x: -46px; --snow-y: 38px; }
+      @keyframes v-snowfall {
+        from { mask-position: var(--snow-x, 0px) var(--snow-y, 0px); }
+        50% { mask-position: calc(var(--snow-x, 0px) + 24px) calc(var(--snow-y, 0px) + 112px); }
+        to { mask-position: var(--snow-x, 0px) calc(var(--snow-y, 0px) + 224px); }
+      }
+      .scene:has(#export) .mega { font-size: calc(var(--nve-ref-font-size-1200) * 1.28); }
+      .demo:has(#export) { padding: 0; }
+      #export .artboard { height: 268px; background: var(--nve-sys-layer-canvas-background); }
+      #export .artboard svg { border-radius: var(--nve-ref-border-radius-md); transition: opacity .18s ease; }
+      #export:has(nve-dropdown:popover-open) .artboard svg { opacity: .2; }
+      #export .cursor { position: fixed; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; }
+      #export .cursor::after { content: ''; position: absolute; inset: 0 auto auto 0; transform: translate(-70%, -55%);
+        width: var(--item-width); height: var(--item-height); border-radius: var(--nve-ref-border-radius-xs);
+        background: var(--nve-ref-color-white); opacity: var(--hover, 0); transition: opacity .1s; z-index: -1; }
+    </style>
+    <script type="module">
+      import 'https://cdn.jsdelivr.net/npm/@nvidia-elements/core@2.34.0/dist/bundles/index.min.js';
+      import 'https://cdn.jsdelivr.net/npm/@nvidia-elements/code@2.5.4/dist/bundles/index.js';
+    </script>
+        <script type="module" src="https://cdn.jsdelivr.net/npm/@nvidia-elements/viewport@1.3.2/dist/bundles/index.js"></script>
+    <script type="module" src="./assets/gestures.js"></script>
+    <script type="module" src="./assets/zoom.js"></script>
+  </head>
+  <body nve-text="body" nve-layout="column full">
+    <div nve-layout="column full align:center">
+      <div class="frame">
+        <div class="stage" id="stage" role="img" aria-label="What’s new in NVIDIA Elements: December 2026">
+          <svg class="backdrop" viewBox="0 0 1280 720" aria-hidden="true">
+            <defs>
+              <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1"></circle>
+              </pattern>
+            </defs>
+            <rect width="1280" height="720" fill="url(#dots)" opacity=".5"></rect>
+          </svg>
+                    <!-- 1. title: 0.00s to 3.60s -->
+          <section class="scene" style="--in: 0s; --out: 3.6s">
+<div nve-layout="column gap:lg align:center full:height">
+      <div class="stamp" style="--at: 0.1s"><nve-logo size="lg" color="brand-green" aria-label="NVIDIA">NV</nve-logo></div>
+      <p class="big dim" nve-text="center"><span class="mask"><span class="word" style="--at: 0.2s">What’s new in NVIDIA Elements</span></span></p>
+      <h1 class="hero" nve-text="center"><span class="mask"><span class="word" style="--at: 0.35s">December</span></span> <span class="mask"><span class="word" style="--at: 0.42s">2026</span></span></h1>
+      <p class="lede rise" nve-text="center" style="--at: 0.9s">Draggable Rows + Columns, Listboxes, and Semantic Zoom</p>
+    </div>
+          </section>
+
+          <!-- 2. feature: 3.60s to 11.20s -->
+          <section class="scene" style="--in: 3.6s; --out: 11.2s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 3.65s"><nve-tag readonly>Data Grid</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 3.7s">Draggable</span></span> <span class="mask"><span class="word" style="--at: 3.77s">Grid</span></span> <span class="mask"><span class="word" style="--at: 3.84s">Rows</span></span></h2><p class="lede rise" style="--at: 4.05s">Drag a row by its handle to reorder or transfer rows.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo bare rise" style="--at: 4.2s"><div style="zoom: 1.8"><div class="gesture" id="rows" nve-layout="column gap:lg align:horizontal-stretch">
+  <strong nve-text="heading">Training queue</strong>
+  <nve-grid id="jobs" draggable-rows aria-label="Training queue">
+    <nve-grid-header>
+      <nve-grid-column width="max-content" position="fixed" aria-label="Move"></nve-grid-column>
+      <nve-grid-column width="150px">Job</nve-grid-column>
+      <nve-grid-column width="112px">Status</nve-grid-column>
+    </nve-grid-header>
+    <nve-grid-row>
+      <nve-grid-cell><nve-drag-handle aria-label="Move Training"></nve-drag-handle></nve-grid-cell>
+      <nve-grid-cell>Training</nve-grid-cell>
+      <nve-grid-cell>Queued</nve-grid-cell>
+    </nve-grid-row>
+    <nve-grid-row>
+      <nve-grid-cell><nve-drag-handle aria-label="Move Evaluation"></nve-drag-handle></nve-grid-cell>
+      <nve-grid-cell>Evaluation</nve-grid-cell>
+      <nve-grid-cell>Queued</nve-grid-cell>
+    </nve-grid-row>
+    <nve-grid-row>
+      <nve-grid-cell><nve-drag-handle aria-label="Move Camera replay"></nve-drag-handle></nve-grid-cell>
+      <nve-grid-cell>Camera replay</nve-grid-cell>
+      <nve-grid-cell>Queued</nve-grid-cell>
+    </nve-grid-row>
+  </nve-grid>
+  <span class="result" nve-text="label muted">Move Camera replay to the top</span>
+  <span hidden class="cursor" aria-hidden="true"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+</div></div></div></div>
+    </div>
+          </section>
+
+          <!-- 3. feature: 11.20s to 18.80s -->
+          <section class="scene" style="--in: 11.2s; --out: 18.8s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 11.25s"><nve-tag readonly>Data Grid</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 11.3s">Draggable</span></span> <span class="mask"><span class="word" style="--at: 11.37s">Grid</span></span> <span class="mask"><span class="word" style="--at: 11.44s">Columns</span></span></h2><p class="lede rise" style="--at: 11.65s">Drag a column header by its handle to rearrange columns.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo bare rise" style="--at: 11.8s"><div style="zoom: 1.53"><div class="gesture" id="columns" nve-layout="column gap:lg align:horizontal-stretch">
+  <strong nve-text="heading">Training queue</strong>
+  <nve-grid draggable-columns aria-label="Job details">
+    <nve-grid-header>
+      <nve-grid-column width="125px">Job<nve-drag-handle aria-label="Move Job" style="margin-inline-start: auto"></nve-drag-handle></nve-grid-column>
+      <nve-grid-column width="125px">Status<nve-drag-handle aria-label="Move Status" style="margin-inline-start: auto"></nve-drag-handle></nve-grid-column>
+      <nve-grid-column width="125px">GPUs<nve-drag-handle aria-label="Move GPUs" style="margin-inline-start: auto"></nve-drag-handle></nve-grid-column>
+    </nve-grid-header>
+    <nve-grid-row><nve-grid-cell>Training</nve-grid-cell><nve-grid-cell>Running</nve-grid-cell><nve-grid-cell>8</nve-grid-cell></nve-grid-row>
+    <nve-grid-row><nve-grid-cell>Evaluation</nve-grid-cell><nve-grid-cell>Queued</nve-grid-cell><nve-grid-cell>4</nve-grid-cell></nve-grid-row>
+    <nve-grid-row><nve-grid-cell>Inference</nve-grid-cell><nve-grid-cell>Scheduled</nve-grid-cell><nve-grid-cell>2</nve-grid-cell></nve-grid-row>
+  </nve-grid>
+  <span class="result" nve-text="label muted">Move GPUs before Job</span>
+  <span hidden class="cursor" aria-hidden="true"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+</div></div></div></div>
+    </div>
+          </section>
+
+          <!-- 4. feature: 18.80s to 24.60s -->
+          <section class="scene" style="--in: 18.8s; --out: 24.6s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 18.85s"><nve-tag readonly>List Box</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 18.9s">Listbox</span></span> <span class="mask"><span class="word" style="--at: 18.97s">selection</span></span></h2><p class="lede rise" style="--at: 19.25s">Make choices clearer with richer options.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo rise" style="--at: 19.4s"><div style="zoom: 1.9"><div class="gesture" id="single">
+<nve-listbox>
+  <label for="camera">Replay camera</label>
+  <select id="camera" name="views" size="3">
+    <option value="front" selected><span nve-text="label semibold">Front stereo cameras</span><span nve-text="body muted">Watch the approach</span></option>
+    <option value="rear"><span nve-text="label semibold">Rear camera</span><span nve-text="body muted">Check clearance</span></option>
+    <option value="fork"><span nve-text="label semibold">Fork camera</span><span nve-text="body muted">Inspect alignment</span></option>
+  </select>
+</nve-listbox>
+<span hidden class="cursor" aria-hidden="true"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+</div></div></div></div>
+    </div>
+          </section>
+
+          <!-- 5. feature: 24.60s to 31.00s -->
+          <section class="scene" style="--in: 24.6s; --out: 31s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 24.65s"><nve-tag readonly>List Box</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 24.7s">Listbox</span></span> <span class="mask"><span class="word" style="--at: 24.77s">multi</span></span> <span class="mask"><span class="word" style="--at: 24.84s">selection</span></span></h2><p class="lede rise" style="--at: 25.05s">Choose more than one with the same clarity.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo rise" style="--at: 25.2s"><div style="zoom: 1.9"><div class="gesture" id="multi">
+<nve-listbox>
+  <label for="cameras">Replay cameras</label>
+  <select id="cameras" name="views" multiple>
+    <option value="front" selected><span nve-text="label semibold">Front stereo cameras</span><span nve-text="body muted">Watch the approach</span></option>
+    <option id="rear" value="rear"><span nve-text="label semibold">Rear camera</span><span nve-text="body muted">Check clearance</span></option>
+    <option id="fork" value="fork"><span nve-text="label semibold">Fork camera</span><span nve-text="body muted">Inspect alignment</span></option>
+  </select>
+</nve-listbox>
+<span hidden class="cursor" aria-hidden="true"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+</div></div></div></div>
+    </div>
+          </section>
+
+          <!-- 6. feature: 31.00s to 38.00s -->
+          <section class="scene" style="--in: 31s; --out: 38s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 31.05s"><nve-tag readonly>Dropdown Group</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 31.1s">Dropdown</span></span> <span class="mask"><span class="word" style="--at: 31.17s">hover</span></span> <span class="mask"><span class="word" style="--at: 31.24s">previews</span></span></h2><p class="lede rise" style="--at: 31.45s">Use interestfor to preview submenus without moving keyboard focus.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo rise" style="--at: 31.6s"><div style="zoom: 1.55"><div id="export" class="gesture">
+  <nve-toolbar aria-label="Image editor">
+    <nve-button interestfor="file-menu" popovertarget="file-menu" aria-haspopup="menu">File</nve-button>
+    <nve-button container="flat">Edit</nve-button>
+    <nve-button container="flat">View</nve-button>
+    <span slot="suffix" nve-text="body muted">winter.svg</span>
+  </nve-toolbar>
+  <div class="artboard" nve-layout="column gap:sm align:center">
+    <svg width="238" height="190" viewBox="-280 -224 560 448" role="img" aria-label="Christmas tree illustration">
+      <use href="/__video/assets/winter.svg#valley"/>
+      <use href="/__video/assets/winter.svg#decorations"/>
+      <use href="/__video/assets/winter.svg#gifts"/>
+    </svg>
+  </div>
+<nve-dropdown-group>
+  <nve-dropdown id="file-menu">
+    <nve-menu style="--min-width: 90px">
+      <nve-menu-item>Open</nve-menu-item>
+      <nve-menu-item>Save</nve-menu-item>
+      <nve-menu-item interestfor="export-menu" popovertarget="export-menu">
+        Export <nve-icon name="caret" direction="right" size="sm" slot="suffix"></nve-icon>
+      </nve-menu-item>
+      <nve-menu-item>Rename</nve-menu-item>
+    </nve-menu>
+  </nve-dropdown>
+  <nve-dropdown id="export-menu" position="right">
+    <nve-menu style="--min-width: 90px">
+      <nve-menu-item>PDF</nve-menu-item>
+      <nve-menu-item interestfor="image-menu" popovertarget="image-menu">
+        Image <nve-icon name="caret" direction="right" size="sm" slot="suffix"></nve-icon>
+      </nve-menu-item>
+    </nve-menu>
+  </nve-dropdown>
+  <nve-dropdown id="image-menu" position="right">
+    <nve-menu style="--min-width: 90px">
+      <nve-menu-item id="png">PNG</nve-menu-item>
+      <nve-menu-item>WebP</nve-menu-item>
+      <nve-menu-item>JPG</nve-menu-item>
+    </nve-menu>
+  </nve-dropdown>
+</nve-dropdown-group>
+  <span popover="manual" class="cursor" aria-hidden="true"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+</div></div></div></div>
+    </div>
+          </section>
+
+          <!-- 7. feature: 38.00s to 45.00s -->
+          <section class="scene" style="--in: 38s; --out: 45s">
+<div nve-layout="grid gap:xxl align:vertical-center full:height">
+      <div class="cell" nve-layout="column gap:lg span:5"><div class="pop" style="--at: 38.05s"><nve-tag readonly>Viewport · DetailSet</nve-tag></div><h2 class="mega"><span class="mask"><span class="word" style="--at: 38.1s">Zoom</span></span> <span class="mask"><span class="word" style="--at: 38.17s">for</span></span> <span class="mask"><span class="word" style="--at: 38.24s">detail</span></span></h2><p class="lede rise" style="--at: 38.45s">DetailSet can reduce rendering work by adding detail as users zoom in.</p></div>
+      <div class="cell" nve-layout="span:7"><div class="demo bare rise" style="--at: 38.6s"><div style="zoom: 1"><nve-viewport id="winter" behavior-pan behavior-zoom min-scale="0.5" max-scale="1.2" scale="0.6" style="height: 548px">
+  <nve-viewport-gridlines step="40" style="--color: var(--nve-ref-border-color)"></nve-viewport-gridlines>
+  <nve-viewport-detailset overview-threshold="0.72" reduced-threshold="0.96" style="width: 440px; height: 352px">
+    <svg slot="overview" width="440" height="352" viewBox="-280 -224 560 448" role="img" aria-label="A fir tree between two cabins in a snowy valley">
+      <use href="/__video/assets/winter.svg#valley"/>
+    </svg>
+    <svg slot="reduced" width="440" height="352" viewBox="-280 -224 560 448" role="img" aria-label="A Christmas tree with a gold star, garlands, and ornaments">
+      <use href="/__video/assets/winter.svg#valley"/>
+      <use href="/__video/assets/winter.svg#decorations"/>
+    </svg>
+    <svg width="440" height="352" viewBox="-280 -224 560 448" role="img" aria-label="Lights on the branches and wrapped gifts under the tree as snow falls">
+      <use href="/__video/assets/winter.svg#valley"/>
+      <use href="/__video/assets/winter.svg#decorations"/>
+      <use href="/__video/assets/winter.svg#gifts"/>
+      <use href="/__video/assets/winter.svg#lights"/>
+      <use href="/__video/assets/winter.svg#snow"/>
+    </svg>
+  </nve-viewport-detailset>
+  <div class="gesture" slot="overlay"
+    style="position: absolute; inset-block-start: var(--nve-ref-space-md); inset-inline-start: var(--nve-ref-space-md); width: fit-content">
+    <nve-toolbar orientation="vertical" aria-label="Viewport zoom controls">
+      <nve-viewport-zoom-range commandfor="winter" orientation="vertical" aria-label="Viewport zoom"></nve-viewport-zoom-range>
+    </nve-toolbar>
+    <span class="cursor" aria-hidden="true" style="--away: 1"><nve-icon name="pointer" style="--color: var(--nve-sys-text-emphasis-color)" appearance="solid" size="lg"></nve-icon></span>
+  </div>
+  <nve-viewport-minimap style="inline-size: 120px"></nve-viewport-minimap>
+</nve-viewport></div></div></div>
+    </div>
+          </section>
+
+          <!-- 8. list: 45.00s to 50.60s -->
+          <section class="scene" style="--in: 45s; --out: 50.6s">
+<div nve-layout="column gap:xl align:vertical-center full:height">
+      <h2 class="mega"><span class="mask"><span class="word" style="--at: 45.1s">Also</span></span> <span class="mask"><span class="word" style="--at: 45.17s">in</span></span> <span class="mask"><span class="word" style="--at: 45.24s">December</span></span></h2>
+      <div nve-layout="grid gap:lg span-items:3 align:vertical-stretch"><div class="stamp" style="--at: 45.5s" nve-layout="column align:stretch"><nve-card><nve-card-content><div nve-layout="column gap:md"><nve-icon name="drag" size="lg"></nve-icon><span nve-text="label lg">Move jobs between lists</span></div></nve-card-content></nve-card></div><div class="stamp" style="--at: 45.68s" nve-layout="column align:stretch"><nve-card><nve-card-content><div nve-layout="column gap:md"><nve-icon name="code" size="lg"></nve-icon><span nve-text="label lg">Load parsers on demand</span></div></nve-card-content></nve-card></div><div class="stamp" style="--at: 45.86s" nve-layout="column align:stretch"><nve-card><nve-card-content><div nve-layout="column gap:md"><nve-icon name="image" size="lg"></nve-icon><span nve-text="label lg">Register custom SVG icons</span></div></nve-card-content></nve-card></div><div class="stamp" style="--at: 46.04s" nve-layout="column align:stretch"><nve-card><nve-card-content><div nve-layout="column gap:md"><nve-icon name="markdown" size="lg"></nve-icon><span nve-text="label lg">Opt in to trusted HTML</span></div></nve-card-content></nve-card></div></div>
+    </div>
+          </section>
+
+          <!-- 9. end: 50.60s to 54.80s -->
+          <section class="scene" style="--in: 50.6s">
+<div nve-layout="column gap:lg align:center full:height">
+      <div class="stamp" style="--at: 50.7s"><nve-logo size="lg" color="brand-green" aria-label="NVIDIA">NV</nve-logo></div>
+      <h2 class="hero" nve-text="center"><span class="mask"><span class="word" style="--at: 50.8s">NVIDIA</span></span> <span class="mask"><span class="word" style="--at: 50.87s">Elements</span></span></h2>
+      <p class="big dim" nve-text="center"><span class="mask"><span class="word" style="--at: 51.15s">Read the December 2026 update</span></span></p>
+
+      <span class="url rise" style="--at: 51.7s">nvidia.github.io/elements/docs/whats-new/12-2026/</span>
+      <div nve-layout="row gap:xs align:wrap align:horizontal-center"><div class="pop" style="--at: 51.9s"><nve-tag readonly>core 2.34.0</nve-tag></div><div class="pop" style="--at: 51.95s"><nve-tag readonly>viewport 1.3.2</nve-tag></div><div class="pop" style="--at: 52s"><nve-tag readonly>foundations 1.5.0</nve-tag></div></div>
+    </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <nve-toolbar id="controls">
+      <nve-icon-button slot="prefix" id="play" icon-name="pause" aria-label="Pause"></nve-icon-button>
+      <nve-icon-button
+        slot="prefix"
+        id="restart"
+        icon-name="refresh"
+        container="flat"
+        aria-label="Restart"></nve-icon-button>
+      <nve-range fit-text>
+        <input type="range" id="scrub" min="0" max="54.8" step="0.05" value="0" aria-label="Timeline" />
+      </nve-range>
+      <span slot="suffix" nve-text="label sm muted nowrap" id="time">0:00</span>
+    </nve-toolbar>
+
+    <script type="application/json" id="timeline">
+      {"duration":54.8,"cues":[{"t":4.6,"target":"#rows","kind":"prop","name":"gesture","value":0},{"t":4.65,"target":"#rows","kind":"prop","name":"gesture","value":1,"duration":0.95},{"t":5.6,"target":"#rows","kind":"prop","name":"gesture","value":2,"duration":0.38},{"t":6.15,"target":"#rows","kind":"prop","name":"gesture","value":3,"duration":2.3},{"t":8.7,"target":"#rows","kind":"prop","name":"gesture","value":4,"duration":0.45},{"t":9.25,"target":"#rows","kind":"prop","name":"gesture","value":5,"duration":0.75},{"t":12.2,"target":"#columns","kind":"prop","name":"gesture","value":0},{"t":12.25,"target":"#columns","kind":"prop","name":"gesture","value":1,"duration":0.95},{"t":13.2,"target":"#columns","kind":"prop","name":"gesture","value":2,"duration":0.38},{"t":13.75,"target":"#columns","kind":"prop","name":"gesture","value":3,"duration":2.3},{"t":16.299999999999997,"target":"#columns","kind":"prop","name":"gesture","value":4,"duration":0.45},{"t":16.85,"target":"#columns","kind":"prop","name":"gesture","value":5,"duration":0.75},{"t":19.799999999999997,"target":"#single","kind":"prop","name":"gesture","value":0},{"t":19.9,"target":"#single","kind":"prop","name":"gesture","value":1,"duration":0.75},{"t":20.699999999999996,"target":"#single","kind":"prop","name":"gesture","value":2,"duration":0.32},{"t":21.299999999999997,"target":"#single","kind":"prop","name":"gesture","value":3,"duration":0.75},{"t":22.099999999999998,"target":"#single","kind":"prop","name":"gesture","value":4,"duration":0.32},{"t":22.749999999999996,"target":"#single","kind":"prop","name":"gesture","value":5,"duration":0.7},{"t":25.599999999999998,"target":"#multi","kind":"prop","name":"gesture","value":0},{"t":25.65,"target":"#multi","kind":"prop","name":"gesture","value":1,"duration":0.75},{"t":26.45,"target":"#multi","kind":"prop","name":"gesture","value":2,"duration":0.3},{"t":26.849999999999998,"target":"#multi","kind":"prop","name":"gesture","value":3,"duration":0.68},{"t":27.599999999999998,"target":"#multi","kind":"prop","name":"gesture","value":4,"duration":0.3},{"t":28.049999999999997,"target":"#multi","kind":"prop","name":"gesture","value":5,"duration":0.68},{"t":28.799999999999997,"target":"#multi","kind":"prop","name":"gesture","value":6,"duration":0.3},{"t":29.25,"target":"#multi","kind":"prop","name":"gesture","value":7,"duration":0.65},{"t":31.98,"target":"#export","kind":"prop","name":"gesture","value":0},{"t":32.05,"target":"#export","kind":"prop","name":"gesture","value":1,"duration":0.62},{"t":33.12,"target":"#export","kind":"prop","name":"gesture","value":2,"duration":0.78},{"t":34.38,"target":"#export","kind":"prop","name":"gesture","value":3,"duration":0.76},{"t":35.68,"target":"#export","kind":"prop","name":"gesture","value":4,"duration":0.72},{"t":37.24,"target":"#export","kind":"prop","name":"gesture","value":5,"duration":0.4},{"t":39.05,"target":"#winter .cursor","kind":"style","name":"--away","value":0,"duration":0.5},{"t":39.55,"target":"#winter","kind":"prop","name":"centeredScale","value":0.84,"duration":1.35},{"t":41.65,"target":"#winter","kind":"prop","name":"centeredScale","value":1.08,"duration":1.35},{"t":43.18,"target":"#winter .cursor","kind":"style","name":"--away","value":1,"duration":0.55}],"counters":[],"poster":1.6}
+    </script>
+    <script type="module">
+      const { duration: DURATION, cues, counters, poster } = JSON.parse(document.getElementById('timeline').textContent);
+      const RECORD = new URLSearchParams(location.search).has('record');
+      const $ = id => document.getElementById(id);
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const ease = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+
+      /* ---------- cues: state as a pure function of time ----------
+         Each cue sets an attribute, property, or text on its targets at an absolute time.
+         For any target and key, the latest cue at or before t wins; before the first cue,
+         the value captured at boot is restored. Scrubbing backwards therefore works.
+         A cue with a duration eases a numeric value from the previous one over that time. */
+      const easeInOut = x => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      const tracks = new Map();
+      for (const cue of cues) {
+        const key = `${cue.target}|${cue.kind}|${cue.name ?? ''}`;
+        if (!tracks.has(key)) tracks.set(key, { ...cue, entries: [] });
+        tracks.get(key).entries.push({ t: cue.t, value: cue.value, duration: cue.duration });
+      }
+      for (const track of tracks.values()) {
+        track.entries.sort((a, b) => a.t - b.t);
+        track.els = [...document.querySelectorAll(track.target)];
+        track.initial = track.els.map(el => read(el, track));
+        track.current = undefined;
+      }
+      function read(el, { kind, name }) {
+        if (kind === 'attr') return el.getAttribute(name);
+        if (kind === 'prop') return el[name];
+        if (kind === 'style') return el.style.getPropertyValue(name);
+        return el.textContent;
+      }
+      function write(el, { kind, name, unit }, value) {
+        if (kind === 'attr') value === null || value === false ? el.removeAttribute(name) : el.setAttribute(name, value === true ? '' : value);
+        else if (kind === 'prop') el[name] = value;
+        else if (kind === 'style') el.style.setProperty(name, typeof value === 'number' ? `${value}${unit ?? ''}` : value);
+        else el.textContent = value;
+      }
+      function valueAt(track, index, i, t) {
+        if (index < 0) return track.initial[i];
+        const entry = track.entries[index];
+        const from = parseFloat(index > 0 ? track.entries[index - 1].value : track.initial[i]);
+        const to = Number(entry.value);
+        if (!entry.duration || !Number.isFinite(from) || !Number.isFinite(to)) return entry.value;
+        const v = from + (to - from) * easeInOut(clamp((t - entry.t) / entry.duration, 0, 1));
+        return track.kind === 'attr' ? String(v) : v;
+      }
+      function apply(t) {
+        for (const track of tracks.values()) {
+          let index = -1;
+          for (let i = 0; i < track.entries.length && track.entries[i].t <= t; i++) index = i;
+          const entry = track.entries[index];
+          const progress = entry?.duration ? clamp((t - entry.t) / entry.duration, 0, 1) : 1;
+          const state = `${index}|${progress}`;
+          if (state === track.current) continue;
+          track.current = state;
+          track.els.forEach((el, i) => write(el, track, valueAt(track, index, i, t)));
+        }
+        for (const c of counters) {
+          const el = document.querySelector(c.target);
+          const v = c.from + (c.to - c.from) * ease((t - c.t) / c.duration);
+          const text = c.decimals ? v.toFixed(c.decimals) : Math.round(v).toLocaleString('en-US');
+          if (el && el.textContent !== text) el.textContent = text;
+        }
+      }
+
+      /* ---------- clock ---------- */
+      function allAnimations(root = document) {
+        const animations = [...root.getAnimations()];
+        for (const element of root.querySelectorAll('*')) {
+          if (element.shadowRoot) animations.push(...allAnimations(element.shadowRoot));
+        }
+        return animations;
+      }
+
+      let mine = [];
+      const born = new WeakMap();
+      const collect = () => (mine = allAnimations().filter(a => a.animationName?.startsWith('v-')));
+      function seekAnimations(t) {
+        for (const a of mine) { a.pause(); a.currentTime = t * 1000; }
+        if (RECORD) {
+          // component-internal animations and transitions follow the same virtual clock
+          for (const a of allAnimations()) {
+            if (a.animationName?.startsWith('v-')) continue;
+            if (!born.has(a)) born.set(a, t);
+            const local = (t - born.get(a)) * 1000;
+            if (a.effect?.getKeyframes?.().length === 0) {
+              // keyframeless timers drive a component's own frame loop, which stops once paused,
+              // so hold them at rate 0 to keep them running, then finish them to settle the value
+              if (local >= a.effect.getComputedTiming().endTime) { a.playbackRate = 1; a.finish(); }
+              else { a.playbackRate = 0; a.currentTime = local; }
+              continue;
+            }
+            a.pause();
+            a.currentTime = local;
+          }
+        }
+      }
+
+      let playing = !RECORD, offset = 0, start = performance.now();
+      const now = () => (playing ? offset + (performance.now() - start) / 1000 : offset);
+      const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      function render(t) {
+        apply(t);
+        seekAnimations(t);
+        if (!RECORD) { $('scrub').value = t.toFixed(2); $('time').textContent = `${fmt(t)} / ${fmt(DURATION)}`; }
+      }
+      function seek(t) { offset = clamp(t, 0, DURATION); start = performance.now(); render(offset); }
+      function setPlaying(p) {
+        offset = now(); start = performance.now(); playing = p;
+        $('play').setAttribute('icon-name', p ? 'pause' : 'play');
+        $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+      }
+      function tick() {
+        if (playing) { const t = now(); if (t >= DURATION) { setPlaying(false); seek(DURATION); } else render(t); }
+        requestAnimationFrame(tick);
+      }
+      function fit() {
+        const bar = RECORD ? 0 : $('controls').offsetHeight;
+        document.documentElement.style.setProperty('--s', RECORD ? 1 : Math.min(innerWidth / 1280, (innerHeight - bar) / 720));
+      }
+
+      /* ---------- boot ---------- */
+      const tags = [...new Set([...document.querySelectorAll('*')].map(e => e.localName).filter(n => n.startsWith('nve-')))];
+      await Promise.race([Promise.all(tags.map(t => customElements.whenDefined(t))), new Promise(r => setTimeout(r, 8000))]);
+      const undefinedTags = tags.filter(t => !customElements.get(t));
+      if (undefinedTags.length) console.error(`Undefined elements: ${undefinedTags.join(', ')}. Add their imports to the storyboard.`);
+      await document.fonts.ready;
+      if (RECORD) $('controls').remove();
+      addEventListener('resize', fit);
+      fit();
+      apply(0);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      collect();
+
+      if (RECORD) {
+        window.__video = {
+          duration: DURATION,
+          poster,
+          undefinedTags,
+          seek: async t => {
+            apply(t);
+            await new Promise(r => requestAnimationFrame(r));
+            await Promise.all([...document.querySelectorAll(tags.join(',') || 'nve-none')].map(e => e.updateComplete));
+            seekAnimations(t);
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          },
+          // elements whose content spills past their box; checked on every still
+          overflow: () => {
+            const visible = [...document.querySelectorAll('.scene')].filter(s => getComputedStyle(s).opacity > 0.5);
+            const issues = [];
+            for (const scene of visible) {
+              for (const el of scene.querySelectorAll('.hero, .mega, .big, .lede, .term, .editor, .demo, .chip, .cell, nve-codeblock')) {
+                const box = el.getBoundingClientRect();
+                const label = `${el.className || el.localName}: ${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 50)}`;
+                if (box.right > 1280 + 1 || box.bottom > 720 + 1) issues.push(`${label} leaves the frame`);
+                else if (el.scrollWidth > el.clientWidth + 2) issues.push(`${label} clips ${el.scrollWidth - el.clientWidth}px of content`);
+                const cell = el.parentElement?.closest('.cell');
+                if (cell && !el.classList.contains('cell')) {
+                  const c = cell.getBoundingClientRect();
+                  if (box.right > c.right + 2) issues.push(`${label} is wider than its column`);
+                }
+              }
+              for (const block of scene.querySelectorAll('nve-codeblock')) {
+                const pre = block.shadowRoot?.querySelector('pre');
+                if (pre && pre.scrollWidth > pre.clientWidth + 2) issues.push(`codeblock scrolls horizontally: ${block.textContent.trim().slice(0, 40)}`);
+              }
+            }
+            return [...new Set(issues)];
+          }
+        };
+        seek(0);
+      } else {
+        $('play').addEventListener('click', () => { if (!playing && now() >= DURATION) seek(0); setPlaying(!playing); });
+        $('restart').addEventListener('click', () => { seek(0); setPlaying(true); });
+        $('scrub').addEventListener('input', e => seek(+e.target.value));
+        addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setPlaying(false); seek(poster); } else seek(0);
+        requestAnimationFrame(tick);
+      }
+      $('stage').setAttribute('ready', '');
+    </script>
+  </body>
+</html>
