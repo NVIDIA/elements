@@ -42,6 +42,7 @@ interface ViewportNavigationDelegate {
 export class ViewportNavigationController implements ReactiveController {
   readonly #host: ViewportNavigationHost;
   readonly #delegate: ViewportNavigationDelegate;
+  #listeners?: AbortController;
   #managesTabIndex = false;
 
   constructor(host: ViewportNavigationHost, delegate: ViewportNavigationDelegate) {
@@ -52,16 +53,17 @@ export class ViewportNavigationController implements ReactiveController {
   }
 
   hostConnected(): void {
-    this.#host.addEventListener('nve-key', this.#handleSpatialKey as EventListener);
-    this.#host.addEventListener('command', this.#handleCommand as EventListener);
-    this.#host.addEventListener('keydown', this.#handleViewportKeyDown as EventListener);
+    this.#listeners?.abort();
+    const options = { signal: (this.#listeners = new AbortController()).signal };
+    this.#host.addEventListener('nve-key', this.#handleSpatialKey as EventListener, options);
+    this.#host.addEventListener('command', this.#handleCommand as EventListener, options);
+    this.#host.addEventListener('keydown', this.#handleViewportKeyDown as EventListener, options);
     this.#syncFocusability(this.#host.pannable || this.#host.zoomable);
   }
 
   hostDisconnected(): void {
-    this.#host.removeEventListener('nve-key', this.#handleSpatialKey as EventListener);
-    this.#host.removeEventListener('command', this.#handleCommand as EventListener);
-    this.#host.removeEventListener('keydown', this.#handleViewportKeyDown as EventListener);
+    this.#listeners?.abort();
+    this.#listeners = undefined;
   }
 
   hostUpdated(): void {
