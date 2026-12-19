@@ -12,7 +12,7 @@ const rule = noInvalidInvokerTriggers as unknown as JSRuleDefinition;
 const validElements =
   'nve-button, nve-icon-button, nve-menu-item, nve-sort-button, nve-tabs-item, nve-tag, nve-steps-item, nve-copy-button, nve-media-fullscreen-button, nve-media-loop-button, nve-media-mute-button, nve-media-pause-button, nve-media-pip-button, nve-media-seek-button';
 
-const commandElements = `${validElements}, nve-media-playback-rate-select, nve-media-time-range, nve-media-volume-range, nve-tree-node, nve-viewport-minimap, nve-viewport-zoom-range`;
+const commandElements = `${validElements}, nve-code-editor, nve-media-playback-rate-select, nve-media-time-range, nve-media-volume-range, nve-tree-node, nve-viewport-minimap, nve-viewport-zoom-range`;
 
 describe('noInvalidInvokerTriggers', () => {
   let tester: RuleTester;
@@ -22,6 +22,18 @@ describe('noInvalidInvokerTriggers', () => {
       languageOptions: {
         parser: htmlParser
       }
+    });
+  });
+
+  it('allows Editor association while rejecting unrelated invoker attributes', () => {
+    tester.run('no-invalid-invoker-triggers', rule, {
+      valid: ['<nve-code-editor commandfor="project"></nve-code-editor>'],
+      invalid: [
+        {
+          code: '<nve-code-editor popovertarget="project"></nve-code-editor>',
+          errors: [{ messageId: 'no-invalid-invoker-triggers' }]
+        }
+      ]
     });
   });
 

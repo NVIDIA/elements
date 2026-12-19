@@ -16,6 +16,7 @@ const INVOKER_ATTRIBUTES = ['popovertarget', 'commandfor', 'interestfor'] as con
 
 /** Controls that invoke commands without button, popover, or interest behavior. */
 const COMMAND_CONTROLS = [
+  'nve-code-editor',
   'nve-media-playback-rate-select',
   'nve-media-time-range',
   'nve-media-volume-range',
