@@ -51,7 +51,6 @@ input {
   accent-color: var(--background);
   appearance: none;
   background: transparent;
-  box-sizing: border-box;
   cursor: var(--cursor);
   inline-size: 100%;
   block-size: 100%;

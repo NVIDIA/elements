@@ -5,7 +5,6 @@
   --width: var(--_width, fit-content);
   --height: var(--_height, fit-content);
   --border: none;
-  display: block;
   width: fit-content;
   height: fit-content;
   border: var(--border);

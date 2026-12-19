@@ -13,7 +13,6 @@
   --picker-border: var(--nve-ref-border-width-sm) solid var(--nve-ref-border-color-muted);
   --width: 32px;
   --cursor: pointer;
-  display: block;
   width: var(--width);
 }
 

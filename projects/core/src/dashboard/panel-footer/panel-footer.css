@@ -6,7 +6,6 @@
   --min-height: var(--nve-sys-layer-container-min-height);
   --suffix-padding: var(--nve-ref-size-100);
   --gap: var(--nve-ref-space-xs);
-  display: block;
   contain: none;
 }
 
@@ -20,7 +19,6 @@
 .content {
   align-self: center;
   padding: var(--padding);
-  box-sizing: border-box;
   flex: 1;
   min-width: 0;
   overflow: auto;
@@ -45,7 +43,6 @@ slot[name='suffix']::slotted(*) {
   flex: 0 1 auto;
   min-width: 0;
   padding: var(--suffix-padding);
-  box-sizing: border-box;
   border-inline-start: var(--nve-sys-layer-container-border);
 }
 

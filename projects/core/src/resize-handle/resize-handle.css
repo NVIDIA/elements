@@ -6,7 +6,6 @@
   --line-width: var(--nve-ref-border-width-sm);
   --target-size: var(--nve-ref-border-width-lg);
   --cursor: row-resize;
-  display: block;
   contain: layout;
   cursor: var(--cursor);
   z-index: 99;

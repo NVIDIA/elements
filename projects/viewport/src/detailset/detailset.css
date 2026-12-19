@@ -7,11 +7,9 @@
   --border-radius: var(--nve-ref-border-radius-lg);
   --box-shadow: var(--nve-ref-shadow-100);
 
-  display: block;
   position: absolute;
   left: 0;
   top: 0;
-  box-sizing: border-box;
   contain: size;
   width: 0;
 }
@@ -32,7 +30,6 @@
 [internal-host]::after {
   position: absolute;
   inset: 0;
-  box-sizing: border-box;
 }
 
 [internal-host] {

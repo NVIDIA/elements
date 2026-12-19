@@ -4,7 +4,6 @@
 :host {
   --min-height: var(--nve-sys-layer-container-min-height);
   --padding: var(--nve-sys-layer-container-padding);
-  display: block;
   width: 100%;
 }
 

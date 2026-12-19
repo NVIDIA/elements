@@ -10,8 +10,6 @@
   position: absolute;
   inset-block-end: var(--nve-ref-space-xs);
   inset-inline-end: var(--nve-ref-space-xs);
-  display: block;
-  box-sizing: border-box;
   inline-size: clamp(8rem, 32%, 10rem);
   max-inline-size: calc(100% - 1rem);
   aspect-ratio: 4 / 3;

@@ -2,7 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 :host {
-  display: block;
   position: relative;
   height: var(--scroll-height, auto);
   width: var(--width, 100%);

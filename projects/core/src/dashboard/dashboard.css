@@ -15,7 +15,6 @@
   --animation-easing: var(--nve-ref-animation-easing-100);
   --height: stretch;
   --min-height: 400px;
-  display: block;
   position: relative;
   width: 100%;
   width: stretch;

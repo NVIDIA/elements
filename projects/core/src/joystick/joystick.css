@@ -21,7 +21,6 @@
 
 [internal-host] {
   position: relative;
-  box-sizing: border-box;
   width: 100%;
   height: 100%;
   border: var(--border);
@@ -71,7 +70,6 @@
 
 .thumb {
   position: absolute;
-  box-sizing: border-box;
   width: var(--thumb-width);
   height: var(--thumb-height);
   border: var(--thumb-border);

@@ -7,11 +7,10 @@
   --border-radius: var(--nve-ref-border-radius-sm);
   --min-height: 200px;
   --padding: var(--nve-ref-size-200);
-  all: initial;
-  display: block;
   position: relative;
   visibility: inherit;
-  box-sizing: border-box;
+  pointer-events: auto;
+  contain: none;
   font-family: inherit;
   font-size: inherit;
   width: 100%;

@@ -18,7 +18,6 @@
   position: absolute;
   min-width: 0;
   min-height: 0;
-  box-sizing: border-box;
   contain: none;
   z-index: 0;
   border-radius: var(--border-radius);
@@ -159,7 +158,6 @@ slot[name='footer'] {
   &::after {
     content: '';
     position: absolute;
-    box-sizing: border-box;
     pointer-events: none;
     z-index: 3;
   }
