@@ -51,31 +51,31 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
     await this.host.updateComplete;
     if (!this.host.isConnected) return;
 
+    this.#listeners?.abort();
+    this.#listeners = new AbortController();
+    const { signal } = this.#listeners;
+
     this.host.setAttribute('nve-popover', '');
-    this.#setupModalLightDismiss();
+    this.#setupModalLightDismiss(signal);
     this.host.inert = this.host.matches(':not(:popover-open)') && hasNativePopoverTrigger(this.host);
 
-    this.host.addEventListener('beforetoggle', this.#onBeforeToggle);
-    this.host.addEventListener('toggle', this.#onToggle as EventListener);
-    this.host.addEventListener('command', this.#onCommand);
-    this.host.addEventListener('interest', this.#onInterest);
+    this.host.addEventListener('beforetoggle', this.#onBeforeToggle, { signal });
+    this.host.addEventListener('toggle', this.#onToggle as EventListener, { signal });
+    this.host.addEventListener('command', this.#onCommand, { signal });
+    this.host.addEventListener('interest', this.#onInterest, { signal });
   }
 
   #receivingInterest = false;
   #openedOnInterest = false;
   #closeTimeout: ReturnType<typeof setTimeout> | null = null;
+  #listeners?: AbortController;
 
   async hostUpdated() {
     this.host.popover = this.host.popoverType ?? null;
   }
 
   hostDisconnected() {
-    this.host.removeEventListener('beforetoggle', this.#onBeforeToggle);
-    this.host.removeEventListener('toggle', this.#onToggle as EventListener);
-    this.host.removeEventListener('command', this.#onCommand);
-    this.host.removeEventListener('interest', this.#onInterest);
-    this.host.removeEventListener('pointerdown', this.#onPointerDown);
-    this.host.removeEventListener('pointerup', this.#onPointerUp);
+    this.#listeners?.abort();
     this.#openedOnInterest = false;
     this.#clearCloseTimeout();
   }
@@ -96,11 +96,9 @@ export class TypeNativePopoverController<T extends NativePopover> implements Rea
 
   #pointerdownWithinModal = false;
 
-  #setupModalLightDismiss() {
-    this.host.removeEventListener('pointerdown', this.#onPointerDown);
-    this.host.removeEventListener('pointerup', this.#onPointerUp);
-    this.host.addEventListener('pointerdown', this.#onPointerDown);
-    this.host.addEventListener('pointerup', this.#onPointerUp);
+  #setupModalLightDismiss(signal: AbortSignal) {
+    this.host.addEventListener('pointerdown', this.#onPointerDown, { signal });
+    this.host.addEventListener('pointerup', this.#onPointerUp, { signal });
   }
 
   #onBeforeToggle = (e: ToggleEvent) => {
