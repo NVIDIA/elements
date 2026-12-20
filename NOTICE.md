@@ -127,7 +127,7 @@ This product includes the following bundled third-party software:
 - ts-morph v28.0.0 [MIT] (used by: @nvidia-elements/pi)
   Copyright: David Sherret
 
-- yargs v18.2.0 [MIT] (used by: @nvidia-elements/cli)
+- yargs v18.2.1 [MIT] (used by: @nvidia-elements/cli)
   Copyright: Unknown
 
 - zod v4.6.7 [MIT] (used by: @nvidia-elements/cli, @nvidia-elements/pi)
@@ -395,7 +395,7 @@ monaco-editor v0.58.0 - Copyright Microsoft Corporation
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
 ts-morph v28.0.0 - Copyright David Sherret
-yargs v18.2.0 - Copyright Unknown
+yargs v18.2.1 - Copyright Unknown
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

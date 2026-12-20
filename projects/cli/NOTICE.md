@@ -41,7 +41,7 @@ This project includes the following bundled third-party software:
 - publint v0.3.25 [MIT]
   Copyright: Bjorn Lu
 
-- yargs v18.2.0 [MIT]
+- yargs v18.2.1 [MIT]
   Copyright: Unknown
 
 - zod v4.6.7 [MIT]
@@ -249,7 +249,7 @@ marked v18.0.14 - Copyright Christopher Jeffrey
 marked-terminal v7.3.1 - Copyright Mikael Brevik
 ora v9.4.1 - Copyright Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 publint v0.3.25 - Copyright Bjorn Lu
-yargs v18.2.0 - Copyright Unknown
+yargs v18.2.1 - Copyright Unknown
 zod v4.6.7 - Copyright Colin McDonnell <zod@colinhacks.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

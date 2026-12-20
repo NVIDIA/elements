@@ -64,7 +64,7 @@
     "marked-terminal": "7.3.1",
     "ora": "9.4.1",
     "publint": "catalog:",
-    "yargs": "18.2.0",
+    "yargs": "18.2.1",
     "zod": "catalog:"
   },
   "devDependencies": {
