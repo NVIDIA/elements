@@ -4,7 +4,7 @@
 /* istanbul ignore file -- @preserve */
 import { McpServer, type ServerContext, type ToolAnnotations } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import z from 'zod';
+import zod from 'zod';
 
 import { tools, prompts, jsonSchemaToZod, ToolSupport } from '@internals/tools';
 import { MCP_UI_MIME_TYPE, uiResources } from './ui/index.js';
@@ -12,9 +12,9 @@ import { MCP_UI_MIME_TYPE, uiResources } from './ui/index.js';
 const VERSION = '0.0.0';
 
 function getObjectSchema(schema: Parameters<typeof jsonSchemaToZod>[0] | undefined) {
-  if (!schema) return z.object({});
+  if (!schema) return zod.object({});
   const zodSchema = jsonSchemaToZod(schema);
-  if (!(zodSchema instanceof z.ZodObject)) {
+  if (!(zodSchema instanceof zod.ZodObject)) {
     throw new TypeError('Expected an object JSON Schema');
   }
   return zodSchema;
@@ -60,13 +60,13 @@ function registerTools(server: McpServer): void {
     .forEach(tool => {
       const { summary, description, title, toolName } = tool.metadata;
       const inputSchema = getObjectSchema(tool.metadata.inputSchema);
-      const resultSchema = tool.metadata.outputSchema ? jsonSchemaToZod(tool.metadata.outputSchema) : z.any();
+      const resultSchema = tool.metadata.outputSchema ? jsonSchemaToZod(tool.metadata.outputSchema) : zod.any();
       const config = {
         title,
         inputSchema,
-        outputSchema: z.object({
-          status: z.enum(['complete', 'error']).optional(),
-          message: z.string().optional(),
+        outputSchema: zod.object({
+          status: zod.enum(['complete', 'error']).optional(),
+          message: zod.string().optional(),
           result: resultSchema.optional()
         }),
         description: description ? description : summary,

@@ -256,7 +256,7 @@ yargsInstance.command(
   () => {},
   async () => {
     const { startMcpServer } = await import('./mcp/index.js');
-    await startMcpServer();
+    startMcpServer();
   }
 );
 
