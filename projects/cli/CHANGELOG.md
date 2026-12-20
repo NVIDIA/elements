@@ -1,3 +1,53 @@
+## [2.2.20](https://github.com/NVIDIA/elements/compare/@nvidia-elements/cli-v2.2.19...@nvidia-elements/cli-v2.2.20) (2026-12-20)
+
+### Features
+
+* **code:** lazily load parsers through a shared language registry ([0a7145c](https://github.com/NVIDIA/elements/commit/0a7145cb7b109f2e65e11784b47ff577a7105eb5))
+* **core:** add cancelable workspace close requests and fix placement ([e8f7f3f](https://github.com/NVIDIA/elements/commit/e8f7f3f759d190b39df1093d7717467c31406655))
+* **core:** listbox input ([e8f38d3](https://github.com/NVIDIA/elements/commit/e8f38d3b7c9a827b15765abbeb83192e541a93e9))
+* **core:** support interest invokers in dropdown groups ([15e06c8](https://github.com/NVIDIA/elements/commit/15e06c850c8e7cc3c8905066f9d92292b8af2faf))
+* **foundations:** support dynamic controllers ([600a351](https://github.com/NVIDIA/elements/commit/600a3513925d020bf4823028ab9bfc0223458a26))
+* **lint:** validate listbox controls ([323a972](https://github.com/NVIDIA/elements/commit/323a972f68420010e9441496f2b28c27ee988f98))
+* **monaco:** upgrade monaco editor to 0.58.0 ([d966204](https://github.com/NVIDIA/elements/commit/d9662043c7db8dc404452f4052499c586898b8f8))
+* **viewport:** add the detailset semantic zoom family ([14ea59d](https://github.com/NVIDIA/elements/commit/14ea59dbffde1850b672756d4f004bee5f359758))
+
+### Bug Fixes
+
+* **cli:** update yargs to 18.2.1 ([584a313](https://github.com/NVIDIA/elements/commit/584a313da9364e8950aecde9105cc7c90793f03a))
+* **code:** allow graceful repeated language registration ([fde0e4e](https://github.com/NVIDIA/elements/commit/fde0e4e6ebb6cb65fb111211582e5fb3ba755b1e))
+* **code:** container cleanup ([5e54efe](https://github.com/NVIDIA/elements/commit/5e54efe8f6274bd3a0bdc28d099c150de197aa98))
+* **code:** theme correction ([87e5065](https://github.com/NVIDIA/elements/commit/87e506542bca9fc16ab0feb236c977a5bfd6671e))
+* **code:** update @lezer/go to 1.0.3 ([27688ea](https://github.com/NVIDIA/elements/commit/27688ead7bba6a1b582903904785f55f6a731896))
+* **code:** update @lezer/html to 1.3.14 ([90e8389](https://github.com/NVIDIA/elements/commit/90e838970402fce1a1dbe2ace980b5f1732761bb))
+* **code:** update @lezer/javascript to 1.5.8 ([1a91511](https://github.com/NVIDIA/elements/commit/1a91511856a65173b179554f3c5054845dc6af67))
+* **code:** update @lezer/python to 1.1.22 ([08600a9](https://github.com/NVIDIA/elements/commit/08600a96cb89e0ea6a92e47b0877de5e1653a00c))
+* **code:** update @lezer/xml to 1.0.7 ([641acc1](https://github.com/NVIDIA/elements/commit/641acc1f47a5702bc4b07f54ece40a3d9e0cba2a))
+* **core:** container cleanup ([984b479](https://github.com/NVIDIA/elements/commit/984b4795eda90b4e764233a77c89e1caaaf8cf4f))
+* **core:** container type component vertical alignments ([8a71635](https://github.com/NVIDIA/elements/commit/8a71635c0ec80bf79e11b4fbfef9826895d547e4))
+* **core:** correct tree navigation and branch expansion state ([89596d8](https://github.com/NVIDIA/elements/commit/89596d82eff43f0f0ffe04fc24916301d8860289))
+* **core:** distinguish tree row activation from embedded controls ([8223bca](https://github.com/NVIDIA/elements/commit/8223bcad6538a77e11139b3ee3b9439e4238ae6d))
+* **core:** draggable grid rows and columns dynamic loading ([4ed255c](https://github.com/NVIDIA/elements/commit/4ed255ccbabf07aea68efa6c898b019bb85bd2c0))
+* **core:** drawer animation ([a291e92](https://github.com/NVIDIA/elements/commit/a291e926af31046a2f198b530d5bd1a9018fa99e))
+* **core:** drop unused scoped registry mixin dependency ([80497a2](https://github.com/NVIDIA/elements/commit/80497a2c2ff753d82e63a5c19c876b99e3d90c33))
+* **core:** improve popover semantics ([b15cf31](https://github.com/NVIDIA/elements/commit/b15cf31cc50d5c09af7b0b629a14e8c3a4dcd466))
+* **core:** missing api docs ([d2c5aae](https://github.com/NVIDIA/elements/commit/d2c5aae40bccc9ba2cd9c028de063d3883d77990))
+* **core:** preserve form layout preferences across resizes ([ece99fb](https://github.com/NVIDIA/elements/commit/ece99fb538b56f12141f9161ac1d69594d910ec5))
+* **core:** use kebab case for command availability events ([46f9dd4](https://github.com/NVIDIA/elements/commit/46f9dd4736eb2ca35466b723a2e0cb6efb4675cd))
+* **forms:** improve command and invoker event behavior ([747bfd4](https://github.com/NVIDIA/elements/commit/747bfd4b01ddf81d3965741abaa19346eb83545f))
+* **foundations:** api descriptions ([d69178e](https://github.com/NVIDIA/elements/commit/d69178e97e554fee6013229a6ab321f71441863e))
+* **lint:** enforce viewport detail parent ownership ([d6a7581](https://github.com/NVIDIA/elements/commit/d6a75814d8eef6cdad0c20892e341f623e23638b))
+* **lint:** layout check for padding ([224023e](https://github.com/NVIDIA/elements/commit/224023ef6b373422103122d39c24930f7c19b503))
+* **markdown:** consistent directional space and wrap balance headings ([39e51a0](https://github.com/NVIDIA/elements/commit/39e51a08b60d171105f62596c32952f83413f6f9))
+* **markdown:** theme correction ([75d988b](https://github.com/NVIDIA/elements/commit/75d988b2b7dcd10346158ae0d55a950335f664d4))
+* **media:** missing api docs ([27fd46c](https://github.com/NVIDIA/elements/commit/27fd46c6d9e9b6e90d28fd7a16ef9d8475c03f61))
+* **monaco:** missing api docs ([dead50a](https://github.com/NVIDIA/elements/commit/dead50afbbd5a75345fb04688e4264db800845f8))
+* **monaco:** restrict diagnostic documentation link activation ([d531f84](https://github.com/NVIDIA/elements/commit/d531f844f0ee928c1b836180766fd741e02c877d))
+* **styles:** balance wrap for headings ([1a48837](https://github.com/NVIDIA/elements/commit/1a48837d983522adca6cb3c3ebd9104ea986344b))
+* **themes:** container token and compound property generation fix ([8818443](https://github.com/NVIDIA/elements/commit/8818443bc89c6e65661df1d397bbe98c04dad018))
+* **viewport:** container cleanup ([4c61bb8](https://github.com/NVIDIA/elements/commit/4c61bb86a8a8c673f14dcdf16f0a9bed184f6d96))
+* **viewport:** missing api docs ([5b93b58](https://github.com/NVIDIA/elements/commit/5b93b58ab77d3f6883eb9afdb7aeca8103b41e49))
+* **viewport:** use kebab case for viewport events ([a89bec7](https://github.com/NVIDIA/elements/commit/a89bec789b874ca9872cc7cdb783b5be57667c80))
+
 ## [2.2.19](https://github.com/NVIDIA/elements/compare/@nvidia-elements/cli-v2.2.18...@nvidia-elements/cli-v2.2.19) (2026-12-08)
 
 ### Features
