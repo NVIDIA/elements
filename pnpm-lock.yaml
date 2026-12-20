@@ -564,8 +564,8 @@ importers:
         specifier: 'catalog:'
         version: 0.3.25
       yargs:
-        specifier: 18.2.0
-        version: 18.2.0
+        specifier: 18.2.1
+        version: 18.2.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -14537,6 +14537,10 @@ packages:
     resolution: {integrity: sha512-9OpKOLeaoNFecEp7P6iYbzze/5CqWoH7N3SMs/6y1XF4nMvFMspEGZzJ6uFi9MmQwXhyzqYoSEKO3tvA3Z/o2w==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
+  yargs@18.2.1:
+    resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=23}
+
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
@@ -14873,7 +14877,7 @@ snapshots:
       reflect-metadata: 0.2.2
       semver: 7.8.6
       tslib: 2.9.1
-      yargs: 18.2.0
+      yargs: 18.2.1
     optionalDependencies:
       typescript: 6.0.3
 
@@ -15470,7 +15474,7 @@ snapshots:
       '@commitlint/read': 21.2.3(conventional-commits-parser@7.1.2)
       '@commitlint/types': 21.2.3
       tinyexec: 1.3.1
-      yargs: 18.2.0
+      yargs: 18.2.1
     transitivePeerDependencies:
       - conventional-commits-filter
       - conventional-commits-parser
@@ -15485,7 +15489,7 @@ snapshots:
       '@commitlint/read': 21.3.0(conventional-commits-parser@7.1.2)
       '@commitlint/types': 21.3.0
       tinyexec: 1.3.1
-      yargs: 18.2.0
+      yargs: 18.2.1
     transitivePeerDependencies:
       - conventional-commits-filter
       - conventional-commits-parser
@@ -18221,7 +18225,7 @@ snapshots:
   '@puppeteer/browsers@3.3.1':
     dependencies:
       modern-tar: 0.8.6
-      yargs: 18.2.0
+      yargs: 18.2.1
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
@@ -22700,7 +22704,7 @@ snapshots:
       speedline-core: 1.4.3
       third-party-web: 0.30.0
       tldts-icann: 7.6.4
-      yargs: 18.2.0
+      yargs: 18.2.1
       yargs-parser: 22.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -25065,7 +25069,7 @@ snapshots:
     dependencies:
       chalk: 5.6.2
       glob: 14.0.7
-      yargs: 18.2.0
+      yargs: 18.2.1
 
   require-directory@2.1.1: {}
 
@@ -25256,7 +25260,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       open: 11.0.4
       picomatch: 4.0.7
-      yargs: 18.2.0
+      yargs: 18.2.1
     optionalDependencies:
       rolldown: 1.2.19
       rollup: 4.70.0
@@ -25266,7 +25270,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       open: 11.0.4
       picomatch: 4.0.7
-      yargs: 18.2.0
+      yargs: 18.2.1
     optionalDependencies:
       rolldown: 1.4.0
       rollup: 4.70.0
@@ -25511,7 +25515,7 @@ snapshots:
       resolve-from: 5.0.0
       semver: 7.8.5
       signale: 1.4.0
-      yargs: 18.2.0
+      yargs: 18.2.1
     transitivePeerDependencies:
       - kerberos
       - supports-color
@@ -27361,6 +27365,15 @@ snapshots:
       yargs-parser: 20.2.9
 
   yargs@18.2.0:
+    dependencies:
+      cliui: 9.0.1
+      escalade: 3.2.0
+      get-caller-file: 2.0.5
+      string-width: 8.3.0
+      y18n: 5.0.8
+      yargs-parser: 22.0.0
+
+  yargs@18.2.1:
     dependencies:
       cliui: 9.0.1
       escalade: 3.2.0
