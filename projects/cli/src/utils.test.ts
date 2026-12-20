@@ -104,7 +104,7 @@ describe('utils', () => {
     it('should return different messages on multiple calls', () => {
       const messages = new Set();
       // Call repeatedly to increase the chance of getting different messages
-      for (let i = 0; i < 10; i++) {
+      for (let attempt = 0; attempt < 10; attempt++) {
         messages.add(getSpinnerProgressMessage());
       }
       // Should have at least 2 different messages in 10 calls
@@ -130,8 +130,7 @@ describe('utils', () => {
     };
 
     beforeEach(() => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      vi.mocked(ora).mockReturnValue(mockSpinner as any);
+      vi.mocked(ora).mockReturnValue(mockSpinner as Ora);
       mockFn.mockResolvedValue(mockResult);
     });
 

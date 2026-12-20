@@ -103,11 +103,11 @@ vi.mock('@modelcontextprotocol/server/stdio', () => ({
 }));
 
 vi.mock('@internals/tools', async () => {
-  const { default: z } = await import('zod');
+  const { default: zod } = await import('zod');
   return {
     tools: [mcpTool, cliTool, allTool, uiTool],
     prompts: [mockPrompt],
-    jsonSchemaToZod: vi.fn(() => z.object({})),
+    jsonSchemaToZod: vi.fn(() => zod.object({})),
     ToolSupport: { None: 0, MCP: 1, CLI: 2, All: 3 }
   };
 });

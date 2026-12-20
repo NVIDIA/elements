@@ -404,8 +404,8 @@ async function installGlobalElementsSkill(context: InstallContext): Promise<void
   try {
     await writeSkillDirectory(skillDirectory, elementsSkill);
     context.log(`${hasExistingSkill ? 'Updated' : 'Installed'} agent skill at ${skillDirectory}`);
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     context.warn(`Could not install Elements agent skill at ${skillDirectory}. ${message}`);
   }
 }
