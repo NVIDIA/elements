@@ -28,6 +28,7 @@ export type Scroll = ReactiveElement & {
 
 export class StateScrollController<T extends Scroll> implements ReactiveController {
   #activeTarget?: HTMLElement;
+  #targetListeners?: AbortController;
   #scrollEndTimeout?: ReturnType<typeof setTimeout>;
 
   get #target(): HTMLElement {
@@ -67,7 +68,8 @@ export class StateScrollController<T extends Scroll> implements ReactiveControll
 
     this.#removeTargetListeners();
     this.#activeTarget = target;
-    this.#activeTarget.addEventListener('scrollend', this.#onScrollEnd);
+    this.#targetListeners = new AbortController();
+    this.#activeTarget.addEventListener('scrollend', this.#onScrollEnd, { signal: this.#targetListeners.signal });
     this.#startScroll();
   }
 
@@ -101,14 +103,17 @@ export class StateScrollController<T extends Scroll> implements ReactiveControll
   }
 
   #startScroll() {
-    this.#activeTarget?.removeEventListener('scroll', this.#onScroll);
-    this.#activeTarget?.addEventListener('scroll', this.#onScroll, { once: true });
+    if (!this.#activeTarget || !this.#targetListeners) return;
+    this.#activeTarget.addEventListener('scroll', this.#onScroll, {
+      once: true,
+      signal: this.#targetListeners.signal
+    });
   }
 
   #removeTargetListeners() {
     this.#cancelScrollEnd();
-    this.#activeTarget?.removeEventListener('scroll', this.#onScroll);
-    this.#activeTarget?.removeEventListener('scrollend', this.#onScrollEnd);
+    this.#targetListeners?.abort();
+    this.#targetListeners = undefined;
     this.#activeTarget = undefined;
     const states = this.host._internals?.states;
     if (states?.has('scrolling')) states.delete('scrolling');
