@@ -154,7 +154,7 @@ describe('MCP server', () => {
   it('should not register CLI-only tools', async () => {
     const { startMcpServer } = await import('./index.js');
     await startMcpServer();
-    const registeredNames = mockRegisterTool.mock.calls.map(call => call[0]);
+    const registeredNames = mockRegisterTool.mock.calls.map((call): unknown => call[0]);
     expect(registeredNames).not.toContain('cli_tool');
   });
 

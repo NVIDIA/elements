@@ -216,7 +216,8 @@ export async function renderReport(result: Report) {
     return `${statusIcons[value.status]} (**${label}**): ${value.message}`;
   });
 
-  const results = (await Promise.all(reports.map(report => marked.parse(report)))).map(r => r.trim()).join('\n');
+  const parsed = await Promise.all(reports.map(report => Promise.resolve(marked.parse(report))));
+  const results = parsed.map(r => r.trim()).join('\n');
 
   return results;
 }
@@ -289,7 +290,7 @@ export async function renderResult(result: unknown) {
   let formattedResult = '';
   if (isReport(result)) {
     configureMarkedTerminal();
-    formattedResult = await renderReport(result as unknown as Report);
+    formattedResult = await renderReport(result);
   } else if (Array.isArray(result) || isObjectLiteral(result)) {
     formattedResult = JSON.stringify(result, null, 2);
   } else if (typeof result === 'string' && result.trim().startsWith('http') && !result.includes('\n')) {
@@ -300,7 +301,7 @@ export async function renderResult(result: unknown) {
     formattedResult = result as string;
   }
 
-  return formattedResult as string;
+  return formattedResult;
 }
 
 /**

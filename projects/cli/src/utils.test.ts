@@ -29,6 +29,10 @@ import {
   progressBar
 } from './utils.js';
 
+function isProgressCallback(value: unknown): value is (message: string) => void {
+  return typeof value === 'function';
+}
+
 vi.mock('ora');
 vi.mock('marked');
 vi.mock('@inquirer/prompts', () => ({
@@ -213,7 +217,7 @@ describe('utils', () => {
       const args = {};
       mockFn.mockImplementationOnce(async value => {
         console.log('console update');
-        if (typeof value.onProgress !== 'function') throw new TypeError('Expected an onProgress callback');
+        if (!isProgressCallback(value.onProgress)) throw new TypeError('Expected an onProgress callback');
         value.onProgress('progress update');
         return mockResult;
       });
