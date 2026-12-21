@@ -328,8 +328,8 @@ catalogs:
       specifier: 28.0.0
       version: 28.0.0
     typebox:
-      specifier: 1.4.8
-      version: 1.4.8
+      specifier: 1.4.10
+      version: 1.4.10
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -1650,7 +1650,7 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(sugarss@5.0.1(postcss@8.5.34))(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2)
       typebox:
         specifier: 'catalog:'
-        version: 1.4.8
+        version: 1.4.10
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -13613,8 +13613,8 @@ packages:
   typebox@1.3.27:
     resolution: {integrity: sha512-zu+jc1pcy4UiNThxikUr36f0Rybk9PEeCg/NE6adeWr/SKsdNO4EzZHYRDlv2YCVAfj3Odq3dESSo/jNyoBXzA==}
 
-  typebox@1.4.8:
-    resolution: {integrity: sha512-f+JRzrqPeTFAPWt7V8GA5T42MZHOIpjLVAqZYo/wQ4Wze/hjd3xz4Vul2ps53Bky1Ko+fees1Pe7CWH121Rhaw==}
+  typebox@1.4.10:
+    resolution: {integrity: sha512-J4vXsQP+0BgbTD/VXngh2nNvCYDoOUmxX86q3f3CMXDns2O5P5HNezEspzwH3pBztHDy6rFQb6X6FqoXsZocqA==}
 
   typed-array-buffer@1.0.3:
     resolution: {integrity: sha512-nAYYwfY3qnzX30IkA6AQZjVbtK6duGontcQm1WSG1MD94YLqK0515GNApXkoxKOWMusVssAHWLh9SeaoefYFGw==}
@@ -26368,7 +26368,7 @@ snapshots:
 
   typebox@1.3.27: {}
 
-  typebox@1.4.8: {}
+  typebox@1.4.10: {}
 
   typed-array-buffer@1.0.3:
     dependencies:
