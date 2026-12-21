@@ -18,6 +18,32 @@ const NATIVE_BINARY_FILENAMES = new Map([
   ['win32-x64', 'nve-windows-x64.exe']
 ]);
 
+function expectStdinAccepted(args: string[], input: string, expected: string) {
+  const result = spawnSync(process.execPath, ['dist/index.js', 'api.validate', ...args], {
+    encoding: 'utf-8',
+    input
+  });
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain(expected);
+}
+
+async function expectValidatedFileCount(path: string, expectedFiles: number) {
+  const cwd = await mkdtemp(join(tmpdir(), 'elements-cli-validate-'));
+  try {
+    await writeFile(join(cwd, 'page.html'), '<nve-button></nve-button>');
+    await writeFile(join(cwd, 'second.html'), '<nve-button></nve-button>');
+    const entry = join(import.meta.dirname, '../dist/index.js');
+    const result = spawnSync(process.execPath, [entry, 'api.validate', path, '--format', 'json'], {
+      cwd,
+      encoding: 'utf-8'
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`"files": ${expectedFiles}`);
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}
+
 describe('index', { timeout: 15_000 }, () => {
   const output = execFileSync(process.execPath, ['dist/index.js']).toString();
 
@@ -93,32 +119,20 @@ describe('index', { timeout: 15_000 }, () => {
     expect(result.stderr).toContain('filename is required');
   });
 
-  it.each([
-    {
-      caseName: 'clean HTML',
-      args: ['--stdin', '--format', 'json'],
-      input: '<nve-button></nve-button>',
-      expected: '"warnings": 0'
-    },
-    {
-      caseName: 'HTML with warnings',
-      args: ['--stdin', '--lang', 'html', '--format', 'json'],
-      input: '<div class="flex"></div>',
-      expected: '"warnings": 1'
-    },
-    {
-      caseName: 'clean filename-scoped JSON',
-      args: ['--stdin', '--lang', 'json', '--filename', 'package.json', '--format', 'json'],
-      input: '{}',
-      expected: '"files": 1'
-    }
-  ])('should accept $caseName stdin', ({ args, input, expected }) => {
-    const result = spawnSync(process.execPath, ['dist/index.js', 'api.validate', ...args], {
-      encoding: 'utf-8',
-      input
-    });
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain(expected);
+  it('should accept clean HTML stdin', () => {
+    expectStdinAccepted(['--stdin', '--format', 'json'], '<nve-button></nve-button>', '"warnings": 0');
+  });
+
+  it('should accept HTML with warnings stdin', () => {
+    expectStdinAccepted(['--stdin', '--lang', 'html', '--format', 'json'], '<div class="flex"></div>', '"warnings": 1');
+  });
+
+  it('should accept clean filename-scoped JSON stdin', () => {
+    expectStdinAccepted(
+      ['--stdin', '--lang', 'json', '--filename', 'package.json', '--format', 'json'],
+      '{}',
+      '"files": 1'
+    );
   });
 
   it('should report the package rule for deprecated JSON stdin', () => {
@@ -142,24 +156,12 @@ describe('index', { timeout: 15_000 }, () => {
     expect(result.stdout.match(/"rule"/g)).toHaveLength(1);
   });
 
-  it.each([
-    { caseName: 'file path', path: 'page.html', expectedFiles: 1 },
-    { caseName: 'glob path', path: '*.html', expectedFiles: 2 }
-  ])('should support $caseName mode', async ({ path, expectedFiles }) => {
-    const cwd = await mkdtemp(join(tmpdir(), 'elements-cli-validate-'));
-    try {
-      await writeFile(join(cwd, 'page.html'), '<nve-button></nve-button>');
-      await writeFile(join(cwd, 'second.html'), '<nve-button></nve-button>');
-      const entry = join(import.meta.dirname, '../dist/index.js');
-      const result = spawnSync(process.execPath, [entry, 'api.validate', path, '--format', 'json'], {
-        cwd,
-        encoding: 'utf-8'
-      });
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`"files": ${expectedFiles}`);
-    } finally {
-      await rm(cwd, { recursive: true, force: true });
-    }
+  it('should support file path mode', async () => {
+    await expectValidatedFileCount('page.html', 1);
+  });
+
+  it('should support glob path mode', async () => {
+    await expectValidatedFileCount('*.html', 2);
   });
 
   it('should reject an empty glob', async () => {

@@ -165,9 +165,11 @@ tools
     const hasVariadicArg = positionalKeys.some(
       key => cli?.positionals?.[key]?.variadic || properties[key]?.type === 'array'
     );
-    const positionalArgs = positionalKeys.map(key =>
-      getPositionalArgument(key, properties[key]!, cli?.positionals?.[key])
-    );
+    const positionalArgs = positionalKeys.map(key => {
+      const prop = properties[key];
+      if (!prop) throw new Error(`Missing schema for positional argument "${key}"`);
+      return getPositionalArgument(key, prop, cli?.positionals?.[key]);
+    });
     const optionArgs = optionalArgs.map(key => `[${hasVariadicArg ? '--' : ''}${cli?.optionNames?.[key] ?? key}]`);
     const commandArgs = getCommandArguments({
       positionalArgs,
