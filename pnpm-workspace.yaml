@@ -127,7 +127,7 @@ catalog:
   'adm-zip': 0.6.1
   axe-core: 4.14.1
   dts-bundle-generator: 10.0.0
-  eslint: 10.16.0
+  eslint: 10.17.0
   fast-glob: 3.3.3
   glob: 14.0.7
   lighthouse: 13.7.0
