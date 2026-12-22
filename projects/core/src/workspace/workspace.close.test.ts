@@ -351,7 +351,7 @@ describe('workspace close behavior', () => {
     expect(request).not.toHaveBeenCalled();
     expect(workspace.value?.closed).toEqual([]);
     await elementIsStable(workspace);
-    await emulateClick(control('a'));
+    emulateClick(control('a'));
     await elementIsStable(workspace);
     expect(request).toHaveBeenCalledOnce();
     expect(workspace.value?.closed).toEqual(['a']);

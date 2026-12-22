@@ -90,7 +90,7 @@ describe('dashboard presentation', () => {
     await elementIsStable(dashboard);
     await Promise.all(
       [...dashboard.querySelectorAll<HTMLElement & { updateComplete?: Promise<boolean> }>('*')]
-        .filter(element => element.updateComplete)
+        .filter(element => element.updateComplete !== undefined)
         .map(element => elementIsStable(element))
     );
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));

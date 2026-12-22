@@ -440,7 +440,7 @@ describe(`${Button.metadata.tag} - button semantics`, () => {
     emulateClick(element);
     const event = await submit;
     expect(event.target).toBe(form);
-    expect((((await event) as SubmitEvent).submitter as HTMLButtonElement).name).toBe('test-name');
+    expect(((event as SubmitEvent).submitter as HTMLButtonElement).name).toBe('test-name');
     expect(event.submitter.form).toBe(form);
     expect(event.submitter.name).toBe('test-name');
     expect(event.submitter.type).toBe('submit');
