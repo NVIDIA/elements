@@ -8,9 +8,6 @@
     }
   },
   "src/accordion/accordion.ts": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/prefer-readonly": {
       "count": 4
     },
@@ -74,9 +71,6 @@
     }
   },
   "src/button/button.test.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
     },
@@ -164,9 +158,6 @@
     }
   },
   "src/combobox/combobox.ts": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 41
     },
@@ -288,9 +279,6 @@
     }
   },
   "src/dashboard/dashboard.composition.test.ts": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 109
     },
@@ -326,9 +314,6 @@
     }
   },
   "src/dashboard/dashboard.presentation.test.ts": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 138
     },
@@ -1411,9 +1396,6 @@
     }
   },
   "src/internal/controllers/type-native-popover.controller.test.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 10
     },
@@ -1565,9 +1547,6 @@
     }
   },
   "src/internal/utils/dom.ts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
     },
@@ -2860,9 +2839,6 @@
     }
   },
   "src/workspace/workspace.close.test.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
     },

@@ -269,14 +269,11 @@ export function getThemeTokens(element = globalThis.document.querySelector(':roo
       }
       return finalArr.concat(
         rules
-          .filter(rule => rule.type === 1)
+          .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
           .reduce((propValArr: string[][], rule) => {
-            const props = [...(rule as CSSStyleRule).style]
+            const props = [...rule.style]
               .filter((p: string) => p.trim().includes('--nve'))
-              .map((propName: string) => [
-                propName.trim(),
-                (rule as CSSStyleRule).style.getPropertyValue(propName).trim()
-              ]);
+              .map((propName: string) => [propName.trim(), rule.style.getPropertyValue(propName).trim()]);
             return [...propValArr, ...props];
           }, [])
       );

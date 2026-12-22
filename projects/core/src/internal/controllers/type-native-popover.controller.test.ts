@@ -1000,7 +1000,7 @@ describe('type-popover.controller - invoker command support', () => {
     expect(element.matches(':popover-open')).toBe(false);
 
     const event = untilEvent<Event & { source: HTMLElement; command: string }>(element, 'command');
-    await emulateClick(button);
+    emulateClick(button);
     const { source, command } = await event;
     expect(source).toBe(button);
     expect(command).toBe('toggle-popover');

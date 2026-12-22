@@ -215,7 +215,7 @@ export class Accordion extends LitElement implements ContainerElement {
     this._internals.role = 'region';
   }
 
-  async firstUpdated(props: PropertyValues<this>) {
+  firstUpdated(props: PropertyValues<this>) {
     super.firstUpdated(props);
 
     if (this.#header) {

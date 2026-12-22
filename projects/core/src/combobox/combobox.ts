@@ -278,9 +278,13 @@ export class Combobox extends Control implements ContainerElement {
     }
   }
 
-  async firstUpdated(props: PropertyValues<this>) {
+  firstUpdated(props: PropertyValues<this>) {
     super.firstUpdated(props);
     this.shadowRoot!.addEventListener('slotchange', () => this.#onSlottedChildMutation());
+    void this.#initializeAfterFirstUpdate();
+  }
+
+  async #initializeAfterFirstUpdate() {
     await this.updateComplete;
     this.#setupSingleSelect();
     this.#setupMultipleSelect();
