@@ -13,6 +13,19 @@ describe('cdn bundle', () => {
     expect(globalThis.NVE_ELEMENTS.state.bundle).toBe(true);
   });
 
+  it('should mark the global state as the bundled build when loading the source entrypoint', async () => {
+    const previous = globalThis.NVE_ELEMENTS.state.bundle;
+    globalThis.NVE_ELEMENTS.state.bundle = false;
+
+    try {
+      const bundle = await import('./bundle.js');
+      expect(globalThis.NVE_ELEMENTS.state.bundle).toBe(true);
+      expect(bundle.Badge.metadata.tag).toBe('nve-badge');
+    } finally {
+      globalThis.NVE_ELEMENTS.state.bundle = previous;
+    }
+  });
+
   it('should export component constructors from the bundle', () => {
     expect(Badge.metadata.tag).toBe('nve-badge');
   });
