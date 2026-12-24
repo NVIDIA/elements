@@ -1,3 +1,9 @@
+## [1.0.9](https://github.com/NVIDIA/elements/compare/@nvidia-elements/pi-v1.0.8...@nvidia-elements/pi-v1.0.9) (2026-12-24)
+
+### Bug Fixes
+
+* **pi:** update typebox to 1.4.12 ([9b60b3e](https://github.com/NVIDIA/elements/commit/9b60b3efeb51f1bb8f725980900e8c507469d466))
+
 ## [1.0.8](https://github.com/NVIDIA/elements/compare/@nvidia-elements/pi-v1.0.7...@nvidia-elements/pi-v1.0.8) (2026-12-21)
 
 ### Features
