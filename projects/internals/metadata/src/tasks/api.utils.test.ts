@@ -19,7 +19,7 @@ function getField(element: ApiElement | undefined, name: string) {
 }
 
 function getAttribute(element: ApiElement | undefined, name: string) {
-  return element?.manifest?.attributes?.find(attribute => attribute.name === name);
+  return element?.manifest?.attributes.find(attribute => attribute.name === name);
 }
 
 describe('ApiUtils', () => {

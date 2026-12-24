@@ -22,17 +22,11 @@
     }
   },
   "src/services/api.service.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "id-length": {
       "count": 2
     }
   },
   "src/services/examples.service.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "id-length": {
       "count": 2
     }
@@ -43,9 +37,6 @@
     }
   },
   "src/tasks/adoption.utils.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
     }
@@ -59,9 +50,6 @@
     }
   },
   "src/tasks/api.utils.test.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
@@ -84,11 +72,6 @@
     },
     "id-length": {
       "count": 9
-    }
-  },
-  "src/tasks/examples.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
     }
   },
   "src/tasks/examples.utils.ts": {
@@ -121,18 +104,8 @@
       "count": 1
     }
   },
-  "src/tasks/projects.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
-    }
-  },
   "src/tasks/projects.utils.ts": {
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    }
-  },
-  "src/tasks/releases.ts": {
-    "@typescript-eslint/await-thenable": {
       "count": 1
     }
   },
@@ -150,20 +123,14 @@
     }
   },
   "src/tasks/tests.utils.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     },
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "src/tasks/wireit.utils.test.ts": {
@@ -172,9 +139,6 @@
     }
   },
   "src/tasks/wireit.utils.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     }

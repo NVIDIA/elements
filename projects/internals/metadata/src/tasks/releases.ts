@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 
 import { getReleases } from './releases.utils.ts';
 
-const releases = await getReleases();
+const releases = getReleases();
 
 writeFileSync(
   './static/releases.json',

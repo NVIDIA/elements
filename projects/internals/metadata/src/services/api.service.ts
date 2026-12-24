@@ -39,7 +39,7 @@ export class ApiService {
 
   static async search(query: string): Promise<(Element | Attribute)[]> {
     const data = await this.getData();
-    const results = ApiService.#index!.search(query).map(result =>
+    const results = (ApiService.#index?.search(query) ?? []).map(result =>
       [...data.data.elements, ...data.data.attributes].find(d => d.name === result.id)
     );
 

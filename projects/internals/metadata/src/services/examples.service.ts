@@ -21,7 +21,7 @@ export class ExamplesService {
 
   static async search(query: string): Promise<Example[]> {
     const data = await this.getData();
-    const results = ExamplesService.#index!.search(query);
+    const results = ExamplesService.#index?.search(query) ?? [];
     return results.map(result => data.find(d => d.id === result.id)).filter(e => !!e);
   }
 }

@@ -63,8 +63,8 @@ function parseDependency(dep: string | { script: string; cascade?: boolean }, cu
   const isCrossPackageRef = colonIndex > 0 && scriptRef.substring(0, colonIndex).includes('/');
 
   if (isCrossPackageRef) {
-    const [path, scriptName] = scriptRef.split(':');
-    const absolutePath = resolve(dirname(currentPackagePath), path!);
+    const [path = '', scriptName] = scriptRef.split(':');
+    const absolutePath = resolve(dirname(currentPackagePath), path);
     const packagePath = findPackageJsonInDir(absolutePath);
     return { packagePath, scriptName, cascade };
   } else {
