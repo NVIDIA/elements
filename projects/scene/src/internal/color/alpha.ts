@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+/** Allow for float32 interpolation error when classifying fragments in the renderer. */
+export const OPAQUE_ALPHA_TOLERANCE = 0.000001;
+
 type AlphaClass = 'zero' | 'partial' | 'opaque';
 
 /** Additive counts of zero, partial, and opaque alpha channels. */

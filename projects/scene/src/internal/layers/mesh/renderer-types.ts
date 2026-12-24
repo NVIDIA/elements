@@ -1,14 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { MeshRenderItem } from '../../rendering/render-items.js';
-
-import type { MeshGPUState } from './gpu.js';
-import type { HeightfieldGPUState } from '../heightfield/gpu.js';
-import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
-import type { MeshGeometryResources, MeshTextureResource } from './resources.js';
-import type { ProcessedMeshGeometry } from './processing.js';
-import type { MeshGeometrySource } from './preparation.js';
 import type {
   SceneGPUBindGroup,
   SceneGPUBindGroupDescriptor,
@@ -25,6 +17,14 @@ import type {
   SceneGPUTexture,
   SceneGPUTextureDescriptor
 } from '../../gpu/platform.js';
+import type { MeshRenderItem } from '../../rendering/render-items.js';
+import type { HeightfieldRefresh } from '../heightfield/fallback.js';
+import type { HeightfieldGPUState } from '../heightfield/gpu.js';
+import type { MeshGPUState } from './gpu.js';
+import type { MeshGeometrySource } from './preparation.js';
+import type { ProcessedMeshGeometry } from './processing.js';
+import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
+import type { MeshGeometryResources, MeshTextureResource } from './resources.js';
 
 export interface MeshRendererDevice extends SceneGPUDevice {
   readonly queue: SceneGPUQueue & {
@@ -112,6 +112,7 @@ export interface PreparedMesh {
 export type PendingGeometry = MeshPreparation | { readonly kind: 'topology' | 'fallback'; source: HeightfieldMeshData };
 
 export type PreparedGeometry =
+  | (HeightfieldRefresh & { readonly kind: 'refresh' })
   | (PreparedMesh & { readonly kind: 'mesh' })
   | (HeightfieldLayerResources & { readonly kind: 'topology' })
   | {

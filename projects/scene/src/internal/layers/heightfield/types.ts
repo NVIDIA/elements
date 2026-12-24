@@ -16,3 +16,15 @@ export interface HeightfieldGrid {
   /** Optional row-major rgba8 samples. */
   readonly colors?: Uint8Array;
 }
+
+/** A rectangle of samples in grid coordinates, independent of spacing and origin. */
+export interface HeightfieldRegion {
+  /** Zero-based first column. */
+  readonly column: number;
+  /** Zero-based first row. */
+  readonly row: number;
+  /** Positive number of columns. */
+  readonly width: number;
+  /** Positive number of rows. */
+  readonly height: number;
+}

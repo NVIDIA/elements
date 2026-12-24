@@ -12,7 +12,7 @@ The application owns transport, timing, buffering, interpolation, replay, and th
 pnpm add @nvidia-elements/scene
 ```
 
-Import the root entrypoint for shared types, canonical packed wire-format descriptors, and buffer classes. Import element classes from their standalone entrypoints.
+Import the root entrypoint for shared types, camera utilities, canonical packed wire-format descriptors, and buffer classes. Import element classes from their standalone entrypoints.
 
 ```ts
 import { MarkerBuffer } from '@nvidia-elements/scene';
@@ -28,7 +28,11 @@ import '@nvidia-elements/scene/gridlines/define.js';
 import '@nvidia-elements/scene/labels/define.js';
 ```
 
+Use `createLookAtPose(eye, target, up)` and `createViewportProjection(cameraState, viewport)` from the root entrypoint to [preview a view](../site/src/docs/scene/camera.md#preview-a-camera-view) without moving a live camera.
+
 ## First scene
+
+Use `shading="lit"` for depth cues and `shading="unlit"` for colors that encode data. Polygons default to unlit. Other surfaces with normals default to lit. Set shading on the body to control all its parts.
 
 A body is one rigid compound of shapes and meshes. Assign `geometry` or author shape and mesh children; use a mesh
 child's `src` when geometry comes from a file. The URL extension selects a lazily loaded decoder; Scene ships STL support.
@@ -67,9 +71,47 @@ Await `body.loadComplete` for decoded and captured geometry from every mesh part
 Assign body and mesh data through `geometry`, and terrain data through `grid`. Keep the assigned inputs
 unchanged until the element's `loadComplete` promise settles. Large captures run in bounded tasks and retain
 accepted data until success; a newer assignment or disconnect cancels pending capture. Once capture completes,
-Scene owns its snapshot, and later producer edits require reassignment or mesh range publication.
+Scene owns its snapshot. Publish later edits with `mesh.publishGeometry()` or `terrain.publish()`, or assign a replacement.
 Mesh snapshots and prepared geometry each have a 256 MiB allocation limit; heightfield layers limit prepared
 geometry to 256 MiB and validate dimensions before copying samples.
+
+## Update an elevation grid
+
+After the initial capture, edit the producer arrays and call `terrain.publish()` to copy all samples. To copy a rectangle, pass its first column, first row, width, and height in samples. Queries reflect the edit immediately.
+
+```ts
+terrain.grid = { columns, rows, spacing, heights };
+await terrain.loadComplete;
+heights[row * columns + column] = elevation;
+terrain.publish({ column, row, width: 1, height: 1 });
+await scene.renderComplete;
+```
+
+## Fade a layer or frame
+
+Set `opacity` on a layer or any of its resolved parent frames. Each value multiplies the original alpha. Set it back to 1 to restore the original colors. An opacity of 0 removes the layer from drawing and picking while keeping its geometry available.
+
+```ts
+const frame = document.querySelector('nve-scene-frame')!;
+frame.opacity = 0.5;
+await scene.renderComplete;
+```
+
+An opacity change needs no `publish()` call. For a compound body, animate the body or its frame. Changing an individual mesh part rebuilds that body. See [frame opacity](https://nvidia.github.io/elements/docs/scene/frame/#opacity) for examples and overlap behavior.
+
+## Wait for a rendered frame
+
+For a single capture, apply the changes and await `scene.renderComplete`. This replaces the per-frame submission event in the preview API. The promise includes initialization, current visible geometry loads, drawing, and GPU queue completion. An idle scene reuses its submitted frame. Regular playback incurs no GPU wait unless a caller requests one.
+
+```ts
+terrain.grid = grid;
+await scene.renderComplete;
+const point = scene.getClientPoint([0, 0, 1]);
+```
+
+Finish explicit asynchronous operations such as `await mesh.setTexture(bitmap)` before requesting the frame. Capture one frame at a time and keep borrowed data stable through completion. A later change can merge with a pending frame. A canceled load, disconnect, or device loss can reject the wait. Read the property again after recovery. Invalid layers follow the usual diagnostic rules. The browser controls display presentation. Wait separately for application work such as loading fonts and updating HTML.
+
+Use `scene.ready` for initialization alone and a layer’s `loadComplete` when you only need to reuse its input. Use the camera change event for continuous camera tracking.
 
 ## A model with two joints
 

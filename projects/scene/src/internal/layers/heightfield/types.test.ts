@@ -2,9 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expectTypeOf, it } from 'vitest';
-import type { HeightfieldGrid } from './types.js';
+
+import type { HeightfieldGrid, HeightfieldRegion, SceneHeightfield } from '@nvidia-elements/scene/heightfield';
 
 describe('heightfield grid types', () => {
+  it('accepts either the complete grid or all four sample rectangle fields', () => {
+    expectTypeOf<SceneHeightfield['publish']>().toEqualTypeOf<(region?: HeightfieldRegion) => void>();
+    expectTypeOf<{ column: number; row: number; width: number; height: number }>().toExtend<HeightfieldRegion>();
+    expectTypeOf<Omit<HeightfieldRegion, 'width'>>().not.toExtend<HeightfieldRegion>();
+  });
+
   it('requires dimensions, spacing, and float32 elevation samples', () => {
     expectTypeOf<HeightfieldGrid['heights']>().toEqualTypeOf<Float32Array>();
     expectTypeOf<{

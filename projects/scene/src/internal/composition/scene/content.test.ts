@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { SceneContent } from './content.js';
+
 import { invalidateFrameTransform, setFrameTransform } from '../frame/state.js';
+import { SceneContent } from './content.js';
 import '@nvidia-elements/scene/cubes/define.js';
 import '@nvidia-elements/scene/frame/define.js';
 import '@nvidia-elements/scene/heightfield/define.js';
@@ -14,6 +15,69 @@ import '@nvidia-elements/scene/points/define.js';
 import '@nvidia-elements/scene/polygon/define.js';
 
 describe(SceneContent.name, () => {
+  it('composes opacity along the resolved frame chain without changing transforms or source records', () => {
+    const host = document.createElement('nve-scene');
+    const outer = document.createElement('nve-scene-frame');
+    const inner = document.createElement('nve-scene-frame');
+    const unrelated = document.createElement('nve-scene-frame');
+    const layer = document.createElement('nve-scene-cubes');
+    host.append(outer, unrelated);
+    outer.append(inner);
+    unrelated.append(layer);
+    inner.name = 'target';
+    layer.frame = 'target';
+    unrelated.opacity = 0;
+    outer.setAttribute('opacity', '0.5');
+    inner.opacity = 0.5;
+    layer.opacity = 0.8;
+    layer.interactive = true;
+    layer.setAttribute('source', '[{"position":[1,0,0],"color":[1,1,1,0.25]}]');
+    const content = new SceneContent(host);
+    content.refresh();
+    content.resolveFrames();
+    const before = content.compileRenderItems()[0];
+    expect(before?.opacity).toBeCloseTo(0.2);
+    expect(content.hasInteractiveTargets()).toBe(true);
+    outer.opacity = 0;
+    const after = content.compileRenderItems()[0];
+    expect(after?.opacity).toBe(0);
+    expect(content.hasInteractiveTargets()).toBe(false);
+    expect(after?.frameMatrix).toEqual(before?.frameMatrix);
+    if (before?.type !== 'marker' || after?.type !== 'marker') throw new Error('Expected cubes');
+    expect(after.data.bytes).toBe(before.data.bytes);
+    expect(after.data.version).toBe(before.data.version);
+    expect(after.data.uploadRanges).toEqual([]);
+    outer.removeAttribute('opacity');
+    expect(outer.opacity).toBe(1);
+    expect(content.compileRenderItems()[0]?.opacity).toBeCloseTo(0.4);
+    expect(before?.opacity).toBeCloseTo(0.2);
+  });
+
+  it('defaults opacity to one, clamps finite values and resets invalid input', () => {
+    for (const node of [
+      document.createElement('nve-scene-frame'),
+      document.createElement('nve-scene-lines'),
+      document.createElement('nve-scene-heightfield'),
+      document.createElement('nve-scene-mesh')
+    ]) {
+      expect(node.opacity).toBe(1);
+      node.opacity = -3;
+      expect(node.opacity).toBe(0);
+      node.opacity = 1.4;
+      expect(node.opacity).toBe(1);
+      node.setAttribute('opacity', '0.2');
+      expect(node.opacity).toBe(0.2);
+      node.opacity = Number.NaN;
+      expect(node.opacity).toBe(1);
+      node.setAttribute('opacity', 'invalid');
+      expect(node.opacity).toBe(1);
+      node.setAttribute('opacity', '0');
+      expect(node.opacity).toBe(0);
+      node.removeAttribute('opacity');
+      expect(node.opacity).toBe(1);
+    }
+  });
+
   it('shares matrices within each snapshot and observes transform edits and reparenting on the next snapshot', () => {
     const host = document.createElement('nve-scene');
     const first = document.createElement('nve-scene-frame');

@@ -1,26 +1,34 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { html, LitElement, type TemplateResult } from 'lit';
+
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { html, LitElement, type TemplateResult } from 'lit';
+
+import type { SceneBody } from '../body/body.js';
+import type { SceneCamera } from '../camera/camera.js';
+import type { SceneFrame } from '../frame/frame.js';
+import { CameraController } from '../internal/composition/camera/camera.controller.js';
+import type { SceneCameraFitOptions } from '../internal/composition/camera/fit.js';
+import type { SceneCameraState } from '../internal/composition/camera/math.js';
+import { getSceneBounds, type SceneBoundsQueryOptions } from '../internal/composition/scene/bounds.js';
+import { SceneContent } from '../internal/composition/scene/content.js';
+import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
+import { createSceneSubmission, type SceneSubmission } from '../internal/composition/scene/submission.js';
 import { DEVICE_LOST, WEBGPU_UNAVAILABLE, type SceneErrorCode } from '../internal/diagnostics/errors.js';
 import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import { getDevicePixelSize } from '../internal/dom/viewport-size.js';
+import { scenePlatform, type SceneGPUDeviceLostInfo } from '../internal/gpu/platform.js';
 import {
   sharedDeviceService,
   type SharedDeviceLease,
   type SharedDeviceListener
 } from '../internal/gpu/shared-device.service.js';
-import { scenePlatform, type SceneGPUDeviceLostInfo } from '../internal/gpu/platform.js';
-import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
-import type { SceneCameraState } from '../internal/composition/camera/math.js';
-import type { ScenePickHit } from '../internal/interaction/picking/routing.js';
-import { CameraController } from '../internal/composition/camera/camera.controller.js';
 import { PickController } from '../internal/interaction/picking/pick.controller.js';
-import { SceneRenderer } from '../internal/rendering/renderer.js';
-import { SceneContent } from '../internal/composition/scene/content.js';
-import { createSceneSubmission, type SceneSubmission } from '../internal/composition/scene/submission.js';
-import styles from './scene.css?inline';
+import type { ScenePickHit } from '../internal/interaction/picking/routing.js';
+import { SceneInteractionSource } from '../internal/interaction/source.js';
+import type { SceneBounds } from '../internal/math/bounds.js';
 import { invertPreciseMat4, transformPointMat4 } from '../internal/math/mat4.js';
 import {
   createProjectionRay,
@@ -29,18 +37,12 @@ import {
   projectPoint,
   viewportToNdc
 } from '../internal/math/projection.js';
-import type { Vec3 } from '../internal/math/types.js';
 import { isFiniteVec3 } from '../internal/math/tuples.js';
-import { getDevicePixelSize } from '../internal/dom/viewport-size.js';
-import { SceneInteractionSource } from '../internal/interaction/source.js';
-import type { SceneCamera } from '../camera/camera.js';
-import type { SceneBody } from '../body/body.js';
-import type { SceneFrame } from '../frame/frame.js';
+import type { Vec3 } from '../internal/math/types.js';
+import { SceneRenderer } from '../internal/rendering/renderer.js';
 import type { SceneJoint } from '../joint/joint.js';
 import type { SceneModel } from '../model/model.js';
-import type { SceneBounds } from '../internal/math/bounds.js';
-import { getSceneBounds, type SceneBoundsQueryOptions } from '../internal/composition/scene/bounds.js';
-import type { SceneCameraFitOptions } from '../internal/composition/camera/fit.js';
+import styles from './scene.css?inline';
 
 const COMPOSITION_ATTRIBUTES = new Set(['child', 'frame', 'mimic', 'name', 'parent']);
 
@@ -84,7 +86,7 @@ export interface SceneRay {
 
 /**
  * @element nve-scene
- * @description Provides a block-level host reserved for scene visualization. Its current implementation renders an empty scene surface.
+ * @description Provides a block-level host reserved for scene visualization. It renders spatial content with WebGPU.
  * @documentation https://nvidia.github.io/elements/docs/scene/
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/scene
@@ -94,7 +96,6 @@ export interface SceneRay {
  * @event {ScenePointerLeave} nve-scene-pointerleave - Dispatched once for the last hovered target when the pointer leaves or cancels over the canvas. Pending hover work cancels; late readback cannot restore it. Transitions to overlays inside the scene do not create false leaves. Down, up, and click work remains ordered independently; reentry starts a fresh hover query.
  * @event {SceneCameraChangeDetail} nve-scene-camera-change - Dispatched after the resolved camera state changes.
  * @event {void} nve-scene-ready - Dispatched after the scene submits the first frame of the current initialization or recovery cycle.
- * @event {void} nve-scene-frame-submitted - Dispatched after each color frame submission. Listeners can read the new projection before GPU completion.
  * @event {SceneErrorDetail} nve-scene-error - Dispatched when the scene reports a rendering or configuration error.
  * @slot - default slot for scene-owned composition and components introduced together.
  * @slot fallback - slot for non-WebGPU content while scene rendering is unavailable.
@@ -123,6 +124,8 @@ export class Scene extends LitElement {
   readonly #interactionSource: SceneInteractionSource;
   #readyCycle: SceneSubmission = createSceneSubmission();
   readonly #renderer: SceneRenderer;
+  readonly #renderWaits = new Set<SceneSubmission>();
+  readonly #preparedWaits = new Set<SceneSubmission>();
   #resizeObserver?: ResizeObserver;
   #state: SceneState = 'disconnected';
   #tickHandle?: number;
@@ -204,6 +207,63 @@ export class Scene extends LitElement {
    */
   get ready(): Promise<void> {
     return this.#readyCycle.promise;
+  }
+
+  /**
+   * Resolves when the GPU finishes a color frame that includes the current visible
+   * geometry and camera updates. Concurrent reads can share a submission. An unchanged
+   * scene reuses its last frame. Apply changes before reading and await each capture
+   * before starting the next. Later changes can coalesce into the same frame.
+   * Pending geometry loads can reject on failure or cancellation. Disconnect and
+   * device loss abort outstanding waits. Browser presentation and DOM overlays are separate.
+   */
+  get renderComplete(): Promise<void> {
+    if (!this.isConnected) return Promise.reject(new DOMException('The scene is disconnected.', 'AbortError'));
+    const wait = createSceneSubmission();
+    this.#renderWaits.add(wait);
+    void this.#prepareRenderWait(wait);
+    return wait.promise;
+  }
+
+  async #prepareRenderWait(wait: SceneSubmission): Promise<void> {
+    try {
+      // Let Lit and the scene's mutation observer register newly added layers first.
+      await Promise.all([this.ready, this.updateComplete]);
+      if (wait.settled) return;
+      await this.#content.waitForGeometry();
+      if (wait.settled) return;
+      if (!this.#renderer.active) throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
+      this.#preparedWaits.add(wait);
+      this.#scheduleTick();
+    } catch (error) {
+      this.#renderWaits.delete(wait);
+      wait.reject(error);
+    }
+  }
+
+  #finishRenderWaits(): void {
+    if (this.#needsRender || !this.#preparedWaits.size) return;
+    const work = this.#renderer.submittedWork();
+    if (!work) return;
+    for (const wait of this.#preparedWaits) {
+      void work.then(
+        () => {
+          this.#renderWaits.delete(wait);
+          wait.resolve();
+        },
+        error => {
+          this.#renderWaits.delete(wait);
+          wait.reject(error);
+        }
+      );
+    }
+    this.#preparedWaits.clear();
+  }
+
+  #abortRenderWaits(error: DOMException): void {
+    for (const wait of this.#renderWaits) wait.reject(error);
+    this.#renderWaits.clear();
+    this.#preparedWaits.clear();
   }
 
   /**
@@ -296,6 +356,7 @@ export class Scene extends LitElement {
     this.#unsubscribeDevice = undefined;
     this.#renderer.disconnect();
     this.#readyCycle.reject(new DOMException('The scene disconnected before it became ready.', 'AbortError'));
+    this.#abortRenderWaits(new DOMException('The scene disconnected during rendering.', 'AbortError'));
     this.#state = 'disconnected';
   }
 
@@ -448,8 +509,11 @@ export class Scene extends LitElement {
     if (!this.isConnected) return;
     this.#sampleBackground();
     this.#trackRuntimeChanges();
+    // ResizeObserver runs after animation callbacks. Preserve an already measured device-pixel size.
+    if (this.#preparedWaits.size && !this.#renderer.getSubmittedProjection()) this.#resizeFromRect();
     this.#renderIfNeeded();
     this.#refreshIdentityIfNeeded();
+    this.#finishRenderWaits();
     if (this.#renderer.active && this.#content.hasStyleSamplers) this.#scheduleTick();
   }
 
@@ -481,9 +545,6 @@ export class Scene extends LitElement {
     this.#interactionSource.refresh();
     this.#completeReadyCycle();
     this.#camera.dispatchPendingChange();
-    if (this.isConnected) {
-      this.dispatchEvent(new CustomEvent('nve-scene-frame-submitted', { bubbles: true, composed: true }));
-    }
   }
 
   #refreshIdentityIfNeeded(): void {
@@ -510,7 +571,9 @@ export class Scene extends LitElement {
   #handleDeviceLost(info: SceneGPUDeviceLostInfo): void {
     this.#picking.invalidate(new DOMException('The WebGPU device was lost while picking.', 'AbortError'));
     this.#renderer.disconnect();
-    this.#readyCycle.reject(new DOMException('The WebGPU device was lost.', 'AbortError'));
+    const error = new DOMException('The WebGPU device was lost.', 'AbortError');
+    this.#abortRenderWaits(error);
+    this.#readyCycle.reject(error);
     this.#readyCycle = createSceneSubmission();
     this.#state = 'failed';
     this.#requestRender();
@@ -534,7 +597,9 @@ export class Scene extends LitElement {
   #handleRecoveryFailure(error: unknown): void {
     if (!this.isConnected) return;
     this.#state = 'failed';
-    this.#readyCycle.reject(toNotSupportedError(error));
+    const failure = toNotSupportedError(error);
+    this.#abortRenderWaits(failure);
+    this.#readyCycle.reject(failure);
     this.requestUpdate();
   }
 
@@ -542,7 +607,9 @@ export class Scene extends LitElement {
     this.#renderer.disconnect();
     this.#state = 'failed';
     this.#dispatchError(WEBGPU_UNAVAILABLE, getErrorMessage(error));
-    this.#readyCycle.reject(toNotSupportedError(error));
+    const failure = toNotSupportedError(error);
+    this.#abortRenderWaits(failure);
+    this.#readyCycle.reject(failure);
     this.requestUpdate();
   }
 

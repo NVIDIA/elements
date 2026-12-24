@@ -2,21 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
-import { ROTATE_BY_QUATERNION_WGSL } from '../../math/quaternion.js';
-import { MARKER_WGSL } from '../../records/layouts/wgsl.js';
-import { DEFAULT_LIGHTING_WGSL } from '../../rendering/lighting.js';
-import { createPrimitiveGeometry, type PrimitiveGeometry, type PrimitiveKind } from '../../math/primitive-geometry.js';
 import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline, SceneGPUShaderModule } from '../../gpu/platform.js';
+import { createPrimitiveGeometry, type PrimitiveGeometry, type PrimitiveKind } from '../../math/primitive-geometry.js';
+import { ROTATE_BY_QUATERNION_WGSL } from '../../math/quaternion.js';
+import { MARKER_UNIFORMS_WGSL, MARKER_WGSL } from '../../records/layouts/wgsl.js';
+import { DEFAULT_LIGHTING_WGSL } from '../../rendering/lighting.js';
 import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
 import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
 import { MARKER_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS } from '../../rendering/vertex-layouts.js';
 
-export interface MarkerPipelines {
+export interface MarkerPipelines extends MarkerFacePipelines {
+  readonly outlineOpaque: SceneGPURenderPipeline;
+  readonly outlineTransparent: SceneGPURenderPipeline;
+  readonly unlit: MarkerFacePipelines;
+}
+
+interface MarkerFacePipelines {
   readonly compactOpaque: SceneGPURenderPipeline;
   readonly compactTransparent: SceneGPURenderPipeline;
   readonly opaque: SceneGPURenderPipeline;
-  readonly outlineOpaque: SceneGPURenderPipeline;
-  readonly outlineTransparent: SceneGPURenderPipeline;
   readonly transparent: SceneGPURenderPipeline;
 }
 
@@ -60,7 +64,21 @@ export function createMarkerPipelines(device: SceneGPURenderPipelineDevice, form
   const outlineOpaque = createOutline(false);
   const outlineTransparent = createOutline(true);
   const transparent = create(true);
+  let unlit: MarkerFacePipelines | undefined;
   return {
+    // Keep default scenes on the original lighting pipelines and cache the optional variants per device.
+    get unlit() {
+      if (unlit) return unlit;
+      const direct = device.createShaderModule({ code: createMarkerShader({ pass: 'unlit' }) });
+      const compact = device.createShaderModule({ code: createMarkerShader({ compact: true, pass: 'unlit' }) });
+      unlit = {
+        opaque: create(false, direct),
+        transparent: create(true, direct),
+        compactOpaque: create(false, compact),
+        compactTransparent: create(true, compact)
+      };
+      return unlit;
+    },
     compactOpaque: create(false, compactModule),
     compactTransparent: create(true, compactModule),
     opaque,
@@ -94,18 +112,20 @@ function createMarkerOutlinePipeline(options: {
 }
 
 /** Composes direct and compacted marker shaders without rewriting completed WGSL. */
-export function createMarkerShader(options: { readonly compact?: boolean; readonly pass: ShaderPass }): string {
+export function createMarkerShader(options: {
+  readonly compact?: boolean;
+  readonly pass: ShaderPass | 'unlit';
+}): string {
   const compact = options.compact === true;
   const markerIndex = compact ? 'nve_compact_indices[input.instanceIndex]' : 'input.instanceIndex';
   const compactBinding = compact ? '@group(2) @binding(0) var<storage, read> nve_compact_indices: array<u32>;' : '';
-  const pickFields = options.pass === 'pick' ? 'count: f32, pickId: u32, ' : '';
   const outputId = options.pass === 'pick' ? '@interpolate(flat) @location(3) id: u32, ' : '';
   const fragment =
     options.pass === 'pick'
       ? '@fragment fn fragmentMain(input: VertexOutput) -> NvePickOutput { if (input.color.a <= 0.0) { discard; } return nve_pick_output(input.id, input.position.z); }'
-      : '@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f { if (!nve_alpha_is_opaque(input.color.a)) { discard; } let lighting = nve_default_lighting(input.normal); return vec4f(input.color.rgb * lighting * input.color.a, input.color.a); } @fragment fn fragmentOit(input: VertexOutput) -> NveOitOutput { if (input.color.a <= 0.0 || nve_alpha_is_opaque(input.color.a)) { discard; } let lighting = nve_default_lighting(input.normal); return nve_oit(vec4f(input.color.rgb * lighting * input.color.a, input.color.a), input.position.z); }';
+      : createMarkerColorFragment(options.pass);
   return /* wgsl */ `
-struct SceneUniforms { viewProjection: mat4x4f, frameNormalTransform: mat4x4f, ${pickFields}}
+${MARKER_UNIFORMS_WGSL}
 @group(0) @binding(0) var<uniform> scene: SceneUniforms;
 ${compactBinding}
 ${MARKER_WGSL}
@@ -125,23 +145,37 @@ fn safeScale(value: f32) -> f32 { if (abs(value) < 0.000001) { return 0.000001; 
   var output: VertexOutput;
   output.position = scene.viewProjection * vec4f(localPosition, 1.0);
   output.normal = worldNormal;
-  output.color = vec4f(srgbToLinear(marker.color.rgb), marker.color.a);
+  output.color = vec4f(srgbToLinear(marker.color.rgb), marker.color.a * scene.opacity);
   ${options.pass === 'pick' ? `output.id = scene.pickId + ${markerIndex};` : ''}
   return output;
 }
 ${fragment}`;
 }
 
+function createMarkerColorFragment(pass: 'color' | 'unlit'): string {
+  const color = pass === 'unlit' ? 'input.color.rgb' : 'input.color.rgb * nve_default_lighting(input.normal)';
+  return /* wgsl */ `
+@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  if (!nve_alpha_is_opaque(input.color.a)) { discard; }
+  return vec4f(${color} * input.color.a, input.color.a);
+}
+
+@fragment fn fragmentOit(input: VertexOutput) -> NveOitOutput {
+  if (input.color.a <= 0.0 || nve_alpha_is_opaque(input.color.a)) { discard; }
+  return nve_oit(vec4f(${color} * input.color.a, input.color.a), input.position.z);
+}
+`;
+}
+
 /** Composes the marker-outline color and ID/depth passes from shared vertex work. */
 export function createOutlineShader(options: { readonly pass: ShaderPass }): string {
-  const pickFields = options.pass === 'pick' ? 'count: f32, pickId: u32, ' : '';
   const outputId = options.pass === 'pick' ? '@interpolate(flat) @location(3) id: u32, ' : '';
   const fragment =
     options.pass === 'pick'
       ? '@fragment fn fragmentMain(input: VertexOutput) -> NvePickOutput { if (input.color.a <= 0.0) { discard; } return nve_pick_output(input.id, input.position.z); }'
       : '@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f { if (!nve_alpha_is_opaque(input.color.a)) { discard; } return vec4f(input.color.rgb * input.color.a, input.color.a); } @fragment fn fragmentOit(input: VertexOutput) -> NveOitOutput { if (input.color.a <= 0.0 || nve_alpha_is_opaque(input.color.a)) { discard; } return nve_oit(vec4f(input.color.rgb * input.color.a, input.color.a), input.position.z); }';
   return /* wgsl */ `
-struct SceneUniforms { viewProjection: mat4x4f, frameNormalTransform: mat4x4f, ${pickFields}}
+${MARKER_UNIFORMS_WGSL}
 @group(0) @binding(0) var<uniform> scene: SceneUniforms;
 ${MARKER_WGSL}
 ${OIT_WGSL}
@@ -155,7 +189,7 @@ ${ROTATE_BY_QUATERNION_WGSL}
   let localPosition = rotateByQuaternion(marker.orientation, input.position * marker.scale) + marker.position;
   var output: VertexOutput;
   output.position = scene.viewProjection * vec4f(localPosition, 1.0);
-  output.color = vec4f(srgbToLinear(marker.outlineColor.rgb), marker.outlineColor.a);
+  output.color = vec4f(srgbToLinear(marker.outlineColor.rgb), marker.outlineColor.a * scene.opacity);
   ${options.pass === 'pick' ? 'output.id = scene.pickId + input.instanceIndex;' : ''}
   return output;
 }

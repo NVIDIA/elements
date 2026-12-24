@@ -1,29 +1,30 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { EMPTY_ALPHA_SUMMARY, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
+import { parseCSSColor, resolveSceneColor } from '../../color/color.js';
+import type { SceneColor, RGBA } from '../../color/types.js';
+import { getLocalOpacity } from '../../composition/frame/opacity.js';
 import { composeModelTint } from '../../composition/model/tint.js';
-import { MESH_GEOMETRY, MESH_PART, SHAPE_TYPE } from '../../diagnostics/errors.js';
-import { compileNormalizedShapes, compileShapes, normalizeBodyShape, type NormalizedBodyShape } from './compile.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
-import { getLayerInstances } from '../markers/layer-state.js';
-import { normalizeBodyTransform } from './transform.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
+import { MESH_GEOMETRY, MESH_PART, SHAPE_TYPE } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { SnapshotCapture } from '../../rendering/capture.js';
+import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { getLayerShading, getLayerInstances } from '../markers/layer-state.js';
 import { getMeshPartGeometry, isMeshLayerRegistered } from '../mesh/layer-state.js';
-import type { SceneBodyGeometry, SceneBodyNode } from './types.js';
-import { observeBodyParts } from './part-notifications.js';
+import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
+import { isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
+import { compileNormalizedShapes, compileShapes, normalizeBodyShape, type NormalizedBodyShape } from './compile.js';
 import {
   bodyGeometryWorkIsBounded,
   compileBodyGeometry,
   prepareBodyGeometry,
   type CompiledBodyGeometry
 } from './geometry.js';
-import { parseCSSColor, resolveSceneColor } from '../../color/color.js';
-import { EMPTY_ALPHA_SUMMARY, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
-import type { SceneColor, RGBA } from '../../color/types.js';
-import { SnapshotCapture } from '../../rendering/capture.js';
-import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { observeBodyParts } from './part-notifications.js';
+import { normalizeBodyTransform } from './transform.js';
+import type { SceneBodyGeometry, SceneBodyNode } from './types.js';
 
 interface BodyLayerState {
   readonly capture: SnapshotCapture;
@@ -228,6 +229,7 @@ export function takeBodyLayerRenderData(layer: HTMLElement): MeshRenderData {
     indices: state.compiled.indices,
     normals: state.compiled.normals,
     positions: state.compiled.positions,
+    shading: getLayerShading(layer),
     texture: null,
     topologyVersion: state.topologyVersion,
     uvs: state.compiled.uvs ?? null,
@@ -345,7 +347,9 @@ function readMesh(mesh: HTMLElement): readonly SceneBodyNode[] | null {
     if (!geometry) return [];
     // Matches standalone meshes, where unsupported CSS colors fall back to white.
     const color = parseCSSColor(readString(mesh, 'color', '#ffffff')) ?? DEFAULT_PART_COLOR;
-    return [{ geometry, color, ...transform }];
+    // The body draws direct mesh parts together, so they share uniforms.
+    const [r, g, b, a] = color;
+    return [{ geometry, color: [r, g, b, a * getLocalOpacity(mesh)], ...transform }];
   } catch {
     updatePartInvalidError(mesh, true);
     return null;

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/button/define.js';
 import '@nvidia-elements/core/button-group/define.js';
 import '@nvidia-elements/scene/axes/define.js';
@@ -46,7 +47,14 @@ export const Default = {
 export const ScatterPlot = {
   render: () => html`
     <nve-scene id="scatter-scene" aria-label="multicolor 3D scatter plot">
-      <nve-scene-camera behavior="orbit" projection="perspective" target="[0,0,2.2]" distance="18" polar-angle="0.86" azimuth="-0.88" vertical-field-of-view="0.785398163"></nve-scene-camera>
+      <nve-scene-camera
+        behavior="orbit"
+        projection="perspective"
+        target="[0,0,2.2]"
+        distance="18"
+        polar-angle="0.86"
+        azimuth="-0.88"
+        vertical-field-of-view="0.785398163"></nve-scene-camera>
       <nve-scene-gridlines spacing="1" count="15" width="1"></nve-scene-gridlines>
       <nve-scene-axes length="8" width="1"></nve-scene-axes>
       <nve-scene-points id="scatter-points" size="8"></nve-scene-points>
@@ -62,9 +70,15 @@ export const ScatterPlot = {
       let seed = 2026;
       const count = 36;
       const points = new PointBuffer({ capacity: count });
-      const palette = [[0.66, 0.25, 0.96, 1], [1, 0.82, 0.25, 1], [0.28, 0.64, 1, 1], [0.28, 0.96, 0.54, 1], [1, 0.31, 0.35, 1]];
+      const palette = [
+        [0.66, 0.25, 0.96, 1],
+        [1, 0.82, 0.25, 1],
+        [0.28, 0.64, 1, 1],
+        [0.28, 0.96, 0.54, 1],
+        [1, 0.31, 0.35, 1]
+      ];
       const pointLayer = document.querySelector('#scatter-points');
-      const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
       for (let index = 0; index < count; index += 1) {
         points.set(index, {
@@ -107,17 +121,58 @@ export const SizeUnits = {
 };
 
 /**
+ * @summary Mark detection centers with small circles and encode position uncertainty with larger soft circles.
+ */
+export const Uncertainty = {
+  render: () => html`
+    <nve-scene aria-label="Detection positions with uncertainty increasing from left to right">
+      <nve-scene-camera behavior="orbit" projection="perspective" target="[0,0,0]" distance="8" polar-angle="0.6" azimuth="-1.570796327"></nve-scene-camera>
+      <nve-scene-gridlines spacing="0.5" count="12" opacity="0.2"></nve-scene-gridlines>
+      <nve-scene-points id="detection-centers" shape="circle" size="7"></nve-scene-points>
+      <nve-scene-points id="detection-spread" shape="circle" softness="1" opacity="0.45" size-unit="world" min-size="16" max-size="128"></nve-scene-points>
+    </nve-scene>
+    <script type="module">
+      import { PointBuffer } from '@nvidia-elements/scene/points';
+      import '@nvidia-elements/scene/scene/define.js';
+      import '@nvidia-elements/scene/gridlines/define.js';
+      import '@nvidia-elements/scene/camera/define.js';
+      import '@nvidia-elements/scene/points/define.js';
+
+      const detections = new PointBuffer({ capacity: 5 });
+      const radii = [0.15, 0.24, 0.36, 0.52, 0.75];
+      for (const index of radii.keys()) {
+        detections.add({ position: [(index - 2) * 1.5, 0, 0.1], color: [0.46, 0.73, 0, 1] });
+      }
+      const spread = document.querySelector('#detection-spread');
+      spread.sizes = Float32Array.from(radii, radius => 2 * radius);
+      spread.source = detections;
+      document.querySelector('#detection-centers').source = detections;
+    </script>
+  `
+};
+
+/**
  * @summary Render a ray-sampled lidar map with occlusion, surface noise, height and intensity coloring, camera views, and adjustable scan density for autonomous-vehicle perception displays.
  */
 export const Lidar = {
   render: () => html`
     <div id="lidar-demo" style="position: relative; min-height: 100%;">
       <nve-scene id="lidar-scene" aria-label="Lidar street scan" style="width: 100%; height: 100%;">
-        <nve-scene-camera id="lidar-camera-3d" behavior="orbit" target="[0,0,3.2]" distance="66" polar-angle="0.9" azimuth="-0.88" projection="perspective" vertical-field-of-view="0.785398163"></nve-scene-camera>
+        <nve-scene-camera
+          id="lidar-camera-3d"
+          behavior="orbit"
+          target="[0,0,3.2]"
+          distance="66"
+          polar-angle="0.9"
+          azimuth="-0.88"
+          projection="perspective"
+          vertical-field-of-view="0.785398163"></nve-scene-camera>
         <nve-scene-camera id="lidar-camera-plan" behavior="top" target="[0,0,0]" heading="-0.75" altitude="100" frustum-height="86" disabled></nve-scene-camera>
         <nve-scene-points id="lidar-cloud" size="2"></nve-scene-points>
       </nve-scene>
-      <nve-card aria-label="Lidar display controls" style="position: absolute; inset-block-start: 16px; inset-inline-start: 16px; width: min(340px, calc(100% - 32px));">
+      <nve-card
+        aria-label="Lidar display controls"
+        style="position: absolute; inset-block-start: 16px; inset-inline-start: 16px; width: min(340px, calc(100% - 32px));">
         <nve-card-header>
           <h2 nve-text="heading sm medium">Lidar street scan</h2>
         </nve-card-header>
@@ -174,7 +229,7 @@ export const Lidar = {
       const intensities = new Float32Array(capacity);
       let point = 0;
       let seed = 2077;
-      const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
       const between = (minimum, maximum) => minimum + random() * (maximum - minimum);
       const noise = amount => (random() + random() + random() - 1.5) * amount;
       const clamp = value => Math.min(1, Math.max(0, value));
@@ -196,18 +251,21 @@ export const Lidar = {
           const front = side * between(10.7, 13.1);
           const depth = between(4, 7);
           const height = between(7.5, 18);
-          addBox(
-            [x, side < 0 ? front - depth : front, 0],
-            [Math.min(74, x + width), side < 0 ? front : front + depth, height],
-            'building'
-          );
+          addBox([x, side < 0 ? front - depth : front, 0], [Math.min(74, x + width), side < 0 ? front : front + depth, height], 'building');
           x += width + between(1.1, 3.4);
         }
       }
 
       const carLocations = [
-        [-57, -4.8], [-43, 4.8], [-28, -4.7], [-12, 4.7], [5, -4.8],
-        [20, 4.8], [35, -4.7], [49, 4.8], [61, -4.8]
+        [-57, -4.8],
+        [-43, 4.8],
+        [-28, -4.7],
+        [-12, 4.7],
+        [5, -4.8],
+        [20, 4.8],
+        [35, -4.7],
+        [49, 4.8],
+        [61, -4.8]
       ];
       for (const [x, y] of carLocations) {
         addBox([x - 2.2, y - 0.9, 0.2], [x + 2.2, y + 0.9, 0.85], 'vehicle');
@@ -283,7 +341,7 @@ export const Lidar = {
       const sensorX = Array.from({ length: 17 }, (_, index) => -64 + index * 8);
       const golden = 0.618033988749895;
       for (let ray = 0; ray < 1350000; ray += 1) {
-        const origin = [sensorX[ray % sensorX.length], (ray % 3 - 1) * 0.55, 1.9];
+        const origin = [sensorX[ray % sensorX.length], ((ray % 3) - 1) * 0.55, 1.9];
         const azimuth = Math.PI * 2 * ((ray * golden + random() * 0.0015) % 1);
         const elevation = between(-0.31, 0.26) + noise(0.002);
         const horizontal = Math.cos(elevation);
@@ -436,7 +494,14 @@ export const Lidar = {
 export const WarehouseScan = {
   render: () => html`
     <nve-scene aria-label="Warehouse scan with one million points, a forklift and three rows of pallet racks" style="height: 100%; min-height: 480px">
-      <nve-scene-camera behavior="orbit" projection="perspective" target="[-0.55,-0.7,0.35]" distance="26" polar-angle="1.04" azimuth="-1.12" vertical-field-of-view="0.76"></nve-scene-camera>
+      <nve-scene-camera
+        behavior="orbit"
+        projection="perspective"
+        target="[-0.55,-0.7,0.35]"
+        distance="26"
+        polar-angle="1.04"
+        azimuth="-1.12"
+        vertical-field-of-view="0.76"></nve-scene-camera>
       <nve-scene-points id="warehouse-scan" size="1.8"></nve-scene-points>
     </nve-scene>
     <script type="module">
@@ -449,7 +514,7 @@ export const WarehouseScan = {
       const positions = new Float32Array(count * 3);
       const colors = new Uint8Array(count * 4);
       let seed = 2026;
-      const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
       // Allocate samples by surface area, with extra detail on narrow rails and tires.
       const surfaces = [];
@@ -485,10 +550,10 @@ export const WarehouseScan = {
             emit(x + u * width, y + v * depth, z + height, color, 1);
           } else if (face < top + 2 * front) {
             const sign = face < top + front ? -1 : 1;
-            emit(x + u * width, y + sign * depth / 2, z + (v + 0.5) * height, color, sign < 0 ? 0.9 : 0.62);
+            emit(x + u * width, y + (sign * depth) / 2, z + (v + 0.5) * height, color, sign < 0 ? 0.9 : 0.62);
           } else {
             const sign = face < area - side ? -1 : 1;
-            emit(x + sign * width / 2, y + u * depth, z + (v + 0.5) * height, color, sign < 0 ? 0.78 : 0.66);
+            emit(x + (sign * width) / 2, y + u * depth, z + (v + 0.5) * height, color, sign < 0 ? 0.78 : 0.66);
           }
         });
       };
@@ -498,7 +563,12 @@ export const WarehouseScan = {
       const charcoal = [61, 76, 94];
       const white = [233, 244, 247];
       const wood = [188, 132, 79];
-      const loads = [[244, 181, 110], [211, 145, 87], [70, 198, 193], [201, 218, 232]];
+      const loads = [
+        [244, 181, 110],
+        [211, 145, 87],
+        [70, 198, 193],
+        [201, 218, 232]
+      ];
       const pallet = (x, y, z, height, color) => {
         box([x, y, z], [1.05, 1.16, 0.13], wood);
         box([x, y, z + 0.13], [1, 1.1, height], color);
@@ -567,14 +637,14 @@ export const WarehouseScan = {
       pallet(0.91, -4.6, 0.43, 0.89, loads[0]);
 
       for (const { end, sample } of surfaces) {
-        const limit = Math.round(count * end / weight);
+        const limit = Math.round((count * end) / weight);
         while (point < limit) sample();
       }
       const layer = document.querySelector('#warehouse-scan');
       const scene = layer.closest('nve-scene');
       if (scene.clientWidth > 0) {
         const camera = scene.querySelector('nve-scene-camera');
-        camera.distance = Math.max(camera.distance, 36 * scene.clientHeight / scene.clientWidth);
+        camera.distance = Math.max(camera.distance, (36 * scene.clientHeight) / scene.clientWidth);
       }
       layer.source = new PointBuffer({ capacity: count }).setCount(count);
       layer.publishPlanar(positions, colors);

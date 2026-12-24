@@ -8,6 +8,9 @@ import type {
   SceneGPURenderPipeline
 } from '../gpu/platform.js';
 
+/** Float count for the aligned layer uniform shared by markers, meshes, and streams other than lines. */
+export const DEFAULT_LAYER_UNIFORM_LENGTH = 40;
+
 export type LayerBindGroups = readonly [SceneGPUBindGroup, SceneGPUBindGroup, SceneGPUBindGroup?];
 
 export type LayerPartitionResources = PartitionUniformResources & {

@@ -1,26 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { FrameEvaluation } from '../frame/state.js';
-import { POLYLINE_MITER_LIMIT } from '../../math/polyline.js';
-import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
-import { getMarkerLayerRenderData, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
-import { getStreamingLayerRenderData, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
-import { getLabelLayerRenderData } from '../../layers/labels/layer-state.js';
-import { getMeshRenderData } from '../../layers/mesh/layer-state.js';
-import { takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
-import { takePolygonLayerRenderData } from '../../layers/polygon/layer-state.js';
-import { takeHeightfieldLayerRenderData } from '../../layers/heightfield/layer-state.js';
-import type { MeshRenderData } from '../../layers/mesh/render-data.js';
-import { getMeshLocalBounds } from '../../layers/mesh/bounds.js';
 import { lineJoinCount, lineSegmentCount } from '../../algorithms/line-topology.js';
+import { takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
+import { getHeightfieldLayerRenderData } from '../../layers/heightfield/layer-state.js';
+import { getLabelLayerRenderData } from '../../layers/labels/layer-state.js';
+import { getMarkerLayerRenderData, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
+import { getMeshLocalBounds } from '../../layers/mesh/bounds.js';
+import { getMeshRenderData } from '../../layers/mesh/layer-state.js';
+import type { MeshRenderData } from '../../layers/mesh/render-data.js';
+import { getPointSizes } from '../../layers/points/data.js';
+import { takePolygonLayerRenderData } from '../../layers/polygon/layer-state.js';
+import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
+import { getStreamingLayerRenderData, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
+import { PreparedAffineTransform } from '../../math/affine-transform.js';
 import { BoundsAccumulator, type SceneBounds } from '../../math/bounds.js';
 import { composeMat4Into, multiplyMat4Into } from '../../math/mat4.js';
+import { POLYLINE_MITER_LIMIT } from '../../math/polyline.js';
 import { PRIMITIVE_BOUNDS } from '../../math/primitive-bounds.js';
-import { PreparedAffineTransform } from '../../math/affine-transform.js';
 import type { Matrix4, PreciseMat4, Quaternion, Vec3 } from '../../math/types.js';
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
 import { getFieldOffset } from '../../records/layouts/define-layout.js';
+import { FrameEvaluation } from '../frame/state.js';
 import { resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
 
 export interface SceneBoundsQueryOptions {
@@ -33,6 +34,8 @@ export interface SceneBoundsQueryOptions {
 }
 
 interface LayerBoundsCacheEntry {
+  readonly sizes?: Float32Array;
+  readonly divisor?: number;
   readonly bounds: BoundsAccumulator;
   readonly frame: PreciseMat4;
   readonly radius: number;
@@ -123,11 +126,16 @@ function includeStream(
   const radius = streamRadius(record, data);
   const positions = { bytes: data.bytes, count: data.count, frame, stride: data.planar ? 12 : stride, radius };
   if (record.kind === 'point') {
+    const sizes = radius > 0 ? getPointSizes(record.layer) : undefined;
+    const divisor = pointRadiusDivisor(record.layer);
     includeCachedLayerBounds(bounds, record.layer, {
       data,
       frame,
       radius,
-      scan: target => includePositions(target, positions)
+      sizes,
+      divisor,
+      scan: target =>
+        sizes ? includeSizedPoints(target, { ...positions, sizes, divisor }) : includePositions(target, positions)
     });
   } else includePositions(bounds, positions);
 }
@@ -139,6 +147,8 @@ function includeCachedLayerBounds(
     readonly data: MarkerLayerRenderData | StreamingLayerRenderData;
     readonly frame: PreciseMat4;
     readonly radius: number;
+    readonly sizes?: Float32Array;
+    readonly divisor?: number;
     readonly scan: (target: BoundsAccumulator) => void;
   }
 ): void {
@@ -149,6 +159,8 @@ function includeCachedLayerBounds(
     cached &&
     cached.version === data.version &&
     cached.radius === radius &&
+    cached.sizes === options.sizes &&
+    cached.divisor === options.divisor &&
     frame.every((value, index) => Object.is(value, cached.frame[index]))
   ) {
     bounds.merge(cached.bounds);
@@ -157,7 +169,14 @@ function includeCachedLayerBounds(
   const layerBounds = new BoundsAccumulator();
   scan(layerBounds);
   // Published versions cover source replacements and count changes without retaining captured bytes.
-  layerBoundsCache.set(layer, { bounds: layerBounds, frame, radius, version: data.version });
+  layerBoundsCache.set(layer, {
+    bounds: layerBounds,
+    frame,
+    radius,
+    sizes: options.sizes,
+    divisor: options.divisor,
+    version: data.version
+  });
   bounds.merge(layerBounds);
 }
 
@@ -178,7 +197,35 @@ function streamRadius(
 function pointRadius(layer: HTMLElement): number {
   if (Reflect.get(layer, 'sizeUnit') !== 'world') return 0;
   const size: unknown = Reflect.get(layer, 'size');
-  return typeof size === 'number' && Number.isFinite(size) && size > 0 ? size / Math.SQRT2 : 3 / Math.SQRT2;
+  return (typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : 3) / pointRadiusDivisor(layer);
+}
+
+function pointRadiusDivisor(layer: HTMLElement): number {
+  return Reflect.get(layer, 'shape') === 'circle' ? 2 : Math.SQRT2;
+}
+
+function includeSizedPoints(
+  bounds: BoundsAccumulator,
+  options: {
+    readonly bytes: Uint8Array;
+    readonly count: number;
+    readonly frame: Matrix4;
+    readonly stride: number;
+    readonly radius: number;
+    readonly sizes: Float32Array;
+    readonly divisor: number;
+  }
+): void {
+  const { bytes, sizes, stride, count, frame, divisor, radius } = options;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const transform = new PreparedAffineTransform(frame);
+  const position: Vec3 = [0, 0, 0];
+  for (let index = 0; index < count; index++) {
+    readFloats(view, index * stride, position);
+    transform.writePosition(position, 0, position, 0);
+    const size = sizes[index];
+    bounds.include(position, size === undefined ? radius : size / divisor);
+  }
 }
 
 function includePositions(
@@ -266,6 +313,6 @@ function meshData(record: SceneLayerRecord): MeshRenderData | undefined {
   if (record.kind === 'mesh') return getMeshRenderData(record.layer);
   if (record.kind === 'body') return takeBodyLayerRenderData(record.layer);
   if (record.kind === 'polygon') return takePolygonLayerRenderData(record.layer);
-  if (record.kind === 'heightfield') return takeHeightfieldLayerRenderData(record.layer);
+  if (record.kind === 'heightfield') return getHeightfieldLayerRenderData(record.layer);
   return undefined;
 }

@@ -3,6 +3,17 @@
 
 import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
 
+export const MARKER_UNIFORMS_WGSL = /* wgsl */ `
+struct SceneUniforms {
+  viewProjection: mat4x4f,
+  frameNormalTransform: mat4x4f,
+  count: f32,
+  pickId: u32,
+  unitEnclosingRadius: f32,
+  opacity: f32,
+}
+`;
+
 export const MARKER_WGSL = /* wgsl */ `
 struct NveMarker {
   position: vec3f,

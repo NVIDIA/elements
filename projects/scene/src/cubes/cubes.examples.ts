@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/select/define.js';
 import '@nvidia-elements/scene/camera/define.js';
 import '@nvidia-elements/scene/cubes/define.js';
@@ -20,8 +21,23 @@ export const Default = {
     <nve-scene aria-label="cubes scene">
       <nve-scene-camera behavior="orbit"></nve-scene-camera>
       <nve-scene-gridlines></nve-scene-gridlines>
-      <nve-scene-cubes source='[{"position":[-2.5,0,0.375],"size":[0.75,0.75,0.75],"color":"cyan"},{"position":[0,0,0.5],"size":[1,1,1],"color":"magenta"},{"position":[2.5,0,0.75],"size":[1.5,1.5,1.5],"color":"yellow"}]'>
+      <nve-scene-cubes
+        source='[{"position":[-2.5,0,0.375],"size":[0.75,0.75,0.75],"color":"cyan"},{"position":[0,0,0.5],"size":[1,1,1],"color":"magenta"},{"position":[2.5,0,0.75],"size":[1.5,1.5,1.5],"color":"yellow"}]'>
       </nve-scene-cubes>
+    </nve-scene>
+  `
+};
+
+/**
+ * @summary Two cubes share the same source color. Use lit shading for surface orientation and unlit shading for category colors.
+ */
+export const Shading = {
+  render: () => html`
+    <nve-scene aria-label="Lit cube on the left and unlit cube on the right">
+      <nve-scene-camera behavior="orbit" target="[0,0,0.5]" distance="5" polar-angle="1.1" azimuth="-1.2"></nve-scene-camera>
+      <nve-scene-gridlines></nve-scene-gridlines>
+      <nve-scene-cubes shading="lit" source='[{"position":[-1,0,0.5],"color":"#76b900"}]'></nve-scene-cubes>
+      <nve-scene-cubes shading="unlit" source='[{"position":[1,0,0.5],"color":"#76b900"}]'></nve-scene-cubes>
     </nve-scene>
   `
 };
@@ -60,7 +76,8 @@ export const Volumes = {
     <nve-scene aria-label="overlapping perception volumes">
       <nve-scene-camera behavior="orbit" target="[0,0,0]" distance="7" polar-angle="1.25" azimuth="-0.55"></nve-scene-camera>
       <nve-scene-gridlines></nve-scene-gridlines>
-      <nve-scene-cubes source='[{"position":[-0.65,0,0.8],"size":[2.5,1.7,1.6],"color":"rgba(0,255,255,0.24)","outlineColor":"rgba(0,255,255,0.95)"},{"position":[0.55,0.2,0.65],"size":[2.2,2.1,1.3],"color":"rgba(255,0,255,0.22)","outlineColor":"rgba(255,0,255,0.95)"}]'>
+      <nve-scene-cubes
+        source='[{"position":[-0.65,0,0.8],"size":[2.5,1.7,1.6],"color":"rgba(0,255,255,0.24)","outlineColor":"rgba(0,255,255,0.95)"},{"position":[0.55,0.2,0.65],"size":[2.2,2.1,1.3],"color":"rgba(255,0,255,0.22)","outlineColor":"rgba(255,0,255,0.95)"}]'>
       </nve-scene-cubes>
       <nve-scene-cubes id="streamed-volumes"></nve-scene-cubes>
     </nve-scene>
@@ -128,12 +145,7 @@ export const Streaming = {
         const mix = position - startIndex;
         const start = palette[startIndex];
         const end = palette[startIndex + 1];
-        return [
-          start[0] + (end[0] - start[0]) * mix,
-          start[1] + (end[1] - start[1]) * mix,
-          start[2] + (end[2] - start[2]) * mix,
-          1
-        ];
+        return [start[0] + (end[0] - start[0]) * mix, start[1] + (end[1] - start[1]) * mix, start[2] + (end[2] - start[2]) * mix, 1];
       };
 
       const writeRow = (row, time) => {
@@ -223,21 +235,11 @@ export const Performance = {
         const mix = position - startIndex;
         const start = palette[startIndex];
         const end = palette[startIndex + 1];
-        return [
-          start[0] + (end[0] - start[0]) * mix,
-          start[1] + (end[1] - start[1]) * mix,
-          start[2] + (end[2] - start[2]) * mix,
-          1
-        ];
+        return [start[0] + (end[0] - start[0]) * mix, start[1] + (end[1] - start[1]) * mix, start[2] + (end[2] - start[2]) * mix, 1];
       };
       const packedColors = Uint32Array.from({ length: 256 }, (_, index) => {
         const color = colorAt(index / 255);
-        return (
-          Math.round(color[0] * 255) |
-          (Math.round(color[1] * 255) << 8) |
-          (Math.round(color[2] * 255) << 16) |
-          (255 << 24)
-        );
+        return Math.round(color[0] * 255) | (Math.round(color[1] * 255) << 8) | (Math.round(color[2] * 255) << 16) | (255 << 24);
       });
       let columns;
       let rows;
@@ -248,8 +250,7 @@ export const Performance = {
       let records;
       let view;
 
-      const sampleInstance = (column, row, time) =>
-        (Math.sin(time * 0.003 + column * 0.16) + Math.cos(time * 0.002 + row * 0.19) + 2) / 4;
+      const sampleInstance = (column, row, time) => (Math.sin(time * 0.003 + column * 0.16) + Math.cos(time * 0.002 + row * 0.19) + 2) / 4;
 
       const initializeInstance = index => {
         const column = index % columns;

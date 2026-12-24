@@ -3,12 +3,15 @@
 
 import { LitElement, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
-import { createAxesVertices, type SceneAxesDirection } from './utils.js';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
+import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
+import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
+import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { createAxesVertices, type SceneAxesDirection } from './utils.js';
 import styles from '../internal/dom/host.css?inline';
 
 const DEFAULT_LENGTH = 1;
@@ -23,6 +26,19 @@ const DEFAULT_WIDTH = 2;
  * @stable false
  */
 export class SceneAxes extends LitElement {
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /** Names the owning coordinate frame; an omitted value uses DOM ancestry. */
   @property({ type: String })
   get frame(): string | null {

@@ -80,6 +80,22 @@ describe(Dashboard.metadata.tag, () => {
       cancelable: true
     });
 
+  it('keeps fractional row sizes and gaps in layout pixels inside a scaled presentation', async () => {
+    fixture = await createFixture(html`
+      <div style="transform: scale(0.5)">
+        <nve-dashboard .value=${initial} style="width:608px; --row-size:120.5px; --gap:8px">
+          <nve-dashboard-panel id="a">First</nve-dashboard-panel>
+          <nve-dashboard-panel id="b">Second</nve-dashboard-panel>
+        </nve-dashboard>
+      </div>
+    `);
+    const panel = fixture.querySelector('nve-dashboard-panel')!;
+    await vi.waitFor(() => expect(panel.offsetWidth).toBeGreaterThan(0));
+    expect(panel.offsetWidth).toBe(300);
+    expect(panel.offsetHeight).toBe(249);
+    expect(panel.getBoundingClientRect().height).toBeCloseTo(124.5);
+  });
+
   it('should size its viewport and render scrollable panels in an auto-height parent', async () => {
     const layout = {
       ...initial,

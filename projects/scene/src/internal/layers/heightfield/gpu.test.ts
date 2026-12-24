@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
 import {
   supportsSceneGPUCompute,
   type SceneGPUBuffer,
@@ -18,7 +19,7 @@ describe('heightfield GPU compilation', () => {
     const state = compiler.create(source);
 
     expect(state.geometry.indexCount).toBe(12);
-    expect(state.pending).toBe(true);
+    expect(state.pendingSamples).toBe(6);
     expect(gpu.buffers.map(buffer => buffer.descriptor)).toEqual([
       { size: 96, usage: 160 },
       { size: 48, usage: 24 },
@@ -27,20 +28,66 @@ describe('heightfield GPU compilation', () => {
       { size: 48, usage: 32 },
       { size: 24, usage: 136 },
       { size: 24, usage: 136 },
-      { size: 32, usage: 72 }
+      { size: 48, usage: 72 }
     ]);
-    expect(gpu.writes.slice(-3).map(write => write.data.byteLength)).toEqual([24, 24, 32]);
+    expect(gpu.writes.slice(-3).map(write => write.data.byteLength)).toEqual([24, 24, 48]);
 
     compiler.update(state, source);
     expect(gpu.writes).toHaveLength(4);
     const updated = { ...source, heights: new Float32Array(source.heights).fill(2) };
     compiler.update(state, updated);
     expect(state.source).toBe(updated);
-    expect(state.pending).toBe(true);
+    expect(state.pendingSamples).toBe(6);
     expect(gpu.writes).toHaveLength(7);
 
     compiler.destroy(state);
     expect(gpu.destroyedBuffers).toHaveLength(3);
+  });
+
+  it('writes only selected row spans and computes a clipped one-sample border', () => {
+    const gpu = createHeightfieldDevice();
+    const compiler = new HeightfieldGPUCompiler(gpu.device);
+    const source = {
+      ...createHeightfieldSource(),
+      rows: 32,
+      columns: 32,
+      heights: new Float32Array(1024),
+      colors: new Uint8Array(4096),
+      sampleVersion: 0
+    };
+    const state = compiler.create(source);
+    const dispatchWorkgroups = vi.fn();
+    const encoder: SceneGPUCommandEncoder = {
+      beginComputePass: () => ({ dispatchWorkgroups, end: vi.fn(), setBindGroup: vi.fn(), setPipeline: vi.fn() }),
+      beginRenderPass: () => ({ end: () => undefined }),
+      finish: () => ({})
+    };
+    compiler.encode(encoder, [state]);
+    gpu.writes.length = 0;
+    const region = { column: 30, row: 5, width: 2, height: 2 };
+    compiler.update(state, { ...source, sampleVersion: 1, change: { baseVersion: 0, region } });
+    compiler.encode(encoder, [state]);
+    expect(
+      gpu.writes
+        .filter(write => write.buffer === state.heights || write.buffer === state.colors)
+        .map(write => [write.offset, write.data.byteLength])
+    ).toEqual([
+      [760, 8],
+      [760, 8],
+      [888, 8],
+      [888, 8]
+    ]);
+    const parameters = gpu.writes.at(-1)?.data;
+    if (!parameters) throw new Error('Missing compute parameters.');
+    expect([...new Uint32Array(parameters.buffer, parameters.byteOffset + 24, 4)]).toEqual([29, 4, 3, 4]);
+    expect(dispatchWorkgroups).toHaveBeenLastCalledWith(1, 1);
+    expect(gpu.buffers).toHaveLength(8);
+    // A consumed or skipped generation requires a complete refresh.
+    gpu.writes.length = 0;
+    compiler.update(state, { ...source, sampleVersion: 3, change: { baseVersion: 2, region } });
+    expect(gpu.writes.map(write => write.data.byteLength)).toEqual([4096, 4096, 48]);
+    compiler.encode(encoder, [state]);
+    expect(dispatchWorkgroups).toHaveBeenLastCalledWith(4, 4);
   });
 
   it('leaves no buffers behind when bind-group creation or upload fails', () => {
@@ -70,7 +117,7 @@ describe('heightfield GPU compilation', () => {
     const state = compiler.create(source);
 
     expect(gpu.buffers[6]?.descriptor).toEqual({ size: 4, usage: 136 });
-    expect(gpu.writes.slice(-2).map(write => write.data.byteLength)).toEqual([24, 32]);
+    expect(gpu.writes.slice(-2).map(write => write.data.byteLength)).toEqual([24, 48]);
     expect(state.source.colors).toBeNull();
   });
 
@@ -85,14 +132,14 @@ describe('heightfield GPU compilation', () => {
 
     compiler.encode(encoder, [state]);
 
-    expect(state.pending).toBe(true);
+    expect(state.pendingSamples).toBe(6);
   });
 
   it('skips settled states while encoding pending states in one compute pass', () => {
     const gpu = createHeightfieldDevice();
     const compiler = new HeightfieldGPUCompiler(gpu.device);
     const settled = createState(2, 2);
-    settled.pending = false;
+    settled.pendingSamples = 0;
     const pending = createState(2, 2);
     const dispatchWorkgroups = vi.fn();
     const encoder: SceneGPUCommandEncoder = {
@@ -109,8 +156,8 @@ describe('heightfield GPU compilation', () => {
     compiler.encode(encoder, [settled, pending]);
 
     expect(dispatchWorkgroups).toHaveBeenCalledOnce();
-    expect(settled.pending).toBe(false);
-    expect(pending.pending).toBe(false);
+    expect(settled.pendingSamples).toBe(0);
+    expect(pending.pendingSamples).toBe(0);
   });
 
   it('reports devices missing compute support', () => {
@@ -174,7 +221,7 @@ function createState(rows: number, columns: number): HeightfieldGPUState {
     },
     heights: buffer,
     parameters: buffer,
-    pending: true,
+    pendingSamples: rows * columns,
     source: {
       colors: null,
       columns,
@@ -200,17 +247,17 @@ function createHeightfieldSource() {
 function createHeightfieldDevice(failure?: 'bind-group' | 'write' | 'buffer', failBufferAt = 0) {
   const buffers: Array<{ descriptor: { size: number; usage: number }; resource: SceneGPUBuffer }> = [];
   const destroyedBuffers: SceneGPUBuffer[] = [];
-  const writes: Array<{ buffer: SceneGPUBuffer; data: ArrayBufferView }> = [];
+  const writes: Array<{ buffer: SceneGPUBuffer; offset: number; data: ArrayBufferView }> = [];
   let bufferCount = 0;
   let writeCount = 0;
   const device = {
     lost: new Promise(() => undefined),
     queue: {
       submit: () => undefined,
-      writeBuffer: (buffer, _offset, data) => {
+      writeBuffer: (buffer, offset, data) => {
         writeCount += 1;
         if (failure === 'write' && writeCount === 2) throw new Error('test failure');
-        writes.push({ buffer, data });
+        writes.push({ buffer, offset, data });
       }
     },
     createBindGroup: () => {

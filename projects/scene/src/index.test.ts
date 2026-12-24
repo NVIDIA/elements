@@ -3,8 +3,10 @@
 /// <reference types="vite/client" />
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
+
 import { ArrowBuffer, SceneArrows, type ArrowSource } from '@nvidia-elements/scene/arrows';
 import { SceneAxes } from '@nvidia-elements/scene/axes';
+import { SceneBody, SceneShape, type BodyInstanceSource } from '@nvidia-elements/scene/body';
 import { SceneCamera } from '@nvidia-elements/scene/camera';
 import { ConeBuffer, SceneCones } from '@nvidia-elements/scene/cones';
 import { CubeBuffer, SceneCubes, type CubeSource } from '@nvidia-elements/scene/cubes';
@@ -12,12 +14,11 @@ import { CylinderBuffer, SceneCylinders } from '@nvidia-elements/scene/cylinders
 import { SceneFrame } from '@nvidia-elements/scene/frame';
 import { SceneGridlines } from '@nvidia-elements/scene/gridlines';
 import { SceneHeightfield } from '@nvidia-elements/scene/heightfield';
-import { SceneModel } from '@nvidia-elements/scene/model';
 import { SceneJoint } from '@nvidia-elements/scene/joint';
 import { LabelBuffer, SceneLabels } from '@nvidia-elements/scene/labels';
 import { LineVertexBuffer, SceneLines } from '@nvidia-elements/scene/lines';
 import { SceneMesh, type SceneMeshGeometry, type SceneTextureCaptureResult } from '@nvidia-elements/scene/mesh';
-import { SceneBody, SceneShape, type BodyInstanceSource } from '@nvidia-elements/scene/body';
+import { SceneModel } from '@nvidia-elements/scene/model';
 import { PointBuffer, ScenePoints } from '@nvidia-elements/scene/points';
 import {
   ScenePolygon,
@@ -36,6 +37,7 @@ import {
 } from '@nvidia-elements/scene/scene';
 import { SceneSpheres, SphereBuffer } from '@nvidia-elements/scene/spheres';
 import { SceneTriangles, TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
+
 import * as scenePackage from './index.js';
 import type {
   SceneCameraChangeDetail,
@@ -126,6 +128,8 @@ const expectedLayoutRuntimeExports = ['LABEL', 'LINE_VERTEX', 'MARKER', 'POINT',
 
 const rootUtilityRuntimeExports = [
   'compileShapes',
+  'createLookAtPose',
+  'createViewportProjection',
   'decodeGeometry',
   'loadGeometry',
   'quaternionFromRpy',
@@ -466,7 +470,7 @@ describe('@nvidia-elements/scene', () => {
     expectTypeOf<HTMLElementEventMap['nve-scene-pointerleave']['detail']>().toEqualTypeOf<ScenePointerLeave>();
     expectTypeOf<SceneEventMap['nve-scene-camera-change']['detail']>().toEqualTypeOf<SceneCameraChangeDetail>();
     expectTypeOf<SceneEventMap['nve-scene-error']['detail']>().toEqualTypeOf<SceneErrorDetail>();
-    expectTypeOf<SceneEventMap['nve-scene-frame-submitted']>().toEqualTypeOf<CustomEvent<void>>();
+    expectTypeOf<Scene['renderComplete']>().toEqualTypeOf<Promise<void>>();
     expectTypeOf<SceneEventMap['nve-scene-pointerenter']['detail']>().toEqualTypeOf<ScenePointerEnter>();
     expectTypeOf<SceneEventMap['nve-scene-pointerleave']['detail']>().toEqualTypeOf<ScenePointerLeave>();
     expectTypeOf<SceneEventMap['nve-scene-ready']>().toEqualTypeOf<CustomEvent<void>>();

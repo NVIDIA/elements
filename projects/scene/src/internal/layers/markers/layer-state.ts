@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import {
   LAYER_CHILD,
   LAYOUT_STRIDE_MISMATCH,
   LAYOUT_VALUE_INVALID,
   type SceneErrorCode
 } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { takeSceneFeatureIdSnapshot, type SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
-import { MarkerInstanceBuffer } from './instance-buffer.js';
-import { getSceneLayerSpec, isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
+import type { PrimitiveKind } from '../../math/primitive-geometry.js';
 import {
   getPackedRecordKind,
   isPackedRecordSource,
@@ -21,12 +22,12 @@ import {
   publishPackedSourceGeneration,
   type PackedPublicationState
 } from '../../records/packed-source-publication.js';
-import { replacePreparedMarkerSource } from '../sources/prepared-record-source.js';
-import type { PrimitiveKind } from '../../math/primitive-geometry.js';
-import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import type { SceneShading } from '../../rendering/lighting.js';
 import type { RangeInterval } from '../../structures/range-set.js';
+import { getSceneLayerSpec, isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
+import { replacePreparedMarkerSource } from '../sources/prepared-record-source.js';
 import type { MarkerBounds } from './bounds.js';
+import { MarkerInstanceBuffer } from './instance-buffer.js';
 
 interface MarkerLayerState extends PackedPublicationState {
   readonly buffer: MarkerInstanceBuffer;
@@ -34,6 +35,7 @@ interface MarkerLayerState extends PackedPublicationState {
   count: number | undefined;
   readonly kind: PrimitiveKind;
   mutationObserver?: MutationObserver;
+  shading: SceneShading;
   source: AnyPackedRecordSource<'marker'> | null;
   version: number;
 }
@@ -48,6 +50,7 @@ export interface MarkerLayerRenderData {
   readonly outlineTransparent: boolean;
   readonly outlineVisible: boolean;
   readonly ready: boolean;
+  readonly shading?: SceneShading;
   readonly transparent: boolean;
   readonly uploadRanges: readonly RangeInterval[];
   readonly version: number;
@@ -55,13 +58,14 @@ export interface MarkerLayerRenderData {
 
 const layerStates = new WeakMap<HTMLElement, MarkerLayerState>();
 
-export function registerMarkerLayer(layer: HTMLElement, kind: PrimitiveKind): void {
+export function registerMarkerLayer(layer: HTMLElement, kind: PrimitiveKind, shading: SceneShading = 'lit'): void {
   layerStates.set(layer, {
     buffer: new MarkerInstanceBuffer(kind),
     childError: false,
     count: undefined,
     kind,
     publicationError: false,
+    shading,
     source: null,
     sourceCount: 0,
     sourceVersion: -1,
@@ -81,6 +85,17 @@ export function disconnectMarkerLayer(layer: HTMLElement): void {
   const state = getLayerState(layer);
   state.mutationObserver?.disconnect();
   state.mutationObserver = undefined;
+}
+
+export function getLayerShading(layer: HTMLElement): SceneShading {
+  return getLayerState(layer).shading;
+}
+
+export function setLayerShading(layer: HTMLElement, shading: SceneShading): void {
+  const state = getLayerState(layer);
+  if (state.shading === shading) return;
+  state.shading = shading;
+  notifyOwningScene(layer);
 }
 
 export function getLayerInstances(layer: HTMLElement): AnyPackedRecordSource<'marker'> | null {
@@ -167,6 +182,7 @@ function createMarkerLayerRenderData(
     outlineTransparent: outlines.transparent,
     outlineVisible: outlinesActive && state.buffer.hasVisibleOutlineAlpha(count),
     ready,
+    shading: state.shading,
     transparent: faces.transparent,
     uploadRanges: ready && options.consumeUploadRanges ? state.buffer.takeUploadRanges() : [],
     version: state.version

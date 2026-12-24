@@ -3,8 +3,14 @@
 
 import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../../composition/frame/opacity.js';
 import { getFrameReference, setFrameReference } from '../../composition/frame/state.js';
+import { notifyOwningScene } from '../../composition/scene/notifications.js';
+import { getLayerInteractive, registerInteractiveLayer, setLayerInteractive } from '../../interaction/layer-state.js';
+import type { SceneInteractionTarget } from '../../interaction/target.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
+import type { ScenePublishOptions } from '../../records/packed-record-source.js';
 import type { LineTopology, LineWidthUnit } from '../lines/data.js';
 import {
   getStreamingLayerCount,
@@ -16,10 +22,6 @@ import {
   type StreamingLayerKind,
   type StreamingLayerSource
 } from './layer-state.js';
-import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import type { SceneInteractionTarget } from '../../interaction/target.js';
-import type { ScenePublishOptions } from '../../records/packed-record-source.js';
-import { getLayerInteractive, registerInteractiveLayer, setLayerInteractive } from '../../interaction/layer-state.js';
 
 /**
  * Shared Lit host for streamed point, line, and triangle layers.
@@ -32,6 +34,19 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
   extends LitElement
   implements SceneInteractionTarget
 {
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /**
    * Names the owning coordinate frame instead of the nearest DOM ancestor frame.
    * Resolves in the nearest model scope, then outward; qualified paths such as arm/tcp

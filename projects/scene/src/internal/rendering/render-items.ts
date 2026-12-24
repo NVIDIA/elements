@@ -2,21 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lineSegmentCount, type LineTopology } from '../algorithms/line-topology.js';
+import { OPAQUE_ALPHA_TOLERANCE } from '../color/alpha.js';
+import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
+import type { LabelScaleUnit } from '../layers/labels/data.js';
+import type { LabelLayerRenderData } from '../layers/labels/layer-state.js';
 import type { LineWidthUnit } from '../layers/lines/data.js';
 import type { MarkerLayerRenderData } from '../layers/markers/layer-state.js';
 import type { MeshRenderData } from '../layers/mesh/render-data.js';
-import type { PointSizeUnit } from '../layers/points/data.js';
-import type { LabelScaleUnit } from '../layers/labels/data.js';
-import type { LabelLayerRenderData } from '../layers/labels/layer-state.js';
+import type { PointShape, PointSizeUnit } from '../layers/points/data.js';
 import type { StreamingLayerRenderData as StreamLayerRenderData } from '../layers/streaming/layer-state.js';
 import type { Matrix4 } from '../math/types.js';
-import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 
-interface FeatureIdentifiedRenderItem {
+interface RenderItemBase {
+  /** Effective frame and layer opacity. Omission preserves the original source alpha. */
+  readonly opacity?: number;
   readonly featureIds?: SceneFeatureIdSnapshot;
 }
 
-export interface MarkerRenderItem extends FeatureIdentifiedRenderItem {
+export interface MarkerRenderItem extends RenderItemBase {
   readonly data: MarkerLayerRenderData;
   readonly frameMatrix: Matrix4;
   readonly interactive: boolean;
@@ -24,7 +27,7 @@ export interface MarkerRenderItem extends FeatureIdentifiedRenderItem {
   readonly type: 'marker';
 }
 
-export interface PointRenderItem extends FeatureIdentifiedRenderItem {
+export interface PointRenderItem extends RenderItemBase {
   readonly data: StreamLayerRenderData;
   readonly frameMatrix: Matrix4;
   readonly interactive: boolean;
@@ -32,10 +35,15 @@ export interface PointRenderItem extends FeatureIdentifiedRenderItem {
   /** CSS pixels or world units, as selected by sizeUnit. */
   readonly size: number;
   readonly sizeUnit: PointSizeUnit;
+  readonly shape?: PointShape;
+  readonly softness?: number;
+  readonly minSize?: number;
+  readonly maxSize?: number;
+  readonly sizes?: Float32Array;
   readonly type: 'point';
 }
 
-export interface LineRenderItem extends FeatureIdentifiedRenderItem {
+export interface LineRenderItem extends RenderItemBase {
   /** Cell count from the origin to each edge of a procedural checkerboard. */
   readonly checkerboard?: number;
   readonly data: StreamLayerRenderData;
@@ -47,7 +55,7 @@ export interface LineRenderItem extends FeatureIdentifiedRenderItem {
   readonly widthUnit: LineWidthUnit;
 }
 
-export interface TriangleRenderItem extends FeatureIdentifiedRenderItem {
+export interface TriangleRenderItem extends RenderItemBase {
   readonly data: StreamLayerRenderData;
   readonly frameMatrix: Matrix4;
   readonly interactive: boolean;
@@ -55,7 +63,7 @@ export interface TriangleRenderItem extends FeatureIdentifiedRenderItem {
   readonly type: 'triangle';
 }
 
-export interface LabelRenderItem extends FeatureIdentifiedRenderItem {
+export interface LabelRenderItem extends RenderItemBase {
   readonly data: LabelLayerRenderData;
   readonly frameMatrix: Matrix4;
   readonly interactive: boolean;
@@ -65,7 +73,7 @@ export interface LabelRenderItem extends FeatureIdentifiedRenderItem {
 }
 
 /** A mesh keeps geometry planar until the lazy mesh renderer uploads it. */
-export interface MeshRenderItem extends FeatureIdentifiedRenderItem {
+export interface MeshRenderItem extends RenderItemBase {
   readonly data: MeshRenderData;
   readonly frameMatrix: Matrix4;
   readonly instances: MarkerLayerRenderData | undefined;
@@ -82,6 +90,11 @@ export type SceneRenderItem =
   | TriangleRenderItem
   | MeshRenderItem;
 
+/** Leave room for interpolation error on either side of the shader's opaque threshold. */
+export function withOpacity(item: SceneRenderItem, opacity: number): SceneRenderItem {
+  return opacity >= 1 - 2 * OPAQUE_ALPHA_TOLERANCE ? item : { ...item, opacity };
+}
+
 export function isLabelRenderItem(item: SceneRenderItem): item is LabelRenderItem {
   return item.type === 'label';
 }
@@ -91,6 +104,8 @@ export function isMarkerRenderItem(item: SceneRenderItem): item is MarkerRenderI
 }
 
 export function markerOutlinePassIsVisible(item: MarkerRenderItem, transparent: boolean): boolean {
+  if (item.opacity === 0) return false;
+  if ((item.opacity ?? 1) < 1) return transparent && item.data.outlineVisible;
   return transparent ? item.data.outlineTransparent : item.data.outlineOpaque;
 }
 
@@ -103,7 +118,7 @@ export function isMeshRenderItem(item: SceneRenderItem): item is MeshRenderItem 
 }
 
 export function isPickableItem(item: SceneRenderItem): boolean {
-  return isMarkerRenderItem(item) || isMeshRenderItem(item) || item.data.pickable;
+  return item.opacity !== 0 && (isMarkerRenderItem(item) || isMeshRenderItem(item) || item.data.pickable);
 }
 
 export function isInteractiveItem(item: SceneRenderItem): boolean {
@@ -115,6 +130,11 @@ export function hasPickTargets(items: readonly SceneRenderItem[]): boolean {
 }
 
 export function isTransparentItem(item: SceneRenderItem): boolean {
+  if (item.opacity === 0) return false;
+  if (item.type === 'point' && item.data.opaque && (item.softness ?? 0) > 0) return true;
+  if ((item.opacity ?? 1) < 1) {
+    if (hasOpaqueSource(item) || (isMarkerRenderItem(item) && item.data.outlineOpaque)) return true;
+  }
   if (isMeshRenderItem(item) && !item.data.identityInstance) {
     return item.instances?.transparent === true || (item.instances?.opaque === true && item.data.transparent);
   }
@@ -123,7 +143,16 @@ export function isTransparentItem(item: SceneRenderItem): boolean {
 
 /** Texture and material alpha can reduce instance opacity but cannot increase it. */
 export function isOpaqueItem(item: SceneRenderItem): boolean {
+  return (item.opacity ?? 1) === 1 && hasOpaqueSource(item);
+}
+
+function hasOpaqueSource(item: SceneRenderItem): boolean {
   return isMeshRenderItem(item) ? item.data.identityInstance || item.instances?.opaque === true : item.data.opaque;
+}
+
+export function pointPipeline(item: PointRenderItem): 'point' | 'styledPoint' | 'sizedPoint' {
+  if (item.sizes) return 'sizedPoint';
+  return item.shape === 'circle' || item.minSize || item.maxSize ? 'styledPoint' : 'point';
 }
 
 export function getStreamSize(item: PointRenderItem | LineRenderItem | TriangleRenderItem): number {

@@ -1,15 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { createMarkerShader, createOutlineShader } from '../../layers/markers/pipelines.js';
-import { createMeshShader } from '../../layers/mesh/pipelines.js';
 import type {
   SceneGPURenderPipelineDevice,
   SceneGPURenderPipeline,
   SceneGPUVertexBufferLayout
 } from '../../gpu/platform.js';
+import { createMarkerShader, createOutlineShader } from '../../layers/markers/pipelines.js';
+import { createMeshShader } from '../../layers/mesh/pipelines.js';
 import { LINE_PICK_SHADER, createPointShader, createTriangleShader } from '../stream-pipelines.js';
-import { MARKER_VERTEX_LAYOUTS, MESH_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS } from '../vertex-layouts.js';
+import {
+  MARKER_VERTEX_LAYOUTS,
+  MESH_VERTEX_LAYOUTS,
+  OUTLINE_VERTEX_LAYOUTS,
+  POINT_SIZE_LAYOUTS
+} from '../vertex-layouts.js';
 
 export interface PickPipelines {
   readonly line: PickPipelinePair;
@@ -17,6 +22,8 @@ export interface PickPipelines {
   readonly mesh: PickPipelinePair;
   readonly outline: PickPipelinePair;
   readonly point: PickPipelinePair;
+  readonly styledPoint: PickPipelinePair;
+  readonly sizedPoint: PickPipelinePair;
   readonly triangle: PickPipelinePair;
 }
 
@@ -35,6 +42,8 @@ interface PickPipelineOptions {
 
 /** Creates lazy ID/depth pipelines that match the color pass topology and culling rules. */
 export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickPipelines {
+  let styledPoint: PickPipelinePair | undefined;
+  let sizedPoint: PickPipelinePair | undefined;
   return {
     line: createPair(device, { code: LINE_PICK_SHADER }),
     marker: createPair(device, {
@@ -50,6 +59,17 @@ export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickP
       topology: 'line-list'
     }),
     point: createPair(device, { code: createPointShader({ pass: 'pick' }) }),
+    get styledPoint() {
+      return (styledPoint ??= createPair(device, {
+        code: createPointShader({ pass: 'pick', variant: 'styledPoint' })
+      }));
+    },
+    get sizedPoint() {
+      return (sizedPoint ??= createPair(device, {
+        code: createPointShader({ pass: 'pick', variant: 'sizedPoint' }),
+        buffers: POINT_SIZE_LAYOUTS
+      }));
+    },
     triangle: createPair(device, { code: createTriangleShader({ pass: 'pick' }) })
   };
 }

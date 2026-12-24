@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { motionOffsetMs, readRefreshRate, seekOffsetMs, observeSubmissions, waitUntil } from './browser.js';
+import { cloudSizes } from './cloud-sizes.js';
 import {
   boxCount,
   boxProbeFeature,
@@ -13,9 +15,7 @@ import {
   pickProbe,
   targetProbes
 } from './fixtures.js';
-import { cloudSizes } from './cloud-sizes.js';
 import { createCloudLookahead } from './lookahead.js';
-import { motionOffsetMs, readRefreshRate, seekOffsetMs, submissionEvent, waitUntil } from './browser.js';
 
 const width = 1280;
 const height = 720;
@@ -164,7 +164,7 @@ async function runPlayback(durationMs, samples, refreshHz, prepared) {
 
   const controller = new AbortController();
   const signal = controller.signal;
-  scene.addEventListener(submissionEvent, onSubmit, { signal });
+  observeSubmissions(scene, onSubmit, { signal });
   try {
     const [, cameraTimes, pickTimes] = await Promise.all([
       playStreams(streams, origin, durationMs, signal, lookahead),
@@ -375,7 +375,7 @@ async function submit(publish) {
   try {
     const submitted = new Promise((resolve, reject) => {
       timer = setTimeout(() => reject(new Error('Scene did not submit the color frame within five seconds.')), 5000);
-      scene.addEventListener(submissionEvent, () => resolve(performance.now()), {
+      observeSubmissions(scene, () => resolve(performance.now()), {
         once: true,
         signal: controller.signal
       });

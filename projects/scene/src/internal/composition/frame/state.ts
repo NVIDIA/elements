@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { bindFrameConstraints, hasFrameConstraintFailure } from './constraints.js';
-import { invalidatePointCache } from './point-cache.js';
-import { resolveFrameName } from './registry.js';
-import { captureJointConnections, reportJointConnections } from '../joint/connections.js';
+import { findParentCycles } from '../../algorithms/parent-graph.js';
+import { FRAME_UNRESOLVED } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import type { Mat4, PreciseMat4, ScenePose, Vec3 } from '../../math/types.js';
-import { notifyOwningScene } from '../scene/notifications.js';
-import { FRAME_UNRESOLVED } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { findParentCycles } from '../../algorithms/parent-graph.js';
 import { ParentEvaluation } from '../../structures/parent-evaluation.js';
+import { captureJointConnections, reportJointConnections } from '../joint/connections.js';
+import { notifyOwningScene } from '../scene/notifications.js';
+import { bindFrameConstraints, hasFrameConstraintFailure } from './constraints.js';
+import { getLocalOpacity } from './opacity.js';
+import { invalidatePointCache } from './point-cache.js';
+import { resolveFrameName } from './registry.js';
 
 interface FrameTransform extends ScenePose {
   readonly localMatrix: PreciseMat4;
@@ -30,6 +31,7 @@ const frameStates = new WeakMap<HTMLElement, FrameState>();
 
 /** Memoizes DOM ancestry for one synchronous render snapshot. Create a new instance after edits. */
 export class FrameEvaluation {
+  #opacity?: ParentEvaluation<HTMLElement, number>;
   #matrices?: ParentEvaluation<HTMLElement, PreciseMat4 | null>;
   #validity?: ParentEvaluation<HTMLElement, boolean>;
   #visibility?: ParentEvaluation<HTMLElement, boolean>;
@@ -52,6 +54,18 @@ export class FrameEvaluation {
       reduce: (ancestor, parent) => this.#compose(ancestor, parent)
     });
     return this.#matrices.get(element);
+  }
+
+  /** Opacity follows the transform parent, including named references, and stops at the scene. */
+  getOpacity(element: HTMLElement): number {
+    this.#initializeFor(element);
+    this.#opacity ??= new ParentEvaluation({
+      getParent: ancestor => this.#getParent(ancestor),
+      rootValue: 1,
+      invalidValue: 0,
+      reduce: (ancestor, parent) => parent * getLocalOpacity(ancestor)
+    });
+    return this.#opacity.get(element);
   }
 
   isValid(element: HTMLElement): boolean {

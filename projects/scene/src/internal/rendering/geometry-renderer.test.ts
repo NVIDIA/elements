@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createGpu, createMarkerItem } from '../../../test/rendering.js';
 import { composePreciseMat4, identityMat4 } from '../math/mat4.js';
 import { GeometryRenderer } from './geometry-renderer.js';
@@ -72,5 +73,42 @@ describe('GeometryRenderer', () => {
     }
     projection[0] = Number.MAX_VALUE;
     expect(() => renderer?.prepare([item], projection)).toThrow('finite Float32');
+  });
+
+  it('reuses each marker shading pipeline without uploading uniforms or geometry on a mode switch', async () => {
+    const gpu = createGpu();
+    renderer = new GeometryRenderer(vi.fn());
+    renderer.initialize(document.createElement('canvas'), gpu.device, 'bgra8unorm');
+    const item = createMarkerItem();
+    const projection = identityMat4();
+    const writeBuffer = vi.spyOn(gpu.device.queue, 'writeBuffer');
+    const createPipeline = vi.spyOn(gpu.device, 'createRenderPipeline');
+    renderer.prepare([item], projection);
+    await vi.waitFor(() => expect(renderer?.readyFor([item])).toBe(true));
+    renderer.prepare([item], projection);
+    renderer.drawItems(gpu.pass, [item], false);
+    const lit: unknown = gpu.pass.setPipeline.mock.lastCall?.[0];
+    expect(lit).toBeDefined();
+    const bufferCount = gpu.buffers.length;
+    writeBuffer.mockClear();
+    createPipeline.mockClear();
+
+    const unlitItem = { ...item, data: { ...item.data, shading: 'unlit' as const, uploadRanges: [] } };
+    const litItem = { ...item, data: { ...item.data, shading: 'lit' as const, uploadRanges: [] } };
+    renderer.prepare([unlitItem], projection);
+    renderer.drawItems(gpu.pass, [unlitItem], false);
+    const unlit: unknown = gpu.pass.setPipeline.mock.lastCall?.[0];
+    expect(createPipeline).toHaveBeenCalledTimes(4);
+    expect(unlit).toBeDefined();
+    expect(unlit).not.toBe(lit);
+    createPipeline.mockClear();
+    for (const next of [litItem, unlitItem]) {
+      renderer.prepare([next], projection);
+      renderer.drawItems(gpu.pass, [next], false);
+      expect(gpu.pass.setPipeline.mock.lastCall?.[0]).toBe(next === litItem ? lit : unlit);
+    }
+    expect(createPipeline).not.toHaveBeenCalled();
+    expect(writeBuffer).not.toHaveBeenCalled();
+    expect(gpu.buffers).toHaveLength(bufferCount);
   });
 });

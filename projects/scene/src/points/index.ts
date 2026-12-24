@@ -3,4 +3,4 @@
 
 export * from './points.js';
 export * from '../internal/layers/points/buffer.js';
-export type { PointSizeUnit } from '../internal/layers/points/data.js';
+export type { PointShape, PointSizeUnit } from '../internal/layers/points/data.js';

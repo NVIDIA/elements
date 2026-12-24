@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
 import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline } from '../../gpu/platform.js';
 import { ROTATE_BY_QUATERNION_WGSL } from '../../math/quaternion.js';
 import { MARKER_WGSL } from '../../records/layouts/wgsl.js';
-import { DEFAULT_LIGHTING_WGSL } from '../../rendering/lighting.js';
+import { DEFAULT_LIGHTING_WGSL, type SceneShading } from '../../rendering/lighting.js';
 import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
 import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
 import { MESH_VERTEX_LAYOUTS } from '../../rendering/vertex-layouts.js';
-import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
 
 export interface MeshPipelines {
   readonly lit: MeshPipelinePair;
@@ -23,7 +23,7 @@ interface MeshPipelinePair {
 /** Creates the mesh pipelines only after a scene first contains a mesh. */
 export function createMeshPipelines(device: SceneGPURenderPipelineDevice, format: string): MeshPipelines {
   const module = device.createShaderModule({ code: MESH_SHADER });
-  const create = (transparent: boolean, shading: 'lit' | 'unlit') =>
+  const create = (transparent: boolean, shading: SceneShading) =>
     device.createRenderPipeline({
       layout: 'auto',
       vertex: {

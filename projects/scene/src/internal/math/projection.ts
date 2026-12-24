@@ -5,7 +5,8 @@ import { composePreciseMat4, multiplyMat4Vec4 } from './mat4.js';
 import { normalizeQuaternion } from './quaternion.js';
 import type { Matrix4, PreciseMat4, ScenePose, Vec3 } from './types.js';
 
-interface ViewportSize {
+/** Dimensions in the same units as viewport coordinates, typically pixels. */
+export interface SceneViewport {
   readonly width: number;
   readonly height: number;
 }
@@ -119,12 +120,12 @@ function assertAspect(aspect: number): void {
 }
 
 /** Converts top-left viewport coordinates to NDC, preserving zero-to-one depth. Callers supply positive sizes. */
-export function viewportToNdc(point: Readonly<Vec3>, size: ViewportSize): Vec3 {
+export function viewportToNdc(point: Readonly<Vec3>, size: SceneViewport): Vec3 {
   return [(point[0] / size.width) * 2 - 1, 1 - (point[1] / size.height) * 2, point[2]];
 }
 
 /** Converts NDC to top-left viewport coordinates, preserving depth. Callers supply positive sizes. */
-export function ndcToViewport(point: Readonly<Vec3>, size: ViewportSize): Vec3 {
+export function ndcToViewport(point: Readonly<Vec3>, size: SceneViewport): Vec3 {
   return [((point[0] + 1) / 2) * size.width, ((1 - point[1]) / 2) * size.height, point[2]];
 }
 

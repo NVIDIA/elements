@@ -3,22 +3,39 @@
 
 import { LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { createCSSColorConverter, normalizeCSSColor, type CSSColor } from '../internal/color/color.js';
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
+import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+import { HEIGHTFIELD_GRID } from '../internal/diagnostics/errors.js';
+import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import {
+  getElementFeatureId,
+  registerElementFeatureId,
+  sceneFeatureIdConverter,
+  setElementFeatureId
+} from '../internal/interaction/element-feature-id.js';
+import {
+  getLayerInteractive,
+  registerInteractiveLayer,
+  setLayerInteractive
+} from '../internal/interaction/layer-state.js';
+import type { SceneInteractionTarget } from '../internal/interaction/target.js';
+import { prepareHeightfieldCapture } from '../internal/layers/heightfield/capture.js';
 import {
   applyCapturedHeightfieldGrid,
   connectHeightfieldLayer,
   disconnectHeightfieldLayer,
   getHeightfieldLayerSampler,
+  getHeightfieldShading,
+  publishHeightfieldLayer,
   registerHeightfieldLayer,
   setHeightfieldLayerColor,
-  setHeightfieldLayerGrid
+  setHeightfieldLayerGrid,
+  setHeightfieldShading
 } from '../internal/layers/heightfield/layer-state.js';
-import { prepareHeightfieldCapture } from '../internal/layers/heightfield/capture.js';
-import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
-import { HEIGHTFIELD_GRID } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
 import {
   drape,
   drapeToSurface,
@@ -29,21 +46,11 @@ import {
   surfaceNormalAt,
   surfaceSlopeAt
 } from '../internal/layers/heightfield/query.js';
+import type { HeightfieldGrid, HeightfieldRegion } from '../internal/layers/heightfield/types.js';
 import type { Vec3 } from '../internal/math/types.js';
-import type { HeightfieldGrid } from '../internal/layers/heightfield/types.js';
-import type { SceneInteractionTarget } from '../internal/interaction/target.js';
-import {
-  getLayerInteractive,
-  registerInteractiveLayer,
-  setLayerInteractive
-} from '../internal/interaction/layer-state.js';
+import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
+import { normalizeShading, type SceneShading } from '../internal/rendering/lighting.js';
 import styles from '../internal/dom/host.css?inline';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
 
 const DEFAULT_COLOR = {
   rgba: [128 / 255, 128 / 255, 128 / 255, 1],
@@ -64,6 +71,32 @@ const colorConverter = createCSSColorConverter(DEFAULT_COLOR);
  * @stable false
  */
 export class SceneHeightfield extends LitElement implements SceneInteractionTarget {
+  /**
+   * Selects lit shading for relief or unlit shading for data colors independent of slope.
+   * Defaults to lit. Invalid values restore lit shading. Changes preserve samples, tint, opacity, and picking.
+   */
+  @property({ type: String })
+  get shading(): SceneShading {
+    return getHeightfieldShading(this);
+  }
+
+  set shading(value: SceneShading) {
+    setHeightfieldShading(this, normalizeShading(value));
+  }
+
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /** Names the owning coordinate frame; an omitted value uses DOM ancestry. */
   @property({ type: String })
   get frame(): string | null {
@@ -114,7 +147,7 @@ export class SceneHeightfield extends LitElement implements SceneInteractionTarg
   /**
    * The uniformly spaced elevation data to capture, or null to render nothing.
    * Keep input unchanged until loadComplete settles. Large captures yield between bounded
-   * tasks and retain accepted terrain and queries until success. Reassign grid to publish edits.
+   * tasks and retain accepted terrain and queries until success. Call publish() to update samples.
    */
   @property({ attribute: false })
   get grid(): HeightfieldGrid | null {
@@ -133,6 +166,17 @@ export class SceneHeightfield extends LitElement implements SceneInteractionTarg
     this.#capture.cancel();
     this.#grid = value;
     this.requestUpdate('grid', previous);
+  }
+
+  /**
+   * Copies heights and optional colors from the accepted grid before returning. Omit the
+   * rectangle to update all samples. Use zero-based column and row indices with positive
+   * integer width and height. Invalid edits throw and preserve the last accepted samples.
+   * A successful publication supersedes a pending grid replacement.
+   */
+  publish(region?: HeightfieldRegion): void {
+    publishHeightfieldLayer(this, this.#grid, region);
+    this.#capture.cancel();
   }
 
   /** Resolves after current grid capture; rejects pending capture failures or cancellation. */

@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { isFiniteVec3 } from '../../math/tuples.js';
-import type { PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
 import { multiplyPreciseMat4 } from '../../math/mat4.js';
-import { normalizeQuaternion } from '../../math/quaternion.js';
 import {
   assertClippingDistances,
   createCameraViewMatrix,
   createOrthographicMatrix,
   createPerspectiveMatrix
 } from '../../math/projection.js';
+import { normalizeQuaternion } from '../../math/quaternion.js';
+import { isFiniteVec3 } from '../../math/tuples.js';
+import type { PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
 
 export const DEFAULT_NEAR = 0.01;
 export const DEFAULT_FAR = 10_000;
@@ -158,6 +158,22 @@ export function cameraEye(state: OrbitCameraState): Vec3 {
   ];
 }
 
+/**
+ * Creates a world-space optical pose whose +Z points from eye to target and −Y follows
+ * the perpendicular component of up. Throws RangeError for nonfinite vectors, coincident
+ * positions, zero up, or a parallel or nearly parallel up direction.
+ */
+export function createLookAtPose(eye: Readonly<Vec3>, target: Readonly<Vec3>, up: Readonly<Vec3>): ScenePose {
+  assertVec3(eye, 'eye');
+  assertVec3(target, 'target');
+  assertVec3(up, 'up');
+  const forward = normalizeDirection([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+  return {
+    position: [...eye],
+    orientation: createCameraOrientation(forward, normalizeDirection(up), Number.EPSILON)
+  };
+}
+
 export function orbitCameraStateToCameraState(state: OrbitCameraState): SceneCameraState {
   assertOrbitCameraState(state);
   const position = cameraEye(state);
@@ -169,11 +185,8 @@ export function orbitCameraStateToCameraState(state: OrbitCameraState): SceneCam
   ];
   const referenceUp: Vec3 =
     Math.abs(Math.sin(state.offset.polarAngle)) < 1e-4 ? [Math.cos(azimuth), Math.sin(azimuth), 0] : [0, 0, 1];
-  const right = normalize(cross(forward, referenceUp));
-  const up = cross(right, forward);
-  const down: Vec3 = [-up[0], -up[1], -up[2]];
   return {
-    pose: { position, orientation: quaternionFromBasis(right, down, forward) },
+    pose: { position, orientation: createCameraOrientation(forward, referenceUp) },
     projection: copyCameraProjection(state.projection)
   };
 }
@@ -300,6 +313,19 @@ export function quaternionFromBasis(right: Vec3, down: Vec3, forward: Vec3): Qua
   return normalizeQuaternion(quaternion);
 }
 
+function createCameraOrientation(forward: Vec3, referenceUp: Vec3, minimumSeparation = 0): Quaternion {
+  const right = normalize(cross(forward, referenceUp), minimumSeparation);
+  const [upX, upY, upZ] = cross(right, forward);
+  return quaternionFromBasis(right, [-upX, -upY, -upZ], forward);
+}
+
+function normalizeDirection(vector: Readonly<Vec3>): Vec3 {
+  // Keep the direction independent of the magnitude of the supplied vector.
+  const scale = Math.max(Math.abs(vector[0]), Math.abs(vector[1]), Math.abs(vector[2]));
+  if (!Number.isFinite(scale) || scale === 0) throw new RangeError('Camera direction is degenerate.');
+  return normalize([vector[0] / scale, vector[1] / scale, vector[2] / scale]);
+}
+
 function cross(left: Readonly<Vec3>, right: Readonly<Vec3>): Vec3 {
   return [
     left[1] * right[2] - left[2] * right[1],
@@ -308,9 +334,9 @@ function cross(left: Readonly<Vec3>, right: Readonly<Vec3>): Vec3 {
   ];
 }
 
-function normalize(vector: Vec3): Vec3 {
+function normalize(vector: Vec3, minimumLength = 0): Vec3 {
   const length = Math.hypot(...vector);
-  if (!Number.isFinite(length) || length === 0) throw new RangeError('Camera basis is degenerate.');
+  if (!Number.isFinite(length) || length <= minimumLength) throw new RangeError('Camera basis is degenerate.');
   return [vector[0] / length, vector[1] / length, vector[2] / length];
 }
 

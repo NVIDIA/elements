@@ -3,8 +3,20 @@
 
 import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
+import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+import { notifyOwningScene } from '../internal/composition/scene/notifications.js';
+import {
+  getLayerInteractive,
+  registerInteractiveLayer,
+  setLayerInteractive
+} from '../internal/interaction/layer-state.js';
+import type { SceneInteractionTarget } from '../internal/interaction/target.js';
+import type { LabelSource } from '../internal/layers/labels/buffer.js';
+import { normalizeLabelScaleUnit, type LabelScaleUnit } from '../internal/layers/labels/data.js';
 import {
   getLabelLayerCount,
   getLabelLayerSource,
@@ -13,17 +25,8 @@ import {
   setLabelLayerCount,
   setLabelLayerSource
 } from '../internal/layers/labels/layer-state.js';
-import { normalizeLabelScaleUnit, type LabelScaleUnit } from '../internal/layers/labels/data.js';
 import { LABEL } from '../internal/records/layouts/built-ins.js';
-import { notifyOwningScene } from '../internal/composition/scene/notifications.js';
-import type { LabelSource } from '../internal/layers/labels/buffer.js';
-import type { SceneInteractionTarget } from '../internal/interaction/target.js';
 import type { ScenePublishOptions } from '../internal/records/packed-record-source.js';
-import {
-  getLayerInteractive,
-  registerInteractiveLayer,
-  setLayerInteractive
-} from '../internal/interaction/layer-state.js';
 import styles from '../internal/dom/host.css?inline';
 
 const scaleUnitConverter = { fromAttribute: normalizeLabelScaleUnit };
@@ -40,6 +43,19 @@ const scaleUnitConverter = { fromAttribute: normalizeLabelScaleUnit };
  * @stable false
  */
 export class SceneLabels extends LitElement implements SceneInteractionTarget {
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /** Names the owning coordinate frame; an omitted value uses DOM ancestry. */
   @property({ type: String })
   get frame(): string | null {

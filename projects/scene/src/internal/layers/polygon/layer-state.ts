@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { POLYGON_GEOMETRY } from '../../diagnostics/errors.js';
-import { sameRGBA } from '../../color/rgba.js';
 import { EMPTY_ALPHA_SUMMARY } from '../../color/alpha.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { getLayerCount, getLayerInstances } from '../markers/layer-state.js';
-import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
+import { sameRGBA } from '../../color/rgba.js';
 import type { RGBA } from '../../color/types.js';
+import { notifyOwningScene } from '../../composition/scene/notifications.js';
+import { POLYGON_GEOMETRY } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { getLayerCount, getLayerInstances, getLayerShading } from '../markers/layer-state.js';
+import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
 import { compilePolygon, type CompiledPolygon } from './compile.js';
 
 interface PolygonState {
@@ -86,7 +86,7 @@ export function takePolygonLayerRenderData(layer: HTMLElement): MeshRenderData {
     indices: compiled?.indices ?? null,
     normals: compiled?.normals ?? null,
     positions: compiled?.positions ?? null,
-    shading: 'unlit',
+    shading: getLayerShading(layer),
     texture: null,
     topologyVersion: state.topologyVersion,
     uvs: null,

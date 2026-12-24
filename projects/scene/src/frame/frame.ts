@@ -3,11 +3,13 @@
 
 import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
+import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
-import { FRAME_TRANSFORM } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import {
   clearFrameTransform,
   getFramePose,
@@ -17,9 +19,10 @@ import {
   setFrameTransform,
   notifyFrameStateChange
 } from '../internal/composition/frame/state.js';
-import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
+import { FRAME_TRANSFORM } from '../internal/diagnostics/errors.js';
+import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
 import { isFiniteQuaternion, toFiniteVec3 } from '../internal/math/tuples.js';
-import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
+import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
 import styles from '../internal/dom/host.css?inline';
 
 /**
@@ -33,6 +36,19 @@ import styles from '../internal/dom/host.css?inline';
  * @stable false
  */
 export class SceneFrame extends LitElement {
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /**
    * Named transform parent for position and orientation; omission uses DOM
    * ancestry. Lookup searches the nearest model scope then outward; arm/tcp qualifies a

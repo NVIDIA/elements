@@ -69,16 +69,17 @@ function selectSource(hit: ScenePickHit) {
 
 Use `getClientPoint()` with a frame to anchor an overlay to rendered geometry. Local and world projection both use the last color submission. Projection returns `null` until that submission matches the current canvas size. Map viewport coordinates in the application when the DOM rotates the canvas or applies perspective.
 
-{% api 'nve-scene' 'event' 'nve-scene-frame-submitted' %}
+{% api 'nve-scene' 'property' 'renderComplete' %}
+
+After changing the camera or geometry, await `scene.renderComplete` before projecting an overlay or capturing the scene. To follow camera movement, run the overlay update on `nve-scene-camera-change`. Wait for any separate HTML updates before capturing the page.
 
 ```js
-scene.addEventListener('nve-scene-frame-submitted', () => {
-  const point = scene.getClientPoint([2, 1, 0.5], { frame });
-  tooltip.hidden = point?.visibility !== 'visible';
-  if (point?.visibility === 'visible') {
-    tooltip.style.transform = `translate(${point.clientX}px, ${point.clientY}px)`;
-  }
-});
+await scene.renderComplete;
+const point = scene.getClientPoint([2, 1, 0.5], { frame });
+tooltip.hidden = point?.visibility !== 'visible';
+if (point?.visibility === 'visible') {
+  tooltip.style.transform = `translate(${point.clientX}px, ${point.clientY}px)`;
+}
 ```
 
 {% api 'nve-scene-frame' 'method' 'getLocalPoint' %}

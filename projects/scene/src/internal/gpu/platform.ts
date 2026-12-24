@@ -47,6 +47,7 @@ export interface SceneGPUShaderModuleDescriptor {
 }
 
 export interface SceneGPUVertexBufferLayout {
+  readonly stepMode?: 'vertex' | 'instance';
   readonly arrayStride: number;
   readonly attributes: readonly { readonly format: string; readonly offset: number; readonly shaderLocation: number }[];
 }

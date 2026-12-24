@@ -3,24 +3,24 @@
 
 import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID, TRIANGLES_COUNT } from '../../diagnostics/errors.js';
 import { POINT } from '../../records/layouts/built-ins.js';
+import { getFieldOffset, type FieldSpec, type LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import type { WriteDeferredRecords } from '../../records/packed-record-buffer.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
-import { getFieldOffset, type FieldSpec, type LayoutDescriptor } from '../../records/layouts/define-layout.js';
-import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
-import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
-import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
-import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
 import {
   capturePackedPublication,
   createRecordRangeValidator,
   type PackedSourcePublication
 } from '../../records/packed-source-publication.js';
+import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
+import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
+import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
+import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
 
 export type VertexStreamIssue = typeof LAYOUT_STRIDE_MISMATCH | typeof LAYOUT_VALUE_INVALID | typeof TRIANGLES_COUNT;
 
 export interface PlanarPoints {
-  readonly xyz: DataView;
-  readonly rgba: DataView;
+  readonly xyz: Float32Array;
+  readonly rgba: Uint8Array;
 }
 
 export interface PreparedVertexSnapshot {
@@ -731,26 +731,41 @@ function usesDefaultRecordRules(options: {
   );
 }
 
-function uniformPlanarFlags(xyz: DataView, rgba: DataView, count: number): number {
-  let passes = 0;
-  for (let index = 0; index < count; index++) {
-    const offset = index * 12;
-    // Three finite float32 values cannot overflow a JavaScript number.
-    if (
-      !Number.isFinite(
-        xyz.getFloat32(offset, true) + xyz.getFloat32(offset + 4, true) + xyz.getFloat32(offset + 8, true)
-      )
-    )
-      return 0;
-    passes |= rgba.getUint8(index * 4 + 3) === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD;
-    if (passes === (OPAQUE_RECORD | TRANSPARENT_RECORD)) return 0;
+function uniformPlanarFlags(positions: Float32Array, colors: Uint8Array, count: number): number {
+  const opaque = colors[3] === 255;
+  let index = 0;
+  // Check four points per branch. Finite float32 coordinates cannot overflow a double.
+  for (; index + 4 <= count; index += 4) {
+    const offset = index * 3;
+    const sum =
+      coordinateSum(positions, offset) +
+      coordinateSum(positions, offset + 3) +
+      coordinateSum(positions, offset + 6) +
+      coordinateSum(positions, offset + 9);
+    if (!Number.isFinite(sum) || !hasUniformAlpha(colors, index * 4, opaque)) return 0;
   }
-  return passes;
+  for (; index < count; index++) {
+    if (!Number.isFinite(coordinateSum(positions, index * 3)) || (colors[index * 4 + 3] === 255) !== opaque) return 0;
+  }
+  return opaque ? OPAQUE_RECORD : TRANSPARENT_RECORD;
+}
+
+function coordinateSum(positions: Float32Array, offset: number): number {
+  return (positions[offset] ?? NaN) + (positions[offset + 1] ?? NaN) + (positions[offset + 2] ?? NaN);
+}
+
+function hasUniformAlpha(colors: Uint8Array, offset: number, opaque: boolean): boolean {
+  return (
+    (colors[offset + 3] === 255) === opaque &&
+    (colors[offset + 7] === 255) === opaque &&
+    (colors[offset + 11] === 255) === opaque &&
+    (colors[offset + 15] === 255) === opaque
+  );
 }
 
 function copyPlanes(snapshot: Uint8Array, { xyz, rgba }: PlanarPoints): void {
   snapshot.set(getArrayBufferViewBytes(xyz));
-  snapshot.set(getArrayBufferViewBytes(rgba), getPlanarColorOffset(snapshot));
+  snapshot.set(rgba, getPlanarColorOffset(snapshot));
 }
 
 function getPlanarColorOffset(snapshot: Uint8Array): number {
@@ -758,27 +773,28 @@ function getPlanarColorOffset(snapshot: Uint8Array): number {
 }
 
 function packSnapshot(bytes: Uint8Array, snapshot: Uint8Array, { start, count }: RecordPublicationRange): void {
-  const xyz = new DataView(snapshot.buffer, snapshot.byteOffset + start * 12, count * 12);
+  const xyz = new Float32Array(snapshot.buffer, snapshot.byteOffset + start * 12, count * 3);
   const colorOffset = snapshot.byteOffset + getPlanarColorOffset(snapshot) + start * 4;
-  const rgba = new DataView(snapshot.buffer, colorOffset, count * 4);
+  const rgba = new Uint8Array(snapshot.buffer, colorOffset, count * 4);
   packPlanarPoints(bytes.subarray(start * POINT.stride), { xyz, rgba }, count);
 }
 
 /** Write the complete producer edit even when a coordinate invalidates the candidate snapshot. */
 function packPlanarPoints(bytes: Uint8Array, { xyz, rgba }: PlanarPoints, count: number): number {
   const records = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const colors = new DataView(rgba.buffer, rgba.byteOffset, rgba.byteLength);
   let passes = 0;
   for (let index = 0; index < count; index++) {
-    const x = xyz.getFloat32(index * 12, PLATFORM_IS_LITTLE_ENDIAN);
-    const y = xyz.getFloat32(index * 12 + 4, PLATFORM_IS_LITTLE_ENDIAN);
-    const z = xyz.getFloat32(index * 12 + 8, PLATFORM_IS_LITTLE_ENDIAN);
+    const positionX = xyz[index * 3] ?? NaN;
+    const positionY = xyz[index * 3 + 1] ?? NaN;
+    const positionZ = xyz[index * 3 + 2] ?? NaN;
     // Three finite float32 values cannot overflow a JavaScript number.
-    if (!Number.isFinite(x + y + z)) passes |= INVALID_RECORD;
-    const color = rgba.getUint32(index * 4, true);
+    if (!Number.isFinite(positionX + positionY + positionZ)) passes |= INVALID_RECORD;
+    const color = colors.getUint32(index * 4, true);
     const offset = index * POINT.stride;
-    records.setFloat32(offset, x, true);
-    records.setFloat32(offset + 4, y, true);
-    records.setFloat32(offset + 8, z, true);
+    records.setFloat32(offset, positionX, true);
+    records.setFloat32(offset + 4, positionY, true);
+    records.setFloat32(offset + 8, positionZ, true);
     records.setUint32(offset + 12, color, true);
     passes |= color >>> 24 === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD;
   }

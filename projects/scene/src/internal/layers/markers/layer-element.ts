@@ -3,10 +3,14 @@
 
 import { LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../../composition/frame/opacity.js';
 import { getFrameReference, setFrameReference } from '../../composition/frame/state.js';
 import { LAYER_SOURCE_INVALID } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { getLayerInteractive, registerInteractiveLayer, setLayerInteractive } from '../../interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../../interaction/target.js';
+import type { PrimitiveKind } from '../../math/primitive-geometry.js';
 import {
   getPackedRecordKind,
   isExternalPackedRecordSource,
@@ -15,23 +19,25 @@ import {
   type ExternalMarkerSource,
   type SceneMarkerPublishOptions
 } from '../../records/packed-record-source.js';
-import type { PrimitiveKind } from '../../math/primitive-geometry.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { normalizeShading, type SceneShading } from '../../rendering/lighting.js';
 import {
   connectMarkerLayer,
   disconnectMarkerLayer,
   getLayerCount,
   getLayerInstances,
+  getLayerShading,
   publishLayerInstances,
   registerMarkerLayer,
   setLayerCount,
-  setLayerInstances
+  setLayerInstances,
+  setLayerShading
 } from './layer-state.js';
 import { getSemanticMarkerKind, type SemanticMarkerKind } from './semantic-brand.js';
 
 interface MarkerLayerSourceConfig<Source extends AnyPackedRecordSource<'marker'>, Init> {
   readonly create: (records: readonly Init[]) => Source;
   readonly kind: SemanticMarkerKind;
+  readonly defaultShading?: SceneShading;
 }
 
 /**
@@ -43,6 +49,33 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
   extends LitElement
   implements SceneInteractionTarget
 {
+  /**
+   * Selects lit shading for depth cues or unlit shading for data colors independent of surface orientation.
+   * Polygons default to unlit. Other surfaces default to lit. Invalid values restore the layer default.
+   * A body controls shading for all its parts. Changes preserve geometry, tint, opacity, and picking.
+   */
+  @property({ type: String })
+  get shading(): SceneShading {
+    return getLayerShading(this);
+  }
+
+  set shading(value: SceneShading) {
+    setLayerShading(this, normalizeShading(value, this.#sourceConfig.defaultShading));
+  }
+
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   /**
    * Names the owning coordinate frame instead of the nearest DOM ancestor frame.
    * Resolves in the nearest model scope, then outward; qualified paths such as arm/tcp
@@ -71,7 +104,7 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
     super();
     this.#sourceConfig = sourceConfig;
     registerInteractiveLayer(this);
-    registerMarkerLayer(this, kind);
+    registerMarkerLayer(this, kind, sourceConfig.defaultShading);
   }
 
   /**

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 import { MARKER_COMPACTION_SHADER, writeMarkerCompactionUniforms } from '../internal/layers/markers/compaction.js';
+import { DEFAULT_LAYER_UNIFORM_LENGTH } from '../internal/rendering/partition-resources.js';
 
 describe('scene cubes visual runtime', () => {
   test('should render a known cube in the real WebGPU profile', async () => {
@@ -177,11 +179,13 @@ describe('scene cubes visual runtime', () => {
           await scene.pick(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
           layer.publish();
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          return {
-            compaction,
-            beforePick,
-            afterPick: await readCenterPixel(canvas)
-          };
+          const afterPick = await readCenterPixel(canvas);
+          layer.opacity = 0.25;
+          await scene.renderComplete;
+          const faded = await readCenterPixel(canvas);
+          layer.opacity = 1;
+          await scene.renderComplete;
+          return { compaction, beforePick, afterPick, faded, restored: await readCenterPixel(canvas) };
 
           async function readCenterPixel(target: HTMLCanvasElement): Promise<number[] | null> {
             const blob = await new Promise<Blob | null>(resolve => target.toBlob(resolve));
@@ -204,6 +208,9 @@ describe('scene cubes visual runtime', () => {
     expect(result.beforePick?.[1]).toBeGreaterThan(100);
     expect(result.beforePick?.[3]).toBe(255);
     expect(result.afterPick).toEqual(result.beforePick);
+    expect(result.faded?.[1]).toBeGreaterThan(0);
+    expect(result.faded?.[1]).toBeLessThan(result.beforePick?.[1] ?? 0);
+    expect(result.restored).toEqual(result.beforePick);
     expect(result.compaction).toEqual({
       opaqueCount: 1,
       opaqueIndices: [0],
@@ -229,12 +236,12 @@ describe('scene cubes visual runtime', () => {
         </nve-scene>
         <nve-scene aria-label="Reversed transparent cube scene" style="width: 512px; height: 512px; background: black">
           <nve-scene-camera behavior="orbit" target="[0,0,0]" distance="8" polar-angle="0.9" azimuth="-0.75" projection="orthographic" frustum-height="3.5"></nve-scene-camera>
-          <nve-scene-frame position="[0.25,0,0]">
-            <nve-scene-cubes source='[{"size":[1,1.4,1],"color":"rgba(0,128,255,0.45)"}]'>
+          <nve-scene-frame position="[0.25,0,0]" opacity="0.45098039215686275">
+            <nve-scene-cubes source='[{"size":[1,1.4,1],"color":"rgb(0,128,255)"}]'>
             </nve-scene-cubes>
           </nve-scene-frame>
-          <nve-scene-frame position="[-0.25,0,0]">
-            <nve-scene-cubes source='[{"size":[1.4,1,1],"color":"rgba(255,0,0,0.35)"}]'>
+          <nve-scene-frame position="[-0.25,0,0]" opacity="0.34901960784313724">
+            <nve-scene-cubes source='[{"size":[1.4,1,1],"color":"red"}]'>
             </nve-scene-cubes>
           </nve-scene-frame>
         </nve-scene>
@@ -401,7 +408,7 @@ describe('scene cubes visual runtime', () => {
 
 /** Identity transforms, the record count, and the cube radius in the marker uniform layout that compaction reads. */
 function createCompactionUniforms(count: number): number[] {
-  const uniforms = new Float32Array(36);
+  const uniforms = new Float32Array(DEFAULT_LAYER_UNIFORM_LENGTH);
   for (const index of [0, 5, 10, 15, 16, 21, 26, 31]) uniforms[index] = 1;
   uniforms[32] = count;
   writeMarkerCompactionUniforms(uniforms, 'cube');

@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { property } from 'lit/decorators/property.js';
 import { LitElement, nothing, type PropertyValues } from 'lit';
+import { property } from 'lit/decorators/property.js';
+
+import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
 import {
   getFramePose,
@@ -57,6 +59,19 @@ export type { SceneJointType } from '../internal/composition/joint/motion.js';
  * @stable false
  */
 export class SceneJoint extends LitElement {
+  /**
+   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   */
+  @property({ converter: opacityConverter })
+  get opacity(): number {
+    return getLocalOpacity(this);
+  }
+
+  set opacity(value: number) {
+    setLocalOpacity(this, value);
+  }
+
   static readonly metadata = { tag: 'nve-scene-joint', version: '0.0.0' };
 
   /** Joint identifier in this model's joint namespace. */

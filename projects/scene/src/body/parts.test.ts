@@ -3,18 +3,19 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { MESH_PART, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { restoreScenePlatform } from '../../test/platform.js';
 import { resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
+import { MESH_PART, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
+import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
 import { PREPARATION_CHUNK_SIZE } from '../internal/rendering/preparation.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
 import type { SceneMesh } from '../mesh/mesh.js';
-import { SceneBody } from './body.js';
+import type { SceneErrorDetail } from '../scene/scene.js';
 import './define.js';
 import '../mesh/define.js';
-import { restoreScenePlatform } from '../../test/platform.js';
+import { SceneBody } from './body.js';
 
 const ASCII_STL =
   'solid triangle\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 2 0 0\nvertex 0 3 0\nendloop\nendfacet\nendsolid triangle\n';
@@ -66,6 +67,10 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     mesh.color = '#00ff00';
     await elementIsStable(mesh);
     expect(body.geometry?.[0]).toMatchObject({ color: [0, 1, 0, 1], position: [3, 0, 0] });
+    mesh.opacity = 0.25;
+    await elementIsStable(mesh);
+    expect(body.geometry?.[0]).toMatchObject({ color: [0, 1, 0, 0.25] });
+    expect(mesh.color).toBe('#00ff00');
     fixture.append(mesh);
     await vi.waitFor(() => expect(body.geometry).toEqual([]));
     expect(resolveSceneLayer(mesh)).toMatchObject({ kind: 'mesh' });
@@ -135,6 +140,31 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     mesh.scale = [1, 1, 1];
     await elementIsStable(mesh);
     expect(body.geometry).toHaveLength(2);
+  });
+
+  it('shades a compound at the body level and reuses the compiled parts', async () => {
+    fixture = await createFixture(html`<nve-scene-body><nve-scene-mesh></nve-scene-mesh></nve-scene-body>`);
+    const body = required(fixture.querySelector('nve-scene-body'), 'Expected a body.');
+    const part = required(fixture.querySelector('nve-scene-mesh'), 'Expected a mesh part.');
+    part.geometry = { positions: TRIANGLE };
+    await elementIsStable(part);
+    await body.loadComplete;
+    const before = takeBodyLayerRenderData(body);
+    expect(before.ready).toBe(true);
+    const warnings: SceneErrorDetail[] = [];
+    fixture.addEventListener('nve-scene-error', event => warnings.push(event.detail));
+    part.shading = 'unlit';
+    await elementIsStable(part);
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ code: MESH_PROPERTY_INACTIVE, element: part, severity: 'warning' })
+    );
+    expect(takeBodyLayerRenderData(body).shading).toBe('lit');
+    body.shading = 'unlit';
+    await elementIsStable(body);
+    const after = takeBodyLayerRenderData(body);
+    expect(after.shading).toBe('unlit');
+    expect(after.positions).toBe(before.positions);
+    expect(after.version).toBe(before.version);
   });
 
   it('warns when properties do not apply to where the mesh is', async () => {

@@ -3,6 +3,9 @@
 
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+
+import { Scene } from '@nvidia-elements/scene/scene';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
 import '@nvidia-elements/scene/scene/define.js';
@@ -14,9 +17,7 @@ describe(Scene.metadata.tag, () => {
 
   beforeEach(async () => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    fixture = await createFixture(html`
-      <nve-scene aria-label="Robot visualization"></nve-scene>
-    `);
+    fixture = await createFixture(html` <nve-scene aria-label="Robot visualization"></nve-scene> `);
     const fixtureElement = fixture.querySelector(Scene.metadata.tag) as Scene;
     element = fixtureElement;
     await elementIsStable(element);

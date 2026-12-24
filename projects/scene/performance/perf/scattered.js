@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { CubeBuffer, SceneCubes } from '../../dist/bundles/index.js';
-import { readRefreshRate, submissionEvent, waitUntil } from './browser.js';
+import { readRefreshRate, observeSubmissions, waitUntil } from './browser.js';
 import { createBoxSource } from './fixtures.js';
 import { createMarkerFixture } from './markers.js';
 
@@ -125,8 +125,8 @@ async function sample({ rate, scheduled, refreshHz, verifyOutput = false }) {
   });
   let timer;
   let pending;
-  fixture.scene.addEventListener(
-    submissionEvent,
+  observeSubmissions(
+    fixture.scene,
     () => {
       if (!pending) return;
       pending.submittedMs = performance.now() - origin;

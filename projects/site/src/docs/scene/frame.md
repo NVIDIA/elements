@@ -43,6 +43,31 @@ Nested and named frames both compose by multiplying the parent transform by the 
 </nve-scene-body>
 ```
 
+## Opacity
+
+{% api 'nve-scene-frame' 'property' 'opacity' %}
+
+Use `opacity` to fade one layer or a group of layers. A layer inherits opacity from the same parents that supply its transform. An explicit `frame` reference selects that parent even when the layer sits inside another frame. Nested scenes have independent frame trees.
+
+```html
+<nve-scene-frame name="history" opacity="0.5">
+  <nve-scene-cubes opacity="0.5" source='[{"color":"rgba(118,185,0,0.8)"}]'></nve-scene-cubes>
+</nve-scene-frame>
+<nve-scene-gridlines frame="history"></nve-scene-gridlines>
+```
+
+The cube has an effective alpha of about 0.2 (0.8 × 0.5 × 0.5). The grid retains half its original alpha. Source colors, material alpha, and tint stay intact. Assign a new value directly without calling `publish()`.
+
+```js
+const historyFrame = scene.querySelector('nve-scene-frame[name="history"]');
+historyFrame.opacity = 0;
+await scene.renderComplete;
+```
+
+At zero, the layers stop drawing and receiving picks. Their transforms, bounds, and prepared geometry remain available. Restore the frame to 1 to reveal the layers with their own opacity values.
+
+Scene applies opacity to each fragment before blending. Overlapping surfaces can show through each other, including the far side of a closed shape. A frame does not flatten its children into a single image. For a compound body, fade the body or its parent frame to reuse geometry. Changing a mesh part directly rebuilds the body.
+
 ## Current poses
 
 {% api 'nve-scene-frame' 'property' 'pose' %}

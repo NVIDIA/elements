@@ -19,6 +19,13 @@ export {
   type SceneGeometryFormat
 } from './internal/layers/body/decoders.js';
 export { quaternionFromRpy } from './internal/math/quaternion.js';
+export { createLookAtPose } from './internal/composition/camera/math.js';
+export {
+  createViewportProjection,
+  type SceneProjectedPoint,
+  type SceneViewportPoint,
+  type SceneViewportProjection
+} from './internal/composition/camera/viewport.js';
 
 // types
 export type { FieldSpec, FieldType, LayoutDescriptor } from './internal/records/layouts/define-layout.js';
@@ -51,9 +58,11 @@ export type {
   SceneCameraChangeDetail
 } from './internal/composition/camera/math.js';
 export type { Mat4, Quaternion, ScenePose, Vec3 } from './internal/math/types.js';
+export type { SceneViewport } from './internal/math/projection.js';
 export type { SceneBounds } from './internal/math/bounds.js';
 export type { SceneBoundsQueryOptions } from './internal/composition/scene/bounds.js';
 export type { SceneCameraFitOptions } from './internal/composition/camera/fit.js';
+export type { SceneShading } from './internal/rendering/lighting.js';
 export type { RGBA } from './internal/color/types.js';
 
 export const VERSION = '0.0.0';

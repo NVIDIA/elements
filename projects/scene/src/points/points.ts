@@ -2,25 +2,35 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { property } from 'lit/decorators/property.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { StreamingLayerElement } from '../internal/layers/streaming/layer-element.js';
-import { POINT } from '../internal/records/layouts/built-ins.js';
-import { normalizePointSizeUnit, type PointSizeUnit } from '../internal/layers/points/data.js';
+
+import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
 import { PointBuffer, type PointSource } from '../internal/layers/points/buffer.js';
+import {
+  getPointSizes,
+  setPointSizes,
+  normalizePointShape,
+  normalizePointSizeUnit,
+  type PointShape,
+  type PointSizeUnit
+} from '../internal/layers/points/data.js';
+import { StreamingLayerElement } from '../internal/layers/streaming/layer-element.js';
 import {
   preparePlanarPoints,
   publishPlanarPoints,
   type PreparedPlanarPublication
 } from '../internal/layers/streaming/layer-state.js';
-import type { PlanarPoints } from '../internal/layers/streaming/vertex-stream.js';
-import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
+import { POINT } from '../internal/records/layouts/built-ins.js';
 import styles from '../internal/dom/host.css?inline';
 
+const shapeConverter = { fromAttribute: normalizePointShape };
+const sizeLimitConverter = createPositiveFiniteNumberConverter(0);
 const sizeUnitConverter = { fromAttribute: normalizePointSizeUnit };
 
 /**
  * @element nve-scene-points
- * @description Renders streamed square points from nve.point records. Choose pixel sizing to keep points readable as the camera moves
+ * @description Renders streamed square or circular points from nve.point records. Choose pixel sizing to keep points readable as the camera moves
  * or world sizing to represent a scene distance.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/points
@@ -47,6 +57,32 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
   @property({ attribute: 'size-unit', converter: sizeUnitConverter })
   sizeUnit: PointSizeUnit = 'pixel';
 
+  /** Point outline. Squares preserve the default dense cloud appearance. */
+  @property({ converter: shapeConverter }) shape: PointShape = 'square';
+
+  /** Fraction of the circle radius that fades to transparent. Clamps to [0, 1]. Squares ignore it. */
+  @property({ converter: sizeLimitConverter }) softness = 0;
+
+  /** Lower limit on projected diameter in CSS pixels. Zero disables the limit. */
+  @property({ attribute: 'min-size', converter: sizeLimitConverter }) minSize = 0;
+
+  /** Upper limit on projected diameter in CSS pixels. Zero disables the limit. The minimum takes precedence. */
+  @property({ attribute: 'max-size', converter: sizeLimitConverter }) maxSize = 0;
+
+  /**
+   * Optional diameters by record index in the layer's size unit. Assignment copies finite positive
+   * values. Missing entries use size. The mapping persists across publications until replaced or
+   * cleared with null. Reading returns a copy.
+   */
+  get sizes(): Float32Array | null {
+    return getPointSizes(this)?.slice() ?? null;
+  }
+
+  set sizes(values: Float32Array | null) {
+    setPointSizes(this, values);
+    this.requestUpdate();
+  }
+
   constructor() {
     super('point', POINT);
   }
@@ -61,7 +97,7 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
    */
   publishPlanar(positions: Float32Array, colors: Uint8Array): void {
     const source = this.#getPlanarSource(positions, colors);
-    publishPlanarPoints(this, source, createPlanarViews(positions, colors));
+    publishPlanarPoints(this, source, { xyz: positions, rgba: colors });
   }
 
   /**
@@ -73,7 +109,7 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
    */
   preparePlanar(positions: Float32Array, colors: Uint8Array): PreparedPlanarPublication | undefined {
     const source = this.#getPlanarSource(positions, colors);
-    return preparePlanarPoints(this, source, createPlanarViews(positions, colors));
+    return preparePlanarPoints(this, source, { xyz: positions, rgba: colors });
   }
 
   #getPlanarSource(positions: Float32Array, colors: Uint8Array): PointBuffer {
@@ -87,11 +123,4 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
     }
     return source;
   }
-}
-
-function createPlanarViews(positions: Float32Array, colors: Uint8Array): PlanarPoints {
-  return {
-    xyz: new DataView(positions.buffer, positions.byteOffset, positions.byteLength),
-    rgba: new DataView(colors.buffer, colors.byteOffset, colors.byteLength)
-  };
 }

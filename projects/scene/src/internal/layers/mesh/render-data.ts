@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { RGBA } from '../../color/types.js';
 import type { AlphaSummary } from '../../color/alpha.js';
+import type { RGBA } from '../../color/types.js';
+import type { SceneShading } from '../../rendering/lighting.js';
 import type { RangeInterval } from '../../structures/range-set.js';
+import type { HeightfieldChange } from '../heightfield/publication.js';
 
 export type MeshGeometryAttribute = 'positions' | 'normals' | 'uvs' | 'colors' | 'indices';
 
@@ -14,6 +16,8 @@ export interface MeshGeometryUploadRange extends Readonly<RangeInterval> {
 type MeshGeometryAttributeVersions = Readonly<Record<MeshGeometryAttribute, number>>;
 
 export interface HeightfieldMeshData {
+  readonly sampleVersion?: number;
+  readonly change?: HeightfieldChange;
   readonly colors: Uint8Array | null;
   readonly columns: number;
   readonly heights: Float32Array;
@@ -43,10 +47,8 @@ export interface MeshRenderData {
   readonly geometryVersions: MeshGeometryAttributeVersions;
   readonly identityInstance: boolean;
   readonly heightfield?: HeightfieldMeshData;
-  readonly shading?: MeshShading;
+  readonly shading?: SceneShading;
 }
-
-type MeshShading = 'lit' | 'unlit';
 
 /** Renderer-boundary input shared by authored meshes and geometry constructors. */
 interface ConstructedMeshRenderDataOptions {
@@ -67,7 +69,7 @@ interface ConstructedMeshRenderDataOptions {
   readonly topologyVersion: number;
   readonly uvs: Float32Array | null;
   readonly version: number;
-  readonly shading?: MeshShading;
+  readonly shading?: SceneShading;
 }
 
 /** Produces one normalized renderer snapshot for mesh-like geometry. */

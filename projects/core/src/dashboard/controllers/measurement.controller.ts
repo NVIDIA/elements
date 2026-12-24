@@ -125,8 +125,9 @@ export class DashboardMeasurementController {
       return;
     }
 
-    const box = metric.getBoundingClientRect();
-    const spacing = gap.getBoundingClientRect();
+    // Match the viewport's layout coordinates and preserve fractional lengths before ancestor transforms.
+    const box = getComputedStyle(metric);
+    const spacing = getComputedStyle(gap);
     const grid = this.#delegate.getGrid();
 
     const input = {
@@ -134,10 +135,10 @@ export class DashboardMeasurementController {
       sizing: this.#delegate.getSizing(),
       width: viewport.clientWidth,
       height: viewport.clientHeight,
-      columnSize: box.width,
-      rowSize: box.height,
-      gap: spacing.width,
-      overlap: spacing.height
+      columnSize: Number.parseFloat(box.width),
+      rowSize: Number.parseFloat(box.height),
+      gap: Number.parseFloat(spacing.width),
+      overlap: Number.parseFloat(spacing.height)
     };
     const metrics = resolveDashboardMetrics(input);
 

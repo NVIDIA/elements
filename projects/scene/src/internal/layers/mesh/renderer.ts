@@ -1,43 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Matrix4 } from '../../math/types.js';
-import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
-import { multiplyMat4Into, writeMat4ToFloat32 } from '../../math/mat4.js';
-import { writeFrameNormalTransform } from '../../rendering/lighting.js';
 import { supportsSceneGPUCompute, type SceneGPUCommandEncoder } from '../../gpu/platform.js';
-import { compileHeightfield, prepareHeightfield } from '../heightfield/compile.js';
-import {
-  HeightfieldGPUCompiler,
-  sameHeightfieldSource,
-  sameHeightfieldTopology,
-  type HeightfieldGPUState
-} from '../heightfield/gpu.js';
-import { createMeshPipelines, type MeshPipelines } from './pipelines.js';
-import { MeshGPUCompiler, meshGPUIsEligible, sameMeshGPUTopology, type MeshGPUState } from './gpu.js';
-import {
-  createMeshGeometryResources,
-  createMeshTextureResource,
-  createMeshWhiteTexture,
-  destroyMeshGeometryResources,
-  destroyMeshTextureResource,
-  uploadMeshGeometryBuffer,
-  type MeshTextureResource
-} from './resources.js';
-import {
-  continueMeshGeometryPreparation,
-  prepareFlatGeometryUpdate,
-  prepareMeshGeometry,
-  processMeshGeometry,
-  updateFlatGeometry,
-  type ProcessedMeshGeometry
-} from './processing.js';
-import type { PickPipelinePair } from '../../rendering/picking/pipelines.js';
-import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
-import { getPickItemCount, type MeshRenderItem } from '../../rendering/render-items.js';
-import { getActivePartitionRecordCount, getMarkerInstanceByteLength } from '../../rendering/instance-partitions.js';
-import type { HeightfieldMeshData } from './render-data.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
 import type {
   SceneGPUIndexedDrawPass,
   SceneGPUBindGroup,
@@ -47,30 +11,60 @@ import type {
   SceneGPUSampler,
   SceneGPUTexture
 } from '../../gpu/platform.js';
+import { multiplyMat4Into, writeMat4ToFloat32 } from '../../math/mat4.js';
+import type { Matrix4 } from '../../math/types.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import { getActivePartitionRecordCount, getMarkerInstanceByteLength } from '../../rendering/instance-partitions.js';
+import { writeFrameNormalTransform } from '../../rendering/lighting.js';
+import type { PickPipelinePair } from '../../rendering/picking/pipelines.js';
+import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
+import { getPickItemCount, type MeshRenderItem } from '../../rendering/render-items.js';
+import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
+import { compileHeightfield, prepareHeightfield } from '../heightfield/compile.js';
+import { refreshHeightfield, uploadHeightfieldRefresh } from '../heightfield/fallback.js';
+import {
+  HeightfieldGPUCompiler,
+  sameHeightfieldSource,
+  sameHeightfieldTopology,
+  type HeightfieldGPUState
+} from '../heightfield/gpu.js';
+import { changedRegion, normalRegion } from '../heightfield/publication.js';
+import { MeshGPUCompiler, meshGPUIsEligible, sameMeshGPUTopology, type MeshGPUState } from './gpu.js';
+import { createMeshPipelines, type MeshPipelines } from './pipelines.js';
+import {
+  continueMeshGeometryPreparation,
+  prepareFlatGeometryUpdate,
+  prepareMeshGeometry,
+  processMeshGeometry,
+  updateFlatGeometry,
+  type ProcessedMeshGeometry
+} from './processing.js';
+import type { HeightfieldMeshData } from './render-data.js';
 import type { MeshRendererDevice } from './renderer-types.js';
+import {
+  createMeshGeometryResources,
+  createMeshTextureResource,
+  createMeshWhiteTexture,
+  destroyMeshGeometryResources,
+  destroyMeshTextureResource,
+  uploadMeshGeometryBuffer,
+  type MeshTextureResource
+} from './resources.js';
 export type { MeshRendererDevice } from './renderer-types.js';
-import type {
-  MeshLayerResources,
-  MeshAttributeUploadOptions,
-  MeshInstanceSource,
-  CPUMeshLayerResources,
-  HeightfieldLayerResources,
-  RenderableMeshResources,
-  TextureBindGroup,
-  MeshPreparation,
-  PreparedMesh,
-  PendingGeometry,
-  PreparedGeometry
-} from './renderer-types.js';
+import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
+import { acquireSharedInstanceBuffer, writeSharedInstanceBufferRanges } from '../../gpu/shared-instance-buffer.js';
+import type { SharedInstanceBufferLease } from '../../gpu/shared-instance-buffer.js';
 import { hasSameUniformValues } from '../../rendering/partition-resources.js';
 import {
   createPartitionUniformResources,
   destroyPartitionUniformResources
 } from '../../rendering/partition-resources.js';
-import { acquireSharedInstanceBuffer, writeSharedInstanceBufferRanges } from '../../gpu/shared-instance-buffer.js';
-import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
-import type { SharedInstanceBufferLease } from '../../gpu/shared-instance-buffer.js';
-import { createPreparationContext } from '../../rendering/preparation.js';
+import {
+  createPreparationContext,
+  PREPARATION_CHUNK_SIZE,
+  runPreparation,
+  runPreparationSync
+} from '../../rendering/preparation.js';
 import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
 import { prepareHeightfieldIndices } from '../heightfield/topology.js';
 import {
@@ -87,6 +81,19 @@ import {
   sameMeshSources,
   type MeshGeometrySource
 } from './preparation.js';
+import type {
+  MeshLayerResources,
+  MeshAttributeUploadOptions,
+  MeshInstanceSource,
+  CPUMeshLayerResources,
+  HeightfieldLayerResources,
+  RenderableMeshResources,
+  TextureBindGroup,
+  MeshPreparation,
+  PreparedMesh,
+  PendingGeometry,
+  PreparedGeometry
+} from './renderer-types.js';
 
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_UNIFORM = 0x40;
@@ -302,6 +309,8 @@ export class MeshRenderer {
     this.#prepared.delete(layer);
     if (!matchesPreparedGeometry(prepared, item)) {
       this.#destroyPrepared(prepared);
+    } else if (prepared.kind === 'refresh') {
+      uploadHeightfieldRefresh(this.#device, prepared);
     } else if (prepared.kind === 'topology') {
       this.#installHeightfield(layer, prepared);
     } else if (prepared.kind === 'fallback') {
@@ -484,12 +493,9 @@ export class MeshRenderer {
 
   #prepareHeightfieldFallback(item: MeshRenderItem, projection: Matrix4, source: HeightfieldMeshData): void {
     const existing = this.#layers.get(item.layer);
-    if (
-      existing?.processed &&
-      existing.heightfieldSource &&
-      sameHeightfieldSource(existing.heightfieldSource, source)
-    ) {
-      this.#pending.cancel(item.layer);
+    if (existing?.processed && existing.heightfieldSource?.heights === source.heights) {
+      if (sameHeightfieldSource(existing.heightfieldSource, source)) this.#pending.cancel(item.layer);
+      else this.#refreshHeightfield(item.layer, existing, source);
       this.#prepareRetainedMesh(item, projection, existing);
       return;
     }
@@ -499,6 +505,27 @@ export class MeshRenderer {
     }
     this.#scheduleHeightfieldFallback(item.layer, source);
     if (existing) this.#prepareRetainedMesh(item, projection, existing);
+  }
+
+  #refreshHeightfield(layer: HTMLElement, resources: CPUMeshLayerResources, source: HeightfieldMeshData): void {
+    const current = this.#pending.get(layer);
+    if (current?.kind === 'fallback' && sameHeightfieldSource(current.source, source)) return;
+    const work = normalRegion(source, changedRegion(resources.heightfieldSource, source));
+    const steps = refreshHeightfield(source, resources.processed, work);
+    if (work.width * work.height <= PREPARATION_CHUNK_SIZE) {
+      this.#pending.cancel(layer);
+      runPreparationSync(steps);
+      uploadHeightfieldRefresh(this.#device, { resources, source, work });
+      return;
+    }
+    const task = this.#pending.start(layer, { kind: 'fallback', source });
+    void runPreparation(steps, createPreparationContext(task.isCurrent))
+      .then(region => {
+        if (region) this.#stageGeometry(layer, task, { kind: 'refresh', source, resources, work: region });
+      })
+      .catch((error: unknown) => {
+        if (task.fail()) this.#onFailure(error);
+      });
   }
 
   #prepareBoundedHeightfieldFallback(
@@ -733,6 +760,7 @@ export class MeshRenderer {
     writeMat4ToFloat32(uniforms, multiplyMat4Into(projection, item.frameMatrix, this.#matrixScratch));
     writeFrameNormalTransform(uniforms, item.frameMatrix);
     uniforms.set(item.data.color, 32);
+    uniforms[35] = item.data.color[3] * (item.opacity ?? 1);
     for (const partition of resources.partitions) {
       if (partition.firstRecord >= count) break;
       if (hasSameUniformValues(partition.uniformValues, uniforms)) continue;
@@ -820,7 +848,7 @@ export class MeshRenderer {
 
   #destroyPrepared(prepared: PreparedGeometry): void {
     if (prepared.kind === 'topology') this.#destroyHeightfieldResources(prepared);
-    else destroyMeshGeometryResources(prepared.geometry);
+    else if (prepared.kind !== 'refresh') destroyMeshGeometryResources(prepared.geometry);
   }
 
   #getRenderableResources(layer: HTMLElement): RenderableMeshResources | undefined {
@@ -831,8 +859,11 @@ export class MeshRenderer {
 function matchesPreparedGeometry(prepared: PreparedGeometry, item: MeshRenderItem): boolean {
   const source = item.data.heightfield;
   if (prepared.kind === 'mesh') return !source && sameMeshGeometrySource(prepared.source, item);
-  const preparedSource = prepared.kind === 'topology' ? prepared.state.source : prepared.source;
-  return source !== undefined && sameHeightfieldSource(preparedSource, source);
+  if (!source) return false;
+  // A newer sample publication can use the prepared indices and refresh the input buffers.
+  return prepared.kind === 'topology'
+    ? sameHeightfieldTopology(prepared.state.source, source)
+    : sameHeightfieldSource(prepared.source, source);
 }
 
 function isReadyMesh(item: MeshRenderItem): boolean {

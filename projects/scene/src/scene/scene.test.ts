@@ -3,8 +3,17 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import type { SceneMesh } from '../mesh/mesh.js';
+import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { createExternalRecordFixture, readMarker } from '../../test/records.js';
+import { SceneBody } from '../body/body.js';
+import { SceneShape } from '../body/shape.js';
+import type { SceneCamera } from '../camera/camera.js';
+import { CubeBuffer, type SceneCubes } from '../cubes/index.js';
+import type { SceneFrame } from '../frame/frame.js';
+import { getNamedSceneFrame } from '../internal/composition/frame/state.js';
+import { createSceneSubmission } from '../internal/composition/scene/submission.js';
 import {
   scenePlatform,
   type SceneGPUCanvasContext,
@@ -12,21 +21,13 @@ import {
   type SceneGPUDeviceLostInfo,
   type ScenePlatform
 } from '../internal/gpu/platform.js';
-import type { SceneCamera } from '../camera/camera.js';
-import type { SceneFrame } from '../frame/frame.js';
-import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../internal/records/layouts/codecs.js';
-import { CubeBuffer, type SceneCubes } from '../cubes/index.js';
-import { takeHeightfieldLayerRenderData } from '../internal/layers/heightfield/layer-state.js';
 import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
-import { takePolygonLayerRenderData } from '../internal/layers/polygon/layer-state.js';
+import { takeHeightfieldLayerRenderData } from '../internal/layers/heightfield/layer-state.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
+import { takePolygonLayerRenderData } from '../internal/layers/polygon/layer-state.js';
 import type { Vec3 } from '../internal/math/types.js';
-import { SceneRenderer, type SceneRenderItem } from '../internal/rendering/renderer.js';
-import { SceneBody } from '../body/body.js';
-import { SceneShape } from '../body/shape.js';
-import { Scene, type SceneErrorDetail } from './scene.js';
+import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import '../cubes/define.js';
 import '../camera/define.js';
 import '../frame/define.js';
@@ -38,9 +39,10 @@ import '../points/define.js';
 import '../polygon/define.js';
 import '../triangles/define.js';
 import './define.js';
-import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
-import { createExternalRecordFixture, readMarker } from '../../test/records.js';
-import { getNamedSceneFrame } from '../internal/composition/frame/state.js';
+import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../internal/records/layouts/codecs.js';
+import { SceneRenderer, type SceneRenderItem } from '../internal/rendering/renderer.js';
+import type { SceneMesh } from '../mesh/mesh.js';
+import { Scene, type SceneErrorDetail } from './scene.js';
 
 const meshTriangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
@@ -181,11 +183,11 @@ describe(Scene.metadata.tag, () => {
     async populated => {
       const gpu = configureFakeWebGPU();
       const { fixture, element } = await createScene(html`
-      <nve-scene aria-label="Stable source lifecycle">
-        <nve-scene-cubes id="reserved"></nve-scene-cubes>
-        <nve-scene-cubes source='[{"position":[1,0,0]}]'></nve-scene-cubes>
-      </nve-scene>
-    `);
+        <nve-scene aria-label="Stable source lifecycle">
+          <nve-scene-cubes id="reserved"></nve-scene-cubes>
+          <nve-scene-cubes source='[{"position":[1,0,0]}]'></nve-scene-cubes>
+        </nve-scene>
+      `);
       const layer = required(element.querySelector<SceneCubes>('#reserved'), 'Expected reserved cube layer.');
       const source = new CubeBuffer({ capacity: 2 });
       layer.source = source;
@@ -269,6 +271,101 @@ describe(Scene.metadata.tag, () => {
     expect(gpu.devices[0]?.draws.at(-1)).toMatchObject({ vertexCount });
   });
 
+  it('waits for GPU completion only on demand and shares a fence for concurrent reads', async () => {
+    const gpu = configureFakeWebGPU({ createResizeObserver: createManualResizeObserver });
+    const { element } = await createScene(html`<nve-scene aria-label="Queue completion"></nve-scene>`);
+    gpu.resolveNextDevice();
+    const device = required(gpu.devices[0], 'Expected device.');
+    const fence = createSceneSubmission();
+    const done = vi.spyOn(device.queue, 'onSubmittedWorkDone').mockReturnValueOnce(fence.promise);
+    await element.ready;
+    await waitForAnimationFrames(2);
+    expect(done).not.toHaveBeenCalled();
+    const before = device.submissions.length;
+    const settled = vi.fn();
+    const first = element.renderComplete.then(settled);
+    const second = element.renderComplete;
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(settled).not.toHaveBeenCalled();
+    expect(device.submissions).toHaveLength(before);
+    fence.resolve();
+    await Promise.all([first, second]);
+    expect(settled).toHaveBeenCalledOnce();
+    done.mockRejectedValueOnce(new Error('GPU queue failed'));
+    await expect(element.renderComplete).rejects.toThrow('GPU queue failed');
+    done.mockImplementationOnce(() => {
+      throw new Error('GPU queue unavailable');
+    });
+    await expect(element.renderComplete).rejects.toThrow('GPU queue unavailable');
+    await element.renderComplete;
+  });
+
+  it('waits for a newly visible grid to finish capture and draw after the first submission', async () => {
+    const gate = createSceneSubmission();
+    const gpu = configureFakeWebGPU({ yieldForPreparation: () => gate.promise });
+    const { element } = await createScene(html`<nve-scene aria-label="Dynamic terrain"></nve-scene>`);
+    const first = element.renderComplete;
+    gpu.resolveNextDevice();
+    await first;
+    const terrain = document.createElement('nve-scene-heightfield');
+    element.append(terrain);
+    terrain.grid = {
+      columns: 91,
+      rows: 39,
+      spacing: 1,
+      heights: new Float32Array(91 * 39).fill(3),
+      colors: new Uint8Array(91 * 39 * 4).fill(255)
+    };
+    const settled = vi.fn();
+    const complete = element.renderComplete.then(settled);
+    await waitForAnimationFrames(2);
+    expect(settled).not.toHaveBeenCalled();
+    gate.resolve();
+    await complete;
+    expect(terrain.surfaceHeightAt(0, 0)).toBe(3);
+    expect(gpu.devices[0]?.draws.at(-1)).toMatchObject({ indexed: true, indexCount: 90 * 38 * 6 });
+  });
+
+  it('skips hidden loads and rejects a visible grid capture that is superseded', async () => {
+    const gate = createSceneSubmission();
+    const gpu = configureFakeWebGPU({ yieldForPreparation: () => gate.promise });
+    const { element } = await createScene(html`<nve-scene aria-label="Visibility"></nve-scene>`);
+    gpu.resolveNextDevice();
+    await element.ready;
+    const terrain = document.createElement('nve-scene-heightfield');
+    terrain.hidden = true;
+    element.append(terrain);
+    terrain.grid = { columns: 150, rows: 150, spacing: 1, heights: new Float32Array(150 * 150) };
+    await element.renderComplete;
+    terrain.hidden = false;
+    const visible = element.renderComplete;
+    await waitForAnimationFrames(2);
+    terrain.grid = null;
+    gate.resolve();
+    await expect(visible).rejects.toMatchObject({ name: 'AbortError' });
+    await element.renderComplete;
+  });
+
+  it('rejects outstanding GPU waits on disconnect and isolates the next connection', async () => {
+    const gpu = configureFakeWebGPU();
+    const { element, fixture } = await createScene(html`<nve-scene aria-label="Render lifecycle"></nve-scene>`);
+    gpu.resolveNextDevice();
+    await element.ready;
+    const fence = createSceneSubmission();
+    const done = vi
+      .spyOn(required(gpu.devices[0], 'Expected device.').queue, 'onSubmittedWorkDone')
+      .mockReturnValueOnce(fence.promise);
+    const pending = element.renderComplete;
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+    element.remove();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(element.renderComplete).rejects.toMatchObject({ name: 'AbortError' });
+    fixture.append(element);
+    fence.resolve();
+    await element.renderComplete;
+    expect(done).toHaveBeenCalledTimes(2);
+  });
+
   it('projects submitted world points and creates continuous near-plane rays', async () => {
     const gpu = configureFakeWebGPU();
     const { element } = await createScene(html`
@@ -319,26 +416,19 @@ describe(Scene.metadata.tag, () => {
     const localPoint: Vec3 = [0, 0, 5];
     const { left } = element.getBoundingClientRect();
     const project = () => element.getClientPoint(localPoint, { frame: anchor })?.clientX;
-    const submitted = vi.fn(project);
-    element.addEventListener('nve-scene-frame-submitted', submitted);
     expect(project()).toBeUndefined();
 
     gpu.resolveNextDevice();
     await element.ready;
     await drainSceneTicks(animation, element);
-    expect(submitted).toHaveReturnedWith(expect.closeTo(left + 100));
-    submitted.mockClear();
+    expect(project()).toBeCloseTo(left + 100);
 
     mount.position = [2, 0, 0];
     camera.position = [1, 0, 0];
     camera.frustumHeight = 2;
     expect(anchor.getWorldPoint(localPoint)).toEqual([2, 0, 5]);
     expect(project()).toBeCloseTo(left + 100);
-    expect(submitted).not.toHaveBeenCalled();
     await drainSceneTicks(animation, element);
-
-    expect(submitted).toHaveBeenCalledTimes(1);
-    expect(submitted).toHaveReturnedWith(expect.closeTo(left + 150));
     expect(project()).toBeCloseTo(left + 150);
     expect(element.getClientPoint(localPoint)?.clientX).toBeCloseTo(left + 50);
 
@@ -395,14 +485,8 @@ describe(Scene.metadata.tag, () => {
 
     fixture.style.width = '300px';
     expect(project()).toBeNull();
-    const resized = vi.fn(() => project());
-    element.addEventListener('nve-scene-frame-submitted', resized, { once: true });
-    await vi.waitFor(() =>
-      expect(resized).toHaveReturnedWith(
-        expect.objectContaining({ clientX: expect.closeTo(element.getBoundingClientRect().left + 150) })
-      )
-    );
-
+    await element.renderComplete;
+    expect(project()?.clientX).toBeCloseTo(element.getBoundingClientRect().left + 150);
     expect(canvas.width).toBe(600);
     element.remove();
     expect(project()).toBeNull();
@@ -414,8 +498,14 @@ describe(Scene.metadata.tag, () => {
       const gpu = configureFakeWebGPU();
       const { element } = await createScene(html`
         <nve-scene aria-label="Projection coordinates">
-          <nve-scene-camera behavior="pose" .position=${[10, -20, 30]} .projection=${projection}
-            .frustumHeight=${4} .verticalFieldOfView=${Math.PI / 2} .near=${2} .far=${10}>
+          <nve-scene-camera
+            behavior="pose"
+            .position=${[10, -20, 30]}
+            .projection=${projection}
+            .frustumHeight=${4}
+            .verticalFieldOfView=${Math.PI / 2}
+            .near=${2}
+            .far=${10}>
           </nve-scene-camera>
         </nve-scene>
       `);
@@ -806,8 +896,13 @@ describe(Scene.metadata.tag, () => {
     const gpu = configureFakeWebGPU();
     const { element, fixture } = await createScene(html`
       <style>
-        nve-scene { width: 80px; height: 20px; }
-        nve-scene:has(> span) { width: 120px; }
+        nve-scene {
+          width: 80px;
+          height: 20px;
+        }
+        nve-scene:has(> span) {
+          width: 120px;
+        }
       </style>
       <nve-scene></nve-scene>
     `);
@@ -944,8 +1039,7 @@ describe(Scene.metadata.tag, () => {
           <nve-scene-polygon
             id="instanced"
             geometry='{"outer":[[0,0],[1,0],[0,1]]}'
-            source='[{"position":[1,0,0]}]'
-          ></nve-scene-polygon>
+            source='[{"position":[1,0,0]}]'></nve-scene-polygon>
         </nve-scene-frame>
       </nve-scene>
     `);
@@ -1274,7 +1368,9 @@ describe(Scene.metadata.tag, () => {
     const initialReady = element.ready;
     await initialReady;
 
+    const interrupted = element.renderComplete;
     gpu.devices[0]?.lose({ message: 'first loss', reason: 'unknown' });
+    await expect(interrupted).rejects.toMatchObject({ name: 'AbortError' });
     await vi.waitFor(() => expect(gpu.requestDeviceCount).toBe(2));
     const recoveryReady = element.ready;
     expect(recoveryReady).not.toBe(initialReady);
@@ -1283,6 +1379,7 @@ describe(Scene.metadata.tag, () => {
 
     gpu.resolveNextDevice();
     await recoveryReady;
+    await element.renderComplete;
     expect(errorCodes).toEqual(['device-lost']);
 
     const recoveredReady = element.ready;
@@ -1509,11 +1606,7 @@ describe(Scene.metadata.tag, () => {
     const { element } = await createScene(html`
       <nve-scene aria-label="Frame pose camera">
         <nve-scene-frame id="map" position="[5,0,0]">
-          <nve-scene-frame
-            name="robot"
-            position="[5,0,0]"
-            orientation="[0,0,0.70710678,0.70710678]"
-          ></nve-scene-frame>
+          <nve-scene-frame name="robot" position="[5,0,0]" orientation="[0,0,0.70710678,0.70710678]"></nve-scene-frame>
         </nve-scene-frame>
         <nve-scene-camera behavior="pose" frame=" robot " position="[1,0,0]"></nve-scene-camera>
       </nve-scene>
@@ -1633,7 +1726,9 @@ describe(Scene.metadata.tag, () => {
   it('should discard captured camera pointers across a reconnect', async () => {
     const gpu = configureFakeWebGPU();
     const { fixture, element } = await createScene(html`
-      <nve-scene aria-label="Camera pointer reconnect"><nve-scene-camera behavior="orbit"></nve-scene-camera></nve-scene>
+      <nve-scene aria-label="Camera pointer reconnect"
+        ><nve-scene-camera behavior="orbit"></nve-scene-camera
+      ></nve-scene>
     `);
     gpu.resolveNextDevice();
     await element.ready;
@@ -1665,7 +1760,9 @@ describe(Scene.metadata.tag, () => {
   it('should keep unresolved, duplicate, and invalid pose follows inert and recover when the frame becomes valid', async () => {
     const gpu = configureFakeWebGPU();
     const { element } = await createScene(html`
-      <nve-scene aria-label="Follow resolution"><nve-scene-camera behavior="follow" frame="robot" follow-mode="pose"></nve-scene-camera></nve-scene>
+      <nve-scene aria-label="Follow resolution"
+        ><nve-scene-camera behavior="follow" frame="robot" follow-mode="pose"></nve-scene-camera
+      ></nve-scene>
     `);
     const errors: string[] = [];
     element.addEventListener('nve-scene-error', event => errors.push(event.detail.code));
@@ -1763,7 +1860,9 @@ describe(Scene.metadata.tag, () => {
       }
     });
     const { element: outer } = await createScene(html`
-      <nve-scene id="outer" aria-label="Outer scene"><nve-scene id="inner" aria-label="Inner scene"></nve-scene></nve-scene>
+      <nve-scene id="outer" aria-label="Outer scene"
+        ><nve-scene id="inner" aria-label="Inner scene"></nve-scene
+      ></nve-scene>
     `);
     const inner = outer.querySelector<Scene>('#inner');
     if (!inner) throw new Error('Expected nested scene.');
@@ -2105,7 +2204,9 @@ describe(Scene.metadata.tag, () => {
   it('should disable top camera orbit drag and apply ground-plane pointer and keyboard pans', async () => {
     const gpu = configureFakeWebGPU();
     const { element } = await createScene(html`
-      <nve-scene aria-label="Top camera"><nve-scene-camera id="top" behavior="top" altitude="40" frustum-height="40"></nve-scene-camera></nve-scene>
+      <nve-scene aria-label="Top camera"
+        ><nve-scene-camera id="top" behavior="top" altitude="40" frustum-height="40"></nve-scene-camera
+      ></nve-scene>
     `);
     const top = element.querySelector<SceneCamera>('#top');
     if (!top) throw new Error('Expected top camera.');
@@ -2219,7 +2320,8 @@ describe(Scene.metadata.tag, () => {
     const gpu = configureFakeWebGPU();
     const { element } = await createScene(html`
       <nve-scene aria-label="Follow orbit">
-        <nve-scene-camera behavior="follow" frame="robot"></nve-scene-camera><nve-scene-camera behavior="orbit"></nve-scene-camera>
+        <nve-scene-camera behavior="follow" frame="robot"></nve-scene-camera
+        ><nve-scene-camera behavior="orbit"></nve-scene-camera>
         <nve-scene-frame name="robot"></nve-scene-frame>
       </nve-scene>
     `);
@@ -2260,8 +2362,7 @@ describe(Scene.metadata.tag, () => {
           polar-angle="0.5"
           azimuth="0"
           min-distance="2"
-          max-distance="40"
-        ></nve-scene-camera>
+          max-distance="40"></nve-scene-camera>
       </nve-scene>
     `);
     const camera = element.querySelector<SceneCamera>('nve-scene-camera');
@@ -2439,7 +2540,7 @@ describe(Scene.metadata.tag, () => {
 });
 
 interface FakeDevice extends SceneGPUDevice {
-  readonly draws: Array<{ indexed?: boolean; vertexCount?: number }>;
+  readonly draws: Array<{ indexed?: boolean; indexCount?: number; vertexCount?: number }>;
   readonly renderPasses: unknown[];
   readonly submissions: unknown[][];
   lose(info: SceneGPUDeviceLostInfo): void;
@@ -2517,13 +2618,14 @@ function createFakeContext(): SceneGPUCanvasContext {
 
 function createFakeDevice(): FakeDevice {
   let resolveLoss: (info: SceneGPUDeviceLostInfo) => void = () => undefined;
-  const draws: Array<{ indexed?: boolean; vertexCount?: number }> = [];
+  const draws: Array<{ indexed?: boolean; indexCount?: number; vertexCount?: number }> = [];
   const renderPasses: unknown[] = [];
   const submissions: unknown[][] = [];
   return {
     lost: new Promise(resolve => (resolveLoss = resolve)),
     queue: {
       copyExternalImageToTexture: () => undefined,
+      onSubmittedWorkDone: async () => undefined,
       submit: commandBuffers => submissions.push([...commandBuffers]),
       writeBuffer: () => undefined,
       writeTexture: () => undefined
@@ -2535,7 +2637,7 @@ function createFakeDevice(): FakeDevice {
         renderPasses.push(descriptor);
         return {
           draw: (vertexCount: number) => draws.push({ vertexCount }),
-          drawIndexed: () => draws.push({ indexed: true }),
+          drawIndexed: (indexCount: number) => draws.push({ indexed: true, indexCount }),
           end: () => undefined,
           setBindGroup: () => undefined,
           setIndexBuffer: () => undefined,

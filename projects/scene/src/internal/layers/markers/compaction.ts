@@ -8,11 +8,12 @@ import {
   type SceneGPUComputeDevice,
   type SceneGPUComputePipeline
 } from '../../gpu/platform.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { FRUSTUM_WGSL } from '../../math/frustum.js';
 import { SCALED_ENCLOSING_RADIUS_WGSL } from '../../math/bounds.js';
+import { FRUSTUM_WGSL } from '../../math/frustum.js';
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import { MARKER_UNIFORMS_WGSL } from '../../records/layouts/wgsl.js';
 
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_STORAGE = 0x80;
@@ -106,8 +107,9 @@ export class MarkerCompactor {
 }
 
 /** Writes the drawn primitive's unit-scale enclosing radius into the marker uniform record that compaction reads. */
-export function writeMarkerCompactionUniforms(uniforms: Float32Array, kind: PrimitiveKind): void {
+export function writeMarkerCompactionUniforms(uniforms: Float32Array, kind: PrimitiveKind, opacity = 1): void {
   uniforms[UNIT_ENCLOSING_RADIUS_UNIFORM_INDEX] = PRIMITIVE_ENCLOSING_RADII[kind];
+  uniforms[35] = opacity;
 }
 
 export function destroyMarkerCompactionResources(resources: MarkerCompactionResources | undefined): void {
@@ -117,13 +119,7 @@ export function destroyMarkerCompactionResources(resources: MarkerCompactionReso
 }
 
 export const MARKER_COMPACTION_SHADER = /* wgsl */ `
-struct SceneUniforms {
-  viewProjection: mat4x4f,
-  frameNormalTransform: mat4x4f,
-  count: f32,
-  pickId: u32,
-  unitEnclosingRadius: f32,
-}
+${MARKER_UNIFORMS_WGSL}
 @group(0) @binding(0) var<uniform> scene: SceneUniforms;
 @group(1) @binding(0) var<storage, read> source: array<u32>;
 @group(1) @binding(1) var<storage, read_write> opaqueIndices: array<u32>;
@@ -147,7 +143,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let base = index * ${MARKER_WORDS}u;
   let alpha = source[base + 10u] >> 24u;
   if (alpha == 0u || !isVisible(base)) { return; }
-  if (alpha == 255u) {
+  if (alpha == 255u && scene.opacity == 1.0) {
     opaqueIndices[atomicAdd(&arguments[1], 1u)] = index;
   } else {
     transparentIndices[atomicAdd(&arguments[6], 1u)] = index;

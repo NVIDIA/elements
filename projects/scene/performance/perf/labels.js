@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LabelBuffer } from '../../dist/bundles/index.js';
-import { associateTextFrames, classifyText, readRefreshRate, submissionEvent, waitUntil } from './browser.js';
+import { associateTextFrames, classifyText, readRefreshRate, observeSubmissions, waitUntil } from './browser.js';
 
 const labelCount = 10_000;
 const width = 1280;
@@ -122,7 +122,7 @@ async function captureFrames(publish) {
   const observe = () => {
     const time = performance.now();
     const expected = fixture.textIndex;
-    // The event supplies the time. Only pixels from that same submission can finish the edit.
+    // The submission supplies the time. Only pixels from that same submission can finish the edit.
     const readFrame = read().then(mask => {
       const actual = identifyText(mask);
       if (actual < 0) throw new Error('The submitted label pixels do not match any known text.');
@@ -133,7 +133,7 @@ async function captureFrames(publish) {
     readFrame.catch(finish);
     frames.push(readFrame);
   };
-  scene.addEventListener(submissionEvent, observe, { signal: controller.signal });
+  observeSubmissions(scene, observe, { signal: controller.signal });
   try {
     await publish(() => {
       awaitingLast = true;

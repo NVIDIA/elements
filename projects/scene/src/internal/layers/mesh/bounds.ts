@@ -7,12 +7,15 @@ import type { HeightfieldMeshData, MeshRenderData } from './render-data.js';
 
 const directBounds = new WeakMap<Float32Array, SceneBounds | null>();
 const indexedBounds = new WeakMap<Float32Array, WeakMap<Uint32Array, SceneBounds | null>>();
-const heightExtrema = new WeakMap<Float32Array, ReturnType<typeof scalarBounds>>();
+const heightExtrema = new WeakMap<
+  Float32Array,
+  { version: number | undefined; extrema: ReturnType<typeof scalarBounds> }
+>();
 
 /**
  * Reuses local reductions for validated geometry captures whose arrays remain unchanged.
- * Publications replace their captured arrays. Weak keys release obsolete geometry; appearance and poses do not invalidate it.
- * Grid extrema reuse height storage while horizontal extents retain the current origin, spacing, and Float32 rounding.
+ * Mesh publications replace their captured arrays. Weak keys release obsolete geometry; appearance and poses do not invalidate it.
+ * Grid publications reuse sample storage, so their extrema also depend on the sample version.
  */
 export function getMeshLocalBounds(
   data: Pick<MeshRenderData, 'positions' | 'indices' | 'heightfield'>
@@ -39,11 +42,12 @@ function cachedPointBounds(positions: Float32Array, indices: Uint32Array | null)
 
 function gridBounds(grid: HeightfieldMeshData): SceneBounds | null {
   const { columns, heights, origin, spacing } = grid;
-  let extrema = heightExtrema.get(heights);
-  if (extrema === undefined) {
-    extrema = scalarBounds(heights);
-    heightExtrema.set(heights, extrema);
+  let cached = heightExtrema.get(heights);
+  if (!cached || cached.version !== grid.sampleVersion) {
+    cached = { version: grid.sampleVersion, extrema: scalarBounds(heights) };
+    heightExtrema.set(heights, cached);
   }
+  const { extrema } = cached;
   if (extrema === null) return null;
   const bounds = new BoundsAccumulator();
   const lastColumn = Math.min(columns, heights.length) - 1;

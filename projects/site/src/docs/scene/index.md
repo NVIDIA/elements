@@ -17,6 +17,12 @@ See [record buffers](/docs/scene/record-buffers/) for source construction, publi
 
 {% example 'nve-scene-cubes' 'Streaming' %}
 
+## Surface colors
+
+Use [lit shading](/docs/scene/cubes/#shading) to show the shape of equipment. Choose `shading="unlit"` to keep the color of a temperature or status independent of surface orientation. Both modes preserve textures, tint, opacity, and picking. Changing modes reuses the geometry.
+
+Markers, meshes, bodies, and heightfield layers default to `lit`. Polygons default to `unlit`. Set shading on the body for all its parts. Points, lines, triangles, labels, and outlines already draw without lighting.
+
 ## Overlapping volumes
 
 {% example 'nve-scene-cubes' 'Volumes' %}
@@ -29,7 +35,7 @@ See [Scene Body](/docs/scene/body/) for geometry and file loading.
 
 ## Camera
 
-Use [bounds queries and explicit camera fitting](/docs/scene/camera/#bounds-and-camera-fitting) to frame selected spatial content.
+Use [bounds queries and explicit camera fitting](/docs/scene/camera/#bounds-and-camera-fitting) to frame selected spatial content. To place annotations or preview another viewpoint, [project points with an explicit camera state](/docs/scene/camera/#preview-a-camera-view).
 
 {% example 'nve-scene-camera' 'BehaviorFollow' %}
 

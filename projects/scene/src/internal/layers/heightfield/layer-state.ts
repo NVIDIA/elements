@@ -1,20 +1,22 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { HEIGHTFIELD_GRID, LAYER_CHILD } from '../../diagnostics/errors.js';
-import { sameRGBA } from '../../color/rgba.js';
 import { EMPTY_ALPHA_SUMMARY, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
-import { validateHeightfieldHeights } from './compile.js';
-import { readHeightfieldGrid, type CapturedHeightfieldGrid } from './capture.js';
-import { assertSynchronousCapture, SynchronousCaptureLimitError } from '../../rendering/capture.js';
-import { getHeightfieldTopology, hasSameHeightfieldTopology, type HeightfieldTopology } from './topology.js';
-import type { HeightfieldGrid } from './types.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
+import { sameRGBA } from '../../color/rgba.js';
 import type { RGBA } from '../../color/types.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { prepareHeightfieldSampler } from './query.js';
+import { HEIGHTFIELD_GRID, LAYER_CHILD } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import type { PreparedGridSampler } from '../../math/grid-sampling.js';
+import { assertSynchronousCapture, SynchronousCaptureLimitError } from '../../rendering/capture.js';
+import type { SceneShading } from '../../rendering/lighting.js';
+import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
+import { readHeightfieldGrid, type CapturedHeightfieldGrid } from './capture.js';
+import { validateHeightfieldHeights } from './compile.js';
+import { mergeRegions, publishSamples, type HeightfieldChange } from './publication.js';
+import { prepareHeightfieldSampler } from './query.js';
+import { getHeightfieldTopology, hasSameHeightfieldTopology, type HeightfieldTopology } from './topology.js';
+import type { HeightfieldGrid, HeightfieldRegion } from './types.js';
 
 interface HeightfieldState {
   alphaSummary: AlphaSummary;
@@ -23,6 +25,9 @@ interface HeightfieldState {
   grid: HeightfieldGrid | null;
   gridError: boolean;
   observer?: MutationObserver;
+  shading: SceneShading;
+  sampleVersion: number;
+  change?: HeightfieldChange;
   sampler: PreparedGridSampler | null;
   topology: HeightfieldTopology | null;
   topologyVersion: number;
@@ -38,6 +43,8 @@ export function registerHeightfieldLayer(layer: HTMLElement, color: RGBA): void 
     color,
     grid: null,
     gridError: false,
+    shading: 'lit',
+    sampleVersion: 0,
     sampler: null,
     topology: null,
     topologyVersion: 0,
@@ -76,6 +83,7 @@ export function setHeightfieldLayerGrid(layer: HTMLElement, value: unknown): voi
 
 function clearGrid(state: HeightfieldState): void {
   state.alphaSummary = EMPTY_ALPHA_SUMMARY;
+  state.change = undefined;
   state.grid = null;
   state.sampler = null;
   state.gridError = false;
@@ -89,11 +97,8 @@ function compileGrid(state: HeightfieldState, value: unknown): void {
     installGrid(state, { grid, alphaSummary: summarizeRGBAAlpha(grid.colors ?? null) });
   } catch (error) {
     if (error instanceof SynchronousCaptureLimitError) throw error;
-    state.alphaSummary = EMPTY_ALPHA_SUMMARY;
-    state.grid = null;
-    state.sampler = null;
+    clearGrid(state);
     state.gridError = true;
-    state.topology = null;
   }
 }
 
@@ -112,8 +117,31 @@ function installGrid(state: HeightfieldState, { grid, alphaSummary }: CapturedHe
   state.alphaSummary = alphaSummary;
   if (!hasSameHeightfieldTopology(state.topology, topology)) state.topologyVersion += 1;
   state.topology = topology;
+  state.change = undefined;
+  state.sampleVersion = 0;
   state.grid = grid;
   state.gridError = false;
+}
+
+export function publishHeightfieldLayer(
+  layer: HTMLElement,
+  producer: HeightfieldGrid | null,
+  selection?: HeightfieldRegion
+): void {
+  const state = getState(layer);
+  const { grid, alphaSummary, change } = state;
+  if (!grid || !producer)
+    throw new DOMException('Assign a valid grid and await loadComplete first.', 'InvalidStateError');
+  const published = publishSamples({ grid, alphaSummary }, producer, selection);
+  state.alphaSummary = published.alphaSummary;
+  state.change = {
+    baseVersion: change?.baseVersion ?? state.sampleVersion,
+    region: mergeRegions(change?.region, published.region)
+  };
+  state.sampleVersion += 1;
+  state.version += 1;
+  updateGridEpisode(layer, state);
+  notifyOwningScene(layer);
 }
 
 function updateGridEpisode(layer: HTMLElement, state: HeightfieldState): void {
@@ -124,6 +152,17 @@ function updateGridEpisode(layer: HTMLElement, state: HeightfieldState): void {
     message: 'Heightfield grid is invalid.',
     severity: 'error'
   });
+}
+
+export function getHeightfieldShading(layer: HTMLElement): SceneShading {
+  return getState(layer).shading;
+}
+
+export function setHeightfieldShading(layer: HTMLElement, shading: SceneShading): void {
+  const state = getState(layer);
+  if (state.shading === shading) return;
+  state.shading = shading;
+  notifyOwningScene(layer);
 }
 
 export function setHeightfieldLayerColor(layer: HTMLElement, color: RGBA): void {
@@ -143,11 +182,19 @@ export function isHeightfieldLayerRegistered(layer: HTMLElement): boolean {
 }
 
 export function takeHeightfieldLayerRenderData(layer: HTMLElement): MeshRenderData {
+  const data = getHeightfieldLayerRenderData(layer);
+  getState(layer).change = undefined;
+  return data;
+}
+
+/** Bounds queries must leave pending uploads available for the renderer. */
+export function getHeightfieldLayerRenderData(layer: HTMLElement): MeshRenderData {
   const state = getState(layer);
   const grid = state.grid;
   return createConstructedMeshRenderData({
     alphaSummary: state.alphaSummary,
     color: state.color,
+    shading: state.shading,
     colors: null,
     geometryError: state.gridError || state.childError,
     ...(grid
@@ -155,6 +202,8 @@ export function takeHeightfieldLayerRenderData(layer: HTMLElement): MeshRenderDa
           heightfield: {
             colors: grid.colors ?? null,
             columns: grid.columns,
+            sampleVersion: state.sampleVersion,
+            change: state.change,
             heights: grid.heights,
             origin: grid.origin ?? [0, 0],
             rows: grid.rows,

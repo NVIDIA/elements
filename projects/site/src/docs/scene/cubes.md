@@ -17,6 +17,14 @@ Packed CubeBuffer records and JSON sources use the same fields. Position default
 
 {% example 'nve-scene-cubes' 'BufferSource' %}
 
+## Shading
+
+Use `shading="lit"` to distinguish faces or `shading="unlit"` when color represents a measurement or category. Orbit the camera to compare the two cubes. Both use the same green.
+
+{% example 'nve-scene-cubes' 'Shading' %}
+
+{% api 'nve-scene-cubes' 'property' 'shading' %}
+
 ## Streaming
 
 {% example 'nve-scene-cubes' 'Streaming' %}

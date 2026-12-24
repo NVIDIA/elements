@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SharedDeviceLease } from '../gpu/shared-device.service.js';
+import { srgbByteToLinear } from '../color/color.js';
 import {
   getSrgbCanvasViewFormat,
   scenePlatform,
@@ -11,10 +11,11 @@ import {
   type SceneGPUTextureView,
   supportsSceneGeometryRendering
 } from '../gpu/platform.js';
-import { srgbByteToLinear } from '../color/color.js';
+import type { SharedDeviceLease } from '../gpu/shared-device.service.js';
 import type { PickScope, ScenePickRequest, ScenePickResult } from '../interaction/picking/routing.js';
 import type { Matrix4, PreciseMat4 } from '../math/types.js';
 import type { GeometryRenderer } from './geometry-renderer.js';
+import type { PickRenderer } from './picking/renderer.js';
 import {
   hasPickTargets,
   isInteractiveItem,
@@ -22,7 +23,6 @@ import {
   itemRequiresGeometry,
   type SceneRenderItem
 } from './render-items.js';
-import type { PickRenderer } from './picking/renderer.js';
 import type { LinearColor, OitResources, RenderTargets } from './render-targets.js';
 
 export type { SceneRenderItem } from './render-items.js';
@@ -166,6 +166,20 @@ export class SceneRenderer {
     this.#initialFrameItems = undefined;
     this.#captureSubmittedProjection(frameTransforms);
     return true;
+  }
+
+  /** Deferred pipelines and geometry request another render when their current generation is ready. */
+  submittedWork(): Promise<void> | undefined {
+    if (!this.#hasSubmittedFrame) return undefined;
+    if (hasRequiredGeometry(this.#frameItems) && !this.#geometry?.readyFor(this.#frameItems)) return undefined;
+    return this.#waitForQueue();
+  }
+
+  async #waitForQueue(): Promise<void> {
+    const queue = this.#device?.queue;
+    if (!queue?.onSubmittedWorkDone)
+      throw new DOMException('WebGPU queue completion is unavailable.', 'NotSupportedError');
+    return queue.onSubmittedWorkDone();
   }
 
   /** Replaces CPU-side pick identity without encoding or submitting a color frame. */

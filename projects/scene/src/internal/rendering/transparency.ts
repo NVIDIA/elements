@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { OPAQUE_ALPHA_TOLERANCE } from '../color/alpha.js';
 import type {
   SceneGPUColorTargetState,
   SceneGPURenderPipelineDevice,
@@ -14,7 +15,7 @@ export const OIT_WGSL = /* wgsl */ `
 // Perspective interpolation can move a constant opaque alpha a few float32 ULPs below one.
 // Use the same tolerance in both passes so those fragments neither disappear nor draw twice.
 fn nve_alpha_is_opaque(alpha: f32) -> bool {
-  return alpha >= 1.0 - 0.000001;
+  return alpha >= 1.0 - ${OPAQUE_ALPHA_TOLERANCE};
 }
 struct NveOitOutput {
   @location(0) accumulation: vec4f,

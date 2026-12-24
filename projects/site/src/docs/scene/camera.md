@@ -48,6 +48,28 @@ Pose preserves the authored rotation and roll. Orbit supports pointer, touch, wh
 
 {% example 'nve-scene-camera' 'BehaviorTop' %}
 
+## Preview a camera view
+
+Use `createLookAtPose(eye, target, up)` to build an optical pose from three world-space vectors. The camera looks toward the target along its local +Z axis. The component of `up` perpendicular to the view direction sets the top of the viewport, so you can control roll. Use `[0, 0, 1]` for a level view in a Z-up scene. For a view directly along Z, choose a horizontal up direction. Coincident eye and target, zero up, and an up direction too close to the view axis throw `RangeError`.
+
+Use `createViewportProjection()` to capture an explicit camera state and viewport size. Reuse the returned projection for points that share the same view. This also works before a scene has submitted a frame, or with a camera state for a future view.
+
+```typescript
+import { createLookAtPose, createViewportProjection } from '@nvidia-elements/scene';
+
+const pose = createLookAtPose([8, -10, 4], [0, 0, 1], [0, 0, 1]);
+const view = createViewportProjection(
+  { pose, projection: { mode: 'perspective', verticalFieldOfView: Math.PI / 4, near: 0.5, far: 100 } },
+  { width: 800, height: 450 }
+);
+const projected = view.projectWorldPoint([0, 0, 1]);
+const world = projected && view.unprojectViewportPoint(projected);
+```
+
+Both perspective and orthographic cameras use top-left viewport coordinates, with positive X to the right and positive Y down. Use the same units for the viewport dimensions and coordinates. Depth follows WebGPU and ranges from zero on the near plane to one on the far plane. Projected coordinates outside the clip volume have `visibility: 'clipped'` and retain their position and depth. Visibility describes clipping only. You can unproject offscreen coordinates with an explicit depth.
+
+Invalid camera state or viewport dimensions throw. Both conversions return `null` for invalid points or when they can't produce a finite result. Perspective projection also returns `null` for points on or behind the plane through the eye.
+
 ## Bounds and camera fitting
 
 Query bounds and fit explicitly to frame selected content. Later content publications preserve the current view.

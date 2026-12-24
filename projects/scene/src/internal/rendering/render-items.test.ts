@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
+
 import { createLabelItem, createLineItem, createMarkerItem, createMeshItem } from '../../../test/rendering.js';
 import {
   getPickItemCount,
@@ -15,6 +16,24 @@ import {
 } from './render-items.js';
 
 describe('render item classification', () => {
+  it('moves opaque fills and outlines into the transparent pass and excludes zero opacity from picks', () => {
+    const cube = createMarkerItem();
+    const marker = { ...cube, data: { ...cube.data, outlineOpaque: true, outlineVisible: true } };
+    for (const item of [marker, createMeshItem(), createLineItem(4, 'strip'), createLabelItem()]) {
+      const faded = { ...item, opacity: 0.4 };
+      expect(isOpaqueItem(faded)).toBe(false);
+      expect(isTransparentItem(faded)).toBe(true);
+      expect(hasPickTargets([faded])).toBe(true);
+      const invisible = { ...item, opacity: 0 };
+      expect(isOpaqueItem(invisible)).toBe(false);
+      expect(isTransparentItem(invisible)).toBe(false);
+      expect(hasPickTargets([invisible])).toBe(false);
+    }
+    expect(markerOutlinePassIsVisible({ ...marker, opacity: 0.5 }, false)).toBe(false);
+    expect(markerOutlinePassIsVisible({ ...marker, opacity: 0.5 }, true)).toBe(true);
+    expect(markerOutlinePassIsVisible({ ...marker, opacity: 0 }, true)).toBe(false);
+  });
+
   it('counts logical targets for each connected line topology and mesh placement mode', () => {
     expect(getPickItemCount(createLineItem(4, 'strip'))).toBe(3);
     expect(getPickItemCount(createLineItem(4, 'loop'))).toBe(4);

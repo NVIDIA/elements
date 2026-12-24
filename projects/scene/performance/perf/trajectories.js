@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LineVertexBuffer, SceneLines } from '../../dist/bundles/index.js';
-import { readRefreshRate, submissionEvent } from './browser.js';
+import { readRefreshRate, observeSubmissions } from './browser.js';
 
 const { fields, stride } = SceneLines.layout;
 let fixture;
@@ -43,7 +43,7 @@ async function prepare({ vertices, operation }, warmup, updates) {
 }
 
 function afterSubmission(scene) {
-  return new Promise(resolve => scene.addEventListener(submissionEvent, resolve, { once: true }));
+  return new Promise(resolve => observeSubmissions(scene, resolve, { once: true }));
 }
 
 function pathX(index, vertices) {

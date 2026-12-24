@@ -3,10 +3,22 @@
 
 import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
+
+import { MESH_GEOMETRY, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
+import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import {
+  getElementFeatureId,
+  registerElementFeatureId,
+  sceneFeatureIdConverter,
+  setElementFeatureId
+} from '../internal/interaction/element-feature-id.js';
+import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
 import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
+import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
+import { MeshAssetLoader } from '../internal/layers/mesh/asset-loader.js';
+import { prepareMeshGeometryCapture } from '../internal/layers/mesh/capture.js';
 import {
   captureMeshTexture,
   publishMeshGeometry,
@@ -17,24 +29,13 @@ import {
   applyCapturedMeshGeometry,
   hasMeshTexture
 } from '../internal/layers/mesh/layer-state.js';
-import { MeshAssetLoader } from '../internal/layers/mesh/asset-loader.js';
-import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
-import { prepareMeshGeometryCapture } from '../internal/layers/mesh/capture.js';
-import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
-import { isSceneBodyPart } from '../internal/layers/registry.js';
-import { MESH_GEOMETRY, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import type { Quaternion, Vec3 } from '../internal/math/types.js';
 import type { SceneTextureCaptureResult } from '../internal/layers/mesh/layer-state.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
-import styles from '../internal/dom/host.css?inline';
-
 import type { SceneMeshGeometry } from '../internal/layers/mesh/types.js';
+import { isSceneBodyPart } from '../internal/layers/registry.js';
+import type { Quaternion, Vec3 } from '../internal/math/types.js';
+import { MARKER } from '../internal/records/layouts/built-ins.js';
+import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
+import styles from '../internal/dom/host.css?inline';
 
 interface SceneMeshGeometryPublishRange {
   /** Number of vertices, or number of scalar indices for the indices attribute. */
@@ -66,8 +67,8 @@ export type MeshInstanceSource = MarkerSource;
 
 /**
  * @element nve-scene-mesh
- * @description Renders triangle geometry from arrays or a file as a standalone layer or a body part. Use meshes for persistent lit,
- * textured, or instanced assets.
+ * @description Renders triangle geometry from arrays or a file as a standalone layer or a body part.
+ * Standalone meshes support lit and unlit shading, textures, and instances. A body selects shading for all its parts.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/mesh
  * @stable false
@@ -301,6 +302,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
         this.frame !== null ||
         this.featureId !== undefined ||
         this.interactive ||
+        this.shading !== 'lit' ||
         hasMeshTexture(this)
       : !isIdentityTransform(this.#position, this.#orientation, this.#scale);
     diagnosticReporterService.update({
@@ -308,7 +310,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
       code: MESH_PROPERTY_INACTIVE,
       element: this,
       message: part
-        ? 'Body meshes ignore source, frame, feature-id, interactive, and textures; the body owns them.'
+        ? 'The body controls source, frame, feature-id, interactive, and shading for its mesh parts. Parts ignore textures.'
         : 'Mesh position, orientation, and scale apply only to direct nve-scene-body children.',
       severity: 'warning'
     });
@@ -376,6 +378,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
     if (changed.has('color')) setMeshColor(this, this.color);
     if (
       changed.has('color') ||
+      changed.has('opacity') ||
       changed.has('geometry') ||
       changed.has('position') ||
       changed.has('orientation') ||

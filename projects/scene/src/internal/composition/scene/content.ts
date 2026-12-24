@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isInteractiveLayer } from '../../interaction/target.js';
+import { getGridlinesStyleSampler } from '../../layers/gridlines.js';
+import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
+import type { PreciseMat4 } from '../../math/types.js';
+import { withOpacity, type SceneRenderItem } from '../../rendering/render-items.js';
 import { updateFrameRegistry } from '../frame/registry.js';
-import { refreshSceneJoints } from '../joint/state.js';
 import {
   FrameEvaluation,
   FRAME_SELECTOR,
@@ -11,11 +15,7 @@ import {
   resolveSceneFrameReferences,
   isFrameStateRegistered
 } from '../frame/state.js';
-import type { SceneRenderItem } from '../../rendering/render-items.js';
-import { isInteractiveLayer } from '../../interaction/target.js';
-import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
-import { getGridlinesStyleSampler } from '../../layers/gridlines.js';
-import type { PreciseMat4 } from '../../math/types.js';
+import { refreshSceneJoints } from '../joint/state.js';
 import {
   createSceneLayerRenderItem,
   isTechnicallyPickableLayer,
@@ -49,6 +49,7 @@ export class SceneContent {
         isInteractiveLayer(record.layer) &&
         frames.isVisible(record.layer) &&
         frames.isValid(record.layer) &&
+        frames.getOpacity(record.layer) > 0 &&
         isTechnicallyPickableLayer(record)
     );
   }
@@ -128,6 +129,19 @@ export class SceneContent {
     }
   }
 
+  /** Wait only for geometry that can contribute to this scene, including referenced frames. */
+  async waitForGeometry(): Promise<void> {
+    this.resolveFrames();
+    const frames = new FrameEvaluation(this.#host);
+    const loads = [];
+    for (const { layer, status } of this.#layerRecords) {
+      if (status === 'registered' && 'loadComplete' in layer && frames.isVisible(layer) && frames.isValid(layer)) {
+        loads.push(layer.loadComplete);
+      }
+    }
+    await Promise.all(loads);
+  }
+
   prepareRenderFrame(): { items: SceneRenderItem[]; frameTransforms?: WeakMap<HTMLElement, PreciseMat4> } {
     const frames = new FrameEvaluation(this.#host);
     const items = this.compileRenderItems(frames);
@@ -147,7 +161,8 @@ export class SceneContent {
       const frameMatrix = frames.getWorldMatrix(record.layer);
       if (!frameMatrix) return [];
       const item = createSceneLayerRenderItem(record, frameMatrix);
-      return item ? [item] : [];
+      if (!item) return [];
+      return [withOpacity(item, frames.getOpacity(record.layer))];
     });
   }
 

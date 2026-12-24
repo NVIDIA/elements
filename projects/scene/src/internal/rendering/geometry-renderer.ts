@@ -19,14 +19,8 @@ import {
   type SharedInstanceBufferLease
 } from '../gpu/shared-instance-buffer.js';
 import { createUploadedBuffer } from '../gpu/uploaded-buffer.js';
-import { createPerspectiveMatrix } from '../math/projection.js';
-import { identityMat4, multiplyMat4Into, multiplyPreciseMat4, writeMat4ToFloat32 } from '../math/mat4.js';
-import { POLYLINE_JOIN_VERTEX_COUNT } from '../math/polyline.js';
-import { LINE_TOPOLOGY_CODE } from '../algorithms/line-topology.js';
-import type { MeshRenderer, MeshRendererDevice } from '../layers/mesh/renderer.js';
-import type { MarkerGeometry, MarkerPipelines } from '../layers/markers/pipelines.js';
+import type { LabelRenderer } from '../layers/labels/renderer.js';
 import { MarkerBoundsClassifier } from '../layers/markers/bounds.js';
-import type { FrustumRelation } from '../math/frustum.js';
 import {
   destroyMarkerCompactionResources,
   MarkerCompactor,
@@ -34,31 +28,15 @@ import {
   writeMarkerCompactionUniforms,
   type MarkerCompactionResources
 } from '../layers/markers/compaction.js';
-import { PICK_UNIFORM_OFFSETS } from './picking/uniform-offsets.js';
-import { writeFrameNormalTransform } from './lighting.js';
-import type { PickPipelines } from './picking/pipelines.js';
+import type { MarkerGeometry, MarkerPipelines } from '../layers/markers/pipelines.js';
+import type { MeshRenderer, MeshRendererDevice } from '../layers/mesh/renderer.js';
+import type { FrustumRelation } from '../math/frustum.js';
+import { multiplyMat4Into, multiplyPreciseMat4, writeMat4ToFloat32 } from '../math/mat4.js';
+import { POLYLINE_JOIN_VERTEX_COUNT } from '../math/polyline.js';
 import type { PrimitiveKind } from '../math/primitive-geometry.js';
+import { createPerspectiveMatrix } from '../math/projection.js';
 import type { Matrix4 } from '../math/types.js';
-import type { LabelRenderer } from '../layers/labels/renderer.js';
-import {
-  forEachPickRange,
-  getStreamSize,
-  isCheckerboardRenderItem,
-  isCubeMarkerRenderItem,
-  isLabelRenderItem,
-  isMarkerRenderItem,
-  isMeshRenderItem,
-  isOpaqueItem,
-  isTransparentItem,
-  itemRequiresGeometry,
-  markerOutlinePassIsVisible,
-  type LineRenderItem,
-  type MarkerRenderItem,
-  type PointRenderItem,
-  type SceneRenderItem,
-  type TriangleRenderItem
-} from './render-items.js';
-import type { StreamPipelines } from './stream-pipelines.js';
+import { createDeferredResource, DeferredResourceTask, type DeferredResource } from './deferred-resource.js';
 import {
   getActivePartitionRecordCount,
   getInstanceAllocation,
@@ -69,17 +47,39 @@ import {
   type ConnectedLineDrawPartition,
   type InstanceAllocation
 } from './instance-partitions.js';
-import { createDeferredResource, DeferredResourceTask, type DeferredResource } from './deferred-resource.js';
+import { writeFrameNormalTransform } from './lighting.js';
+import { canRetainEmptyLine, getInitializedLineBytes, writeLineInstance } from './line-resources.js';
 import {
   createPartitionUniformResources,
+  DEFAULT_LAYER_UNIFORM_LENGTH,
   destroyPartitionUniformResources,
   hasSameUniformValues,
   type LayerBindGroups,
   type LayerPartitionResources
 } from './partition-resources.js';
-import { canRetainEmptyLine, getInitializedLineBytes, writeLineInstance } from './line-resources.js';
+import type { PickPipelines } from './picking/pipelines.js';
+import { PICK_UNIFORM_OFFSETS } from './picking/uniform-offsets.js';
+import {
+  forEachPickRange,
+  isCheckerboardRenderItem,
+  isCubeMarkerRenderItem,
+  isLabelRenderItem,
+  isMarkerRenderItem,
+  isMeshRenderItem,
+  isOpaqueItem,
+  isTransparentItem,
+  itemRequiresGeometry,
+  markerOutlinePassIsVisible,
+  pointPipeline,
+  type LineRenderItem,
+  type MarkerRenderItem,
+  type PointRenderItem,
+  type SceneRenderItem,
+  type TriangleRenderItem
+} from './render-items.js';
+import type { StreamPipelines } from './stream-pipelines.js';
+import { drawPoints, updatePointSizes, writeStreamUniforms, type PointSizeResources } from './stream-resources.js';
 
-const IDENTITY_MAT4 = identityMat4();
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_INDEX = 0x10;
 const BUFFER_VERTEX = 0x20;
@@ -100,7 +100,7 @@ interface OutlineGeometryResources {
   readonly vertex: SceneGPUBuffer;
 }
 
-interface LayerResources {
+interface LayerResources extends PointSizeResources {
   readonly allocationKey: string;
   compactOpaqueBindGroups: WeakMap<SceneGPURenderPipeline, LayerBindGroups>;
   compactTransparentBindGroups: WeakMap<SceneGPURenderPipeline, LayerBindGroups>;
@@ -110,7 +110,6 @@ interface LayerResources {
   readonly instance: SharedInstanceBufferLease;
   linePartitions?: readonly ConnectedLineDrawPartition[];
   lineUploadedByteLength?: number;
-  readonly partitions: readonly LayerPartitionResources[];
 }
 
 interface RenderPipelines {
@@ -139,8 +138,8 @@ export class GeometryRenderer {
   #pickIdScratch = new Uint32Array(1);
   readonly #streamTask = new DeferredResourceTask();
   #streamPipelines?: StreamPipelines;
-  #lineUniformScratch = new Float32Array(48);
-  #uniformScratch = new Float32Array(40);
+  readonly #lineUniformScratch = new Float32Array(48);
+  readonly #uniformScratch = new Float32Array(DEFAULT_LAYER_UNIFORM_LENGTH);
   #matrixScratch = new Float64Array(16);
   #failure?: unknown;
   readonly #onFailure: (error: unknown) => void;
@@ -224,7 +223,7 @@ export class GeometryRenderer {
     const compactor = this.#markerCompactor;
     if (compactor) {
       for (const item of items) {
-        if (!isMarkerRenderItem(item)) continue;
+        if (!isMarkerRenderItem(item) || item.opacity === 0) continue;
         const resources = this.#layers.get(item.layer);
         const geometry = this.#geometries.get(item.data.kind);
         if (!resources?.compaction || resources.frustumRelation !== 'intersecting' || !geometry) continue;
@@ -298,6 +297,7 @@ export class GeometryRenderer {
     if (isMarkerRenderItem(item)) this.#ensureGeometry(item.data.kind);
     const resources = this.#ensureLayerResources(item);
     if (!resources) return;
+    if (item.type === 'point') updatePointSizes(this.#device, resources, item.sizes);
     this.#writeLayerUniforms(resources, item, { pixelRatio, projection });
     resources.compactionReady = false;
     if (isMarkerRenderItem(item)) {
@@ -339,32 +339,13 @@ export class GeometryRenderer {
     const uniforms = item.type === 'line' ? this.#lineUniformScratch : this.#uniformScratch;
     uniforms.fill(0);
     writeMat4ToFloat32(uniforms, multiplyMat4Into(frame.projection, item.frameMatrix, this.#matrixScratch));
-    uniforms.set(IDENTITY_MAT4, 16);
     if (isMarkerRenderItem(item)) {
       writeFrameNormalTransform(uniforms, item.frameMatrix);
-      writeMarkerCompactionUniforms(uniforms, item.data.kind);
+      writeMarkerCompactionUniforms(uniforms, item.data.kind, item.opacity);
     } else if (!isMeshRenderItem(item) && !isLabelRenderItem(item)) {
-      this.#writeStreamUniforms(uniforms, item, frame.pixelRatio);
+      writeStreamUniforms(uniforms, item, { pixelRatio: frame.pixelRatio, canvas: this.#canvas });
     }
     return uniforms;
-  }
-
-  #writeStreamUniforms(
-    uniforms: Float32Array,
-    item: PointRenderItem | LineRenderItem | TriangleRenderItem,
-    pixelRatio: number
-  ): void {
-    const canvas = this.#canvas;
-    uniforms[32] = pixelRatio;
-    uniforms[33] = canvas?.width ?? 1;
-    uniforms[34] = canvas?.height ?? 1;
-    uniforms[35] = getStreamSize(item);
-    uniforms[36] = item.data.count;
-    uniforms[37] = item.type === 'line' ? LINE_TOPOLOGY_CODE[item.topology] : Number(item.data.planar === true);
-    uniforms[38] =
-      (item.type === 'point' && item.sizeUnit === 'world') || (item.type === 'line' && item.widthUnit === 'world')
-        ? 1
-        : 0;
   }
 
   #canvasPixelRatio(): number {
@@ -420,7 +401,7 @@ export class GeometryRenderer {
       ...options.allocation,
       onValidationError: error => this.#reportFailure(error)
     });
-    const uniformLength = options.item.type === 'line' ? 48 : 40;
+    const uniformLength = options.item.type === 'line' ? this.#lineUniformScratch.length : this.#uniformScratch.length;
     const uniformResources = createPartitionUniformResources({
       device: options.device,
       instance,
@@ -610,7 +591,8 @@ export class GeometryRenderer {
       return;
     }
     if (isCheckerboardRenderItem(item)) pass.draw(6);
-    else if (item.type === 'point') pass.draw(getActivePartitionRecordCount(item.data.count, partition) * 6);
+    else if (item.type === 'point')
+      drawPoints(pass, resources, { index, count: getActivePartitionRecordCount(item.data.count, partition) });
     else if (item.type === 'triangle') pass.draw(partition.recordCount);
     else {
       const line = resources.linePartitions?.[index];
@@ -618,9 +600,9 @@ export class GeometryRenderer {
     }
   }
 
-  #pipelineSetFor(item: SceneRenderItem): RenderPipelines | undefined {
-    if (isMarkerRenderItem(item)) return this.#markerPipelines;
+  #pipelineSetFor(item: Exclude<SceneRenderItem, MarkerRenderItem>): RenderPipelines | undefined {
     if (isMeshRenderItem(item) || isLabelRenderItem(item)) return undefined;
+    if (item.type === 'point') return this.#streamPipelines?.[pointPipeline(item)];
     if (isCheckerboardRenderItem(item)) return this.#streamPipelines?.checkerboard;
     return item.type === 'line' && item.data.depthBias
       ? this.#streamPipelines?.biasedLine
@@ -628,8 +610,10 @@ export class GeometryRenderer {
   }
 
   #pipelineForDraw(item: SceneRenderItem, transparent: boolean, compact: boolean): SceneGPURenderPipeline | undefined {
-    if (compact && isMarkerRenderItem(item)) {
-      return transparent ? this.#markerPipelines?.compactTransparent : this.#markerPipelines?.compactOpaque;
+    if (isMarkerRenderItem(item)) {
+      const faces = item.data.shading === 'unlit' ? this.#markerPipelines?.unlit : this.#markerPipelines;
+      if (compact) return transparent ? faces?.compactTransparent : faces?.compactOpaque;
+      return transparent ? faces?.transparent : faces?.opaque;
     }
     const pipelines = this.#pipelineSetFor(item);
     return transparent ? pipelines?.transparent : pipelines?.opaque;
@@ -788,7 +772,8 @@ export class GeometryRenderer {
     const resources = this.#layers.get(item.layer);
     const device = this.#device;
     if (!resources || !device || isOutsideMarker(item, resources)) return;
-    const pipeline = pipelines[item.type][transparent ? 'transparent' : 'opaque'];
+    const key = item.type === 'point' ? pointPipeline(item) : item.type;
+    const pipeline = pipelines[key][transparent ? 'transparent' : 'opaque'];
     const offset = getPickUniformOffset(item);
     resources.partitions.forEach((partition, index) => {
       if (!partitionHasActiveRecords(item, partition)) return;
@@ -942,6 +927,7 @@ function supportsMeshRendererDevice(device: GeometryDevice): device is MeshRende
 }
 
 function destroyLayerResources(resources: LayerResources): void {
+  resources.pointSizes?.buffers.forEach(buffer => buffer.destroy());
   destroyMarkerCompactionResources(resources.compaction);
   destroyPartitionUniformResources(resources.instance, resources.partitions);
 }

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { POINT } from '@nvidia-elements/scene';
 import { PointBuffer } from '@nvidia-elements/scene/points';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { getStreamingLayerRenderData, takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
 import { ScenePoints } from './points.js';
 import './define.js';
@@ -48,6 +50,53 @@ describe(ScenePoints.metadata.tag, () => {
     layer.countLimit = 1;
     expect(() => (layer.countLimit = 3)).toThrow(RangeError);
     expect(layer.countLimit).toBe(1);
+  });
+
+  it('reads point appearance attributes and restores defaults when removed', () => {
+    const layer = document.createElement('nve-scene-points');
+    layer.setAttribute('shape', 'circle');
+    layer.setAttribute('softness', '0.5');
+    layer.setAttribute('min-size', '2');
+    layer.setAttribute('max-size', '32');
+    expect(layer).toMatchObject({ shape: 'circle', softness: 0.5, minSize: 2, maxSize: 32 });
+    for (const name of ['shape', 'softness', 'min-size', 'max-size']) layer.removeAttribute(name);
+    expect(layer).toMatchObject({ shape: 'square', softness: 0, minSize: 0, maxSize: 0, sizes: null });
+  });
+
+  it('copies optional point sizes and preserves the previous sizes after invalid assignments', () => {
+    const layer = document.createElement('nve-scene-points');
+    const sizes = new Float32Array([2, 3]);
+    layer.sizes = sizes;
+    sizes.fill(42);
+    layer.sizes.fill(9);
+    for (const value of [0, -1, NaN, Infinity]) {
+      expect(() => (layer.sizes = new Float32Array([2, value]))).toThrow(RangeError);
+    }
+    // @ts-expect-error Only a Float32Array can supply per-point sizes.
+    expect(() => (layer.sizes = [4])).toThrow(TypeError);
+    expect(layer.sizes).toEqual(new Float32Array([2, 3]));
+    layer.sizes = null;
+    expect(layer.sizes).toBeNull();
+    expect(POINT.stride).toBe(16);
+  });
+
+  it('includes only active world diameters in bounds and invalidates cached sizes', () => {
+    const scene = document.createElement('nve-scene');
+    const layer = document.createElement('nve-scene-points');
+    scene.append(layer);
+    layer.source = new PointBuffer({ records: [{}, { position: [10, 0, 0] }] });
+    layer.sizeUnit = 'world';
+    layer.shape = 'circle';
+    layer.size = 2;
+    layer.sizes = new Float32Array([4, 6]);
+    const bounds = () => scene.getBounds({ content: [layer] });
+    expect(bounds()).toEqual({ minimum: [-2, -3, -3], maximum: [13, 3, 3] });
+    layer.sizes = new Float32Array([6]);
+    expect(bounds()).toEqual({ minimum: [-3, -3, -3], maximum: [11, 3, 3] });
+    layer.countLimit = 1;
+    expect(bounds()?.maximum).toEqual([3, 3, 3]);
+    layer.sizes = null;
+    expect(bounds()?.maximum).toEqual([1, 1, 1]);
   });
 
   it('retains separate planar generations across input reuse, packed edits and source replacement', () => {
@@ -503,12 +552,12 @@ describe(ScenePoints.metadata.tag, () => {
     });
 
     it('checks every coordinate and opacity in odd and even active prefixes', () => {
-      const points = new PointBuffer({ capacity: 6 });
+      const points = new PointBuffer({ capacity: 11 });
       layer.source = points;
-      for (const count of [1, 2, 3, 4, 5, 6]) {
+      for (const count of [1, 2, 3, 4, 5, 6, 8, 11]) {
         points.setCount(count);
-        const positions = new Float32Array(count * 3).fill(3.4e38);
-        const colors = new Uint8Array(count * 4).fill(255);
+        const positions = new Float32Array(count * 3 + 1).subarray(1).fill(3.4e38);
+        const colors = new Uint8Array(count * 4 + 1).subarray(1).fill(255);
         expect(layer.preparePlanar(positions, colors)?.publish()).toBe(true);
         for (let offset = 0; offset < positions.length; offset++) {
           positions[offset] = offset % 2 ? NaN : Infinity;
@@ -520,7 +569,12 @@ describe(ScenePoints.metadata.tag, () => {
           expect(layer.preparePlanar(positions, colors)).toBeUndefined();
           colors[offset] = 255;
         }
-        colors.fill(128);
+        colors.fill(254);
+        for (let offset = 3; count > 1 && offset < colors.length; offset += 4) {
+          colors[offset] = 255;
+          expect(layer.preparePlanar(positions, colors)).toBeUndefined();
+          colors[offset] = 254;
+        }
         expect(layer.preparePlanar(positions, colors)?.publish()).toBe(true);
         expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count, transparent: true, opaque: false });
       }

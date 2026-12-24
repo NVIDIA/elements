@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { MESH_GEOMETRY, MESH_TEXTURE_CAPTURE, MESH_TEXTURE_WITHOUT_UVS } from '../../diagnostics/errors.js';
-import { parseCSSColor } from '../../color/color.js';
 import {
   EMPTY_ALPHA_SUMMARY,
   replaceAlphaSummary,
@@ -10,24 +8,25 @@ import {
   summarizeRGBAAlpha,
   type AlphaSummary
 } from '../../color/alpha.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { getLayerInstances, getLayerCount } from '../markers/layer-state.js';
+import { parseCSSColor } from '../../color/color.js';
 import type { RGBA } from '../../color/types.js';
-import { validateMeshGeometry, validateMeshGeometryRange } from './geometry.js';
-import { readMeshGeometry, meshGeometryScalarCount, type CapturedMeshGeometry } from './capture.js';
-import { assertSynchronousCapture, SynchronousCaptureLimitError } from '../../rendering/capture.js';
-import type { SceneMeshGeometry } from './types.js';
-import { createTopologyKey } from './processing.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
+import { MESH_GEOMETRY, MESH_TEXTURE_CAPTURE, MESH_TEXTURE_WITHOUT_UVS } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { scenePlatform } from '../../gpu/platform.js';
-import { VersionedRangeJournal } from '../../structures/versioned-range-journal.js';
+import { assertSynchronousCapture, SynchronousCaptureLimitError } from '../../rendering/capture.js';
 import {
   createPreparationContext,
   PREPARATION_CHUNK_SIZE,
   runPreparation,
   runPreparationSync
 } from '../../rendering/preparation.js';
+import { VersionedRangeJournal } from '../../structures/versioned-range-journal.js';
 import { notifyOwningBodyPart } from '../body/part-notifications.js';
+import { getLayerShading, getLayerInstances, getLayerCount } from '../markers/layer-state.js';
+import { readMeshGeometry, meshGeometryScalarCount, type CapturedMeshGeometry } from './capture.js';
+import { validateMeshGeometry, validateMeshGeometryRange } from './geometry.js';
+import { createTopologyKey } from './processing.js';
 import {
   createMeshGeometryCopy,
   finishMeshGeometryCopy,
@@ -41,6 +40,7 @@ import {
   type MeshGeometryUploadRange,
   type MeshRenderData
 } from './render-data.js';
+import type { SceneMeshGeometry } from './types.js';
 
 interface MeshGeometryPublication {
   readonly attribute: MeshGeometryAttribute;
@@ -161,6 +161,7 @@ function createMeshRenderData(mesh: HTMLElement, consumeUploads: boolean): MeshR
     indices: state.indices,
     normals: state.normals,
     positions: state.positions,
+    shading: getLayerShading(mesh),
     texture: state.texture,
     topologyVersion: state.topologyVersion,
     uvs: state.uvs,

@@ -3,6 +3,13 @@
 
 import type { Matrix4 } from '../math/types.js';
 
+/** Surface color treatment for geometry with normals. */
+export type SceneShading = 'lit' | 'unlit';
+
+export function normalizeShading(value: unknown, fallback: SceneShading = 'lit'): SceneShading {
+  return value === 'lit' || value === 'unlit' ? value : fallback;
+}
+
 /** Writes rigid frame rotation independently of the precise position transform. */
 export function writeFrameNormalTransform(uniforms: Float32Array, frame: Matrix4): void {
   uniforms.fill(0, 16, 32);

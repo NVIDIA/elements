@@ -1,24 +1,26 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { property } from 'lit/decorators/property.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
 import { createCSSColorConverter, normalizeCSSColor, type CSSColor } from '../internal/color/color.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
-import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
-import {
-  registerPolygonLayer,
-  setPolygonLayerColor,
-  setPolygonLayerGeometry
-} from '../internal/layers/polygon/layer-state.js';
-import type { PolygonGeometry } from '../internal/layers/polygon/types.js';
 import {
   getElementFeatureId,
   registerElementFeatureId,
   sceneFeatureIdConverter,
   setElementFeatureId
 } from '../internal/interaction/element-feature-id.js';
+import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
+import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
+import {
+  registerPolygonLayer,
+  setPolygonLayerColor,
+  setPolygonLayerGeometry
+} from '../internal/layers/polygon/layer-state.js';
+import type { PolygonGeometry } from '../internal/layers/polygon/types.js';
+import { MARKER } from '../internal/records/layouts/built-ins.js';
 import styles from '../internal/dom/host.css?inline';
 
 const DEFAULT_COLOR = { rgba: [1, 1, 1, 1], source: '#ffffff' } satisfies CSSColor;
@@ -29,8 +31,9 @@ export type PolygonInstanceSource = MarkerSource;
 
 /**
  * @element nve-scene-polygon
- * @description Renders an unlit, frame-local polygon with optional holes. A MarkerBuffer supports retained instance updates, and a JSON
- * source supports static placements. With no source, the polygon uses one identity placement.
+ * @description Renders a frame-local polygon with optional holes. Polygons default to unlit shading.
+ * A MarkerBuffer supports retained instance updates, and a JSON source supports static placements.
+ * With no source, the polygon uses one identity placement.
  * @since 0.0.0
  * @entrypoint \@nvidia-elements/scene/polygon
  * @stable false
@@ -87,7 +90,7 @@ export class ScenePolygon extends MarkerLayerElement<PolygonInstanceSource, Mark
   }
 
   constructor() {
-    super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker' });
+    super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker', defaultShading: 'unlit' });
     registerElementFeatureId(this);
     registerPolygonLayer(this, DEFAULT_COLOR.rgba);
   }

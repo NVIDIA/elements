@@ -1,6 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { parseCSSColor, srgbToLinear } from '../../color/color.js';
+import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
+import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
+import { LABEL_TEXT_LIMIT } from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
+import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
 import {
   scenePlatform,
   supportsSceneGPUDrawPass,
@@ -15,14 +22,14 @@ import {
   type SceneGPUTexture
 } from '../../gpu/platform.js';
 import { writeMat4ToFloat32 } from '../../math/mat4.js';
-import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
-import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
-import { LABEL } from '../../records/layouts/built-ins.js';
-import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
-import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
-import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
 import type { Matrix4 } from '../../math/types.js';
+import { LABEL } from '../../records/layouts/built-ins.js';
+import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
+import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
+import { createPreparationContext, PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
+import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
+import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
 import { getLabelFontAtlas, LABEL_REFERENCE_LINE_HEIGHT, type LabelFontAtlas } from './font/atlas.js';
 import {
   createLabelGlyphRun,
@@ -35,12 +42,6 @@ import {
   type LabelWidthPrecision
 } from './glyph-run.js';
 import type { LabelLayerRenderData } from './layer-state.js';
-import { createPreparationContext, PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
-import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
-import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
-import { parseCSSColor, srgbToLinear } from '../../color/color.js';
-import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
-
 import {
   LabelBudgetError,
   LabelTextBudget,
@@ -48,8 +49,6 @@ import {
   MAX_LABEL_GLYPH_BYTES,
   validateLabelTextBudget
 } from './limits.js';
-import { LABEL_TEXT_LIMIT } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_STORAGE = 0x80;
@@ -166,6 +165,7 @@ export class LabelRenderer {
     uniforms[34] = frame.viewportHeight;
     uniforms[35] = item.scaleUnit === 'world' ? 1 : 0;
     writeLayerCurrentColor(uniforms, resources, item.layer);
+    uniforms[41] = item.opacity ?? 1;
     this.#device.queue.writeBuffer(resources.uniform, 0, uniforms);
   }
 
@@ -562,6 +562,7 @@ struct Scene {
   worldUnit: f32,
   currentColor: vec4f,
   pickId: u32,
+  opacity: f32,
 }
 struct Label { position: vec3f, scale: f32, color: vec4f }
 struct Glyph { labelIndex: u32, xy: vec2f, size: vec2f, uv1: vec2f, uv2: vec2f }
@@ -612,7 +613,7 @@ fn corner(index: u32) -> vec2f {
   }
   var output: Output;
   output.position = anchor + vec4f(offset, 0.0, 0.0);
-  output.color = vec4f(label.color.rgb * label.color.a, label.color.a);
+  output.color = vec4f(label.color.rgb * label.color.a, label.color.a) * scene.opacity;
   output.uv = mix(glyph.uv1, glyph.uv2, shape);
   output.labelIndex = glyph.labelIndex;
   return output;

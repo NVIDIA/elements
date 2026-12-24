@@ -1,33 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { isHeightfieldLayerRegistered, takeHeightfieldLayerRenderData } from '../../layers/heightfield/layer-state.js';
+import { getElementFeatureId, updateElementFeatureIdInactive } from '../../interaction/element-feature-id.js';
+import { takeSceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
+import type { SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import { isInteractiveLayer } from '../../interaction/target.js';
+import { isBodyLayerRegistered, takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
+import { getGridlinesCheckerboard } from '../../layers/gridlines.js';
+import { isHeightfieldLayerRegistered, takeHeightfieldLayerRenderData } from '../../layers/heightfield/layer-state.js';
+import type { LabelScaleUnit } from '../../layers/labels/data.js';
+import {
+  getLabelLayerSource,
+  isLabelLayerRegistered,
+  takeLabelLayerRenderData
+} from '../../layers/labels/layer-state.js';
 import {
   isMarkerLayerRegistered,
   takeMarkerLayerFeatureIdSnapshot,
   takeMarkerLayerRenderData
 } from '../../layers/markers/layer-state.js';
 import { isMeshLayerRegistered, takeMeshLayerRenderData } from '../../layers/mesh/layer-state.js';
-import { isBodyLayerRegistered, takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
+import { getPointSizes, normalizePointShape, type PointSizeUnit } from '../../layers/points/data.js';
 import { isPolygonLayerRegistered, takePolygonLayerRenderData } from '../../layers/polygon/layer-state.js';
-import type { MeshRenderItem, SceneRenderItem } from '../../rendering/render-items.js';
-import {
-  getStreamingLayerKind,
-  getStreamingLayerSource,
-  isStreamingLayerRegistered,
-  takeStreamingLayerRenderData
-} from '../../layers/streaming/layer-state.js';
-import { getFrameWorldMatrixPrecise } from '../frame/state.js';
-import { takeSceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
-import { getPickItemCount } from '../../rendering/render-items.js';
-import {
-  getLabelLayerSource,
-  isLabelLayerRegistered,
-  takeLabelLayerRenderData
-} from '../../layers/labels/layer-state.js';
-import type { LabelScaleUnit } from '../../layers/labels/data.js';
-import type { PointSizeUnit } from '../../layers/points/data.js';
 import {
   getSceneLayerSpec,
   isSceneBodyPart,
@@ -35,9 +29,15 @@ import {
   type SceneLayerKind,
   type StreamSceneLayerKind
 } from '../../layers/registry.js';
-import { getElementFeatureId, updateElementFeatureIdInactive } from '../../interaction/element-feature-id.js';
-import { getGridlinesCheckerboard } from '../../layers/gridlines.js';
-import type { SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
+import {
+  getStreamingLayerKind,
+  getStreamingLayerSource,
+  isStreamingLayerRegistered,
+  takeStreamingLayerRenderData
+} from '../../layers/streaming/layer-state.js';
+import type { MeshRenderItem, SceneRenderItem } from '../../rendering/render-items.js';
+import { getPickItemCount } from '../../rendering/render-items.js';
+import { getFrameWorldMatrixPrecise } from '../frame/state.js';
 
 type PendingLayerRecord = { readonly kind: SceneLayerKind; readonly layer: HTMLElement; readonly status: 'pending' };
 type MarkerLayerRecord = {
@@ -137,7 +137,13 @@ function createStreamLayerRenderItem(
   const data = takeStreamingLayerRenderData(layer);
   let item: SceneRenderItem;
   if (record.kind === 'point') {
+    const shape = normalizePointShape(Reflect.get(layer, 'shape'));
     item = {
+      shape,
+      softness: shape === 'circle' ? Math.min(1, layerNumber(layer, 'softness', 0)) : 0,
+      minSize: layerNumber(layer, 'minSize', 0),
+      maxSize: layerNumber(layer, 'maxSize', 0),
+      sizes: getPointSizes(layer),
       data,
       frameMatrix,
       interactive,
