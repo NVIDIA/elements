@@ -507,7 +507,7 @@ describe('adoption utilities', () => {
 
   it('should summarize workspace packages when every adoption source fails', async () => {
     vi.stubEnv('GITHUB_TOKEN', 'test-token');
-    const fetchMock = vi.fn(async () => new Response('', { status: 503 }));
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 503 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const summary = await getAdoptionData();
@@ -536,11 +536,7 @@ describe('adoption utilities', () => {
       stargazers: []
     });
     expect(summary.github.errors.every(error => error.message === 'HTTP 503')).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.github.com/repos/NVIDIA/elements',
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: 'Bearer test-token' })
-      })
-    );
+    const githubCall = fetchMock.mock.calls.find(([url]) => url === 'https://api.github.com/repos/NVIDIA/elements');
+    expect(githubCall?.[1]).toMatchObject({ headers: { Authorization: 'Bearer test-token' } });
   });
 });

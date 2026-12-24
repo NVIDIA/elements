@@ -63,7 +63,7 @@ export function getCoverageResults(coverage: Record<string, CoverageResult>): ({
   return Object.entries(coverage)
     .filter(([file]) => file !== 'total' && (!file.includes('/src/') || existsSync(file)))
     .map(([file, fileCoverage]: [string, CoverageResult]) => ({
-      file: file.includes('/src/') ? file.split('/src/')[1]! : file,
+      file: file.split('/src/')[1] ?? file,
       ...fileCoverage
     }));
 }
@@ -220,7 +220,11 @@ async function getTestReport(name: string, basePath: string): Promise<ProjectTes
   }
 
   if (existsSync(lighthousePath)) {
-    const lighthouseResults = JSON.parse(readFileSync(lighthousePath, 'utf8'))[name];
+    const lighthouseData = JSON.parse(readFileSync(lighthousePath, 'utf8')) as Record<
+      string,
+      Record<string, NonNullable<ProjectTestSummary['lighthouse']>['testResults'][number]> | undefined
+    >;
+    const lighthouseResults = lighthouseData[name];
     report.lighthouse = { testResults: lighthouseResults ? Object.values(lighthouseResults) : [] };
   }
 
