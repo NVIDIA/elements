@@ -261,7 +261,7 @@ describe('distillSearchResult', () => {
 
     const result = distillSearchResult(el) as Element;
     expect(result.changelog).toBeUndefined();
-    expect(result.manifest!.metadata.markdown).toBe('');
+    expect(result.manifest?.metadata.markdown).toBe('');
   });
 
   it('should filter complex values from attribute results', () => {

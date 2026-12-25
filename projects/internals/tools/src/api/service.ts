@@ -387,7 +387,7 @@ export class ApiService {
   ): Promise<string[] | string> {
     const apis = await MetadataApiService.getData();
     const iconElement = apis.data.elements.find(e => e.name === 'nve-icon');
-    const nameMember = iconElement?.manifest?.members?.find(member => member.name === 'name');
+    const nameMember = iconElement?.manifest?.members.find(member => member.name === 'name');
     const values = nameMember?.kind === 'field' ? (nameMember.type?.values ?? []) : [];
     const iconNames = values.map(value => value.value).filter(Boolean);
 
@@ -469,7 +469,7 @@ async function getValidationInputs({ paths, template, lang, filename, cwd }: Val
   return [
     {
       filename: validateVirtualFilename(filename ?? `stdin.${inputLanguage}`, cwd),
-      source: template!,
+      source: template ?? '',
       lang: inputLanguage
     }
   ];

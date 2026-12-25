@@ -183,7 +183,7 @@ export function starterUsesExternalToolchain(starter: string) {
 /* istanbul ignore next -- @preserve */
 export async function archiveStarter(projectDir: string, outDir: string) {
   const dist = join(outDir, projectDir);
-  await copyProject(projectDir, dist);
+  copyProject(projectDir, dist);
   await starterExportTransforms.get(projectDir)?.(dist);
   await stampStarterCDNVersionFiles(projectDir, dist);
   writeAllAgentConfigs(dist);

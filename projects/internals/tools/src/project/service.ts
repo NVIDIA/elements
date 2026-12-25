@@ -117,7 +117,7 @@ export class ProjectService {
   static async setup({ cwd }: { cwd: string }): Promise<Report> {
     const dir = resolve(cwd);
     const agentReport = await setupAgent(dir, 'all');
-    const setupProjectReport = await setupProject(dir);
+    const setupProjectReport = setupProject(dir);
     const updateReport = await updateProject(dir);
     return {
       ...agentReport,

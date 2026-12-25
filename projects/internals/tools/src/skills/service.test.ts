@@ -51,10 +51,10 @@ describe('getSkillInstallDirectories', () => {
 
 describe('SkillsService', () => {
   it('should expose a CLI-only install tool', () => {
-    const metadata = (SkillsService.install as ToolMethod<unknown>).metadata!;
-    expect(metadata.command).toBe('install');
-    expect(metadata.support).toBe(ToolSupport.CLI);
-    expect(metadata.inputSchema?.properties?.global?.type).toBe('boolean');
+    const metadata = (SkillsService.install as ToolMethod<unknown>).metadata;
+    expect(metadata?.command).toBe('install');
+    expect(metadata?.support).toBe(ToolSupport.CLI);
+    expect(metadata?.inputSchema?.properties?.global?.type).toBe('boolean');
   });
 
   it('should install the complete skill in the current project', async () => {

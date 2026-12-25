@@ -85,7 +85,7 @@ export class ExamplesService {
     }
   })
   static async get({ id, format }: { id: string; format: 'markdown' | 'json' }): Promise<Example | string> {
-    const results = (await getContextExamples('json', await ExamplesServiceMetadata.getData())) as Example[];
+    const results = getContextExamples('json', await ExamplesServiceMetadata.getData()) as Example[];
     const found = results.find(r => r.id.toLocaleLowerCase() === id.toLowerCase());
 
     if (!found) {
