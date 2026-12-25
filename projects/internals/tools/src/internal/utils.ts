@@ -18,15 +18,15 @@ export function isDebug() {
 
 export function getElementImports(html: string, elements: Element[], lazy = false) {
   const elementTags = new Set(Array.from(html.matchAll(/<([a-z][\w.-]*-[\w.-]+)/g), match => match[1]));
-  const IMPORTS = [
-    ...elements
-      .filter(element => elementTags.has(element.name))
-      .filter(element => element.manifest?.deprecated !== 'true' && element.manifest?.metadata.entrypoint)
-      .map(element => {
-        const path = `${element.manifest!.metadata.entrypoint}/define.js`;
-        return lazy ? `import('${path}');` : `import '${path}';`;
-      })
-  ];
+  const IMPORTS = elements
+    .filter(element => elementTags.has(element.name))
+    .flatMap(element => {
+      if (element.manifest?.deprecated === 'true' || !element.manifest?.metadata.entrypoint) {
+        return [];
+      }
+      const path = `${element.manifest.metadata.entrypoint}/define.js`;
+      return [lazy ? `import('${path}');` : `import '${path}';`];
+    });
 
   const ELEMENTS_CODE_IMPORTS =
     elementTags.has('nve-code-block') || elementTags.has('nve-codeblock')

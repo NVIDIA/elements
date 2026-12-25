@@ -11,7 +11,7 @@ const MAX_LINE_COUNT = 512;
 const projects = getPublishedProjects((await ProjectsService.getData()).data);
 const packageNames = projects.map(p => p.name);
 const changelogs: Record<string, string> = projects.reduce(
-  (acc: Record<string, string>, p) => ({ ...acc, [p.name]: p.changelog ?? '' }),
+  (acc: Record<string, string>, p) => ({ ...acc, [p.name]: p.changelog }),
   {}
 );
 
