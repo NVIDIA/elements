@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
 import { withSoftwareWebGPUChromiumArgs } from './utils.js';
+import { createWebGPUObserverScript } from './webgpu-observer.js';
 
-const observerPath = fileURLToPath(new URL('./webgpu-observer.js', import.meta.url));
 const DEFAULT_READY_TIMEOUT = 30_000;
 const DEFAULT_TRACE_FINALIZATION_TIMEOUT = 10_000;
 const nativeChromiumArgs = [
@@ -120,7 +120,7 @@ export class WebGPUTestRunner {
     });
     let session;
     try {
-      if (options.observeWebGPU) await context.addInitScript({ path: observerPath });
+      if (options.observeWebGPU) await context.addInitScript({ content: createWebGPUObserverScript() });
       const page = await context.newPage();
       const errors = [];
       const allowedConsoleErrors = options.allowedConsoleErrors ?? [];
@@ -138,26 +138,30 @@ export class WebGPUTestRunner {
       });
       this.#sessions.add(session);
       const url = new URL(this.#harnessPath, `http://127.0.0.1:${address.port}`);
-      if (options.profile) url.searchParams.set('profile', options.profile);
+      if (options.profile !== undefined) url.searchParams.set('profile', options.profile);
       await page.goto(url.href, { waitUntil: 'load' });
-      await page.evaluate(async timeout => {
-        const workload = Reflect.get(globalThis, '__webgpuTestWorkload');
-        if (!workload) throw new Error('The page did not register globalThis.__webgpuTestWorkload.');
-        let timeoutId;
-        try {
-          await Promise.race([
-            Reflect.get(workload, 'ready'),
-            new Promise((_, reject) => {
-              timeoutId = setTimeout(
-                () => reject(new Error(`The WebGPU workload did not become ready within ${timeout} ms.`)),
-                timeout
-              );
-            })
-          ]);
-        } finally {
-          clearTimeout(timeoutId);
-        }
-      }, readyTimeout);
+      await page.evaluate(
+        async ({ timeout, errors }) => {
+          const workload = Reflect.get(globalThis, '__webgpuTestWorkload');
+          if (!workload)
+            throw new Error(['The page did not register globalThis.__webgpuTestWorkload.', ...errors].join('\n'));
+          let timeoutId;
+          try {
+            await Promise.race([
+              Reflect.get(workload, 'ready'),
+              new Promise((_, reject) => {
+                timeoutId = setTimeout(
+                  () => reject(new Error(`The WebGPU workload did not become ready within ${timeout} ms.`)),
+                  timeout
+                );
+              })
+            ]);
+          } finally {
+            clearTimeout(timeoutId);
+          }
+        },
+        { timeout: readyTimeout, errors }
+      );
       session.adapter = await getAdapterInfo(page);
       if (this.#adapterMode === 'native') assertNativeWebGPUAdapter(session.adapter);
       return session;
@@ -167,13 +171,49 @@ export class WebGPUTestRunner {
     }
   }
 
+  async measure({ environment, timeout = 90_000, ...options }, run) {
+    positiveMilliseconds(timeout, 'timeout');
+    const session = await this.load(options);
+    try {
+      return await withDeadline(
+        this.#measureVisible(session, environment, run),
+        timeout,
+        `The WebGPU measurement did not finish within ${timeout} ms.`
+      );
+    } finally {
+      await session.close();
+    }
+  }
+
+  async #measureVisible(session, expected, run) {
+    const { page } = session;
+    await page.bringToFront();
+    await page.evaluate(() => {
+      const { document } = globalThis;
+      if (document.hidden) throw new Error('The measurement page started hidden.');
+      globalThis.__webgpuTestVisible = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) globalThis.__webgpuTestVisible = false;
+      });
+    });
+    const { adapter, browser, host, viewport, devicePixelRatio, powerState } = await this.environmentReport(session);
+    const result = await run(session);
+    if (!(await page.evaluate(() => globalThis.__webgpuTestVisible && !globalThis.document.hidden))) {
+      throw new Error('The measurement page was hidden.');
+    }
+    if (session.errors.length) throw new Error(session.errors.join('\n'));
+    const environment = { adapter, browser, host, viewport, devicePixelRatio, powerState, refreshHz: result.refreshHz };
+    checkEnvironment(expected, environment);
+    return { environment, result };
+  }
+
   async environmentReport(session) {
     if (!this.#browser) throw new Error('Open the WebGPU test runner before reading its environment.');
     return {
       adapter: session.adapter,
       browser: { name: 'Chromium', version: this.#browser.version() },
       buildMode: 'production',
-      devicePixelRatio: await session.page.evaluate(() => devicePixelRatio),
+      devicePixelRatio: await session.page.evaluate(() => globalThis.devicePixelRatio),
       host: {
         architecture: os.arch(),
         cpu: os.cpus()[0]?.model ?? 'unavailable',
@@ -355,6 +395,30 @@ export class WebGPUTestSession {
     this.#closed = true;
     this.#onClose?.();
     await this.#context.close();
+  }
+}
+
+function checkEnvironment(previous, { refreshHz, ...settings }) {
+  if (!Number.isFinite(refreshHz) || refreshHz <= 0) throw new Error('Missing display refresh measurement.');
+  if (!previous) return;
+  const { refreshHz: initial, ...expected } = previous;
+  if (!isDeepStrictEqual(expected, settings)) {
+    throw new Error('Browser, device, viewport or power changed. Repeat under stable conditions.');
+  }
+  if (!Number.isFinite(initial) || initial <= 0 || Math.abs(refreshHz - initial) > initial * 0.05) {
+    throw new Error('Display refresh rate changed. Repeat under stable conditions.');
+  }
+}
+
+export async function writeWebGPUCheckpoint(file, report) {
+  // An interrupted write must leave the previous complete report readable.
+  const contents = JSON.stringify(report);
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, contents);
+    await rename(temporary, file);
+  } finally {
+    await rm(temporary, { force: true });
   }
 }
 

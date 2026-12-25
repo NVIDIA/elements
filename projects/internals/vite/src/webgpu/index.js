@@ -15,5 +15,6 @@ export {
   median,
   positiveEnvironmentInteger,
   summarizeWebGPUResources,
-  summarizeWebGPUWrites
+  summarizeWebGPUWrites,
+  writeWebGPUCheckpoint
 } from '../runners/webgpu.js';

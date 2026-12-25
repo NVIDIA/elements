@@ -45,7 +45,7 @@ async function surfacePixels(session: WebGPUTestSession): Promise<PixelCoverage>
 describe.runIf(getWebGPUTestMode() === 'check')('opaque raster coverage through production shaders', () => {
   const runner = new WebGPUTestRunner({
     projectRoot: resolve(import.meta.dirname, '../../..'),
-    harnessPath: 'performance/alpha-coverage.html',
+    harnessPath: 'performance/webgpu/alpha-coverage.html',
     mode: 'check'
   });
 

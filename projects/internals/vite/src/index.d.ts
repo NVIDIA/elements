@@ -161,6 +161,19 @@ export interface WebGPUProductionBoundary {
   files: Array<{ bytes: number; path: string; sha256: string }>;
 }
 
+export type WebGPUMeasurementEnvironment = Omit<WebGPUTestEnvironment, 'worktree' | 'buildMode'> & {
+  refreshHz: number;
+};
+
+interface WebGPULoadOptions {
+  allowedConsoleErrors?: string[];
+  deviceScaleFactor?: number;
+  observeWebGPU?: boolean;
+  profile?: string;
+  readyTimeout?: number;
+  viewport?: ViewportSize;
+}
+
 export declare class WebGPUTestSession {
   adapter: WebGPUAdapterInfo;
   readonly errors: string[];
@@ -186,14 +199,12 @@ export declare class WebGPUTestRunner {
   readonly projectRoot: string;
   open(): Promise<void>;
   close(): Promise<void>;
-  load(options?: {
-    allowedConsoleErrors?: string[];
-    deviceScaleFactor?: number;
-    observeWebGPU?: boolean;
-    profile?: string;
-    readyTimeout?: number;
-    viewport?: ViewportSize;
-  }): Promise<WebGPUTestSession>;
+  load(options?: WebGPULoadOptions): Promise<WebGPUTestSession>;
+  /** Runs one visible workload and closes the session. Pass the first environment to check later runs. */
+  measure<Result extends { refreshHz: number }>(
+    options: WebGPULoadOptions & { environment?: WebGPUMeasurementEnvironment; timeout?: number },
+    run: (session: WebGPUTestSession) => Promise<Result>
+  ): Promise<{ environment: WebGPUMeasurementEnvironment; result: Result }>;
   environmentReport(session: WebGPUTestSession): Promise<WebGPUTestEnvironment>;
   inspectProductionBoundary(options?: {
     directory?: string;

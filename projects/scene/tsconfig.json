@@ -26,5 +26,5 @@
       "@nvidia-elements/scene/*.js": ["./src/*.js"]
     }
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "performance/webgpu/**/*.test.ts"]
 }

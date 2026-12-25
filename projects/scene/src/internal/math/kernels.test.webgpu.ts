@@ -3,18 +3,8 @@
 
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+
 import { getWebGPUTestMode, WebGPUTestRunner, type WebGPUTestSession } from '@internals/vite/webgpu';
-import { decodeSrgbChannel, SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
-import { readRGBA8, UNPACK_RGBA8_WGSL } from '../color/rgba8.js';
-import { GRID_GRADIENT_WGSL, writeGridNormal } from './grid-gradient.js';
-import { normalizeQuaternion, ROTATE_BY_QUATERNION_WGSL, rotateVectorByQuaternion } from './quaternion.js';
-import type { Matrix4, Vec3 } from './types.js';
-import { POLYLINE_WGSL } from './polyline.js';
-import type { Point2 } from './geometry-2d.js';
-import { classifyAabbFrustum, FRUSTUM_WGSL, isOutsideHalfSpace } from './frustum.js';
-import { SCALED_ENCLOSING_RADIUS_WGSL, scaledEnclosingRadius } from './bounds.js';
-import { PRIMITIVE_ENCLOSING_RADII } from './primitive-bounds.js';
-import { identityMat4, multiplyMat4Vec4 } from './mat4.js';
 import {
   LINE_TOPOLOGY_CODE,
   LINE_TOPOLOGY_WGSL,
@@ -24,6 +14,17 @@ import {
   lineSegmentStart,
   type LineTopology
 } from '../algorithms/line-topology.js';
+import { readRGBA8, UNPACK_RGBA8_WGSL } from '../color/rgba8.js';
+import { decodeSrgbChannel, SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
+import { SCALED_ENCLOSING_RADIUS_WGSL, scaledEnclosingRadius } from './bounds.js';
+import { classifyAabbFrustum, FRUSTUM_WGSL, isOutsideHalfSpace } from './frustum.js';
+import type { Point2 } from './geometry-2d.js';
+import { GRID_GRADIENT_WGSL, writeGridNormal } from './grid-gradient.js';
+import { identityMat4, multiplyMat4Vec4 } from './mat4.js';
+import { POLYLINE_WGSL } from './polyline.js';
+import { PRIMITIVE_ENCLOSING_RADII } from './primitive-bounds.js';
+import { normalizeQuaternion, ROTATE_BY_QUATERNION_WGSL, rotateVectorByQuaternion } from './quaternion.js';
+import type { Matrix4, Vec3 } from './types.js';
 
 const bindings = /* wgsl */ `
 @group(0) @binding(0) var<storage, read> input: array<f32>;
@@ -31,7 +32,11 @@ const bindings = /* wgsl */ `
 `;
 
 describe.runIf(getWebGPUTestMode() === 'check')('shared numeric shader kernels', () => {
-  const runner = new WebGPUTestRunner({ projectRoot: resolve(import.meta.dirname, '../../..'), mode: 'check' });
+  const runner = new WebGPUTestRunner({
+    harnessPath: 'performance/webgpu/index.html',
+    projectRoot: resolve(import.meta.dirname, '../../..'),
+    mode: 'check'
+  });
   let session: WebGPUTestSession;
 
   beforeAll(async () => {

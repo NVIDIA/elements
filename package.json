@@ -20,6 +20,7 @@
     "ci:all": "PAGES_BASE_URL=/elements/ pnpm run ci && PAGES_BASE_URL=/elements/ node ./projects/internals/ci/cache-validate.js ci",
     "ci:validate": "wireit",
     "ci:profile": "node ./projects/internals/ci/ci-profile.js",
+    "bench:compare": "node ./projects/internals/vite/src/bench/compare.js",
     "lighthouse": "wireit",
     "clean": "mise run clean",
     "format": "wireit",

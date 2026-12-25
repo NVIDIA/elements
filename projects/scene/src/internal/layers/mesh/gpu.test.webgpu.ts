@@ -3,6 +3,7 @@
 
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+
 import {
   assertNativeWebGPUAdapter,
   getWebGPUTestMode,
@@ -14,7 +15,7 @@ import { processMeshGeometry } from './processing.js';
 const mode = getWebGPUTestMode();
 const runner = new WebGPUTestRunner({
   projectRoot: resolve(import.meta.dirname, '../../../..'),
-  harnessPath: 'performance/mesh-preprocessing.html',
+  harnessPath: 'performance/webgpu/mesh-preprocessing.html',
   mode
 });
 const measurements: unknown[] = [];
@@ -30,14 +31,17 @@ beforeAll(async () => {
   }
 });
 afterAll(async () => {
-  if (measurements.length > 0)
+  try {
+    if (measurements.length === 0) return;
     await runner.writeReport('mesh-preprocessing', {
       boundary,
       timingBoundary:
         'Publication to frame submission and queue completion. Includes animation-frame scheduling; these are not GPU timer measurements.',
       measurements
     });
-  await runner.close();
+  } finally {
+    await runner.close();
+  }
 });
 
 interface GeometrySource {
@@ -63,16 +67,27 @@ async function expectGeometry(session: WebGPUTestSession): Promise<void> {
     'compareGeometry',
     expected.map(values => Array.from(values))
   );
-  for (let index = 0; index < expected.length; index++) {
-    expect(comparison[index]?.length).toBe(expected[index]!.length);
-    expect(comparison[index]?.nonfinite).toBe(0);
-    expect(comparison[index]!.maxError, JSON.stringify({ index, comparison })).toBeLessThanOrEqual(
-      index === 1 ? 0.00001 : 0
-    );
+  expect(comparison).toHaveLength(expected.length);
+  for (const [index, values] of expected.entries()) {
+    const attribute = comparison[index];
+    expect(attribute?.length).toBe(values.length);
+    expect(attribute?.nonfinite).toBe(0);
+    expect(attribute?.maxError, JSON.stringify({ index, comparison })).toBeLessThanOrEqual(index === 1 ? 0.00001 : 0);
   }
 }
 
 describe.runIf(mode === 'check')('GPU mesh preprocessing through the production renderer', () => {
+  test('keeps CPU and GPU adjacent and alternates the first backend across runs', () => {
+    expect([...preparationSchedule()]).toEqual([
+      { run: 0, backend: 'cpu' },
+      { run: 0, backend: 'gpu' },
+      { run: 1, backend: 'gpu' },
+      { run: 1, backend: 'cpu' },
+      { run: 2, backend: 'cpu' },
+      { run: 2, backend: 'gpu' }
+    ]);
+  });
+
   test('matches CPU attributes after initial preparation, partial edits, and full updates, with stable picking', async () => {
     const session = await runner.load({ profile: 'check-64', observeWebGPU: true });
     try {
@@ -97,7 +112,7 @@ describe.runIf(mode === 'check')('GPU mesh preprocessing through the production 
       const positions = [0, 0, 0, 1, 0, 0.5, 0, 1, 0, 0, 0, 0];
       const colors = [1, 0, 0, 1, 0, 1, 0, 0.5, 0, 0, 1, 0, 1, 1, 1, 1];
       const uvs = [0, 0, 1, 0, 0, 1, 1, 1];
-      const indices = Array.from({ length: 18_000 }, (_, index) => [0, 1, 2, 0, 2, 1, 3, 3, 3][index % 9]!);
+      const indices = Array<number[]>(2_000).fill([0, 1, 2, 0, 2, 1, 3, 3, 3]).flat();
       await session.call('setGeometry', { positions, colors, uvs, indices });
       await expectGeometry(session);
       const colorUpdate = await session.call<UpdateMeasurement>('updateColor');
@@ -145,19 +160,35 @@ describe.runIf(mode === 'measure')('native mesh preprocessing comparison', () =>
   });
 });
 
-async function comparePreparation(side: number, topology: string): Promise<void> {
+type Backend = 'cpu' | 'gpu';
+type Topology = 'indexed' | 'nonindexed';
+
+function* preparationSchedule(): Generator<{ run: number; backend: Backend }> {
   for (let run = 0; run < 3; run++) {
-    for (const backend of run % 2 === 0 ? ['cpu', 'gpu'] : ['gpu', 'cpu']) {
-      const session = await runner.load({ profile: `${backend}-${side}-${topology}` });
-      try {
-        assertNativeWebGPUAdapter(session.adapter);
-        const environment = await runner.environmentReport(session);
-        const profile = await session.call<{ readonly vertices: number }>('getProfile');
-        await measureUpdates(session, { backend, environment, profile, run, side, vertices: profile.vertices });
-        expect(session.errors).toEqual([]);
-      } finally {
-        await session.close();
-      }
+    const order: Backend[] = run % 2 === 0 ? ['cpu', 'gpu'] : ['gpu', 'cpu'];
+    for (const backend of order) yield { run, backend };
+  }
+}
+
+interface MeshProfile {
+  readonly backend: Backend;
+  readonly side: number;
+  readonly topology: Topology;
+  readonly vertices: number;
+}
+
+async function comparePreparation(side: number, topology: Topology): Promise<void> {
+  for (const { backend, run } of preparationSchedule()) {
+    const session = await runner.load({ profile: `${backend}-${side}-${topology}` });
+    try {
+      assertNativeWebGPUAdapter(session.adapter);
+      const environment = await runner.environmentReport(session);
+      const profile = await session.call<MeshProfile>('getProfile');
+      expect(profile).toMatchObject({ backend, side, topology });
+      await measureUpdates(session, { environment, profile, run });
+      expect(session.errors).toEqual([]);
+    } finally {
+      await session.close();
     }
   }
 }
@@ -165,18 +196,16 @@ async function comparePreparation(side: number, topology: string): Promise<void>
 async function measureUpdates(
   session: WebGPUTestSession,
   context: {
-    readonly backend: string;
     readonly environment: unknown;
-    readonly profile: unknown;
+    readonly profile: MeshProfile;
     readonly run: number;
-    readonly side: number;
-    readonly vertices: number;
   }
 ): Promise<void> {
-  for (const fraction of [1 / context.vertices, 0.01, 1]) {
+  const { backend, side, vertices } = context.profile;
+  for (const fraction of [1 / vertices, 0.01, 1]) {
     for (let warmup = 0; warmup < 3; warmup++) await session.call('update', fraction);
     const samples: UpdateMeasurement[] = [];
     for (let sample = 0; sample < 15; sample++) samples.push(await session.call('update', fraction));
-    measurements.push({ ...context, fraction, samples });
+    measurements.push({ ...context, backend, side, vertices, fraction, samples });
   }
 }

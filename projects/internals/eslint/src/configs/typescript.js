@@ -1,14 +1,16 @@
 import { existsSync } from 'node:fs';
 import importPlugin from 'eslint-plugin-import';
 import jsdoc from 'eslint-plugin-jsdoc';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
-import maxJsdocLength from '../local/max-jsdoc-length.js';
 import deadCode from '../local/dead-code.js';
 import exampleApprovedDomains from '../local/example-approved-domains.js';
 import exampleCssQuality from '../local/example-css-quality.js';
 import exampleMetadata from '../local/example-metadata.js';
 import exampleNaming from '../local/example-naming.js';
 import exampleTemplateSize from '../local/example-template-size.js';
+import maxJsdocLength from '../local/max-jsdoc-length.js';
 import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
 import noInternalExternalImports from '../local/no-internal-external-imports.js';
 import noItEach from '../local/no-it-each.js';

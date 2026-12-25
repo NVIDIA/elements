@@ -17,8 +17,10 @@ export {
   summarizeWebGPUResources,
   summarizeWebGPUWrites
 } from '../index.js';
+
 export type {
   WebGPUAdapterInfo,
+  WebGPUMeasurementEnvironment,
   WebGPUObservedBuffer,
   WebGPUObservedResource,
   WebGPUObservedTexture,
@@ -28,3 +30,6 @@ export type {
   WebGPUTestEnvironment,
   WebGPUTestMode
 } from '../index.js';
+
+/** Replaces a JSON report in an existing directory after writing the complete next version. */
+export declare function writeWebGPUCheckpoint(file: string, report: unknown): Promise<void>;

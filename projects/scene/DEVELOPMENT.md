@@ -26,15 +26,44 @@
 | `pnpm run webgpu:lifecycle`  | Check lifecycle memory and cleanup          |
 | `pnpm run ci`                | Run the full CI pipeline                    |
 
-Pass Vitest benchmark comparison options directly to the script:
+Save a Vitest JSON report for the [shared benchmark comparison](../internals/vite/README.md#compare-benchmark-reports).
 
 ```shell
-pnpm run test:bench -- --reporter=json --outputFile=benchmark.json
+NODE_ENV=production mise exec -- pnpm run test:bench -- --reporter=json --outputFile=../../.metrics/scene.json
 ```
 
 The shared `vitest.webgpu.ts` configuration runs the package-owned `*.test.webgpu.ts` suite against the production build. The native performance commands require a native Chromium WebGPU adapter. The timing suite uses headed Chromium, warms each profile for five seconds, measures for 30 seconds, and writes reproducible JSON reports to `.webgpu/`. Record the host power state with `WEBGPU_TEST_POWER_STATE`. `WEBGPU_TEST_HEADLESS=1` is available on hosts whose headless Chromium exposes a native adapter; the runner rejects software adapters. The deterministic `test:webgpu` command uses software WebGPU because it checks API call and resource invariants rather than timing. Set `WEBGPU_TEST_EXECUTABLE_PATH` when the native Chrome or Chromium executable is outside a standard installation path.
 
 Use `WEBGPU_TEST_WARMUP_MS`, `WEBGPU_TEST_DURATION_MS`, and `WEBGPU_TEST_RUNS` to adjust native timing. Use `WEBGPU_TEST_TRACE_MS` for diagnostic capture and `WEBGPU_TEST_LIFECYCLE_LOOPS` for lifecycle testing.
+
+## Performance test layout
+
+Keep repeatable CPU benchmarks beside the code they measure in `src/**/*.test.bench.ts`. Use the two directories under `performance/` for experiments that need an isolated browser page.
+
+- [WebGPU checks and measurements](performance/webgpu/) load the current production build. The [workload](performance/webgpu/workload.js) schedules updates and owns the page lifecycle. The [fixture](performance/webgpu/fixture.js) creates layers and sources. The [measurement collector](performance/webgpu/measurements.js) records samples and reports. Feature probes check publication, picking, and rendered output. Each WebGPU test selects its page with `harnessPath`.
+- [Playback comparisons](performance/playback/) run the same current browser workload against each production snapshot. Keep browser code in `.js` files, Node.js tools in `.mjs` files, and their tests in `.test.mjs` files. Include each new browser page or module in the [snapshot file list](performance/playback/builds.mjs). The [staging test](performance/playback/run.test.mjs) checks both copies and the workload hash.
+
+Run `test` for unit tests, including the [profile registry tests](performance/webgpu/profiles.test.ts). Run `test:perf` for playback tools and `test:webgpu` for deterministic GPU checks. CI includes all three suites. Saved builds, capture and reference pointers, and playback reports stay under `.webgpu/perf/`.
+
+## WebGPU workload profiles
+
+Define each workload once in [the profile registry](performance/webgpu/profiles.ts). Streaming profiles publish points and markers and request picks. Matrix profiles exercise specific features such as mesh updates or camera composition. The browser and the test suite use the same profile names, categories, device pixel ratios, and operation lists.
+
+Omit the `profile` option to run `required`. An empty or unknown name fails during page initialization. Run `mise exec -- pnpm run test:webgpu` to confirm that each declared operation runs. This check verifies activity without enforcing native timing budgets.
+
+## Publication benchmarks
+
+Run the publication cases from the Scene project directory with the standard Chromium runner.
+
+```shell
+mise exec -- pnpm run test:bench -- src/points/points.test.bench.ts src/lines/lines.test.bench.ts src/labels/labels.test.bench.ts src/internal/layers/markers/publication.test.bench.ts src/internal/layers/mesh/processing.test.bench.ts --reporter=json --outputFile=.webgpu/cleanup-bench.json
+```
+
+These benchmarks measure CPU work on detached layers. Point preparation excludes the call to publish the prepared handle. Line benchmarks separate coordinate writes from publication. Marker benchmarks separate packed edits from the range publication strategies. Labels include text mutation and publication. Mesh updates include generated normals.
+
+For short operations, Chromium can round individual samples to zero. Compare means and relative margins of error, then divide batch means by the number of operations in the batch. Check native playback for submission latency, frame pacing, upload traffic, and visible results.
+
+The isolated workload and the Node.js scorer import `summarizeSamples` from `@internals/testing/performance`. It returns a sample count, nearest-rank p50, p95, p99, and maximum. Empty input returns zero for the count and `null` for the other values. Use `waitForAnimationFrames` from the same entry point to observe a specific number of browser callbacks. Use `await scene.renderComplete` to check a finished color frame.
 
 ## Verify playback performance
 
@@ -44,7 +73,7 @@ Run these commands from `projects/scene`. Capture the starting build **before ed
 mise exec -- pnpm run webgpu:perf -- capture
 ```
 
-After making a change, run both deterministic checks. CI runs these checks on every relevant change. The Node tests exercise scheduling, saved builds, and scoring. The software WebGPU suite checks the upload budget, buffer reuse, camera movement, paused playback, and the final rendered state after two publications.
+After making a change, run both deterministic checks. CI runs these checks on every relevant change. The Node tests exercise scheduling, workload execution, saved builds, and scoring. The software WebGPU suite checks the upload budget, buffer reuse, camera movement, paused playback, and the final rendered state after two publications.
 
 ```shell
 mise exec -- pnpm run test:perf
@@ -73,9 +102,13 @@ At one million points, the player also changes camera position and picks a known
 
 The table gives durations and sample counts per build in each pair. Quick interaction samples check correctness. Run a full comparison to assess a change.
 
-During full playback the player schedules a camera move and a pick 50 ms apart in each 100 ms window. It shifts both requests by one of five offsets, from −6.67 to +6.67 ms in steps of 3.33 ms. This spreads both camera directions and picks across the display cycle at 60 and 120 Hz. Camera timing starts at the position change and ends at color submission. Pick timing runs from the call to the hit result. Before playback, the runner estimates refresh rate from the median of 121 frame intervals.
+During full playback the player schedules one camera move and one pick in each 100 ms window. The camera targets 25 ms into the window. The player starts waiting two refresh intervals before that target. From the second animation callback, it delays the move by 0%, 20%, 40%, 60%, or 80% of a refresh interval. Each direction visits all five offsets. Each window uses the original playback clock, so a late callback cannot shift later deadlines. Camera timing starts at the position change and ends at color submission.
 
-After the previous picks finish, the player waits for a fresh animation frame. It schedules each seek or scrub burst at one of five offsets across the measured refresh interval. Both snapshots visit each offset equally often in full runs. This keeps the timing of pick readback from setting the next request time. The wait precedes the timer. Scrub timing still starts immediately before the fourth publication. The player checks the new targets and the absence of stale targets after every submission.
+The pick targets 75 ms into the window with offsets from −6.67 to +6.67 ms in steps of 3.33 ms. Pick timing runs from the call to the hit result. Before playback, the runner estimates refresh rate from the median of 121 frame intervals.
+
+After the previous picks finish, the player lets the first animation frame pass. By the time that callback runs, the early offsets in its frame can already have passed. The player schedules each seek or scrub burst from the start of the next callback, using one of five offsets across the measured refresh interval. Both snapshots visit each offset equally often in full runs.
+
+The wait precedes the timer. Seek timing starts at publication. Scrub timing starts immediately before the fourth publication. The player checks the new targets and the absence of stale targets after every submission. Compare builds within the same run. A change in request timing can shift the measured latency even on identical builds.
 
 For each round's p95, the scorer keeps all samples, including stalls. It sorts latencies in ascending order and uses rank 285 of 300 for camera and pick, and rank 190 of 200 for seek and scrub. Older reports with fewer samples remain available for inspection. Run a new `verify` before promoting a build measured with the older workload.
 
@@ -134,6 +167,12 @@ mise exec -- pnpm run webgpu:perf -- quick --alternating --prepared
 ```
 
 Replace `quick` with `verify` for three pairs or `reference` to check an approved build. Only a passing fixed-size verification can become a reference. The runner checks each scan's color, last active point, and absence of stale points before timing. An older build can fall back to synchronous publication when it cannot prepare a short scan. Check the preparation attempts, successes, shorter publications, cancellations, and fallbacks alongside release latency. The candidate must accept each preparation attempt and publish shorter prepared scans in each round.
+
+### Run paired diagnostics
+
+The label, cube, marker, and trajectory comparisons use the same [measurement loop](performance/playback/profile-measure.mjs). Each build runs first in a clean browser session for timing. A separate session repeats the warmup, resets the WebGPU observer, and records traffic before the final picking checks. Each workload defines its own sample counts and output checks. Only labels reset their text between warmup and measurement.
+
+The [shared WebGPU runner](../internals/vite/README.md#compare-visible-webgpu-sessions) checks visibility and the environment in each session. Scene saves a row after both sessions succeed. Each round needs one baseline and one candidate with samples from both sessions for every profile. If a session fails, inspect the error and the completed rows in `results.json`. An interrupted write leaves the last complete JSON file in place.
 
 ### Compare label text updates
 
@@ -245,7 +284,11 @@ Use these measurements to locate expensive stages. Each percentile describes one
 
 ### Interpret results
 
-Read `report.md` or parse `results.json` in `.webgpu/perf/runs/<run-id>/`. The JSON retains raw timestamps, interaction samples, build identities, and the environment. Quick results are provisional. Confirm a change with `verify`, which alternates the order of the two builds between rounds.
+Read `report.md` or parse `results.json` in `.webgpu/perf/runs/<run-id>/`. The JSON retains raw timestamps, interaction samples, the environment, and the browser workload hash. Each build records its bundle hash, Git revision, local changes, and capture time.
+
+Quick results are provisional. Confirm a change with `verify`. Each round runs the two builds consecutively at each size. The baseline runs first in rounds 1 and 3. The candidate runs first in round 2. Match rows by point count, round, and build. Calibration also records the comparison number.
+
+The runner saves each complete row before starting the next measurement. If a measurement fails, the report identifies the workload and build and retains the completed rows. The runner removes temporary build copies after success or failure. An interrupted process can leave temporary files. Rerun the comparison to collect a complete result.
 
 To check playback repeatability on a machine, capture the build and run five quick comparisons without changing the code. Run a full verification to check repeatability over longer playback. When the two hashes match, any measured change reflects noise.
 
@@ -270,11 +313,15 @@ Both sides use the current production build. The command leaves the capture and 
 
 For each comparison, the scorer checks each of the four interactions twice. It first compares the observed samples. It then adds 1.5 ms to each candidate interaction latency in memory and scores the synthetic slowdown with the same paired thresholds. This checks whether the scorer can detect a known latency shift in the measured noise. The browser runs without an injected delay. The JSON keeps the original timings.
 
-Exit 0 requires all 20 observed results to be stable and all 20 synthetic slowdowns to register as regressions. Exit 2 identifies noise or a missed slowdown. Inspect the paired deltas in `report.md` before relying on that metric. Exit 3 indicates an invalid run. Use `verify` to assess playback deadlines and compare two different builds.
+Check the interaction table in `report.md` or `summary` in `results.json`. Judge camera, pick, seek, and scrub separately. Each needs five stable comparisons out of five on identical builds and five detected slowdowns out of five. A false improvement also counts as noise. Treat an inconclusive interaction as diagnostic until a fresh calibration meets both criteria under the same conditions. Keep both reports.
+
+Exit 0 requires all four interactions to pass. Exit 2 identifies noise or a missed slowdown. Exit 3 indicates an invalid run. Calibration runs locally on native hardware. It leaves the `verify` thresholds and exit codes unchanged. Use `verify` to assess playback deadlines and compare two different builds.
 
 ### Check cumulative changes
 
 After reviewing a successful `verify` report, explicitly promote that run's candidate to set the local long-term reference. Replace `<verify-run-id>` with the directory name printed by the command. Only promotion changes the reference. The `reference` command measures that build against the current build using the same procedure as `verify`.
+
+Promotion checks both build records and the format of the workload hash. It scores the saved rows again and requires the same passing verdict for the fixed-size workload. It also verifies the candidate's saved JavaScript against its bundle hash. If any check fails, the previous reference stays in place.
 
 ```shell
 mise exec -- pnpm run webgpu:perf -- promote "<verify-run-id>"

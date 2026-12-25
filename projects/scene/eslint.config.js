@@ -1,6 +1,14 @@
 import { elementsRecommended } from '@nvidia-elements/lint/eslint';
 
-import { browserTypescriptConfig, libraryConfig, litConfig, jsonConfig, performanceConfig } from '@internals/eslint';
+import {
+  browserJavaScriptConfig,
+  nodeJavaScriptConfig,
+  browserTypescriptConfig,
+  libraryConfig,
+  litConfig,
+  jsonConfig,
+  performanceConfig
+} from '@internals/eslint';
 
 const decoderImportBoundary = {
   meta: {
@@ -30,12 +38,14 @@ export default [
   { ignores: ['.webgpu/'] },
   ...elementsRecommended,
   ...browserTypescriptConfig.map(config =>
-    config.files?.includes('**/*.test.ts') ? { ...config, files: [...config.files, 'test/**/*.ts'] } : config
+    config.files?.includes('**/*.test.ts')
+      ? { ...config, files: [...config.files, 'test/**/*.ts', 'performance/**/*.ts'] }
+      : config
   ),
-  ...browserJavaScriptConfig.map(config =>
-    config.files ? { ...config, files: ['performance/perf/**/*.js'] } : config
+  ...browserJavaScriptConfig.map(config => (config.files ? { ...config, files: ['performance/**/*.js'] } : config)),
+  ...nodeJavaScriptConfig.map(config =>
+    config.files ? { ...config, files: ['performance/playback/**/*.mjs'] } : config
   ),
-  ...nodeJavaScriptConfig.map(config => (config.files ? { ...config, files: ['performance/perf/**/*.mjs'] } : config)),
   ...performanceConfig,
   ...libraryConfig,
   ...litConfig,

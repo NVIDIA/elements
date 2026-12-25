@@ -1,7 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-(() => {
+import { resolveWriteSize } from '../webgpu/browser.js';
+
+export function createWebGPUObserverScript() {
+  // Playwright injects classic script source before page modules load.
+  return `(${installWebGPUObserver.toString()})(${resolveWriteSize.toString()});`;
+}
+
+function installWebGPUObserver(getWriteSize) {
   const gpu = navigator.gpu;
   if (!gpu) return;
 
@@ -248,7 +255,7 @@
             deviceId: activeDeviceId,
             epoch,
             offset,
-            size: resolveWriteSize(data, dataOffset, size),
+            size: getWriteSize(data, dataOffset, size),
             usage: info?.usage ?? null
           });
           return Reflect.apply(original, this, [buffer, offset, data, dataOffset, size]);
@@ -388,10 +395,4 @@
       width: size.width ?? 1
     };
   }
-
-  function resolveWriteSize(data, dataOffset = 0, size) {
-    const bytesPerElement = ArrayBuffer.isView(data) && !(data instanceof DataView) ? data.BYTES_PER_ELEMENT : 1;
-    if (size !== undefined) return size * bytesPerElement;
-    return Math.max(0, data.byteLength - dataOffset * bytesPerElement);
-  }
-})();
+}

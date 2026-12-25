@@ -3,6 +3,7 @@
 
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+
 import { getWebGPUTestMode, WebGPUTestRunner, type WebGPUTestSession } from '@internals/vite/webgpu';
 
 async function comparePixels(session: WebGPUTestSession, baseline: number[]) {
@@ -38,7 +39,7 @@ async function comparePixels(session: WebGPUTestSession, baseline: number[]) {
 describe.runIf(getWebGPUTestMode() === 'check')('lighting across frame and instance poses', () => {
   const runner = new WebGPUTestRunner({
     projectRoot: resolve(import.meta.dirname, '../../..'),
-    harnessPath: 'performance/frame-lighting.html',
+    harnessPath: 'performance/webgpu/frame-lighting.html',
     mode: 'check'
   });
   beforeAll(async () => runner.open());

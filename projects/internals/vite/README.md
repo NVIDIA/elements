@@ -128,6 +128,30 @@ To run the benchmarks run `pnpm run test:bench`.
 vitest bench --run --config=vitest.bench.ts
 ```
 
+#### Compare benchmark reports
+
+From a project directory, save the Vitest JSON report before and after a change. Use the same benchmark files both times. This example runs from `projects/core`.
+
+```shell
+NODE_ENV=production mise exec -- pnpm run test:bench -- src/grid/grid-mutations.test.bench.ts --reporter=json --outputFile=../../.metrics/baseline.json
+# Apply the change and rebuild any affected dependencies.
+NODE_ENV=production mise exec -- pnpm run test:bench -- src/grid/grid-mutations.test.bench.ts --reporter=json --outputFile=../../.metrics/candidate.json
+```
+
+From the repository root, compare the files in baseline and candidate order. The command reads both files and writes Markdown to standard output.
+
+```shell
+mise exec -- pnpm run bench:compare -- .metrics/baseline.json .metrics/candidate.json > .metrics/comparison.md
+```
+
+The [comparison tool](src/bench/compare.js) matches the project and source path under `projects/`, nested suites, test title, benchmark group, and task name. Checkout directories and task order can differ. The report lists added, missing, duplicate, and incompatible cases separately from measured changes. A stored task or a task with invalid metrics cannot provide a fresh comparison.
+
+Read each row from baseline to candidate. Percent changes use the baseline mean. Lower latency and higher throughput indicate faster work. Each sample covers the operation or batch defined by the benchmark. The table also shows p99 latency in milliseconds, sample counts, and the relative margin of error (RME) for each mean.
+
+A direction requires both metrics to agree and their respective mean ± RME ranges to stay separate across runs. Overlapping ranges, a zero median latency, missing RME, or fewer than two samples make a result inconclusive. A dash marks an unavailable value. These checks describe one pair and cannot establish a regression. Repeat each revision at least three times under the same machine, browser, power, and build conditions and compare the medians.
+
+Comparisons are advisory. Changes in speed or case coverage leave the exit code at zero. Invalid arguments, unreadable files, unsuccessful runs, or reports without benchmark tasks exit with code 1.
+
 ### WebGPU
 
 WebGPU rendering test files use the `.test.webgpu.ts` suffix. Vitest runs these files in Node.js so the shared runner can
@@ -157,6 +181,35 @@ promise by default. Pass `readyTimeout` to adjust that readiness deadline.
 Keep workload construction, profiles, budgets, and product lifecycle operations in the consuming project. Reuse the
 shared runner for browser lifecycle, adapter validation, WebGPU observation, traces, memory snapshots, environment data,
 statistics, and report artifacts.
+
+#### Compare visible WebGPU sessions
+
+Use `runner.measure(options, run)` for a workload that returns its measured refresh rate. Open the runner before
+the first call and close it after the last. Each call loads and closes its own session. It brings the page to the
+front and rejects hidden pages, unexpected browser errors, and timeouts. The measurement deadline defaults to
+90 seconds after loading. Set `timeout` in milliseconds to change it. The separate `readyTimeout` applies during loading.
+
+```js
+import { writeWebGPUCheckpoint } from '@internals/vite/webgpu';
+
+const sample = session => session.call('sample');
+const { environment, result } = await runner.measure({ profile }, sample);
+const repeat = await runner.measure({ profile, environment }, sample);
+await writeWebGPUCheckpoint('results.json', { environment, samples: [result, repeat.result] });
+```
+
+Return `refreshHz` from the workload alongside its measurements. Pass the first environment to each later
+call to reject changes in adapter, host, browser, viewport, pixel ratio, power state, or refresh rate drift above 5%.
+Use `writeWebGPUCheckpoint` after each complete measurement or pair. It writes a temporary file in the destination
+directory and replaces the previous JSON report only after the write succeeds.
+
+The browser entry `@internals/vite/webgpu/browser` provides two helpers without installing the observer.
+`readRefreshRate()` estimates cadence from the median of 121 animation frame intervals. This estimate cannot establish
+when the display presented a frame. `resolveWriteSize(data, dataOffset, size)` returns the requested upload size in bytes.
+Offsets and sizes count elements for typed arrays and bytes for `ArrayBuffer` and `DataView`.
+
+Keep CPU queue submission, GPU completion, and display presentation separate in reports.
+`GPUQueue.onSubmittedWorkDone()` waits for prior queue work to finish. It cannot measure GPU execution time in isolation.
 
 ### Axe
 

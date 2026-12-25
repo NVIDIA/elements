@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { required } from '@internals/testing';
 import { captureTestMeshGeometry } from '../../../../test/rendering.js';
 import { registerMarkerLayer } from '../markers/layer-state.js';
 import { publishMeshGeometry, registerMeshLayer, takeMeshLayerRenderData } from './layer-state.js';
@@ -81,6 +83,36 @@ describe('nonindexed mesh generated attributes', () => {
       ),
       uvs: null
     };
+    for (const count of [1, Math.floor(vertexCount / 100), vertexCount]) {
+      test(`publishes ${count} of ${vertexCount} nonindexed positions`, async ({ bench }) => {
+        const layer = document.createElement('div');
+        registerMarkerLayer(layer, 'cube');
+        registerMeshLayer(layer);
+        const positions = source.positions.slice();
+        await captureTestMeshGeometry(layer, { positions });
+        let processed = required(processMeshGeometry(takeMeshLayerRenderData(layer)), 'Expected geometry.');
+        const range = { attribute: 'positions', source: positions, start: 0, count } as const;
+        let height = 0;
+        await bench(
+          'publication and generated normals',
+          {
+            async: false,
+            beforeEach() {
+              height = height === 0 ? 0.125 : 0;
+              for (let index = 0; index < count; index++) positions[index * 3 + 2] = height;
+            }
+          },
+          () => {
+            publishMeshGeometry(layer, range);
+            processed = required(
+              updateFlatGeometry(takeMeshLayerRenderData(layer), processed),
+              'Expected updated geometry.'
+            );
+            return processed.normals[2];
+          }
+        ).run(options);
+      });
+    }
     for (const mode of ['synchronous', 'scheduled'] as const) {
       test(`${mode} normals and defaults for ${vertexCount} vertices, batch ${batch}`, async ({ bench }) => {
         const context = { isCurrent: () => true, yield: async () => {} };

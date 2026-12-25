@@ -43,6 +43,10 @@
       "types": "./dist/axe/index.d.ts",
       "default": "./dist/axe/index.js"
     },
+    "./performance": {
+      "types": "./dist/performance/index.d.ts",
+      "default": "./dist/performance/index.js"
+    },
     "./render": {
       "types": "./dist/render/index.d.ts",
       "default": "./dist/render/index.js"

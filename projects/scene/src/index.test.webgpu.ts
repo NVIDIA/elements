@@ -4,6 +4,7 @@
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+
 import {
   WEBGPU_BUFFER_USAGE,
   WebGPUTestRunner,
@@ -24,20 +25,9 @@ import type {
   WebGPUTestEnvironment,
   WebGPUTestSession
 } from '@internals/vite/webgpu';
+import { profiles, type ProfileDefinition } from '../performance/webgpu/profiles.js';
 
-type ProfileName =
-  | 'required'
-  | 'stress-dpr2'
-  | 'stress-million-points'
-  | 'stress-translucent'
-  | 'shader-coverage'
-  | 'partitioned-storage'
-  | 'mesh-updates'
-  | 'labels-10k'
-  | 'camera-composition'
-  | 'body-edits'
-  | 'layer-tracking'
-  | 'lazy-recovery';
+type ProfileName = ProfileDefinition['name'];
 
 interface WorkloadProfile {
   readonly dpr: number;
@@ -161,21 +151,7 @@ interface MeasuredWorkloadRun {
 }
 
 const mode = getWebGPUTestMode();
-const profiles: readonly ProfileName[] = [
-  'required',
-  'stress-dpr2',
-  'stress-million-points',
-  'stress-translucent',
-  'shader-coverage',
-  'partitioned-storage',
-  'mesh-updates',
-  'labels-10k',
-  'camera-composition',
-  'body-edits',
-  'layer-tracking',
-  'lazy-recovery'
-];
-const matrixProfiles: readonly ProfileName[] = profiles.slice(4);
+const matrixProfiles = profiles.filter(profile => profile.category === 'matrix');
 const oitUsage = 0x14;
 const indexBufferUsage = 0x10;
 const geometryBufferUsage = WEBGPU_BUFFER_USAGE.storage | WEBGPU_BUFFER_USAGE.vertex | indexBufferUsage;
@@ -186,6 +162,7 @@ const legacyBaselineHookTokens: readonly string[] = [
   'nve.scene.label-capture.reset'
 ];
 const productionBoundaryForbiddenTokens: string[] = [
+  '__webgpuTest',
   'nve.scene.tick-performance',
   'getPerformanceSnapshot',
   'getSceneInstanceUploadCount',
@@ -196,7 +173,10 @@ const productionBoundaryForbiddenTokens: string[] = [
   'reportValidationErrors',
   'Scene WebGPU validation error'
 ];
-const runner = new WebGPUTestRunner({ projectRoot: resolve(import.meta.dirname, '..') });
+const runner = new WebGPUTestRunner({
+  harnessPath: 'performance/webgpu/index.html',
+  projectRoot: resolve(import.meta.dirname, '..')
+});
 let boundary: WebGPUProductionBoundary;
 let report: unknown;
 
@@ -210,7 +190,8 @@ beforeAll(async () => {
     ],
     forbiddenTokens: boundaryForbiddenTokens(baselineHarness),
     isAllowedFile: isStandalonePerformanceExample,
-    isForbiddenFile: file => /(?:performance|\.test\.bench)\./u.test(fileName(file))
+    isForbiddenFile: file =>
+      file.startsWith('dist/performance/') || /(?:performance|\.test\.bench)\./u.test(fileName(file))
   });
   await runner.open();
 });
@@ -230,6 +211,62 @@ afterAll(async () => {
     }
   } finally {
     await runner.close();
+  }
+});
+
+describe.runIf(mode === 'check')('Scene workload selection', () => {
+  test('uses the required profile when the caller omits the name', async () => {
+    const session = await runner.load();
+    try {
+      expect(await session.call('getProfile')).toMatchObject({ name: 'required', mode: 'baseline' });
+    } finally {
+      await session.close();
+    }
+  });
+
+  test.each(profiles)('runs the declared operations for $name', async definition => {
+    const session = await runner.load({ profile: definition.name, deviceScaleFactor: definition.dpr });
+    try {
+      const workload = await session.call<WorkloadProfile>('getProfile');
+      expect(workload).toMatchObject({
+        name: definition.name,
+        mode: definition.category === 'matrix' ? definition.name : definition.mode,
+        pointCount: definition.pointCount,
+        markerCount: definition.markerCount,
+        operations: definition.operations
+      });
+      expect(await session.page.evaluate(() => devicePixelRatio)).toBe(definition.dpr);
+      await session.call('startMeasurement');
+      // Wait for actual work, including the five-second reconnect cycle. Check mode has no timing budget.
+      await vi.waitFor(
+        async () => {
+          expectMeasuredOperations(await session.call<WorkloadMetrics>('report'), definition);
+        },
+        { interval: 100, timeout: 20_000 }
+      );
+      const metrics = await session.call<WorkloadMetrics>('stopMeasurement');
+      expectTruthfulMatrixUpdateRates(metrics, definition, workload);
+      expect(session.errors).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  });
+
+  test.each(['stress-milion-points', '', 'constructor', '__proto__'])('rejects unknown profile "%s"', async profile => {
+    await expect(runner.load({ profile }).then(session => session.close())).rejects.toThrow(
+      `Unknown Scene workload profile: ${JSON.stringify(profile)}`
+    );
+  });
+});
+
+test.runIf(mode === 'check')('counts color submissions without counting picks or compute work', async () => {
+  const session = await runner.load();
+  try {
+    await session.call('pause');
+    expect(await session.call('colorSubmissionProbe')).toEqual({ color: 1, pick: 0, compute: 0, observed: false });
+    expect(session.errors).toEqual([]);
+  } finally {
+    await session.close();
   }
 });
 
@@ -714,7 +751,7 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
     expect(session.errors).toEqual([]);
   });
 
-  test.each(matrixProfiles)('observes the actual %s workload operation', async profileName => {
+  test.each(matrixProfiles)('observes the actual $name workload operation', async ({ name: profileName }) => {
     const matrixSession = await runner.load({ observeWebGPU: true, profile: profileName });
     try {
       await matrixSession.call('pause');
@@ -852,13 +889,13 @@ describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
 
   async function measureWorkloadRun(options: {
     readonly durationMs: number;
-    readonly profile: ProfileName;
+    readonly profile: ProfileDefinition;
     readonly run: number;
     readonly warmupMs: number;
   }): Promise<MeasuredWorkloadRun> {
     const session = await runner.load({
-      deviceScaleFactor: options.profile === 'stress-dpr2' ? 2 : 1,
-      profile: options.profile
+      deviceScaleFactor: options.profile.dpr,
+      profile: options.profile.name
     });
     try {
       assertNativeWebGPUAdapter(session.adapter);
@@ -868,7 +905,7 @@ describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
       await session.call('startMeasurement');
       await delay(options.durationMs);
       const metrics = await session.call<WorkloadMetrics>('stopMeasurement');
-      const budget = frameBudgetFor(options.profile);
+      const budget = frameBudgetFor(options.profile.name);
       return {
         errors: [...session.errors],
         run: { budget, checks: frameBudgetChecks(metrics, budget), metrics, run: options.run },
@@ -879,7 +916,7 @@ describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
     }
   }
 
-  test.each(profiles)('%s meets its frame-time budget', async profile => {
+  test.each(profiles)('$name meets its frame-time budget', async profile => {
     const runs: MeasurementRun[] = [];
     let failure: string | undefined;
     try {
@@ -888,7 +925,7 @@ describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
         runs.push(measured.run);
 
         expect(measured.run.checks).toEqual({ longFrames: true, p50: true, p95: true });
-        expectMeasuredOperations(measured.run.metrics, profile, measured.workload);
+        expectMeasuredOperations(measured.run.metrics, profile);
         expectTruthfulMatrixUpdateRates(measured.run.metrics, profile, measured.workload);
         expect(measured.errors).toEqual([]);
       }
@@ -896,7 +933,7 @@ describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
       failure = describeFailure(error);
       throw error;
     } finally {
-      results.push(summarizeMeasurementProfile(profile, runs, failure));
+      results.push(summarizeMeasurementProfile(profile.name, runs, failure));
     }
   });
 });
@@ -1004,24 +1041,22 @@ function fileName(file: string): string {
   return file.split('/').at(-1) ?? file;
 }
 
-function matrixProfileOperationCounts(metrics: WorkloadMetrics, workload: WorkloadProfile): number[] {
-  return workload.operations.map(operation => metrics.profileOperations[operation]?.count ?? 0);
-}
-
-function expectMeasuredOperations(metrics: WorkloadMetrics, profile: ProfileName, workload: WorkloadProfile): void {
-  if (!matrixProfiles.includes(profile)) return;
-  expect(
-    matrixProfileOperationCounts(metrics, workload).every(count => count > 0),
-    `Expected ${profile} to execute each named operation during clean timing.`
-  ).toBe(true);
+function expectMeasuredOperations(metrics: WorkloadMetrics, profile: ProfileDefinition): void {
+  expect(profile.operations.length).toBeGreaterThan(0);
+  for (const operation of profile.operations) {
+    expect(
+      metrics.profileOperations[operation]?.count ?? 0,
+      profile.name + ' did not execute ' + operation
+    ).toBeGreaterThan(0);
+  }
 }
 
 function expectTruthfulMatrixUpdateRates(
   metrics: WorkloadMetrics,
-  profile: ProfileName,
+  profile: ProfileDefinition,
   workload: WorkloadProfile
 ): void {
-  if (!matrixProfiles.includes(profile)) return;
+  if (profile.category !== 'matrix') return;
   expect(workload.expectedDynamicBytesPerSecond).toBeNull();
   expect(metrics.expectedDynamicBytesPerSecond).toBeNull();
   expect(workload.markerPublishBytes).toBe(0);
