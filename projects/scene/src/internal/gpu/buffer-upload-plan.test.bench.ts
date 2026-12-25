@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { planBufferUploads } from './buffer-upload-plan.js';
 import {
   acquireSharedInstanceBuffer,
@@ -53,7 +55,7 @@ describe('buffer upload planning', () => {
           let checksum = 0;
           for (let index = 0; index < batch; index += 1) {
             const plan = planBufferUploads({ byteLength: count * 32, callOverheadBytes, ranges });
-            checksum += plan.length + plan[0]!.size;
+            checksum += plan.length + requiredAt(plan, 0).size;
           }
           return checksum;
         }).run(options);
@@ -74,7 +76,7 @@ describe('bounded buffer upload planning', () => {
           let checksum = 0;
           for (let index = 0; index < planningBatch; index += 1) {
             const plan = planBufferUploads({ byteLength: 1024 * 1024, maxWrites, ranges });
-            checksum += plan.length + plan[0]!.size;
+            checksum += plan.length + requiredAt(plan, 0).size;
           }
           return checksum;
         }).run(options);

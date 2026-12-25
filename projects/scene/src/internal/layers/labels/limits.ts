@@ -34,7 +34,7 @@ export class LabelTextBudget {
 
   validate(count: number, maxGlyphBytes = MAX_LABEL_GLYPH_BYTES): void {
     const limit = labelTextUnitLimit(count, maxGlyphBytes);
-    let units = this.#units[Math.min(count, this.#units.length - 1)]!;
+    let units = this.#units[Math.min(count, this.#units.length - 1)] ?? 0;
     if (units > limit) throw new LabelBudgetError('Label text exceeds the glyph byte limit.');
     for (let index = this.#units.length - 1; index < count; index += 1) {
       units += this.#texts[index]?.length ?? 0;

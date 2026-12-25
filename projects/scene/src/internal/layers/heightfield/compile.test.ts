@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { compileHeightfield, prepareHeightfield, validateHeightfieldGrid } from './compile.js';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
+import { compileHeightfield, prepareHeightfield, validateHeightfieldGrid } from './compile.js';
 import { prepareHeightfieldIndices } from './topology.js';
 import type { HeightfieldGrid } from './types.js';
 
@@ -46,13 +49,13 @@ describe('heightfield compilation', () => {
     const compiled = compileHeightfield(gridFrom(3, 3, () => 0));
 
     for (let offset = 0; offset < compiled.indices.length; offset += 3) {
-      const a = compiled.indices[offset]! * 3;
-      const b = compiled.indices[offset + 1]! * 3;
-      const c = compiled.indices[offset + 2]! * 3;
-      const abX = compiled.positions[b]! - compiled.positions[a]!;
-      const abY = compiled.positions[b + 1]! - compiled.positions[a + 1]!;
-      const acX = compiled.positions[c]! - compiled.positions[a]!;
-      const acY = compiled.positions[c + 1]! - compiled.positions[a + 1]!;
+      const pointA = requiredAt(compiled.indices, offset) * 3;
+      const pointB = requiredAt(compiled.indices, offset + 1) * 3;
+      const pointC = requiredAt(compiled.indices, offset + 2) * 3;
+      const abX = requiredAt(compiled.positions, pointB) - requiredAt(compiled.positions, pointA);
+      const abY = requiredAt(compiled.positions, pointB + 1) - requiredAt(compiled.positions, pointA + 1);
+      const acX = requiredAt(compiled.positions, pointC) - requiredAt(compiled.positions, pointA);
+      const acY = requiredAt(compiled.positions, pointC + 1) - requiredAt(compiled.positions, pointA + 1);
       expect(abX * acY - abY * acX).toBeGreaterThan(0);
     }
   });
@@ -147,18 +150,17 @@ describe('heightfield compilation', () => {
     expect(prepared).toEqual(compileHeightfield(grid));
     expect(yields).toBe(8);
     const offset = (rows * columns - 1) * 3;
-    expect([...prepared!.positions.subarray(offset)]).toEqual([
+    expect([...required(prepared, 'Expected prepared.').positions.subarray(offset)]).toEqual([
       1.5 + (columns - 1) * 0.25,
       -2.25 + (rows - 1) * 0.25,
       (rows - 1) * 3 - (columns - 1) * 2
     ]);
-    expectCloseArray(prepared!.normals.subarray(offset), normalize(8, -12, 1), 6);
-    expect([...prepared!.colors!.subarray((rows * columns - 1) * 4)]).toEqual([
-      0,
-      Math.fround(64 / 255),
-      Math.fround(128 / 255),
-      1
-    ]);
+    expectCloseArray(required(prepared, 'Expected prepared.').normals.subarray(offset), normalize(8, -12, 1), 6);
+    expect([
+      ...required(required(prepared, 'Expected prepared.').colors, 'Expected colors.').subarray(
+        (rows * columns - 1) * 4
+      )
+    ]).toEqual([0, Math.fround(64 / 255), Math.fround(128 / 255), 1]);
   });
 
   it('discards bounded color preparation while normalizing samples', async () => {
@@ -228,6 +230,6 @@ function normalize(x: number, y: number, z: number): [number, number, number] {
 
 function expectCloseArray(actual: ArrayLike<number>, expected: readonly number[], precision: number): void {
   for (let index = 0; index < expected.length; index += 1) {
-    expect(actual[index]).toBeCloseTo(expected[index]!, precision);
+    expect(actual[index]).toBeCloseTo(requiredAt(expected, index), precision);
   }
 }

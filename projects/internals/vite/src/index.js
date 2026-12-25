@@ -15,5 +15,6 @@ export { ssrRunner } from './runners/ssr.js';
 
 export const VERSION = '0.0.0';
 
+export { libraryPerformanceTestConfig } from './configs/performance.js';
 export { libraryRenderTestConfig } from './configs/render.js';
 export { renderRunner } from './runners/render.js';

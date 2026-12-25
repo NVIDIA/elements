@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { scenePlatform } from '../../gpu/platform.js';
+
+import { restoreScenePlatform } from '../../../../test/platform.js';
 import { captureTestMeshGeometry } from '../../../../test/rendering.js';
+import { requiredAt } from '../../../../test/values.js';
+import { scenePlatform } from '../../gpu/platform.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import { registerMarkerLayer } from '../markers/layer-state.js';
 import {
@@ -16,7 +19,6 @@ import {
   setMeshGeometryProperty,
   takeMeshLayerRenderData
 } from './layer-state.js';
-import { restoreScenePlatform } from '../../../../test/platform.js';
 
 function layer(): HTMLElement {
   const element = document.createElement('div');
@@ -310,7 +312,7 @@ describe('mesh layer state', () => {
     for (let step = 0; step < 40; step += 1) {
       const start = step % 3;
       const count = Math.min(3 - start, step % 4);
-      colors[start * 4 + 3] = ([0, 0.5, 1] as const)[Math.floor(step / 3) % 3]!;
+      colors[start * 4 + 3] = requiredAt([0, 0.5, 1] as const, Math.floor(step / 3) % 3);
       expected.set(colors.subarray(start * 4, (start + count) * 4), start * 4);
       publishMeshGeometry(mesh, { attribute: 'colors', source: colors, start, count });
       const data = getMeshRenderData(mesh);

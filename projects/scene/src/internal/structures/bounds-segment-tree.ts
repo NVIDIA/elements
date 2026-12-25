@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
 import { RangeSet } from './range-set.js';
 
 const WIDTH = 6;
@@ -127,7 +128,7 @@ export class BoundsSegmentTree {
       // Descending node order handles leaves at different depths in trees whose
       // length isn't a power of two. Shared ancestors merge before each pass.
       for (let index = frontier.length - 1; index >= 0; index -= 1) {
-        const { offset, size } = frontier[index]!;
+        const { offset, size } = readInBounds(frontier, index);
         rebuildNodes(this.#values, offset, offset + size - 1);
       }
       leafOffset = 0;
@@ -138,8 +139,14 @@ export class BoundsSegmentTree {
 // eslint-disable-next-line max-params -- @hotpath Scalar offsets avoid allocating views or wrappers for each tree node.
 function union(target: Float64Array, targetOffset: number, source: Float64Array, sourceOffset: number): void {
   for (let axis = 0; axis < 3; axis += 1) {
-    target[targetOffset + axis] = Math.min(target[targetOffset + axis]!, source[sourceOffset + axis]!);
-    target[targetOffset + axis + 3] = Math.max(target[targetOffset + axis + 3]!, source[sourceOffset + axis + 3]!);
+    target[targetOffset + axis] = Math.min(
+      readInBounds(target, targetOffset + axis),
+      readInBounds(source, sourceOffset + axis)
+    );
+    target[targetOffset + axis + 3] = Math.max(
+      readInBounds(target, targetOffset + axis + 3),
+      readInBounds(source, sourceOffset + axis + 3)
+    );
   }
 }
 
@@ -148,8 +155,11 @@ function rebuildNodes(values: Float64Array, first: number, last: number): void {
     const offset = node * WIDTH;
     const left = node * 2 * WIDTH;
     for (let axis = 0; axis < 3; axis += 1) {
-      values[offset + axis] = Math.min(values[left + axis]!, values[left + WIDTH + axis]!);
-      values[offset + axis + 3] = Math.max(values[left + axis + 3]!, values[left + WIDTH + axis + 3]!);
+      values[offset + axis] = Math.min(readInBounds(values, left + axis), readInBounds(values, left + WIDTH + axis));
+      values[offset + axis + 3] = Math.max(
+        readInBounds(values, left + axis + 3),
+        readInBounds(values, left + WIDTH + axis + 3)
+      );
     }
   }
 }

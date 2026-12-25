@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import { RangeMap } from './range-map.js';
 
 describe(RangeMap.name, () => {
@@ -23,11 +26,11 @@ describe(RangeMap.name, () => {
     const value = { label: 'first' };
     const input = [{ start: 1, end: 4, value }];
     const ranges = new RangeMap(input);
-    input[0]!.start = 20;
-    input[0]!.end = 30;
-    input[0]!.value = { label: 'replacement' };
+    requiredAt(input, 0).start = 20;
+    requiredAt(input, 0).end = 30;
+    requiredAt(input, 0).value = { label: 'replacement' };
     input.length = 0;
-    const entry = ranges.get(2)!;
+    const entry = required(ranges.get(2), 'Expected range containing index 2.');
     expect(entry).toEqual({ start: 1, end: 4, value });
     expect(entry.value).toBe(value);
     expect(ranges.get(3)).toBe(entry);

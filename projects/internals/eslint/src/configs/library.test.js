@@ -13,8 +13,12 @@ const source = `
   import type { RenderOptions } from '@internals/vite';
 `;
 
-test('allows internal runner, browser utility, and type imports in render tests', () => {
-  for (const filename of ['src/dropdown/dropdown.test.render.ts', 'src/test/render-utils.test.render.ts']) {
+test('allows internal runner, browser utility, and type imports in rendering and performance tests', () => {
+  for (const filename of [
+    'src/grid/grid.test.performance.ts',
+    'src/dropdown/dropdown.test.render.ts',
+    'src/test/render-utils.test.render.ts'
+  ]) {
     assert.deepEqual(linter.verify(source, config, { filename }), [], filename);
   }
 });

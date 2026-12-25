@@ -11,7 +11,7 @@ Use this reference when a package needs end-to-end WebGPU resource checks, nativ
 | `diagnostic` | Native WebGPU             | Focused DevTools trace plus an optional external WebGPU observer snapshot | Local or controlled dedicated GPU |
 | `lifecycle`  | Native WebGPU             | Reconnect, device recovery, resource destruction, and memory bounds       | Local or controlled dedicated GPU |
 
-Package script names are local API. Inspect the consumer's `DEVELOPMENT.md` and `package.json` instead of assuming one set of names. A useful convention is a required `test:webgpu` check plus opt-in `webgpu:measure`, `webgpu:diagnostic`, and `webgpu:lifecycle` commands.
+Package script names are local API. Inspect the consumer's `DEVELOPMENT.md` and `package.json` instead of assuming one set of names. Use `test:webgpu` for deterministic checks and `test:performance` for local timing. Scene retains `webgpu:measure` to select the native profile and mesh tests. Use `webgpu:diagnostic` and `webgpu:lifecycle` for dedicated investigations.
 
 Do not confuse these modes with `test:bench`. Repository `*.test.bench.ts` files measure repeatable CPU or browser-side JavaScript work. Shared-runner timing varies with contention, and a Vitest benchmark does not become a WebGPU benchmark because the implementation eventually prepares GPU data. Keep it out of required PR CI unless a controlled runner, stored baseline, comparison policy, and noise tolerance exist.
 
@@ -22,11 +22,12 @@ A consumer normally owns:
 ```text
 vitest.webgpu.ts
 src/<area>.test.webgpu.ts
-performance/index.html
-performance/workload.js
+vitest.performance.ts
+src/<area>.test.performance.ts
+test/fixtures/webgpu/workload.ts
 ```
 
-The default harness path is `performance/index.html`, but `WebGPUTestRunner` accepts another `harnessPath`. The workload should import the consumer's production build so measurements cover the shipped renderer rather than source-only test instrumentation.
+Pass the package-relative TypeScript module path as `fixture` to `WebGPUTestRunner`. Load the production artifact from the fixture. For sustained browser workloads, use `libraryPerformanceTestConfig` and `runPerformance` from the shared Vite tools. See `projects/internals/vite/README.md` for the typed grid example.
 
 Configure Vitest through the dedicated entrypoint:
 
@@ -58,18 +59,14 @@ import type { WebGPUObserverSnapshot, WebGPUTestSession } from '@internals/vite/
 
 ## Workload contract and lifecycle
 
-The workload page must install `globalThis.__webgpuTestWorkload` before its exported `ready` promise resolves:
+Export operations from the fixture module. The runner creates the page and loads the module in Chromium.
 
-```javascript
-const ready = initializeProductionWorkload();
-
-globalThis.__webgpuTestWorkload = {
-  getProfile: () => profile,
-  pause,
-  ready,
-  teardown,
-  triggerUpdate
-};
+```typescript
+export const ready = initializeProductionWorkload();
+export { pause, teardown, triggerUpdate };
+export function getProfile() {
+  return profile;
+}
 ```
 
 The runner waits for `ready`. A test invokes workload operations with `session.call(method, ...args)`, so arguments and return values must use types that Playwright evaluation supports. Query-string profiles are available through the `profile` option to `runner.load()`.
@@ -128,7 +125,7 @@ The CI check is reliable because its assertions are deterministic and its softwa
 
 ## Validation and reporting
 
-When changing the shared framework, run the internal Vite tests as well as a real consumer suite. When changing a consumer, run its lint and production build before `test:gpu`, then exercise each changed native mode on a compatible GPU host. Use the commands documented by that package.
+When changing the shared framework, run the internal Vite tests as well as a real consumer suite. When changing a consumer, run its lint and production build before `test:webgpu`, then exercise each changed native mode on a compatible GPU host. Use the commands documented by that package.
 
 Report which mode ran and label the evidence precisely:
 

@@ -25,14 +25,11 @@ export function pointBounds(span: PointBoundsSpan): SceneBounds | null {
   const point: Vec3 = [0, 0, 0];
   const selectedCount = indices?.length ?? count;
   for (let selected = 0; selected < selectedCount; selected += 1) {
-    const index = indices ? indices[selected]! : selected;
-    if (!Number.isSafeInteger(index) || index < 0 || index >= count) {
-      throw new RangeError('Bounds indices must select available points.');
-    }
+    const index = assertPointIndex(indices ? indices[selected] : selected, count);
     const address = offset + index * stride;
-    point[0] = values[address]!;
-    point[1] = values[address + 1]!;
-    point[2] = values[address + 2]!;
+    point[0] = values[address] ?? NaN;
+    point[1] = values[address + 1] ?? NaN;
+    point[2] = values[address + 2] ?? NaN;
     bounds.include(point);
   }
   return bounds.bounds;
@@ -44,12 +41,19 @@ export function scalarBounds(values: ArrayLike<number>): readonly [minimum: numb
   let minimum = Number.POSITIVE_INFINITY;
   let maximum = Number.NEGATIVE_INFINITY;
   for (let index = 0; index < values.length; index += 1) {
-    const value = values[index]!;
-    if (!Number.isFinite(value)) throw new RangeError('Bounds values must be finite.');
+    const value = values[index];
+    if (value === undefined || !Number.isFinite(value)) throw new RangeError('Bounds values must be finite.');
     minimum = Math.min(minimum, value);
     maximum = Math.max(maximum, value);
   }
   return Object.freeze([minimum, maximum]);
+}
+
+function assertPointIndex(index: number | undefined, count: number): number {
+  if (index === undefined || !Number.isSafeInteger(index) || index < 0 || index >= count) {
+    throw new RangeError('Bounds indices must select available points.');
+  }
+  return index;
 }
 
 function assertPointSpan(span: { length: number; count: number; offset: number; stride: number }): void {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Matrix4 } from '../math/types.js';
+import { readInBounds } from '../structures/dense-array.js';
 
 /** Surface color treatment for geometry with normals. */
 export type SceneShading = 'lit' | 'unlit';
@@ -17,7 +18,7 @@ export function writeFrameNormalTransform(uniforms: Float32Array, frame: Matrix4
   for (let column = 0; column < 3; column += 1) {
     for (let row = 0; row < 3; row += 1) {
       const index = column * 4 + row;
-      uniforms[16 + index] = frame[index]!;
+      uniforms[16 + index] = readInBounds(frame, index);
     }
   }
 }

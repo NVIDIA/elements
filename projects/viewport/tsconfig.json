@@ -26,5 +26,5 @@
       "@nvidia-elements/viewport/*.js": ["./src/*.js"]
     }
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "test/fixtures/**/*.ts"]
 }

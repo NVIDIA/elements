@@ -3,9 +3,10 @@
 
 import { html } from 'lit';
 import { describe, test, type BenchRunOptions } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { SceneMesh } from './mesh/mesh.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import type { SceneHeightfield } from './heightfield/heightfield.js';
+import type { SceneMesh } from './mesh/mesh.js';
 import './mesh/define.js';
 import './heightfield/define.js';
 
@@ -29,7 +30,7 @@ describe('owned geometry capture', () => {
         ...options,
         async setup() {
           fixture = await createFixture(html`<nve-scene-mesh></nve-scene-mesh>`);
-          mesh = fixture.querySelector<SceneMesh>('nve-scene-mesh')!;
+          mesh = required(fixture.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
           await elementIsStable(mesh);
         },
         teardown() {
@@ -62,7 +63,10 @@ describe('owned geometry capture', () => {
         ...options,
         async setup() {
           fixture = await createFixture(html`<nve-scene-heightfield></nve-scene-heightfield>`);
-          terrain = fixture.querySelector<SceneHeightfield>('nve-scene-heightfield')!;
+          terrain = required(
+            fixture.querySelector<SceneHeightfield>('nve-scene-heightfield'),
+            'Expected nve-scene-heightfield.'
+          );
           await elementIsStable(terrain);
         },
         teardown() {

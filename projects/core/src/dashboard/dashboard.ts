@@ -344,12 +344,22 @@ export class Dashboard extends LitElement {
     this.#restore(value, 'animated');
   }
 
-  /** Requests an integer placement without gesture target snapping. Anchored span changes use resizing permission, including left and top edges that change the origin; other position changes require movement. Directional collisions and optional growth-axis settling determine the final arrangement. Returns false for unavailable, invalid, or unchanged normalized placement. Successful placement emits one change. */
+  /**
+   * Requests an integer grid placement without gesture snapping. Resizing permission covers anchored span changes,
+   * including moves of the left or top edge. Other position changes require movement permission. Directional collisions
+   * and optional growth-axis settling determine the result. Returns false for unavailable, invalid, or unchanged results.
+   * Success emits one change.
+   */
   place(id: string, placement: DashboardGridPlacement): boolean {
     return this.#arrangement.place(id, placement);
   }
 
-  /** Queries arrangement and fullscreen commands using a panel ID. A placement supplies the full grid placement for --place, or the desired bounded-axis coordinate for --move-to-start. Availability compares the complete normalized proposal with the current arrangement. Directional movement derives from grid placement and panel permissions without requiring rendered controls. Native fullscreen admission remains subject to browser permission. */
+  /**
+   * Checks arrangement and fullscreen commands by panel ID. Pass a full placement for --place or a bounded-axis
+   * coordinate for --move-to-start. Availability compares the normalized proposal with the current layout.
+   * Directional moves use grid placement and panel permissions even without rendered controls.
+   * The browser can still deny fullscreen access.
+   */
   isCommandAvailable(command: string, context: DashboardCommandContext = {}): boolean {
     return this.#commands.isCommandAvailable(command, context);
   }

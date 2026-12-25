@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { TRIANGLE_VERTEX } from '@nvidia-elements/scene';
 import { TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { TRIANGLES_COUNT } from '../internal/diagnostics/errors.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
 import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneTriangles } from './triangles.js';
 import './define.js';
 describe(SceneTriangles.metadata.tag, () => {
@@ -25,7 +27,6 @@ describe(SceneTriangles.metadata.tag, () => {
     vertices.add({ position: [1, 0, 0] });
     vertices.add({ position: [0, 1, 0] });
     expect(SceneTriangles.layout).toBe(TRIANGLE_VERTEX);
-    if (!layer) throw new Error('Expected triangle layer.');
     layer.source = vertices;
     layer.countLimit = 3;
     expect(layer.source).toBe(vertices);
@@ -41,8 +42,10 @@ describe(SceneTriangles.metadata.tag, () => {
 
   it('reports and recovers from a non-triangular count', async () => {
     fixture = await createFixture(html`<nve-scene-triangles></nve-scene-triangles>`);
-    const layer = fixture.querySelector<SceneTriangles>(SceneTriangles.metadata.tag);
-    if (!layer) throw new Error('Expected triangle layer.');
+    const layer = required(
+      fixture.querySelector<SceneTriangles>(SceneTriangles.metadata.tag),
+      'Expected triangles fixture.'
+    );
     const errors: SceneErrorDetail[] = [];
     layer.addEventListener('nve-scene-error', event => errors.push(event.detail));
     const vertices = new TriangleVertexBuffer({ capacity: 3 });

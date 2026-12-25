@@ -423,7 +423,7 @@ function isPartElement(element: Element): element is HTMLElement {
 const DEFAULT_PART_COLOR: Readonly<RGBA> = [1, 1, 1, 1];
 
 function readString(element: HTMLElement, name: string, fallback: string): string {
-  const value = Reflect.get(element, name);
+  const value: unknown = Reflect.get(element, name);
   return typeof value === 'string' ? value : (element.getAttribute(name) ?? fallback);
 }
 

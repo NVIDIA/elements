@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { PRIMITIVE_BOUNDS, PRIMITIVE_ENCLOSING_RADII } from './primitive-bounds.js';
 import { createPrimitiveGeometry } from './primitive-geometry.js';
 
@@ -13,8 +15,8 @@ describe('primitive bounds', () => {
       const bounds = PRIMITIVE_BOUNDS[kind];
       for (let offset = 0; offset < vertices.length; offset += 6) {
         for (let axis = 0; axis < 3; axis++) {
-          expect(vertices[offset + axis]!).toBeGreaterThanOrEqual(bounds.minimum[axis]! - 1e-6);
-          expect(vertices[offset + axis]!).toBeLessThanOrEqual(bounds.maximum[axis]! + 1e-6);
+          expect(vertices[offset + axis]).toBeGreaterThanOrEqual(requiredAt(bounds.minimum, axis) - 1e-6);
+          expect(vertices[offset + axis]).toBeLessThanOrEqual(requiredAt(bounds.maximum, axis) + 1e-6);
         }
       }
       const expectedRadius = kind === 'arrow' ? Math.sqrt(3) : Math.sqrt(3) / 2;

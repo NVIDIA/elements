@@ -4,7 +4,7 @@ For changes to rendering, buffer publication, scheduling, camera updates, or pic
 from `projects/scene`. See [Development](DEVELOPMENT.md#verify-playback-performance) for the workload and exit codes.
 
 1. Before changing Scene, run `mise exec -- pnpm run webgpu:perf -- capture`. Keep this baseline through all iterations.
-2. Run `mise exec -- pnpm run test:perf` and `mise exec -- pnpm run test:webgpu`. Keep timing checks out of hosted CI.
+2. Run `mise exec -- pnpm run test:node` and `mise exec -- pnpm run test:webgpu`. Keep timing checks out of hosted CI.
 3. On an idle machine connected to AC power with native WebGPU, set `WEBGPU_TEST_POWER_STATE=AC`. Use
    `mise exec -- pnpm run webgpu:perf -- quick` while iterating and `mise exec -- pnpm run webgpu:perf -- verify`
    before claiming a performance improvement. If an approved reference exists, run `reference` to check cumulative drift.

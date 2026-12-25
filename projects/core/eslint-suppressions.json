@@ -400,9 +400,6 @@
     }
   },
   "src/dashboard/dashboard.test.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 118
-    },
     "id-length": {
       "count": 4
     },

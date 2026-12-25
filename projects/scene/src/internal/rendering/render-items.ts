@@ -131,10 +131,18 @@ export function hasPickTargets(items: readonly SceneRenderItem[]): boolean {
 
 export function isTransparentItem(item: SceneRenderItem): boolean {
   if (item.opacity === 0) return false;
-  if (item.type === 'point' && item.data.opaque && (item.softness ?? 0) > 0) return true;
-  if ((item.opacity ?? 1) < 1) {
-    if (hasOpaqueSource(item) || (isMarkerRenderItem(item) && item.data.outlineOpaque)) return true;
-  }
+  return hasTranslucentPointEdge(item) || hasAttenuatedOpaqueSource(item) || hasTransparentSource(item);
+}
+
+function hasTranslucentPointEdge(item: SceneRenderItem): boolean {
+  return item.type === 'point' && item.data.opaque && (item.softness ?? 0) > 0;
+}
+
+function hasAttenuatedOpaqueSource(item: SceneRenderItem): boolean {
+  return (item.opacity ?? 1) < 1 && (hasOpaqueSource(item) || (isMarkerRenderItem(item) && item.data.outlineOpaque));
+}
+
+function hasTransparentSource(item: SceneRenderItem): boolean {
   if (isMeshRenderItem(item) && !item.data.identityInstance) {
     return item.instances?.transparent === true || (item.instances?.opaque === true && item.data.transparent);
   }

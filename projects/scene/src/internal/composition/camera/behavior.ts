@@ -8,14 +8,14 @@ import {
   CAMERA_SLOT_CONFLICT,
   type SceneErrorCode
 } from '../../diagnostics/errors.js';
-import type { CameraField } from './state.js';
-import { applyCameraInputRuntimeWrite, cameraInputIsExplicit } from './input.js';
-import type { CameraElement, CameraPropertyName, SceneCameraBehavior, SceneCameraFollowMode } from './configuration.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import type { SceneCameraProjection, CameraTarget } from './math.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
-import type { ScenePose } from '../../math/types.js';
 import { isFiniteQuaternion, toFiniteVec3 } from '../../math/tuples.js';
+import type { ScenePose } from '../../math/types.js';
+import type { CameraElement, CameraPropertyName, SceneCameraBehavior, SceneCameraFollowMode } from './configuration.js';
+import { applyCameraInputRuntimeWrite, cameraInputIsExplicit } from './input.js';
+import type { SceneCameraProjection, CameraTarget } from './math.js';
+import type { CameraField } from './state.js';
 
 interface OrbitCameraContribution {
   readonly fields: readonly CameraField[];
@@ -169,7 +169,7 @@ function getOrbitContribution(camera: CameraElement): OrbitCameraContribution | 
     message:
       'Camera orbit target and angles must be finite; distance and limits must be positive with min-distance no greater than distance and distance no greater than max-distance; polarAngle must be in [0, π], and the active projection size must be valid.'
   });
-  return valid && target && projection
+  return valid
     ? {
         fields: ['offset.distance', 'offset.polarAngle', 'offset.azimuth', 'projection'],
         kind: 'orbit',
@@ -236,7 +236,7 @@ function getTopContribution(camera: CameraElement): TopCameraContribution | null
     message:
       'Camera top target must be finite; altitude and orthographic extent must be positive and finite; and clipping distances must satisfy 0 < near < far.'
   });
-  return valid && target && projection
+  return valid
     ? {
         fields: [
           'target.position',
@@ -264,7 +264,7 @@ function getPoseContribution(camera: CameraElement): PoseCameraContribution | nu
     message:
       'Camera pose position and orientation must be finite, orientation must be nonzero, and the active projection and clipping distances must be valid.'
   });
-  return valid && pose && projection
+  return valid
     ? {
         fields: ['pose', 'projection'],
         frame: camera.frame?.trim() ?? '',

@@ -1,21 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { execFileSync } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { isDeepStrictEqual } from 'node:util';
-import { chromium } from 'playwright';
-import { createServer } from 'vite';
 
+import { BrowserTestRunner, BrowserTestSession, positiveMilliseconds, withDeadline } from './browser-session.js';
+export { writePerformanceCheckpoint as writeWebGPUCheckpoint } from './performance-snapshots.js';
 import { withSoftwareWebGPUChromiumArgs } from './utils.js';
 import { createWebGPUObserverScript } from './webgpu-observer.js';
 
-const DEFAULT_READY_TIMEOUT = 30_000;
 const DEFAULT_TRACE_FINALIZATION_TIMEOUT = 10_000;
 const nativeChromiumArgs = [
   '--enable-unsafe-webgpu',
@@ -33,205 +29,38 @@ export const WEBGPU_BUFFER_USAGE = Object.freeze({
   vertex: 0x20
 });
 
-export class WebGPUTestRunner {
-  #adapterMode;
-  #browser;
-  #executablePath;
-  #harnessPath;
-  #headless;
+export class WebGPUTestRunner extends BrowserTestRunner {
   #outputRoot;
-  #projectRoot;
-  #server;
-  #sessions = new Set();
 
   constructor(options = {}) {
-    this.mode = options.mode ?? getWebGPUTestMode();
-    this.#adapterMode = options.adapterMode ?? (this.mode === 'check' ? 'software' : 'native');
-    this.#projectRoot = path.resolve(options.projectRoot ?? process.cwd());
-    this.#outputRoot = path.resolve(this.#projectRoot, options.outputRoot ?? '.webgpu');
-    this.#harnessPath = normalizeHarnessPath(options.harnessPath ?? 'performance/index.html');
-    this.#headless = options.headless ?? (this.mode === 'check' || process.env.WEBGPU_TEST_HEADLESS === '1');
-    this.#executablePath = options.executablePath ?? nativeChromiumExecutable();
-  }
-
-  get projectRoot() {
-    return this.#projectRoot;
-  }
-
-  async open() {
-    if (this.#browser) return;
-    this.#server = await createServer({
-      appType: 'mpa',
-      configFile: false,
-      logLevel: 'error',
-      mode: 'production',
-      root: this.#projectRoot,
-      server: {
-        forwardConsole: false,
-        headers: {
-          'Cross-Origin-Embedder-Policy': 'require-corp',
-          'Cross-Origin-Opener-Policy': 'same-origin'
-        },
-        host: '127.0.0.1',
-        port: 0,
-        strictPort: false
-      }
-    });
-    try {
-      await this.#server.listen();
-      const args =
-        this.#adapterMode === 'software' ? withSoftwareWebGPUChromiumArgs(nativeChromiumArgs) : nativeChromiumArgs;
-      this.#browser = await chromium.launch({
+    const mode = options.mode ?? getWebGPUTestMode();
+    const adapterMode = options.adapterMode ?? (mode === 'check' ? 'software' : 'native');
+    const args = adapterMode === 'software' ? withSoftwareWebGPUChromiumArgs(nativeChromiumArgs) : nativeChromiumArgs;
+    const executablePath = options.executablePath ?? nativeChromiumExecutable();
+    super({
+      projectRoot: options.projectRoot,
+      fixture: options.fixture,
+      modules: options.modules,
+      launch: {
         args,
-        ...(this.#adapterMode === 'native' && this.#executablePath ? { executablePath: this.#executablePath } : {}),
-        headless: this.#headless
-      });
-    } catch (error) {
-      await this.#server.close();
-      this.#server = undefined;
-      throw error;
-    }
-  }
-
-  async close() {
-    const sessions = [...this.#sessions];
-    const browser = this.#browser;
-    const server = this.#server;
-    this.#sessions.clear();
-    this.#browser = undefined;
-    this.#server = undefined;
-
-    const results = await Promise.allSettled(sessions.map(session => session.close()));
-    results.push(...(await Promise.allSettled([browser?.close(), server?.close()])));
-    const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
-
-    if (errors.length === 1) throw errors[0];
-    if (errors.length > 1) throw new AggregateError(errors, 'Unable to close the WebGPU test runner cleanly.');
-  }
-
-  async load(options = {}) {
-    if (!this.#browser || !this.#server) throw new Error('Open the WebGPU test runner before loading a workload.');
-    const readyTimeout = positiveMilliseconds(options.readyTimeout ?? DEFAULT_READY_TIMEOUT, 'readyTimeout');
-    const address = this.#server.httpServer?.address();
-    if (!address || typeof address === 'string') throw new Error('Unable to resolve the WebGPU test server port.');
-    const context = await this.#browser.newContext({
-      deviceScaleFactor: options.deviceScaleFactor ?? 1,
-      viewport: options.viewport ?? { height: 720, width: 1280 }
-    });
-    let session;
-    try {
-      if (options.observeWebGPU) await context.addInitScript({ content: createWebGPUObserverScript() });
-      const page = await context.newPage();
-      const errors = [];
-      const allowedConsoleErrors = options.allowedConsoleErrors ?? [];
-      page.on('pageerror', error => errors.push(`Page error: ${error.message}`));
-      page.on('console', message => {
-        if (message.type() === 'error' && !allowedConsoleErrors.some(prefix => message.text().startsWith(prefix))) {
-          errors.push(`Console error: ${message.text()}`);
-        }
-      });
-      session = new WebGPUTestSession({
-        context,
-        errors,
-        onClose: () => this.#sessions.delete(session),
-        page
-      });
-      this.#sessions.add(session);
-      const url = new URL(this.#harnessPath, `http://127.0.0.1:${address.port}`);
-      if (options.profile !== undefined) url.searchParams.set('profile', options.profile);
-      await page.goto(url.href, { waitUntil: 'load' });
-      await page.evaluate(
-        async ({ timeout, errors }) => {
-          const workload = Reflect.get(globalThis, '__webgpuTestWorkload');
-          if (!workload)
-            throw new Error(['The page did not register globalThis.__webgpuTestWorkload.', ...errors].join('\n'));
-          let timeoutId;
-          try {
-            await Promise.race([
-              Reflect.get(workload, 'ready'),
-              new Promise((_, reject) => {
-                timeoutId = setTimeout(
-                  () => reject(new Error(`The WebGPU workload did not become ready within ${timeout} ms.`)),
-                  timeout
-                );
-              })
-            ]);
-          } finally {
-            clearTimeout(timeoutId);
-          }
-        },
-        { timeout: readyTimeout, errors }
-      );
-      session.adapter = await getAdapterInfo(page);
-      if (this.#adapterMode === 'native') assertNativeWebGPUAdapter(session.adapter);
-      return session;
-    } catch (error) {
-      await (session?.close() ?? context.close()).catch(() => undefined);
-      throw error;
-    }
-  }
-
-  async measure({ environment, timeout = 90_000, ...options }, run) {
-    positiveMilliseconds(timeout, 'timeout');
-    const session = await this.load(options);
-    try {
-      return await withDeadline(
-        this.#measureVisible(session, environment, run),
-        timeout,
-        `The WebGPU measurement did not finish within ${timeout} ms.`
-      );
-    } finally {
-      await session.close();
-    }
-  }
-
-  async #measureVisible(session, expected, run) {
-    const { page } = session;
-    await page.bringToFront();
-    await page.evaluate(() => {
-      const { document } = globalThis;
-      if (document.hidden) throw new Error('The measurement page started hidden.');
-      globalThis.__webgpuTestVisible = true;
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) globalThis.__webgpuTestVisible = false;
-      });
-    });
-    const { adapter, browser, host, viewport, devicePixelRatio, powerState } = await this.environmentReport(session);
-    const result = await run(session);
-    if (!(await page.evaluate(() => globalThis.__webgpuTestVisible && !globalThis.document.hidden))) {
-      throw new Error('The measurement page was hidden.');
-    }
-    if (session.errors.length) throw new Error(session.errors.join('\n'));
-    const environment = { adapter, browser, host, viewport, devicePixelRatio, powerState, refreshHz: result.refreshHz };
-    checkEnvironment(expected, environment);
-    return { environment, result };
-  }
-
-  async environmentReport(session) {
-    if (!this.#browser) throw new Error('Open the WebGPU test runner before reading its environment.');
-    return {
-      adapter: session.adapter,
-      browser: { name: 'Chromium', version: this.#browser.version() },
-      buildMode: 'production',
-      devicePixelRatio: await session.page.evaluate(() => globalThis.devicePixelRatio),
-      host: {
-        architecture: os.arch(),
-        cpu: os.cpus()[0]?.model ?? 'unavailable',
-        operatingSystem: `${os.type()} ${os.release()}`
+        ...(adapterMode === 'native' && executablePath ? { executablePath } : {}),
+        headless: options.headless ?? (mode === 'check' || process.env.WEBGPU_TEST_HEADLESS === '1')
       },
-      powerState: process.env.WEBGPU_TEST_POWER_STATE ?? 'unavailable',
-      viewport: session.page.viewportSize(),
-      worktree: {
-        commit: git(this.#projectRoot, ['rev-parse', 'HEAD']),
-        status: git(this.#projectRoot, ['status', '--short']) || 'clean'
+      Session: WebGPUTestSession,
+      initScript: createWebGPUObserverScript,
+      async inspect(session) {
+        session.adapter = await getAdapterInfo(session.page);
+        if (adapterMode === 'native') assertNativeWebGPUAdapter(session.adapter);
       }
-    };
+    });
+    this.mode = mode;
+    this.#outputRoot = path.resolve(this.projectRoot, options.outputRoot ?? '.webgpu');
   }
 
   async inspectProductionBoundary(options = {}) {
-    const directory = path.join(this.#projectRoot, options.directory ?? 'dist');
+    const directory = path.join(this.projectRoot, options.directory ?? 'dist');
     const files = await listFiles(directory);
-    const relative = file => path.relative(this.#projectRoot, file).replaceAll(path.sep, '/');
+    const relative = file => path.relative(this.projectRoot, file).replaceAll(path.sep, '/');
     const isAllowedFile = options.isAllowedFile ?? (() => false);
     const forbiddenFiles = files.filter(file => {
       const name = relative(file);
@@ -344,32 +173,7 @@ export class WebGPUTestRunner {
   }
 }
 
-export class WebGPUTestSession {
-  #closed = false;
-  #context;
-  #onClose;
-
-  constructor(options) {
-    this.#context = options.context;
-    this.#onClose = options.onClose;
-    this.errors = options.errors;
-    this.page = options.page;
-    this.adapter = { available: false };
-  }
-
-  async call(method, ...args) {
-    return this.page.evaluate(
-      ({ args: parameters, method: methodName }) => {
-        const workload = Reflect.get(globalThis, '__webgpuTestWorkload');
-        if (!workload) throw new Error('The page did not register globalThis.__webgpuTestWorkload.');
-        const operation = Reflect.get(workload, methodName);
-        if (typeof operation !== 'function') throw new Error(`The WebGPU workload does not implement ${methodName}().`);
-        return Reflect.apply(operation, workload, parameters);
-      },
-      { args, method }
-    );
-  }
-
+export class WebGPUTestSession extends BrowserTestSession {
   async resetObserver() {
     await this.page.evaluate(() => {
       const observer = Reflect.get(globalThis, '__webgpuTestObserver');
@@ -385,43 +189,7 @@ export class WebGPUTestSession {
       return observer.snapshot();
     });
   }
-
-  createCDPSession() {
-    return this.#context.newCDPSession(this.page);
-  }
-
-  async close() {
-    if (this.#closed) return;
-    this.#closed = true;
-    this.#onClose?.();
-    await this.#context.close();
-  }
 }
-
-function checkEnvironment(previous, { refreshHz, ...settings }) {
-  if (!Number.isFinite(refreshHz) || refreshHz <= 0) throw new Error('Missing display refresh measurement.');
-  if (!previous) return;
-  const { refreshHz: initial, ...expected } = previous;
-  if (!isDeepStrictEqual(expected, settings)) {
-    throw new Error('Browser, device, viewport or power changed. Repeat under stable conditions.');
-  }
-  if (!Number.isFinite(initial) || initial <= 0 || Math.abs(refreshHz - initial) > initial * 0.05) {
-    throw new Error('Display refresh rate changed. Repeat under stable conditions.');
-  }
-}
-
-export async function writeWebGPUCheckpoint(file, report) {
-  // An interrupted write must leave the previous complete report readable.
-  const contents = JSON.stringify(report);
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, contents);
-    await rename(temporary, file);
-  } finally {
-    await rm(temporary, { force: true });
-  }
-}
-
 export function getWebGPUTestMode() {
   const mode = process.env.WEBGPU_TEST_MODE ?? 'check';
   if (!['check', 'measure', 'diagnostic', 'lifecycle'].includes(mode)) {
@@ -509,25 +277,6 @@ export function delay(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
-async function withDeadline(promise, milliseconds, message) {
-  let timeoutId;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error(message)), milliseconds);
-      })
-    ]);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-function positiveMilliseconds(value, name) {
-  if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be a positive number.`);
-  return value;
-}
-
 async function getAdapterInfo(page) {
   return page.evaluate(async () => {
     const adapter = await navigator.gpu?.requestAdapter();
@@ -567,18 +316,6 @@ function nativeChromiumExecutable() {
         ]
       : ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
   return candidates.find(candidate => existsSync(candidate));
-}
-
-function normalizeHarnessPath(value) {
-  return value.startsWith('/') ? value : `/${value}`;
-}
-
-function git(cwd, args) {
-  try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-  } catch {
-    return 'unavailable';
-  }
 }
 
 async function listFiles(directory) {

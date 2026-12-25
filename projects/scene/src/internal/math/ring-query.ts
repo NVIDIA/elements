@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import { RectangleIndex, type RectangleBounds } from '../structures/rectangle-index.js';
 import {
   classifyPointInRing,
@@ -37,38 +38,45 @@ export class RingQuery {
     this.#edges =
       ring.length < RING_INDEX_THRESHOLD
         ? undefined
-        : new RectangleIndex(ring.map((start, index) => segmentBounds(start, ring[(index + 1) % ring.length]!)));
+        : new RectangleIndex(
+            ring.map((start, index) => segmentBounds(start, readInBounds(ring, (index + 1) % ring.length)))
+          );
   }
 
   classify(point: Point2): 'inside' | 'outside' | 'boundary' {
     if (!this.#edges) return classifyPointInRing(point, this.ring);
-    let inside = false;
+    let crossings = 0;
     // Use a full horizontal strip: rounded ray intersections need not lie within an edge's x bounds.
     const boundary = this.#edges.some(-Infinity, point[1], Infinity, point[1], index => {
-      const start = this.ring[index]!;
-      const end = this.ring[(index + 1) % this.ring.length]!;
+      const start = readInBounds(this.ring, index);
+      const end = readInBounds(this.ring, (index + 1) % this.ring.length);
       if (pointOnSegment(point, start, end)) return true;
       if (start[1] > point[1] !== end[1] > point[1]) {
         const x = start[0] + ((point[1] - start[1]) * (end[0] - start[0])) / (end[1] - start[1]);
-        if (x > point[0]) inside = !inside;
+        if (x > point[0]) crossings += 1;
       }
       return false;
     });
-    return boundary ? 'boundary' : inside ? 'inside' : 'outside';
+    return boundary ? 'boundary' : crossings % 2 === 1 ? 'inside' : 'outside';
   }
 
   selfIntersects(): boolean {
     if (!this.#edges) return ringSelfIntersects(this.ring);
     for (let first = 0; first < this.ring.length - 2; first += 1) {
-      const start = this.ring[first]!;
-      const end = this.ring[first + 1]!;
+      const start = readInBounds(this.ring, first);
+      const end = readInBounds(this.ring, first + 1);
       if (
         this.#edges.some(
           ...segmentBounds(start, end),
           second =>
             second >= first + 2 &&
             (first !== 0 || second !== this.ring.length - 1) &&
-            segmentsIntersect(start, end, this.ring[second]!, this.ring[(second + 1) % this.ring.length]!)
+            segmentsIntersect(
+              start,
+              end,
+              readInBounds(this.ring, second),
+              readInBounds(this.ring, (second + 1) % this.ring.length)
+            )
         )
       )
         return true;
@@ -77,16 +85,17 @@ export class RingQuery {
   }
 
   intersects(other: RingQuery): boolean {
-    if (!this.#edges && !other.#edges) return ringsIntersect(this.ring, other.ring);
     const indexed = this.#edges ? this : other;
+    const indexedEdges = indexed.#edges;
+    if (!indexedEdges) return ringsIntersect(this.ring, other.ring);
     const scanned = indexed === this ? other : this;
     for (let index = 0; index < scanned.ring.length; index += 1) {
-      const start = scanned.ring[index]!;
-      const end = scanned.ring[(index + 1) % scanned.ring.length]!;
+      const start = readInBounds(scanned.ring, index);
+      const end = readInBounds(scanned.ring, (index + 1) % scanned.ring.length);
       if (
-        indexed.#edges!.some(...segmentBounds(start, end), candidate => {
-          const indexedStart = indexed.ring[candidate]!;
-          const indexedEnd = indexed.ring[(candidate + 1) % indexed.ring.length]!;
+        indexedEdges.some(...segmentBounds(start, end), candidate => {
+          const indexedStart = readInBounds(indexed.ring, candidate);
+          const indexedEnd = readInBounds(indexed.ring, (candidate + 1) % indexed.ring.length);
           return indexed === this
             ? segmentsIntersect(indexedStart, indexedEnd, start, end)
             : segmentsIntersect(start, end, indexedStart, indexedEnd);

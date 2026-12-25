@@ -36,6 +36,7 @@ import { POLYLINE_JOIN_VERTEX_COUNT } from '../math/polyline.js';
 import type { PrimitiveKind } from '../math/primitive-geometry.js';
 import { createPerspectiveMatrix } from '../math/projection.js';
 import type { Matrix4 } from '../math/types.js';
+import { readInBounds } from '../structures/dense-array.js';
 import { createDeferredResource, DeferredResourceTask, type DeferredResource } from './deferred-resource.js';
 import {
   getActivePartitionRecordCount,
@@ -124,14 +125,14 @@ export class GeometryRenderer {
   #device?: GeometryDevice;
   #format?: string;
   #generation = 0;
-  #geometries = new Map<PrimitiveKind, GeometryResources>();
-  #layers = new Map<HTMLElement, LayerResources>();
+  readonly #geometries = new Map<PrimitiveKind, GeometryResources>();
+  readonly #layers = new Map<HTMLElement, LayerResources>();
   readonly #labelTask = new DeferredResourceTask();
   #labelRenderer?: LabelRenderer;
   readonly #markerTask = new DeferredResourceTask();
   #markerCompactor?: MarkerCompactor;
   #markerCompactionDisabled = false;
-  #markerBoundsClassifier = new MarkerBoundsClassifier();
+  readonly #markerBoundsClassifier = new MarkerBoundsClassifier();
   #markerPipelines?: MarkerPipelines;
   readonly #meshTask = new DeferredResourceTask();
   #meshRenderer?: MeshRenderer;
@@ -140,7 +141,7 @@ export class GeometryRenderer {
   #streamPipelines?: StreamPipelines;
   readonly #lineUniformScratch = new Float32Array(48);
   readonly #uniformScratch = new Float32Array(DEFAULT_LAYER_UNIFORM_LENGTH);
-  #matrixScratch = new Float64Array(16);
+  readonly #matrixScratch = new Float64Array(16);
   #failure?: unknown;
   readonly #onFailure: (error: unknown) => void;
   readonly #requestRender: () => void;
@@ -314,7 +315,7 @@ export class GeometryRenderer {
     // Write item-wide values once; each partition only overwrites its own fields.
     const uniforms = this.#writeItemUniforms(item, frame);
     for (let index = 0; index < resources.instance.partitions.length; index += 1) {
-      const partition = resources.partitions[index]!;
+      const partition = readInBounds(resources.partitions, index);
       if (isMarkerRenderItem(item)) {
         if (!partitionHasActiveRecords(item, partition)) break;
         uniforms[32] = getActivePartitionRecordCount(item.data.count, partition);
@@ -467,7 +468,7 @@ export class GeometryRenderer {
     const device = this.#device;
     const resources = this.#layers.get(item.layer);
     if (!device || !resources) return undefined;
-    const partition = resources.partitions[partitionIndex]!;
+    const partition = readInBounds(resources.partitions, partitionIndex);
     if (!partitionHasActiveRecords(item, partition)) return undefined;
     const instance = getInstanceDraw({
       marker: isMarkerRenderItem(item),
@@ -514,7 +515,7 @@ export class GeometryRenderer {
     try {
       resources.compaction = this.#markerCompactor.createResources(
         resources.instance.buffer,
-        resources.partitions[0]!.uniform,
+        readInBounds(resources.partitions, 0).uniform,
         resources.instance.byteLength
       );
     } catch {
@@ -562,12 +563,12 @@ export class GeometryRenderer {
     if (!device || !resources || !outline || resources.frustumRelation === 'outside') return;
     pass.setVertexBuffer(0, outline.vertex);
     pass.setIndexBuffer(outline.index, 'uint32');
-    resources.partitions.forEach((partition, index) => {
+    resources.partitions.forEach(partition => {
       if (!partitionHasActiveRecords(item, partition)) return;
       if (pickId !== undefined) {
         this.#writePickId(partition.uniform, PICK_UNIFORM_OFFSETS.marker, pickId + partition.firstRecord);
       }
-      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
+      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, partition), pipeline });
       pass.drawIndexed(outline.indexCount, getActivePartitionRecordCount(item.data.count, partition));
     });
   }
@@ -580,7 +581,7 @@ export class GeometryRenderer {
     index: number,
     indirect?: { readonly buffer: SceneGPUBuffer; readonly offset: number }
   ): void {
-    const partition = resources.partitions[index]!;
+    const partition = readInBounds(resources.partitions, index);
     if (isMarkerRenderItem(item)) {
       const geometry = this.#geometries.get(item.data.kind);
       if (!geometry) return;
@@ -601,22 +602,20 @@ export class GeometryRenderer {
   }
 
   #pipelineSetFor(item: Exclude<SceneRenderItem, MarkerRenderItem>): RenderPipelines | undefined {
-    if (isMeshRenderItem(item) || isLabelRenderItem(item)) return undefined;
-    if (item.type === 'point') return this.#streamPipelines?.[pointPipeline(item)];
-    if (isCheckerboardRenderItem(item)) return this.#streamPipelines?.checkerboard;
-    return item.type === 'line' && item.data.depthBias
-      ? this.#streamPipelines?.biasedLine
-      : this.#streamPipelines?.[item.type];
+    const pipelines = this.#streamPipelines;
+    if (!pipelines || isMeshRenderItem(item) || isLabelRenderItem(item)) return undefined;
+    if (item.type === 'point') return pipelines[pointPipeline(item)];
+    if (isCheckerboardRenderItem(item)) return pipelines.checkerboard;
+    return item.type === 'line' && item.data.depthBias ? pipelines.biasedLine : pipelines[item.type];
   }
 
   #pipelineForDraw(item: SceneRenderItem, transparent: boolean, compact: boolean): SceneGPURenderPipeline | undefined {
+    const pass = transparent ? 'transparent' : 'opaque';
     if (isMarkerRenderItem(item)) {
       const faces = item.data.shading === 'unlit' ? this.#markerPipelines?.unlit : this.#markerPipelines;
-      if (compact) return transparent ? faces?.compactTransparent : faces?.compactOpaque;
-      return transparent ? faces?.transparent : faces?.opaque;
+      return faces?.[compact ? (transparent ? 'compactTransparent' : 'compactOpaque') : pass];
     }
-    const pipelines = this.#pipelineSetFor(item);
-    return transparent ? pipelines?.transparent : pipelines?.opaque;
+    return this.#pipelineSetFor(item)?.[pass];
   }
 
   #loadStreamPipelines(items: readonly SceneRenderItem[]): void {
@@ -772,13 +771,13 @@ export class GeometryRenderer {
     const resources = this.#layers.get(item.layer);
     const device = this.#device;
     if (!resources || !device || isOutsideMarker(item, resources)) return;
-    const key = item.type === 'point' ? pointPipeline(item) : item.type;
-    const pipeline = pipelines[key][transparent ? 'transparent' : 'opaque'];
+    const pipeline =
+      pipelines[item.type === 'point' ? pointPipeline(item) : item.type][transparent ? 'transparent' : 'opaque'];
     const offset = getPickUniformOffset(item);
     resources.partitions.forEach((partition, index) => {
       if (!partitionHasActiveRecords(item, partition)) return;
       this.#writePickId(partition.uniform, offset, getPartitionPickId(item, partition.firstRecord, pickId));
-      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, resources, index), pipeline });
+      this.#bindLayer(pass, { groups: getDirectLayerBindGroups(device, pipeline, partition), pipeline });
       this.#drawPartition(pass, item, resources, index);
     });
     if (isMarkerRenderItem(item) && item.data.outlineVisible) {
@@ -868,14 +867,11 @@ function isOutsideMarker(item: SceneRenderItem, resources: LayerResources): bool
   return isMarkerRenderItem(item) && resources.frustumRelation === 'outside';
 }
 
-// eslint-disable-next-line max-params -- @hotpath This per-partition render path avoids allocating an options object for every bind lookup.
 function getDirectLayerBindGroups(
   device: GeometryDevice,
   pipeline: SceneGPURenderPipeline,
-  resources: LayerResources,
-  partitionIndex = 0
+  partition: LayerPartitionResources
 ): LayerBindGroups {
-  const partition = resources.partitions[partitionIndex]!;
   return getLayerBindGroups({
     cache: partition.bindGroups,
     device,

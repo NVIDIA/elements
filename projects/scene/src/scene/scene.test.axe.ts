@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
 
 import { Scene } from '@nvidia-elements/scene/scene';
 
@@ -13,7 +13,7 @@ import '@nvidia-elements/scene/scene/define.js';
 describe(Scene.metadata.tag, () => {
   let fixture: HTMLElement;
   let element: Scene;
-  let consoleError: ReturnType<typeof vi.spyOn>;
+  let consoleError: MockInstance;
 
   beforeEach(async () => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);

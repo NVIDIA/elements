@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { ParentEvaluation } from './parent-evaluation.js';
 
 describe(ParentEvaluation.name, () => {
@@ -93,7 +95,7 @@ describe(ParentEvaluation.name, () => {
         getParent: (node: number) => parents.get(node),
         rootValue: 0,
         invalidValue: -100,
-        reduce: (node, sum) => sum + weights[node]!
+        reduce: (node, sum) => sum + requiredAt(weights, node)
       });
     const first = create();
     const second = create();

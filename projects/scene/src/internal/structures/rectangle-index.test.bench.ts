@@ -3,6 +3,8 @@
 
 import type { BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { RectangleIndex, type RectangleBounds } from './rectangle-index.js';
 
 const runOptions = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
@@ -46,7 +48,7 @@ describe('rectangle candidate indexing', () => {
         for (let query = 0; query < QUERY_COUNT; query += 1) {
           const slot = (query * 17) % count;
           for (let candidate = 0; candidate < bounds.length; candidate += 1) {
-            const rectangle = bounds[candidate]!;
+            const rectangle = requiredAt(bounds, candidate);
             if (
               rectangle[0] <= slot * 2 + 1 &&
               rectangle[2] >= slot * 2 &&
@@ -77,7 +79,7 @@ describe('rectangle candidate indexing', () => {
         for (let operation = 0; operation < 256; operation += 1) {
           const slot = (operation * 17) % count;
           indexed.remove(slot);
-          indexed.set(slot, ...bounds[slot]!);
+          indexed.set(slot, ...requiredAt(bounds, slot));
         }
         return indexed.size;
       }).run(runOptions);

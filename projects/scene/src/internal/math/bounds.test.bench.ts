@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { required } from '@internals/testing';
 import { BoundsAccumulator, type SceneBounds } from './bounds.js';
 import { composePreciseMat4 } from './mat4.js';
 
@@ -18,7 +20,7 @@ describe('transformed bounds accumulation', () => {
           [1, index % 5, 2, 3],
           [index % 2 ? -1 : 1, kind === 'singular' ? 0 : 2, 0.5]
         );
-        if (kind === 'sheared') matrix[4] = matrix[4]! + 0.25;
+        if (kind === 'sheared') matrix[4] += 0.25;
         return matrix;
       });
       test(`accumulates ${count} ${kind} boxes, batch ${batch}`, async ({ bench }) => {
@@ -27,7 +29,7 @@ describe('transformed bounds accumulation', () => {
           for (let iteration = 0; iteration < batch; iteration += 1) {
             const bounds = new BoundsAccumulator();
             for (const matrix of matrices) bounds.includeBox(box, matrix);
-            maximum = bounds.bounds!.maximum[0];
+            maximum = required(bounds.bounds, 'Expected bounds.').maximum[0];
           }
           return maximum;
         }).run(options);

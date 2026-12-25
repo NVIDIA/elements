@@ -3,15 +3,17 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, removeFixture } from '@internals/testing';
-import { MeshAssetLoader } from './asset-loader.js';
+import { requiredAt } from '../../../../test/values.js';
 import { registerGeometryDecoder } from '../body/decoders.js';
+import { MeshAssetLoader } from './asset-loader.js';
 import type { SceneMeshGeometry } from './types.js';
 
 registerGeometryDecoder('testmeshasset', async () => ({
   decode: async bytes => {
     if (bytes[0] === 0) return [];
-    const geometry = { positions: new Float32Array([bytes[0]!, 0, 0, 1, 0, 0, 0, 1, 0]) };
+    const geometry = { positions: new Float32Array([requiredAt(bytes, 0), 0, 0, 1, 0, 0, 0, 1, 0]) };
     return bytes[0] === 2 ? [{ geometry, position: [1, 0, 0] }] : [{ geometry }];
   }
 }));
@@ -120,9 +122,7 @@ describe(MeshAssetLoader.name, () => {
     host.addEventListener('nve-scene-error', diagnostic, { signal: controller.signal });
     loader.src = '/missing.testmeshasset';
     await expect(loader.loadComplete).rejects.toThrow('404');
-    expect(diagnostic).toHaveBeenCalledWith(
-      expect.objectContaining({ detail: expect.objectContaining({ code: 'mesh-src' }) })
-    );
+    expect(diagnostic.mock.lastCall?.[0]).toMatchObject({ detail: { code: 'mesh-src' } });
     loader.src = '/hierarchy.testmeshasset';
     await expect(loader.loadComplete).rejects.toThrow('one untransformed triangle mesh');
     expect(apply).toHaveBeenLastCalledWith(null);

@@ -2,13 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { captureJointAxis, composeJointMotion } from './motion.js';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import type { ScenePose } from '../../math/types.js';
+import { captureJointAxis, composeJointMotion } from './motion.js';
 
 describe('joint motion', () => {
   it('captures normalized axes without changing input, including extreme finite magnitudes', () => {
     const axis = [0, 3, 4];
-    captureJointAxis(axis)!.forEach((value, index) => expect(value).toBeCloseTo([0, 0.6, 0.8][index]!));
+    required(captureJointAxis(axis), 'Expected capture joint axis.').forEach((value, index) =>
+      expect(value).toBeCloseTo(requiredAt([0, 0.6, 0.8], index))
+    );
     expect(axis).toEqual([0, 3, 4]);
     expect(captureJointAxis([Number.MAX_VALUE, 0, 0])).toEqual([1, 0, 0]);
     expect(captureJointAxis([Number.MIN_VALUE, 0, 0])).toEqual([1, 0, 0]);
@@ -42,7 +47,9 @@ describe('joint motion', () => {
       { type, axis: [0, 0, 1], value: Math.PI }
     );
     expect(pose.position).toEqual([1, 2, 3]);
-    pose.orientation.forEach((value, index) => expect(value).toBeCloseTo([0, -Math.SQRT1_2, Math.SQRT1_2, 0][index]!));
+    pose.orientation.forEach((value, index) =>
+      expect(value).toBeCloseTo(requiredAt([0, -Math.SQRT1_2, Math.SQRT1_2, 0], index))
+    );
   });
 
   it('leaves a fixed joint at its authored origin regardless of value', () => {

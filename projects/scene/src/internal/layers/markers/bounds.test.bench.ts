@@ -3,9 +3,11 @@
 
 import type { BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import { MarkerBoundsClassifier, MarkerBoundsIndex } from './bounds.js';
+
 import { composePreciseMat4 } from '../../math/mat4.js';
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
+import { readInBounds } from '../../structures/dense-array.js';
+import { MarkerBoundsClassifier, MarkerBoundsIndex } from './bounds.js';
 
 const runOptions = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
 const QUERY_BATCH = 2_048;
@@ -22,7 +24,8 @@ describe('marker frustum classification', () => {
       await bench('frustum classification', () => {
         let checksum = 0;
         for (let index = 0; index < count * batch; index += 1) {
-          checksum += classifier.classify(bounds, projection, frames[index % frames.length]!) === 'outside' ? 1 : 0;
+          checksum +=
+            classifier.classify(bounds, projection, readInBounds(frames, index % frames.length)) === 'outside' ? 1 : 0;
         }
         return checksum;
       }).run(runOptions);

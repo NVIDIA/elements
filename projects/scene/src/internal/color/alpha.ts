@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
+
 /** Allow for float32 interpolation error when classifying fragments in the renderer. */
 export const OPAQUE_ALPHA_TOLERANCE = 0.000001;
 
@@ -37,7 +39,7 @@ export function summarizeAlpha(span: AlphaSpan): AlphaSummary {
   let opaque = 0;
   let offset = span.offset;
   for (let index = 0; index < span.count; index += 1, offset += span.stride) {
-    const classification = classifyAlpha(span.values[offset]!, span.opaqueValue);
+    const classification = classifyAlpha(readInBounds(span.values, offset), span.opaqueValue);
     if (classification === 'zero') zero += 1;
     else if (classification === 'partial') partial += 1;
     else opaque += 1;

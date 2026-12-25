@@ -3,7 +3,9 @@
 
 import { html } from 'lit';
 import { describe, test, type BenchRunOptions } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import { SceneLabels } from '../../../labels/labels.js';
 import '../../../labels/define.js';
 import { identityMat4 } from '../../math/mat4.js';
@@ -35,7 +37,7 @@ describe('label renderer CPU preparation', () => {
           observation.uploadBytes = 0;
           let checksum = 0;
           for (let item = 0; item < batch; item += 1) {
-            const next = items[iteration++ % items.length]!;
+            const next = requiredAt(items, iteration++ % items.length);
             renderer.prepare(next, projection, frame);
             observation.vertices = 0;
             renderer.draw(gpu.pass, next);
@@ -49,7 +51,7 @@ describe('label renderer CPU preparation', () => {
             const layer = fixture.querySelector<SceneLabels>(SceneLabels.metadata.tag);
             if (!layer) throw new Error('Benchmark label layer is unavailable.');
             layer.source = new LabelBuffer({
-              records: Array.from({ length: count }, (_, index) => ({ text: texts[index % texts.length]! }))
+              records: Array.from({ length: count }, (_, index) => ({ text: requiredAt(texts, index % texts.length) }))
             });
             await elementIsStable(layer);
             const initial: LabelRenderItem = {

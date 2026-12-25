@@ -2,22 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveSceneFeatureId, takeSceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
-import { PointBuffer } from '../layers/points/buffer.js';
-import { publishPackedSourceGeneration, resolvePackedSourcePublication } from './packed-source-publication.js';
+
+import { required } from '@internals/testing';
 import { registerSceneRenderNotifications } from '../composition/scene/notifications.js';
-import { MarkerBuffer } from '../layers/markers/buffer.js';
+import { resolveSceneFeatureId, takeSceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
-import { POINT } from './layouts/built-ins.js';
-import { getFieldOffset } from './layouts/define-layout.js';
-import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
-import type { ScenePublishOptions } from './packed-record-source.js';
+import {
+  publishLabelLayer,
+  registerLabelLayer,
+  setLabelLayerSource,
+  takeLabelLayerRenderData
+} from '../layers/labels/layer-state.js';
+import { MarkerBuffer } from '../layers/markers/buffer.js';
 import {
   publishLayerInstances,
   registerMarkerLayer,
   setLayerInstances,
   takeMarkerLayerRenderData
 } from '../layers/markers/layer-state.js';
+import { PointBuffer } from '../layers/points/buffer.js';
 import {
   publishStreamingLayer,
   registerStreamingLayer,
@@ -25,12 +28,11 @@ import {
   setStreamingLayerCount,
   takeStreamingLayerRenderData
 } from '../layers/streaming/layer-state.js';
-import {
-  publishLabelLayer,
-  registerLabelLayer,
-  setLabelLayerSource,
-  takeLabelLayerRenderData
-} from '../layers/labels/layer-state.js';
+import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
+import { POINT } from './layouts/built-ins.js';
+import { getFieldOffset } from './layouts/define-layout.js';
+import type { ScenePublishOptions } from './packed-record-source.js';
+import { publishPackedSourceGeneration, resolvePackedSourcePublication } from './packed-source-publication.js';
 
 describe('packed source publication', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -50,7 +52,7 @@ describe('packed source publication', () => {
       expect(selected.uploadRanges).toEqual([{ offset: 0, size: stride }]);
       const accepted = selected.bytes?.slice();
       expect(accepted).toBeDefined();
-      expect(new DataView(accepted!.buffer).getFloat32(stride, true)).toBe(1);
+      expect(new DataView(required(accepted, 'Expected accepted.').buffer).getFloat32(stride, true)).toBe(1);
 
       view.setFloat32(0, 20, true);
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -82,8 +84,8 @@ describe('packed source publication', () => {
         { offset: 0, size: stride },
         { offset: stride * 3, size: stride }
       ]);
-      expect(new DataView(grown.bytes!.buffer).getFloat32(stride, true)).toBe(1);
-      expect(new DataView(grown.bytes!.buffer).getFloat32(stride * 3, true)).toBe(30);
+      expect(new DataView(required(grown.bytes, 'Expected bytes.').buffer).getFloat32(stride, true)).toBe(1);
+      expect(new DataView(required(grown.bytes, 'Expected bytes.').buffer).getFloat32(stride * 3, true)).toBe(30);
       publish({ activeCount: 1, count: 0 });
       expect(take()).toMatchObject({ ready: true, count: 1, uploadRanges: [] });
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -122,8 +124,8 @@ describe('packed source publication', () => {
       publish({ start: 1, count: 1 });
       const repaired = take();
       expect(repaired).toMatchObject({ ready: true, count: 3 });
-      expect(new DataView(repaired.bytes!.buffer).getFloat32(0, true)).toBe(0);
-      expect(new DataView(repaired.bytes!.buffer).getFloat32(stride, true)).toBe(11);
+      expect(new DataView(required(repaired.bytes, 'Expected bytes.').buffer).getFloat32(0, true)).toBe(0);
+      expect(new DataView(required(repaired.bytes, 'Expected bytes.').buffer).getFloat32(stride, true)).toBe(11);
     }
   );
 

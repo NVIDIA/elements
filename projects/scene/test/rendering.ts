@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-import { prepareMeshGeometryCapture } from '../src/internal/layers/mesh/capture.js';
-import { createPreparationContext } from '../src/internal/rendering/preparation.js';
 import { vi, type Mock } from 'vitest';
+
 import type {
   SceneGPUBufferDescriptor,
   SceneGPUDeviceLostInfo,
@@ -10,41 +9,43 @@ import type {
   SceneGPURenderPipelineDescriptor,
   SceneGPUTextureDescriptor
 } from '../src/internal/gpu/platform.js';
-import type { MeshRendererDevice } from '../src/internal/layers/mesh/renderer.js';
-import type { GeometryDevice } from '../src/internal/rendering/geometry-renderer.js';
-import type {
-  LabelRenderItem,
-  LineRenderItem,
-  MarkerRenderItem,
-  MeshRenderItem
-} from '../src/internal/rendering/render-items.js';
-import { identityMat4 } from '../src/internal/math/mat4.js';
-import {
-  registerMarkerLayer,
-  setLayerInstances,
-  takeMarkerLayerRenderData
-} from '../src/internal/layers/markers/layer-state.js';
-import { MarkerBuffer } from '../src/internal/layers/markers/buffer.js';
-import {
-  applyCapturedMeshGeometry,
-  registerMeshLayer,
-  replaceMeshGeometry,
-  getMeshRenderData
-} from '../src/internal/layers/mesh/layer-state.js';
-import {
-  registerStreamingLayer,
-  setStreamingLayerSource,
-  takeStreamingLayerRenderData
-} from '../src/internal/layers/streaming/layer-state.js';
-import { LINE_VERTEX } from '../src/internal/records/layouts/built-ins.js';
-import { LineVertexBuffer } from '../src/internal/layers/lines/buffer.js';
-import type { LineTopology } from '../src/internal/layers/lines/data.js';
 import { LabelBuffer } from '../src/internal/layers/labels/buffer.js';
 import {
   registerLabelLayer,
   setLabelLayerSource,
   takeLabelLayerRenderData
 } from '../src/internal/layers/labels/layer-state.js';
+import { LineVertexBuffer } from '../src/internal/layers/lines/buffer.js';
+import type { LineTopology } from '../src/internal/layers/lines/data.js';
+import { MarkerBuffer } from '../src/internal/layers/markers/buffer.js';
+import {
+  registerMarkerLayer,
+  setLayerInstances,
+  takeMarkerLayerRenderData
+} from '../src/internal/layers/markers/layer-state.js';
+import { prepareMeshGeometryCapture } from '../src/internal/layers/mesh/capture.js';
+import {
+  applyCapturedMeshGeometry,
+  registerMeshLayer,
+  replaceMeshGeometry,
+  getMeshRenderData
+} from '../src/internal/layers/mesh/layer-state.js';
+import type { MeshRendererDevice } from '../src/internal/layers/mesh/renderer.js';
+import {
+  registerStreamingLayer,
+  setStreamingLayerSource,
+  takeStreamingLayerRenderData
+} from '../src/internal/layers/streaming/layer-state.js';
+import { identityMat4 } from '../src/internal/math/mat4.js';
+import { LINE_VERTEX } from '../src/internal/records/layouts/built-ins.js';
+import type { GeometryDevice } from '../src/internal/rendering/geometry-renderer.js';
+import { createPreparationContext } from '../src/internal/rendering/preparation.js';
+import type {
+  LabelRenderItem,
+  LineRenderItem,
+  MarkerRenderItem,
+  MeshRenderItem
+} from '../src/internal/rendering/render-items.js';
 
 interface TestGpu {
   readonly buffers: Array<{ destroy: Mock; size: number }>;
@@ -145,7 +146,7 @@ export function createLineItem(count: number, topology: LineTopology = 'strip'):
   const layer = document.createElement('div');
   registerStreamingLayer(layer, { kind: 'line', layout: LINE_VERTEX, topology });
   const source = new LineVertexBuffer({
-    records: Array.from({ length: count }, (_, i) => ({ position: [i, 0, 0] as const }))
+    records: Array.from({ length: count }, (_, index) => ({ position: [index, 0, 0] as const }))
   });
   setStreamingLayerSource(layer, source);
   return {

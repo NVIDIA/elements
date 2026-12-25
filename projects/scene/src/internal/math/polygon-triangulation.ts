@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ArrayBackedLinkedList } from '../structures/array-backed-linked-list.js';
+import { readInBounds } from '../structures/dense-array.js';
 import { RectangleIndex } from '../structures/rectangle-index.js';
 import {
   pointInPolygon as pointInFill,
@@ -45,8 +46,8 @@ function bridgeHoles(outer: Ring, holes: readonly Ring[]): Ring {
   const sorted = holes
     .map((hole, sourceIndex) => ({ hole, sourceIndex, vertexIndex: rightmostVertex(hole) }))
     .sort((left, right) => {
-      const leftPoint = left.hole[left.vertexIndex]!;
-      const rightPoint = right.hole[right.vertexIndex]!;
+      const leftPoint = readInBounds(left.hole, left.vertexIndex);
+      const rightPoint = readInBounds(right.hole, right.vertexIndex);
       return rightPoint[0] - leftPoint[0] || leftPoint[1] - rightPoint[1] || left.sourceIndex - right.sourceIndex;
     });
   for (const entry of sorted) boundary = bridgeHole(boundary, entry.hole, entry.vertexIndex);
@@ -56,31 +57,31 @@ function bridgeHoles(outer: Ring, holes: readonly Ring[]): Ring {
 function rightmostVertex(ring: Ring): number {
   let selected = 0;
   for (let index = 1; index < ring.length; index += 1) {
-    const point = ring[index]!;
-    const current = ring[selected]!;
+    const point = readInBounds(ring, index);
+    const current = readInBounds(ring, selected);
     if (point[0] > current[0] || (point[0] === current[0] && point[1] < current[1])) selected = index;
   }
   return selected;
 }
 
 function bridgeHole(boundary: Ring, hole: Ring, holeIndex: number): Ring {
-  const holePoint = hole[holeIndex]!;
+  const holePoint = readInBounds(hole, holeIndex);
   const hit = findRayHit(boundary, holePoint);
   if (!hit) throw new RangeError('Polygon hole could not be bridged.');
   const nextBoundary = boundary.map(point => [...point] as Point);
   let boundaryIndex: number;
-  const edgeStart = nextBoundary[hit.edge]!;
-  const edgeEnd = nextBoundary[(hit.edge + 1) % nextBoundary.length]!;
+  const edgeStart = readInBounds(nextBoundary, hit.edge);
+  const edgeEnd = readInBounds(nextBoundary, (hit.edge + 1) % nextBoundary.length);
   if (samePoint(hit.point, edgeStart)) boundaryIndex = hit.edge;
   else if (samePoint(hit.point, edgeEnd)) boundaryIndex = (hit.edge + 1) % nextBoundary.length;
   else {
     boundaryIndex = hit.edge + 1;
     nextBoundary.splice(boundaryIndex, 0, hit.point);
   }
-  const target = nextBoundary[boundaryIndex]!;
+  const target = readInBounds(nextBoundary, boundaryIndex);
   const holeLoop = Array.from(
     { length: hole.length },
-    (_, offset) => [...hole[(holeIndex + offset) % hole.length]!] as Point
+    (_, offset) => [...readInBounds(hole, (holeIndex + offset) % hole.length)] as Point
   );
   return [
     ...nextBoundary.slice(0, boundaryIndex + 1),
@@ -94,8 +95,8 @@ function bridgeHole(boundary: Ring, hole: Ring, holeIndex: number): Ring {
 function findRayHit(boundary: Ring, origin: Point): { edge: number; point: Point } | undefined {
   let nearest: { edge: number; point: Point } | undefined;
   for (let edge = 0; edge < boundary.length; edge += 1) {
-    const start = boundary[edge]!;
-    const end = boundary[(edge + 1) % boundary.length]!;
+    const start = readInBounds(boundary, edge);
+    const end = readInBounds(boundary, (edge + 1) % boundary.length);
     if (start[1] > origin[1] === end[1] > origin[1]) continue;
     const x = start[0] + ((origin[1] - start[1]) * (end[0] - start[0])) / (end[1] - start[1]);
     if (x <= origin[0]) continue;
@@ -123,13 +124,13 @@ function clipEars(
   while (remaining.size > 3 && stalled <= safetyLimit) {
     const previous = remaining.previous(current);
     const next = remaining.next(current);
-    const a = boundary[previous]!;
-    const b = boundary[current]!;
-    const c = boundary[next]!;
-    const degenerate = isRemovableDegenerate(a, b, c);
+    const previousPoint = readInBounds(boundary, previous);
+    const currentPoint = readInBounds(boundary, current);
+    const nextPoint = readInBounds(boundary, next);
+    const degenerate = isRemovableDegenerate(previousPoint, currentPoint, nextPoint);
     const ear =
       !degenerate &&
-      orient2D(a, b, c) > 0 &&
+      orient2D(previousPoint, currentPoint, nextPoint) > 0 &&
       diagonalIsValid(previous, next, remaining, boundary, outer, holes, fill, edges) &&
       !triangleContainsActiveVertex(remaining, boundary, previous, current, next, points);
     if (degenerate || ear) {
@@ -138,7 +139,7 @@ function clipEars(
       remaining.remove(current);
       points?.remove(current);
       edges?.remove(current);
-      edges?.set(previous, ...segmentBounds(a, c));
+      edges?.set(previous, ...segmentBounds(previousPoint, nextPoint));
       // Removing the first active vertex continues at the new first vertex.
       current = wasFirst ? remaining.first : previous;
       stalled = 0;
@@ -147,22 +148,31 @@ function clipEars(
     current = next;
     stalled += 1;
   }
+  triangles.push(finalTriangle(remaining, boundary));
+  return triangles;
+}
+
+function finalTriangle(remaining: ArrayBackedLinkedList, boundary: Ring): [number, number, number] {
   if (remaining.size !== 3) throw new RangeError('Polygon triangulation stalled.');
   const first = remaining.first;
   const second = remaining.next(first);
   const third = remaining.next(second);
-  if (first < 0 || second < 0 || third < 0 || orient2D(boundary[first]!, boundary[second]!, boundary[third]!) <= 0) {
-    throw new RangeError('Polygon triangulation produced a degenerate final triangle.');
+  if (
+    first < 0 ||
+    second < 0 ||
+    third < 0 ||
+    orient2D(readInBounds(boundary, first), readInBounds(boundary, second), readInBounds(boundary, third)) <= 0
+  ) {
+    throw new RangeError('Polygon triangulation produced previousPoint degenerate final triangle.');
   }
-  triangles.push([first, second, third]);
-  return triangles;
+  return [first, second, third];
 }
 
 function createBoundaryIndex(boundary: Ring, kind: 'points' | 'edges'): RectangleIndex | undefined {
   if (boundary.length < RING_INDEX_THRESHOLD) return undefined;
   return new RectangleIndex(
     boundary.map((start, index) =>
-      segmentBounds(start, kind === 'points' ? start : boundary[(index + 1) % boundary.length]!)
+      segmentBounds(start, kind === 'points' ? start : readInBounds(boundary, (index + 1) % boundary.length))
     )
   );
 }
@@ -176,20 +186,20 @@ function triangleContainsActiveVertex(
   third: number,
   points: RectangleIndex | undefined
 ): boolean {
-  const a = boundary[first]!;
-  const b = boundary[second]!;
-  const c = boundary[third]!;
+  const firstPoint = readInBounds(boundary, first);
+  const secondPoint = readInBounds(boundary, second);
+  const thirdPoint = readInBounds(boundary, third);
   if (points)
     return points.some(
-      Math.min(a[0], b[0], c[0]),
-      Math.min(a[1], b[1], c[1]),
-      Math.max(a[0], b[0], c[0]),
-      Math.max(a[1], b[1], c[1]),
+      Math.min(firstPoint[0], secondPoint[0], thirdPoint[0]),
+      Math.min(firstPoint[1], secondPoint[1], thirdPoint[1]),
+      Math.max(firstPoint[0], secondPoint[0], thirdPoint[0]),
+      Math.max(firstPoint[1], secondPoint[1], thirdPoint[1]),
       index =>
         index !== first &&
         index !== second &&
         index !== third &&
-        pointInCounterclockwiseTriangle(boundary[index]!, a, b, c)
+        pointInCounterclockwiseTriangle(readInBounds(boundary, index), firstPoint, secondPoint, thirdPoint)
     );
   for (
     let index = remaining.first, visited = 0;
@@ -200,7 +210,7 @@ function triangleContainsActiveVertex(
       index !== first &&
       index !== second &&
       index !== third &&
-      pointInCounterclockwiseTriangle(boundary[index]!, a, b, c)
+      pointInCounterclockwiseTriangle(readInBounds(boundary, index), firstPoint, secondPoint, thirdPoint)
     )
       return true;
   }
@@ -222,8 +232,8 @@ function diagonalIsValid(
   fill: PolygonFillQuery | undefined,
   edges: RectangleIndex | undefined
 ): boolean {
-  const start = boundary[startIndex]!;
-  const end = boundary[endIndex]!;
+  const start = readInBounds(boundary, startIndex);
+  const end = readInBounds(boundary, endIndex);
   if (
     samePoint(start, end) ||
     !(fill ? fill.contains(midpoint(start, end)) : pointInFill(midpoint(start, end), outer, holes))
@@ -237,7 +247,7 @@ function diagonalIsValid(
         secondIndex !== startIndex &&
         firstIndex !== endIndex &&
         secondIndex !== endIndex &&
-        segmentsConflict(start, end, boundary[firstIndex]!, boundary[secondIndex]!)
+        segmentsConflict(start, end, readInBounds(boundary, firstIndex), readInBounds(boundary, secondIndex))
       );
     });
   for (
@@ -254,7 +264,8 @@ function diagonalIsValid(
     ) {
       continue;
     }
-    if (segmentsConflict(start, end, boundary[firstIndex]!, boundary[secondIndex]!)) return false;
+    if (segmentsConflict(start, end, readInBounds(boundary, firstIndex), readInBounds(boundary, secondIndex)))
+      return false;
   }
   return true;
 }
@@ -272,11 +283,16 @@ function verifyTriangulation(options: {
     holes.reduce((area, hole) => area + Math.abs(signedDoubleArea(hole)) / 2, 0);
   let triangleArea = 0;
   for (const [first, second, third] of triangles) {
-    const a = boundary[first]!;
-    const b = boundary[second]!;
-    const c = boundary[third]!;
-    const area = orient2D(a, b, c) / 2;
-    if (!(area > 0) || !(fill ? fill.contains(centroid(a, b, c)) : pointInFill(centroid(a, b, c), outer, holes))) {
+    const firstPoint = readInBounds(boundary, first);
+    const secondPoint = readInBounds(boundary, second);
+    const thirdPoint = readInBounds(boundary, third);
+    const area = orient2D(firstPoint, secondPoint, thirdPoint) / 2;
+    if (
+      !(area > 0) ||
+      !(fill
+        ? fill.contains(centroid(firstPoint, secondPoint, thirdPoint))
+        : pointInFill(centroid(firstPoint, secondPoint, thirdPoint), outer, holes))
+    ) {
       throw new RangeError('Polygon triangulation produced an invalid triangle.');
     }
     triangleArea += area;

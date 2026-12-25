@@ -5,7 +5,7 @@ import { html } from 'lit';
 import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { Dashboard } from './dashboard.js';
 import type { DashboardLayout } from './dashboard.types.js';
 import type { DashboardPanel } from './panel/panel.js';
@@ -21,6 +21,19 @@ const initial = {
     { id: 'b', column: 2, row: 0, columnSpan: 2, rowSpan: 2 }
   ]
 } satisfies DashboardLayout;
+
+function requireElement<Tag extends keyof HTMLElementTagNameMap>(
+  parent: ParentNode,
+  selector: Tag
+): HTMLElementTagNameMap[Tag];
+function requireElement<Match extends Element = Element>(parent: ParentNode, selector: string): Match;
+function requireElement(parent: ParentNode, selector: string): Element {
+  return required(parent.querySelector(selector), `Expected an element matching ${selector}`);
+}
+
+function requireShadowRoot(element: Element) {
+  return required(element.shadowRoot, `Expected a shadow root for ${element.localName}`);
+}
 
 describe(Dashboard.metadata.tag, () => {
   let fixture: HTMLElement | undefined;
@@ -46,17 +59,21 @@ describe(Dashboard.metadata.tag, () => {
       </nve-dashboard>`
     );
 
-    const dashboard = fixture.querySelector('nve-dashboard')!;
+    const dashboard = requireElement(fixture, 'nve-dashboard');
 
     await elementIsStable(dashboard);
-    await vi.waitFor(() => expect(dashboard.querySelector<HTMLElement>('#a')!.style.width).not.toBe(''));
-    await elementIsStable(dashboard.querySelector('nve-dashboard-panel')!);
+    await vi.waitFor(() => expect(requireElement<HTMLElement>(dashboard, '#a').style.width).not.toBe(''));
+    await elementIsStable(requireElement(dashboard, 'nve-dashboard-panel'));
 
     return dashboard;
   }
 
   function control(panel: DashboardPanel, action: string) {
-    return panel.shadowRoot!.querySelector<HTMLElement>(`[data-dashboard-action="${action}"]`)!;
+    return requireElement<HTMLElement>(requireShadowRoot(panel), `[data-dashboard-action="${action}"]`);
+  }
+
+  function getGrip(panel: DashboardPanel, action: string) {
+    return required(control(panel, action).closest<HTMLElement>('.grip'), `Expected a grip for the ${action} control`);
   }
 
   const key = (element: HTMLElement, value: string) => {
@@ -89,7 +106,7 @@ describe(Dashboard.metadata.tag, () => {
         </nve-dashboard>
       </div>
     `);
-    const panel = fixture.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(fixture, 'nve-dashboard-panel');
     await vi.waitFor(() => expect(panel.offsetWidth).toBeGreaterThan(0));
     expect(panel.offsetWidth).toBe(300);
     expect(panel.offsetHeight).toBe(249);
@@ -111,12 +128,12 @@ describe(Dashboard.metadata.tag, () => {
         </nve-dashboard>
       </div>
     `);
-    const parent = fixture.querySelector('div')!;
-    const dashboard = parent.querySelector(Dashboard.metadata.tag)!;
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const parent = requireElement(fixture, 'div');
+    const dashboard = requireElement(parent, 'nve-dashboard');
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     await elementIsStable(dashboard);
 
-    const viewport = dashboard.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+    const viewport = requireElement<HTMLElement>(requireShadowRoot(dashboard), '.viewport');
     expect(dashboard.offsetHeight).toBe(400);
     expect(viewport.clientHeight).toBe(400);
     await vi.waitFor(() => expect(panel.offsetHeight).toBeGreaterThan(viewport.clientHeight));
@@ -131,8 +148,8 @@ describe(Dashboard.metadata.tag, () => {
     expect(new Dashboard().rearrangeable).toBe(false);
 
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector<DashboardPanel>('#a')!;
-    const input = panel.querySelector('input')!;
+    const panel = requireElement<DashboardPanel>(dashboard, '#a');
+    const input = requireElement(panel, 'input');
     const changed = vi.fn();
     const inputChanged = vi.fn();
 
@@ -153,8 +170,8 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
     await elementIsStable(panel);
 
-    expect(control(panel, 'move').closest<HTMLElement>('.grip')!.inert).toBe(true);
-    expect(control(panel, 'resize').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(panel, 'move').inert).toBe(true);
+    expect(getGrip(panel, 'resize').inert).toBe(true);
     expect(dashboard.isCommandAvailable('--move-right', { value: 'a' })).toBe(false);
     expect(dashboard.isCommandAvailable('--increase-height', { value: 'a' })).toBe(false);
     expect(dashboard.place('a', { column: 2, row: 0, columnSpan: 2, rowSpan: 2 })).toBe(false);
@@ -162,7 +179,7 @@ describe(Dashboard.metadata.tag, () => {
 
     await userEvent.click(input);
     await userEvent.keyboard('{End} while locked');
-    await userEvent.click(panel.querySelector('button')!);
+    await userEvent.click(requireElement(panel, 'button'));
 
     expect(input.value).toBe('unsaved while locked');
     expect(inputChanged).toHaveBeenCalledOnce();
@@ -229,7 +246,7 @@ describe(Dashboard.metadata.tag, () => {
       </div>
     `);
 
-    const dashboard = fixture.querySelector('nve-dashboard')!;
+    const dashboard = requireElement(fixture, 'nve-dashboard');
     const panels = [...dashboard.querySelectorAll('nve-dashboard-panel')];
 
     await elementIsStable(dashboard);
@@ -241,7 +258,9 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(dashboard.isCommandAvailable('--move-right', { value: 'a' })).toBe(true);
 
-    panels[0]!.dispatchEvent(new CommandEvent('command', { command: '--move-right' }));
+    required(panels[0], 'Expected the first panel').dispatchEvent(
+      new CommandEvent('command', { command: '--move-right' })
+    );
     await elementIsStable(dashboard);
 
     expect(normalizeDashboardValue(dashboard.value)?.items).toEqual([
@@ -253,14 +272,14 @@ describe(Dashboard.metadata.tag, () => {
 
   it('retains independent panel restrictions across a parent lock and unlock', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector<DashboardPanel>('#a')!;
-    const other = dashboard.querySelector<DashboardPanel>('#b')!;
+    const panel = requireElement<DashboardPanel>(dashboard, '#a');
+    const other = requireElement<DashboardPanel>(dashboard, '#b');
 
     panel.moveDisabled = true;
     await elementIsStable(dashboard);
     await elementIsStable(panel);
 
-    expect(control(panel, 'move').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(panel, 'move').inert).toBe(true);
     expect(control(panel, 'resize')).not.toBeNull();
 
     panel.moveDisabled = false;
@@ -269,7 +288,7 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(panel);
 
     expect(control(panel, 'move')).not.toBeNull();
-    expect(control(panel, 'resize').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(panel, 'resize').inert).toBe(true);
     expect(control(other, 'move')).not.toBeNull();
     expect(control(other, 'resize')).not.toBeNull();
 
@@ -277,8 +296,8 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
     await elementIsStable(other);
 
-    expect(control(other, 'move').closest<HTMLElement>('.grip')!.inert).toBe(true);
-    expect(control(other, 'resize').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(other, 'move').inert).toBe(true);
+    expect(getGrip(other, 'resize').inert).toBe(true);
 
     dashboard.rearrangeable = true;
     await elementIsStable(dashboard);
@@ -286,13 +305,13 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(panel.resizeDisabled).toBe(true);
     expect(control(panel, 'move')).not.toBeNull();
-    expect(control(panel, 'resize').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(panel, 'resize').inert).toBe(true);
     expect(dashboard.value).toEqual(initial);
   });
 
   it('restores silently and preserves the supplied content identity', async () => {
     const dashboard = await createDashboard();
-    const input = dashboard.querySelector('input')!;
+    const input = requireElement(dashboard, 'input');
 
     input.value = 'edited';
 
@@ -303,7 +322,12 @@ describe(Dashboard.metadata.tag, () => {
     assert.isDefined(layout);
     layout.grid.tracks = 6;
     expect(dashboard.tracks).toBe(4);
-    expect(dashboard.isCommandAvailable('--place', { value: 'a', placement: initial.items[0]! })).toBe(false);
+    expect(
+      dashboard.isCommandAvailable('--place', {
+        value: 'a',
+        placement: required(initial.items[0], 'Expected the first saved placement')
+      })
+    ).toBe(false);
     dashboard.autoSettle = false;
     expect(dashboard.tracks).toBe(4);
     dashboard.value = layout;
@@ -338,15 +362,15 @@ describe(Dashboard.metadata.tag, () => {
       if (action === 'place') {
         dashboard.place('a', { column: 2, row: 0, columnSpan: 2, rowSpan: 2 });
       } else {
-        dashboard.querySelector('nve-dashboard-panel')!.minColumnSpan = 3;
+        requireElement(dashboard, 'nve-dashboard-panel').minColumnSpan = 3;
       }
 
       await vi.waitFor(() => expect(changes).toHaveBeenCalledOnce());
       await elementIsStable(dashboard);
 
       expect(dashboard.value).toEqual(optimized);
-      expect(dashboard.shadowRoot!.querySelector('.canvas')!.hasAttribute('hidden')).toBe(false);
-      expect(dashboard.querySelector<HTMLElement>('#a')!.style.height).toBe('248px');
+      expect(requireElement(requireShadowRoot(dashboard), '.canvas').hasAttribute('hidden')).toBe(false);
+      expect(requireElement<HTMLElement>(dashboard, '#a').style.height).toBe('248px');
     }
   );
 
@@ -357,7 +381,7 @@ describe(Dashboard.metadata.tag, () => {
     });
 
     dashboard.addEventListener('change', changes);
-    dashboard.querySelector('nve-dashboard-panel')!.minColumnSpan = 3;
+    requireElement(dashboard, 'nve-dashboard-panel').minColumnSpan = 3;
     await vi.waitFor(() => expect(changes).toHaveBeenCalledOnce());
     await elementIsStable(dashboard);
 
@@ -365,7 +389,7 @@ describe(Dashboard.metadata.tag, () => {
       { id: 'a', column: 0, row: 0, columnSpan: 3, rowSpan: 1 },
       { id: 'b', column: 3, row: 0, columnSpan: 1, rowSpan: 1 }
     ]);
-    expect(dashboard.shadowRoot!.querySelector('.canvas')!.hasAttribute('hidden')).toBe(false);
+    expect(requireElement(requireShadowRoot(dashboard), '.canvas').hasAttribute('hidden')).toBe(false);
   });
 
   it('reflects autoSettle in both directions and silently normalizes when its attribute enables it', async () => {
@@ -425,7 +449,7 @@ describe(Dashboard.metadata.tag, () => {
     };
     await elementIsStable(dashboard);
 
-    const panel = dashboard.querySelector<DashboardPanel>('#a')!;
+    const panel = requireElement<DashboardPanel>(dashboard, '#a');
 
     await elementIsStable(panel);
 
@@ -433,7 +457,7 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
     await elementIsStable(panel);
 
-    const zone = panel.shadowRoot!.querySelector<HTMLElement>(`[data-dashboard-edge="${edge}"]`)!;
+    const zone = requireElement<HTMLElement>(requireShadowRoot(panel), `[data-dashboard-edge="${edge}"]`);
     const changes = vi.fn();
 
     dashboard.addEventListener('change', changes);
@@ -464,7 +488,7 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(normalizeDashboardValue(dashboard.value)?.items[0]).toEqual({ id: 'a', ...expected });
     expect(changes).toHaveBeenCalledOnce();
-    expect(panel.shadowRoot!.activeElement).toBe(control(panel, 'resize'));
+    expect(requireShadowRoot(panel).activeElement).toBe(control(panel, 'resize'));
 
     expect(dashboard.place('a', { ...expected, column: expected.column + 1 })).toBe(false);
     expect(
@@ -503,7 +527,7 @@ describe(Dashboard.metadata.tag, () => {
     dashboard.guides = 'visible';
     await elementIsStable(dashboard);
 
-    const canvas = dashboard.shadowRoot!.querySelector<HTMLElement>('.canvas')!;
+    const canvas = requireElement<HTMLElement>(requireShadowRoot(dashboard), '.canvas');
     const defaults = getComputedStyle(canvas);
 
     expect(defaults.backgroundImage).toContain('4px');
@@ -531,16 +555,16 @@ describe(Dashboard.metadata.tag, () => {
     'keeps pointer %s focus while restoring the custom cue on keyboard input and fresh focus',
     async action => {
       const dashboard = await createDashboard();
-      const panel = dashboard.querySelector('nve-dashboard-panel')!;
-      const input = panel.querySelector('input')!;
+      const panel = requireElement(dashboard, 'nve-dashboard-panel');
+      const input = requireElement(panel, 'input');
       const handle = control(panel, action);
-      const grip = handle.parentElement!;
+      const grip = required(handle.parentElement, 'Expected a handle parent');
 
       input.focus();
       vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
       handle.dispatchEvent(pointer('pointerdown', 50, 50));
 
-      expect(panel.shadowRoot!.activeElement).toBe(handle);
+      expect(requireShadowRoot(panel).activeElement).toBe(handle);
       expect(handle.hasAttribute('data-pointer-focus')).toBe(true);
       expect(getComputedStyle(grip, '::before').content).toBe('none');
 
@@ -568,7 +592,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('clears pointer focus paint when a panel disconnects and returns with the same controls', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'resize');
 
     vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
@@ -593,10 +617,10 @@ describe(Dashboard.metadata.tag, () => {
     'keeps %s focus fill and foreground after pointer release until actual blur',
     async action => {
       const dashboard = await createDashboard();
-      const panel = dashboard.querySelector('nve-dashboard-panel')!;
-      const input = panel.querySelector('input')!;
+      const panel = requireElement(dashboard, 'nve-dashboard-panel');
+      const input = requireElement(panel, 'input');
       const handle = control(panel, action);
-      const surface = handle.shadowRoot!.querySelector<HTMLElement>('[interaction-state]')!;
+      const surface = requireElement<HTMLElement>(requireShadowRoot(handle), '[interaction-state]');
 
       input.focus();
 
@@ -641,11 +665,11 @@ describe(Dashboard.metadata.tag, () => {
 
   it('matches elliptical panel corners in the pointer ghost without changing body height', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     panel.style.setProperty('--border-radius', '12px 8px 20px 4px / 5px 15px 9px 2px');
 
-    const body = panel.shadowRoot!.querySelector<HTMLElement>('.body')!;
+    const body = requireElement<HTMLElement>(requireShadowRoot(panel), '.body');
     const before = body.getBoundingClientRect();
     const handle = control(panel, 'move');
 
@@ -655,21 +679,21 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
     await elementIsStable(panel);
 
-    const ghost = dashboard.shadowRoot!.querySelector('nve-ghost')!;
+    const ghost = requireElement(requireShadowRoot(dashboard), 'nve-ghost');
     const actual = getComputedStyle(ghost);
-    const expected = getComputedStyle(panel.shadowRoot!.querySelector('[internal-host]')!);
+    const expected = getComputedStyle(requireElement(requireShadowRoot(panel), '[internal-host]'));
 
     expect(actual.borderTopLeftRadius).toBe(expected.borderTopLeftRadius);
     expect(actual.borderTopRightRadius).toBe(expected.borderTopRightRadius);
     expect(actual.borderBottomRightRadius).toBe(expected.borderBottomRightRadius);
     expect(actual.borderBottomLeftRadius).toBe(expected.borderBottomLeftRadius);
     expect(body.getBoundingClientRect().height).toBe(before.height);
-    expect(dashboard.shadowRoot!.querySelector('.canvas')!.hasAttribute('data-arranging')).toBe(true);
+    expect(requireElement(requireShadowRoot(dashboard), '.canvas').hasAttribute('data-arranging')).toBe(true);
 
     key(handle, 'Escape');
     await elementIsStable(dashboard);
 
-    expect(dashboard.shadowRoot!.querySelector('.canvas')!.hasAttribute('data-arranging')).toBe(false);
+    expect(requireElement(requireShadowRoot(dashboard), '.canvas').hasAttribute('data-arranging')).toBe(false);
   });
 
   it('commits a command once and leaves no-op commands silent', async () => {
@@ -700,7 +724,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('compares pending canonical constraint changes with the committed value when querying commands', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector<DashboardPanel>('#a')!;
+    const panel = requireElement<DashboardPanel>(dashboard, '#a');
     const changes = vi.fn();
 
     dashboard.addEventListener('change', changes);
@@ -724,7 +748,7 @@ describe(Dashboard.metadata.tag, () => {
 
       dashboard.addEventListener('change', changed);
 
-      const panel = dashboard.querySelector('nve-dashboard-panel')!;
+      const panel = requireElement(dashboard, 'nve-dashboard-panel');
       const radius = getComputedStyle(panel).borderTopLeftRadius;
 
       dashboard.container = container;
@@ -745,7 +769,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('commits repeated arrow actions once each and leaves Enter, Escape, Space and focus movement silent', async () => {
     const dashboard = await createDashboard();
-    const handle = control(dashboard.querySelector('nve-dashboard-panel')!, 'resize');
+    const handle = control(requireElement(dashboard, 'nve-dashboard-panel'), 'resize');
     const changed = vi.fn();
 
     dashboard.addEventListener('change', changed);
@@ -760,15 +784,15 @@ describe(Dashboard.metadata.tag, () => {
     key(handle, 'Enter');
     key(handle, 'Escape');
     key(handle, ' ');
-    dashboard.querySelector('input')!.focus();
+    requireElement(dashboard, 'input').focus();
 
     expect(changed).toHaveBeenCalledTimes(2);
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).toBeNull();
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).toBeNull();
   });
 
   it('does not accumulate invalid keyboard steps at a grid boundary', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'move');
 
     key(handle, 'ArrowLeft');
@@ -781,7 +805,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('reflects property restrictions without reverting an accepted keyboard placement', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'move');
 
     key(handle, 'ArrowRight');
@@ -793,23 +817,24 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
 
     expect(dashboard.value).toEqual(accepted);
-    expect(control(panel, 'move').closest<HTMLElement>('.grip')!.inert).toBe(true);
+    expect(getGrip(panel, 'move').inert).toBe(true);
   });
 
   it('uses only title content for the default panel name and refreshes text changes', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     expect(panel._internals.ariaLabel).toBe('First');
 
-    panel.querySelector('nve-dashboard-panel-header')!.firstChild!.textContent = 'Changed';
+    const header = requireElement(panel, 'nve-dashboard-panel-header');
+    required(header.firstChild, 'Expected header title text').textContent = 'Changed';
     await vi.waitFor(() => expect(panel._internals.ariaLabel).toBe('Changed'));
   });
 
   it('refreshes the panel name when header decoration changes slots without cancelling a pointer preview', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
-    const header = panel.querySelector('nve-dashboard-panel-header')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
+    const header = requireElement(panel, 'nve-dashboard-panel-header');
     const decoration = document.createElement('span');
 
     decoration.slot = 'prefix';
@@ -828,7 +853,7 @@ describe(Dashboard.metadata.tag, () => {
     dashboard.dispatchEvent(pointer('pointermove', 360, 50));
     await elementIsStable(dashboard);
 
-    const canvas = dashboard.shadowRoot!.querySelector('.canvas')!;
+    const canvas = requireElement(requireShadowRoot(dashboard), '.canvas');
 
     expect(canvas.hasAttribute('data-arranging')).toBe(true);
 
@@ -852,7 +877,7 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(panel._internals.ariaLabel).toBe('First');
     expect(canvas.hasAttribute('data-arranging')).toBe(true);
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).not.toBeNull();
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).not.toBeNull();
     expect(dashboard.value).toEqual(initial);
     expect(changes).not.toHaveBeenCalled();
 
@@ -868,10 +893,10 @@ describe(Dashboard.metadata.tag, () => {
 
     dashboard.id = 'reconnected-dashboard';
 
-    const parent = dashboard.parentElement!;
-    const panel = dashboard.querySelector<DashboardPanel>('#a')!;
-    const header = panel.querySelector('nve-dashboard-panel-header')!;
-    const input = panel.querySelector('input')!;
+    const parent = required(dashboard.parentElement, 'Expected a dashboard parent');
+    const panel = requireElement<DashboardPanel>(dashboard, '#a');
+    const header = requireElement(panel, 'nve-dashboard-panel-header');
+    const input = requireElement(panel, 'input');
 
     input.value = 'Retained draft';
 
@@ -899,7 +924,7 @@ describe(Dashboard.metadata.tag, () => {
       parent.append(dashboard);
       await elementIsStable(dashboard);
 
-      header.firstChild!.textContent = `Reconnected ${index}`;
+      required(header.firstChild, 'Expected header title text').textContent = `Reconnected ${index}`;
       await vi.waitFor(() => expect(panel._internals.ariaLabel).toBe(`Reconnected ${index}`));
       await vi.waitFor(() => expect(panel.getBoundingClientRect().width).toBeLessThan(previousWidth - 10));
 
@@ -927,10 +952,10 @@ describe(Dashboard.metadata.tag, () => {
       grid: { flow: 'horizontal', tracks: 4 },
       items: [{ id: 'a', column: 0, row: 0, columnSpan: 1, rowSpan: 1 }]
     };
-    dashboard.querySelector('#b')!.remove();
+    requireElement(dashboard, '#b').remove();
     await elementIsStable(dashboard);
 
-    const viewport = dashboard.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+    const viewport = requireElement<HTMLElement>(requireShadowRoot(dashboard), '.viewport');
 
     await vi.waitFor(() => expect(viewport.scrollWidth).toBe(viewport.clientWidth));
   });
@@ -941,7 +966,7 @@ describe(Dashboard.metadata.tag, () => {
     dashboard.autoSettle = false;
     await elementIsStable(dashboard);
 
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'move');
     const restored = {
       version: 1,
@@ -971,12 +996,12 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(dashboard.value).toEqual(restored);
     expect(change).not.toHaveBeenCalled();
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).toBeNull();
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).toBeNull();
   });
 
   it('consumes the final pointer release sample', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'move');
 
     vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
@@ -989,7 +1014,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('keeps clicks idle after a canceled pointer gesture', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'move');
 
     vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
@@ -1000,13 +1025,13 @@ describe(Dashboard.metadata.tag, () => {
     await elementIsStable(dashboard);
     await elementIsStable(panel);
 
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).toBeNull();
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).toBeNull();
     expect(dashboard.value).toEqual(initial);
   });
 
   it('places a re-added panel in free cells without moving existing occupants', async () => {
     const dashboard = await createDashboard();
-    const first = dashboard.querySelector('nve-dashboard-panel')!;
+    const first = requireElement(dashboard, 'nve-dashboard-panel');
 
     first.remove();
     await elementIsStable(dashboard);
@@ -1021,7 +1046,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('rejects incompatible track changes without mutating a committed placement', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     panel.minColumnSpan = 2;
     await elementIsStable(panel);
@@ -1046,8 +1071,8 @@ describe(Dashboard.metadata.tag, () => {
   it('rejects a flow change that cannot fit current minimum row spans', async () => {
     const dashboard = await createDashboard();
 
-    dashboard.querySelector('nve-dashboard-panel')!.minRowSpan = 5;
-    await elementIsStable(dashboard.querySelector('nve-dashboard-panel')!);
+    requireElement(dashboard, 'nve-dashboard-panel').minRowSpan = 5;
+    await elementIsStable(requireElement(dashboard, 'nve-dashboard-panel'));
     await elementIsStable(dashboard);
 
     const before = dashboard.value;
@@ -1093,7 +1118,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('falls back to default labels and placement announcements for omitted translations', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     dashboard.i18n = {};
     await elementIsStable(dashboard);
@@ -1105,7 +1130,7 @@ describe(Dashboard.metadata.tag, () => {
     await userEvent.keyboard('{ArrowRight}');
     await elementIsStable(dashboard);
 
-    expect(dashboard.shadowRoot!.querySelector('.announcement')!.textContent.trim()).toBe(
+    expect(requireElement(requireShadowRoot(dashboard), '.announcement').textContent.trim()).toBe(
       'First: column 3, row 1, column span 2, row span 2'
     );
   });
@@ -1118,7 +1143,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('allocates resize chrome outside authored footer and body hit targets', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     await vi.waitFor(() =>
       expect(control(panel, 'resize').getBoundingClientRect().right).toBeCloseTo(
@@ -1162,7 +1187,9 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(rtlResize.left).toBeCloseTo(panel.getBoundingClientRect().left + 1, 0);
 
-    expect(panel.shadowRoot!.querySelector('.body')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(resizeBox.top);
+    expect(requireElement(requireShadowRoot(panel), '.body').getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      resizeBox.top
+    );
   });
 
   it('announces one canonical reconciliation when panel span constraints change', async () => {
@@ -1171,7 +1198,7 @@ describe(Dashboard.metadata.tag, () => {
 
     dashboard.addEventListener('change', changed);
 
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
     panel.minColumnSpan = 3;
     await elementIsStable(panel);
@@ -1189,17 +1216,17 @@ describe(Dashboard.metadata.tag, () => {
     'reveals the focused control for %s keyboard intent without repeating during rendering',
     async intent => {
       const dashboard = await createDashboard();
-      const panel = dashboard.querySelector('nve-dashboard-panel')!;
+      const panel = requireElement(dashboard, 'nve-dashboard-panel');
 
       panel.minRowSpan = 2;
       await elementIsStable(panel);
       await elementIsStable(dashboard);
 
-      const handle = control(dashboard.querySelector('nve-dashboard-panel')!, 'resize');
+      const handle = control(requireElement(dashboard, 'nve-dashboard-panel'), 'resize');
 
       handle.focus();
 
-      const viewport = dashboard.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+      const viewport = requireElement<HTMLElement>(requireShadowRoot(dashboard), '.viewport');
       const scroll = vi.spyOn(viewport, 'scrollBy').mockImplementation(() => {});
       const changes = vi.fn();
 
@@ -1223,11 +1250,11 @@ describe(Dashboard.metadata.tag, () => {
     'preserves synchronous application %s authority before keyboard reveal',
     async authority => {
       const dashboard = await createDashboard();
-      const handle = control(dashboard.querySelector('nve-dashboard-panel')!, 'resize');
+      const handle = control(requireElement(dashboard, 'nve-dashboard-panel'), 'resize');
 
       handle.focus();
 
-      const viewport = dashboard.shadowRoot!.querySelector<HTMLElement>('.viewport')!;
+      const viewport = requireElement<HTMLElement>(requireShadowRoot(dashboard), '.viewport');
       const scroll = vi.spyOn(viewport, 'scrollBy').mockImplementation(() => {});
 
       vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
@@ -1235,7 +1262,7 @@ describe(Dashboard.metadata.tag, () => {
         'change',
         () => {
           if (authority === 'focus') {
-            dashboard.querySelector('input')!.focus();
+            requireElement(dashboard, 'input').focus();
           }
 
           if (authority === 'restore') {
@@ -1271,7 +1298,7 @@ describe(Dashboard.metadata.tag, () => {
     dashboard.addEventListener('command-availability-change', availability);
     dashboard.addEventListener('change', changed);
 
-    const restored = normalizeDashboardValue(initial)!;
+    const restored = required(normalizeDashboardValue(initial), 'Expected a valid initial dashboard layout');
 
     dashboard.value = {
       ...restored,
@@ -1291,7 +1318,7 @@ describe(Dashboard.metadata.tag, () => {
 
   it('keeps a plain pointer tap idle with no preview or arrangement change', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
     const handle = control(panel, 'resize');
     const changed = vi.fn();
 
@@ -1300,7 +1327,7 @@ describe(Dashboard.metadata.tag, () => {
     handle.dispatchEvent(pointer('pointerdown', 50, 50));
     await elementIsStable(dashboard);
 
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).toBeNull();
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).toBeNull();
 
     dashboard.dispatchEvent(pointer('pointerup', 50, 50));
     handle.click();
@@ -1309,15 +1336,15 @@ describe(Dashboard.metadata.tag, () => {
 
     expect(dashboard.value).toEqual(initial);
     expect(changed).not.toHaveBeenCalled();
-    expect(dashboard.shadowRoot!.querySelector('nve-ghost')).toBeNull();
-    expect(dashboard.shadowRoot!.querySelector('.canvas')!.hasAttribute('data-arranging')).toBe(false);
-    expect(panel.shadowRoot!.activeElement).toBe(handle);
+    expect(requireShadowRoot(dashboard).querySelector('nve-ghost')).toBeNull();
+    expect(requireElement(requireShadowRoot(dashboard), '.canvas').hasAttribute('data-arranging')).toBe(false);
+    expect(requireShadowRoot(panel).activeElement).toBe(handle);
   });
 
   it('rejects a stale preview when another panel needs constraint reconciliation before release', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
-    const other = dashboard.querySelectorAll('nve-dashboard-panel')[1]!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
+    const other = required(dashboard.querySelectorAll('nve-dashboard-panel')[1], 'Expected the second panel');
     const handle = control(panel, 'move');
 
     vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});
@@ -1339,8 +1366,8 @@ describe(Dashboard.metadata.tag, () => {
 
   it('does not commit fresh geometry that differs from the displayed preview after a membership change', async () => {
     const dashboard = await createDashboard();
-    const panel = dashboard.querySelector('nve-dashboard-panel')!;
-    const other = dashboard.querySelectorAll('nve-dashboard-panel')[1]!;
+    const panel = requireElement(dashboard, 'nve-dashboard-panel');
+    const other = required(dashboard.querySelectorAll('nve-dashboard-panel')[1], 'Expected the second panel');
     const handle = control(panel, 'move');
 
     vi.spyOn(dashboard, 'setPointerCapture').mockImplementation(() => {});

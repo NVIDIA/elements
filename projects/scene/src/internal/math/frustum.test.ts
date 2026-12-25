@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { createOrthographicMatrix, createPerspectiveMatrix } from './projection.js';
+
+import { requiredAt } from '../../../test/values.js';
 import { classifyAabbFrustum, isOutsideHalfSpace, type AabbBounds, type FrustumRelation } from './frustum.js';
 import {
   composePreciseMat4,
@@ -11,6 +12,7 @@ import {
   multiplyPreciseMat4,
   multiplyMat4Vec4
 } from './mat4.js';
+import { createOrthographicMatrix, createPerspectiveMatrix } from './projection.js';
 import type { Matrix4, Vec3 } from './types.js';
 
 function box(minimum: Readonly<Vec3>, maximum: Readonly<Vec3>): AabbBounds {
@@ -35,7 +37,7 @@ function classifyCorners(bounds: AabbBounds, transform: Matrix4): FrustumRelatio
       }
     }
   }
-  if (Array.from({ length: 6 }, (_, plane) => corners.every(corner => corner[plane]! < 0)).some(Boolean))
+  if (Array.from({ length: 6 }, (_, plane) => corners.every(corner => requiredAt(corner, plane) < 0)).some(Boolean))
     return 'outside';
   return corners.every(corner => corner.every(distance => distance >= 0)) ? 'inside' : 'intersecting';
 }
@@ -139,7 +141,7 @@ describe(classifyAabbFrustum.name, () => {
         [random(), random(), random(), 1],
         [random() * 4 - 2, random() * 4 - 2, random() * 4 - 2]
       );
-      const transform = multiplyPreciseMat4(projections[fixture % projections.length]!, frame);
+      const transform = multiplyPreciseMat4(requiredAt(projections, fixture % projections.length), frame);
       const source = structuredClone(bounds);
       expect(classifyAabbFrustum(bounds, transform)).toBe(classifyCorners(bounds, transform));
       expect(bounds).toEqual(source);

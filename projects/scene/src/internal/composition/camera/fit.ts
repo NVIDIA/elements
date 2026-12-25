@@ -70,14 +70,16 @@ export function fitCameraToBounds(inputs: CameraFitInputs): {
 
 function fittingGeometry(inputs: CameraFitInputs) {
   const target: Vec3 = inputs.target ? [...inputs.target] : boundsCenter(inputs.bounds);
-  const diagonal = Math.hypot(...target.map((_, axis) => inputs.bounds.maximum[axis]! - inputs.bounds.minimum[axis]!));
+  const diagonal = Math.hypot(...subtract(inputs.bounds.maximum, inputs.bounds.minimum));
   const basis = composePreciseMat4([0, 0, 0], inputs.state.pose.orientation);
-  const right: Vec3 = [basis[0]!, basis[1]!, basis[2]!];
-  const down: Vec3 = [basis[4]!, basis[5]!, basis[6]!];
-  const forward: Vec3 = [basis[8]!, basis[9]!, basis[10]!];
-  const corners = relativeCorners(inputs.bounds, target, diagonal === 0).map(
-    delta => [dot(right, delta), dot(down, delta), dot(forward, delta)] as Vec3
-  );
+  const right: Vec3 = [basis[0], basis[1], basis[2]];
+  const down: Vec3 = [basis[4], basis[5], basis[6]];
+  const forward: Vec3 = [basis[8], basis[9], basis[10]];
+  const corners = relativeCorners(inputs.bounds, target, diagonal === 0).map((delta): Vec3 => [
+    dot(right, delta),
+    dot(down, delta),
+    dot(forward, delta)
+  ]);
   const span = diagonal === 0 ? Math.sqrt(3) : diagonal;
   return {
     target,
@@ -125,7 +127,12 @@ function relativeCorners(bounds: SceneBounds, target: Readonly<Vec3>, pointLike:
 }
 
 function boundsCenter(bounds: SceneBounds): Vec3 {
-  return [0, 1, 2].map(axis => bounds.minimum[axis]! + (bounds.maximum[axis]! - bounds.minimum[axis]!) / 2) as Vec3;
+  const { minimum, maximum } = bounds;
+  return [
+    minimum[0] + (maximum[0] - minimum[0]) / 2,
+    minimum[1] + (maximum[1] - minimum[1]) / 2,
+    minimum[2] + (maximum[2] - minimum[2]) / 2
+  ];
 }
 
 function fitViewportFraction(padding: number, aspect: number): number {
@@ -138,15 +145,17 @@ function fitViewportFraction(padding: number, aspect: number): number {
   return 1 - 2 * padding;
 }
 
-function assertBounds(bounds: SceneBounds): void {
-  if (
-    !bounds ||
-    !isFiniteVec3(bounds.minimum) ||
-    !isFiniteVec3(bounds.maximum) ||
-    bounds.minimum.some((value, axis) => value > bounds.maximum[axis]!)
-  ) {
+function assertBounds(bounds: SceneBounds | null | undefined): void {
+  if (!bounds || !hasOrderedExtents(bounds)) {
     throw new RangeError('Bounds must contain ordered, finite three-component minimum and maximum vectors.');
   }
+}
+
+function hasOrderedExtents(bounds: SceneBounds): boolean {
+  const { minimum } = bounds;
+  if (!isFiniteVec3(minimum)) return false;
+  const { maximum } = bounds;
+  return isFiniteVec3(maximum) && minimum[0] <= maximum[0] && minimum[1] <= maximum[1] && minimum[2] <= maximum[2];
 }
 
 function subtract(left: Readonly<Vec3>, right: Readonly<Vec3>): Vec3 {

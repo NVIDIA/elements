@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import type { SceneGPUDevice, SceneGPURenderPipeline } from '../../gpu/platform.js';
 import { createMarkerPipelines } from './pipelines.js';
 
@@ -16,7 +17,7 @@ describe('marker pipelines', () => {
       createRenderPipeline: () => pipeline,
       createShaderModule: (descriptor: unknown) => {
         if (typeof descriptor !== 'object' || descriptor === null) return {};
-        const code = Reflect.get(descriptor, 'code');
+        const code: unknown = Reflect.get(descriptor, 'code');
         if (typeof code === 'string') shaderSources.push(code);
         return {};
       },

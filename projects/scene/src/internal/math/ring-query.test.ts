@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { classifyPointInRing, pointInPolygon, ringsIntersect, ringSelfIntersects, type Point2 } from './geometry-2d.js';
 import { PolygonFillQuery, RingQuery, RING_INDEX_THRESHOLD } from './ring-query.js';
 
@@ -19,14 +21,18 @@ describe(RingQuery.name, () => {
     count => {
       const original = ring(count);
       const crossed = [...original];
-      if (count > 3) [crossed[1], crossed[Math.floor(count / 2)]] = [crossed[Math.floor(count / 2)]!, crossed[1]!];
+      if (count > 3)
+        [crossed[1], crossed[Math.floor(count / 2)]] = [
+          requiredAt(crossed, Math.floor(count / 2)),
+          requiredAt(crossed, 1)
+        ];
       for (const points of [original, [...original].reverse(), crossed]) {
         const query = new RingQuery(points);
         expect(query.selfIntersects()).toBe(ringSelfIntersects(points));
         const samples: Point2[] = [[0, 0], [110, 0], ...points];
         for (let index = 0; index < points.length; index += 1) {
-          const start = points[index]!;
-          const end = points[(index + 1) % points.length]!;
+          const start = requiredAt(points, index);
+          const end = requiredAt(points, (index + 1) % points.length);
           samples.push([(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]);
         }
         for (let index = 0; index < 100; index += 1) samples.push([index * 2.17 - 108, index * 1.39 - 72]);
@@ -42,7 +48,7 @@ describe(RingQuery.name, () => {
 
   it('matches exact predicates for collinear, touching, duplicate, and zero-length edges', () => {
     const points: Point2[] = Array.from({ length: 160 }, (_, index) => [index % 20, Math.floor(index / 20)]);
-    points[2] = points[1]!;
+    points[2] = requiredAt(points, 1);
     const query = new RingQuery(points);
     expect(query.selfIntersects()).toBe(ringSelfIntersects(points));
     for (const point of [

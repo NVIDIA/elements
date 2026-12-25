@@ -157,7 +157,7 @@ function lookupLexicalName(
   input: { first: string; context: HTMLElement }
 ): HTMLElement | null | undefined {
   let scope = input.context === scene ? scene : getNameScope(input.context, scene);
-  while (true) {
+  for (;;) {
     const names = scopes.get(scope);
     if (names?.has(input.first)) return names.get(input.first);
     if (scope === scene) return undefined;
@@ -190,8 +190,8 @@ function unresolvedQualified(
   const candidates = registry.anonymous.filter(
     model => !model.contains(context) && descendScopes(registry, model, { path, kind })
   );
-  if (candidates.length !== 1) return undefined;
-  const model = candidates[0]!;
+  const [model] = candidates;
+  if (!model || candidates.length !== 1) return undefined;
   registry.addressed.add(model);
   setFrameConstraint(model, MODEL_NAME, false);
   diagnosticReporterService.update({

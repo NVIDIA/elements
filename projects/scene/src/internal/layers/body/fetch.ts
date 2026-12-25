@@ -49,7 +49,7 @@ async function readChunks(
 ): Promise<{ chunks: Uint8Array[]; size: number }> {
   const chunks: Uint8Array[] = [];
   let size = 0;
-  while (true) {
+  for (;;) {
     signal?.throwIfAborted();
     const { done, value } = await reader.read();
     if (done) break;

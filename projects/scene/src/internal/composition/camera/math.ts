@@ -96,32 +96,32 @@ function copyCameraProjection(projection: SceneCameraProjection): SceneCameraPro
 }
 
 export function assertCameraState(state: SceneCameraState): void {
-  if (typeof state !== 'object' || state === null) throw new TypeError('Camera state must be an object.');
+  if (!isCameraObject(state)) throw new TypeError('Camera state must be an object.');
   assertCameraPose(state.pose);
   assertProjection(state.projection);
 }
 
 function assertCameraPose(pose: ScenePose): void {
-  if (typeof pose !== 'object' || pose === null) throw new TypeError('Camera pose must be an object.');
+  if (!isCameraObject(pose)) throw new TypeError('Camera pose must be an object.');
   assertVec3(pose.position, 'pose.position');
   normalizeQuaternion(pose.orientation);
 }
 
 export function assertOrbitCameraState(state: OrbitCameraState): void {
-  if (typeof state !== 'object' || state === null) throw new TypeError('Orbit camera state must be an object.');
+  if (!isCameraObject(state)) throw new TypeError('Orbit camera state must be an object.');
   assertTarget(state.target);
   assertOffset(state.offset);
   assertProjection(state.projection);
 }
 
 function assertTarget(target: CameraTarget): void {
-  if (typeof target !== 'object' || target === null) throw new TypeError('Camera target must be an object.');
+  if (!isCameraObject(target)) throw new TypeError('Camera target must be an object.');
   assertVec3(target.position, 'target.position');
   assertFinite(target.heading, 'target.heading');
 }
 
 function assertOffset(offset: CameraOffset): void {
-  if (typeof offset !== 'object' || offset === null) throw new TypeError('Camera offset must be an object.');
+  if (!isCameraObject(offset)) throw new TypeError('Camera offset must be an object.');
   assertFinite(offset.distance, 'offset.distance');
   assertFinite(offset.polarAngle, 'offset.polarAngle');
   assertFinite(offset.azimuth, 'offset.azimuth');
@@ -131,20 +131,26 @@ function assertOffset(offset: CameraOffset): void {
 }
 
 function assertProjection(projection: SceneCameraProjection): void {
-  if (typeof projection !== 'object' || projection === null)
-    throw new TypeError('Camera projection must be an object.');
+  if (!isCameraObject(projection)) throw new TypeError('Camera projection must be an object.');
   assertClippingDistances(projection.near, projection.far);
-  if (projection.mode === 'perspective') {
-    assertFinite(projection.verticalFieldOfView, 'projection.verticalFieldOfView');
-    if (projection.verticalFieldOfView <= 0 || projection.verticalFieldOfView >= Math.PI) {
-      throw new RangeError('Perspective verticalFieldOfView must be in (0, π).');
-    }
-  } else if (projection.mode === 'orthographic') {
-    assertFinite(projection.frustumHeight, 'projection.frustumHeight');
-    if (projection.frustumHeight <= 0) throw new RangeError('Frustum height must be greater than zero.');
-  } else {
-    throw new TypeError('Camera projection mode is invalid.');
+  switch (projection.mode) {
+    case 'perspective':
+      assertFinite(projection.verticalFieldOfView, 'projection.verticalFieldOfView');
+      if (projection.verticalFieldOfView <= 0 || projection.verticalFieldOfView >= Math.PI) {
+        throw new RangeError('Perspective verticalFieldOfView must be in (0, π).');
+      }
+      return;
+    case 'orthographic':
+      assertFinite(projection.frustumHeight, 'projection.frustumHeight');
+      if (projection.frustumHeight <= 0) throw new RangeError('Frustum height must be greater than zero.');
+      return;
+    default:
+      throw new TypeError('Camera projection mode is invalid.');
   }
+}
+
+function isCameraObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
 }
 
 export function cameraEye(state: OrbitCameraState): Vec3 {

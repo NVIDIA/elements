@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
 import { PointBuffer, ScenePoints } from '@nvidia-elements/scene/points';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import { SceneCamera } from '../../../camera/camera.js';
 import { CubeBuffer, SceneCubes } from '../../../cubes/cubes.js';
 import { SceneFrame } from '../../../frame/frame.js';
-import { Scene } from '../../../scene/scene.js';
-import { SceneMesh } from '../../../mesh/mesh.js';
 import { SceneHeightfield } from '../../../heightfield/heightfield.js';
+import { SceneMesh } from '../../../mesh/mesh.js';
+import { Scene } from '../../../scene/scene.js';
 import type { SceneBounds } from '../../math/bounds.js';
 import type { SceneBoundsQueryOptions } from './bounds.js';
 import '../../../camera/define.js';
@@ -57,7 +61,7 @@ describe('scene playback bounds and camera fitting', () => {
   const playback = [
     {
       name: 'after publishing 100 changed boxes',
-      prepare({ boxes }: ReturnType<typeof createPlaybackFrame>) {
+      prepare: ({ boxes }: ReturnType<typeof createPlaybackFrame>) => {
         const edited = Array.from({ length: BOX_EDIT.count }, (_, index) => boxes.source.at(index).position);
         let x = 150;
         return () => {
@@ -69,7 +73,7 @@ describe('scene playback bounds and camera fitting', () => {
     },
     {
       name: 'after rotating their parent frame',
-      prepare({ frame }: ReturnType<typeof createPlaybackFrame>) {
+      prepare: ({ frame }: ReturnType<typeof createPlaybackFrame>) => {
         let yaw = 0.25;
         return () => {
           yaw = -yaw;
@@ -175,7 +179,7 @@ describe('published geometry bounds', () => {
         await bench('unchanged scene bounds', () => {
           let checksum = 0;
           for (let query = 0; query < QUERY_BATCH; query += 1) {
-            const bounds = scene.getBounds({ content: [scene] })!;
+            const bounds = required(scene.getBounds({ content: [scene] }), 'Expected get bounds.');
             checksum += bounds.maximum[0] + bounds.maximum[2];
           }
           return checksum;
@@ -197,7 +201,7 @@ describe('published geometry bounds', () => {
                     ? Math.floor(index / 3) % side
                     : index % 3 === 1
                       ? Math.floor(index / 3 / side)
-                      : heights[Math.floor(index / 3)]!
+                      : requiredAt(heights, Math.floor(index / 3))
                 ),
                 indices: Uint32Array.from({ length: Math.floor(count / 3) * 3 }, (_, index) => index)
               };

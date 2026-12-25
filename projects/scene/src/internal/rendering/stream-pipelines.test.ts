@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import type { SceneGPURenderPipelineDescriptor } from '../gpu/platform.js';
-import { createStreamPipelines, GRID_DEPTH_BIAS, LINE_PICK_SHADER } from './stream-pipelines.js';
-import { POLYLINE_WGSL } from '../math/polyline.js';
+
+import { requiredAt } from '../../../test/values.js';
 import { LINE_TOPOLOGY_WGSL } from '../algorithms/line-topology.js';
+import type { SceneGPURenderPipelineDescriptor } from '../gpu/platform.js';
+import { POLYLINE_WGSL } from '../math/polyline.js';
+import { createStreamPipelines, GRID_DEPTH_BIAS, LINE_PICK_SHADER } from './stream-pipelines.js';
 
 describe(createStreamPipelines.name, () => {
   it('should reserve positive depth bias while keeping every transparent pass read-only', () => {
@@ -53,7 +55,7 @@ describe(createStreamPipelines.name, () => {
     ]);
     expect(depthStencils.filter(depthStencil => depthStencil.depthBias === undefined)).toHaveLength(6);
     expect(shaderSources).toHaveLength(4);
-    for (const source of [shaderSources[0]!, shaderSources[3]!, LINE_PICK_SHADER]) {
+    for (const source of [requiredAt(shaderSources, 0), requiredAt(shaderSources, 3), LINE_PICK_SHADER]) {
       expect(source.split(POLYLINE_WGSL)).toHaveLength(2);
       expect(source.split(LINE_TOPOLOGY_WGSL)).toHaveLength(2);
     }

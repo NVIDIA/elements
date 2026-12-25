@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import type { Vec3 } from './types.js';
 
 export type ScenePrimitiveType = 'cone' | 'cube' | 'cylinder' | 'pyramid' | 'sphere';
@@ -96,7 +97,7 @@ const ICOSAHEDRON_FACES: ReadonlyArray<readonly [number, number, number]> = [
   [9, 8, 1]
 ];
 
-const PYRAMID_BASE: readonly Vec3[] = [
+const PYRAMID_BASE: readonly [Vec3, Vec3, Vec3, Vec3] = [
   [-0.5, -0.5, -0.5],
   [0.5, -0.5, -0.5],
   [0.5, 0.5, -0.5],
@@ -104,17 +105,12 @@ const PYRAMID_BASE: readonly Vec3[] = [
 ];
 const PYRAMID_NORMAL = 1 / Math.sqrt(5);
 const PYRAMID_SIDE_FACES: ReadonlyArray<{ readonly first: Vec3; readonly normal: Vec3; readonly second: Vec3 }> = [
-  { first: PYRAMID_BASE[0]!, second: PYRAMID_BASE[1]!, normal: [0, -2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
-  { first: PYRAMID_BASE[1]!, second: PYRAMID_BASE[2]!, normal: [2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] },
-  { first: PYRAMID_BASE[2]!, second: PYRAMID_BASE[3]!, normal: [0, 2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
-  { first: PYRAMID_BASE[3]!, second: PYRAMID_BASE[0]!, normal: [-2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] }
+  { first: PYRAMID_BASE[0], second: PYRAMID_BASE[1], normal: [0, -2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
+  { first: PYRAMID_BASE[1], second: PYRAMID_BASE[2], normal: [2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] },
+  { first: PYRAMID_BASE[2], second: PYRAMID_BASE[3], normal: [0, 2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
+  { first: PYRAMID_BASE[3], second: PYRAMID_BASE[0], normal: [-2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] }
 ];
-const PYRAMID_BOTTOM_CORNERS: readonly Vec3[] = [
-  PYRAMID_BASE[0]!,
-  PYRAMID_BASE[3]!,
-  PYRAMID_BASE[2]!,
-  PYRAMID_BASE[1]!
-];
+const PYRAMID_BOTTOM_CORNERS: readonly Vec3[] = [PYRAMID_BASE[0], PYRAMID_BASE[3], PYRAMID_BASE[2], PYRAMID_BASE[1]];
 
 /** Shared marker/model primitive tessellators. Their bytes are marker-compatible. */
 export function createPrimitiveGeometry(kind: PrimitiveKind): PrimitiveGeometry {
@@ -309,11 +305,11 @@ function appendCap(builder: GeometryBuilder, options: { radius: number; z: numbe
 function subdivideFaces(positions: Vec3[], faces: Array<[number, number, number]>): Array<[number, number, number]> {
   const midpointCache = new Map<string, number>();
   const nextFaces: Array<[number, number, number]> = [];
-  for (const [a, b, c] of faces) {
-    const ab = getMidpoint({ positions, cache: midpointCache, left: a, right: b });
-    const bc = getMidpoint({ positions, cache: midpointCache, left: b, right: c });
-    const ca = getMidpoint({ positions, cache: midpointCache, left: c, right: a });
-    nextFaces.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+  for (const [first, second, third] of faces) {
+    const ab = getMidpoint({ positions, cache: midpointCache, left: first, right: second });
+    const bc = getMidpoint({ positions, cache: midpointCache, left: second, right: third });
+    const ca = getMidpoint({ positions, cache: midpointCache, left: third, right: first });
+    nextFaces.push([first, ab, ca], [second, bc, ab], [third, ca, bc], [ab, bc, ca]);
   }
   return nextFaces;
 }
@@ -324,9 +320,9 @@ function getMidpoint(options: { positions: Vec3[]; cache: Map<string, number>; l
   if (cached !== undefined) {
     return cached;
   }
-  const a = options.positions[options.left] as Vec3;
-  const b = options.positions[options.right] as Vec3;
-  const midpoint: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const left = readInBounds(options.positions, options.left);
+  const right = readInBounds(options.positions, options.right);
+  const midpoint: Vec3 = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
   const index = options.positions.push(scaleToRadius(midpoint, 0.5)) - 1;
   options.cache.set(key, index);
   return index;
@@ -337,9 +333,9 @@ function scaleToRadius(vector: Vec3, radius: number): Vec3 {
   return [(vector[0] / length) * radius, (vector[1] / length) * radius, (vector[2] / length) * radius];
 }
 
-function triangleNormal(a: Vec3, b: Vec3, c: Vec3): Vec3 {
-  const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const ac: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+function triangleNormal(first: Vec3, second: Vec3, third: Vec3): Vec3 {
+  const ab: Vec3 = [second[0] - first[0], second[1] - first[1], second[2] - first[2]];
+  const ac: Vec3 = [third[0] - first[0], third[1] - first[1], third[2] - first[2]];
   return scaleToRadius(
     [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]],
     1
@@ -358,8 +354,8 @@ class GeometryBuilder {
     this.#vertices.push(...position, ...normal);
   }
 
-  triangle(a: number, b: number, c: number): void {
-    this.#indices.push(a, b, c);
+  triangle(first: number, second: number, third: number): void {
+    this.#indices.push(first, second, third);
   }
 
   quad(start: number): void {

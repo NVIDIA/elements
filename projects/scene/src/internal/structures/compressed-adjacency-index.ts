@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
+
 /** Immutable reverse adjacency in compressed sparse row form; targets are occurrence indices. */
 export class CompressedAdjacencyIndex {
   readonly #offsets: Uint32Array;
@@ -38,16 +40,16 @@ export class CompressedAdjacencyIndex {
 
   static *#count(vertices: Uint32Array, offsets: Uint32Array, chunkSize: number): Generator<void> {
     for (let index = 0; index < vertices.length; index += 1) {
-      const vertex = vertices[index]!;
+      const vertex = readInBounds(vertices, index);
       if (vertex >= offsets.length - 1) throw new RangeError('Adjacency vertices must be within capacity.');
-      offsets[vertex + 1] = offsets[vertex + 1]! + 1;
+      offsets[vertex + 1] = readInBounds(offsets, vertex + 1) + 1;
       if ((index + 1) % chunkSize === 0) yield;
     }
   }
 
   static *#prefix(offsets: Uint32Array, chunkSize: number): Generator<void> {
     for (let vertex = 0; vertex < offsets.length - 1; vertex += 1) {
-      offsets[vertex + 1] = offsets[vertex + 1]! + offsets[vertex]!;
+      offsets[vertex + 1] = readInBounds(offsets, vertex + 1) + readInBounds(offsets, vertex);
       if ((vertex + 1) % chunkSize === 0) yield;
     }
   }
@@ -56,8 +58,8 @@ export class CompressedAdjacencyIndex {
     const cursors = offsets.slice(0, -1);
     const targets = new Uint32Array(vertices.length);
     for (let index = 0; index < vertices.length; index += 1) {
-      const vertex = vertices[index]!;
-      const cursor = cursors[vertex]!;
+      const vertex = readInBounds(vertices, index);
+      const cursor = readInBounds(cursors, vertex);
       targets[cursor] = index;
       cursors[vertex] = cursor + 1;
       if ((index + 1) % chunkSize === 0) yield;
@@ -67,15 +69,15 @@ export class CompressedAdjacencyIndex {
 
   /** Caller supplies a valid vertex index; offsets delimit its target occurrences. */
   start(vertex: number): number {
-    return this.#offsets[vertex]!;
+    return readInBounds(this.#offsets, vertex);
   }
 
   end(vertex: number): number {
-    return this.#offsets[vertex + 1]!;
+    return readInBounds(this.#offsets, vertex + 1);
   }
 
   /** Caller supplies an offset between start and end. */
   target(offset: number): number {
-    return this.#targets[offset]!;
+    return readInBounds(this.#targets, offset);
   }
 }

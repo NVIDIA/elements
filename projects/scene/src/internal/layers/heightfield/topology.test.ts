@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from 'vitest';
-import { buildHeightfieldIndices, createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
+
+import { requiredAt } from '../../../../test/values.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import { prepareHeightfieldSampler } from './query.js';
+import { buildHeightfieldIndices, createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
 
 describe('heightfield topology', () => {
   it('samples the elevation of each rendered triangle at its centroid', () => {
@@ -20,7 +22,7 @@ describe('heightfield topology', () => {
       const vertices = [...indices.subarray(offset, offset + 3)];
       const x = vertices.reduce((sum, index) => sum + (index % grid.columns), 0) / 3;
       const y = vertices.reduce((sum, index) => sum + Math.floor(index / grid.columns), 0) / 3;
-      const height = vertices.reduce((sum, index) => sum + grid.heights[index]!, 0) / 3;
+      const height = vertices.reduce((sum, index) => sum + requiredAt(grid.heights, index), 0) / 3;
       expect(
         sampler.heightAt(grid.origin[0] + x * grid.spacing, grid.origin[1] + y * grid.spacing, 'triangle')
       ).toBeCloseTo(height, 12);

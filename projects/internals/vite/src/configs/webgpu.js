@@ -3,6 +3,7 @@ import process from 'node:process';
 import { libraryNodeTestConfig } from './test.node.js';
 
 const mode = process.env.WEBGPU_TEST_MODE ?? 'check';
+const output = mode === 'check' ? './coverage/webgpu' : './coverage/webgpu-' + mode;
 const testTimeout = new Map([
   ['check', 60_000],
   ['diagnostic', 120_000],
@@ -25,8 +26,8 @@ export const libraryWebGPUTestConfig = {
     maxConcurrency: 1,
     maxWorkers: 1,
     outputFile: {
-      json: './coverage/webgpu/summary.json',
-      junit: './coverage/webgpu/junit.xml'
+      json: output + '/summary.json',
+      junit: output + '/junit.xml'
     },
     retry: 0,
     testTimeout

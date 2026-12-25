@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { visitChunks } from '../../algorithms/chunk-traversal.js';
-import type { HeightfieldGrid } from './types.js';
 import { decodeUnorm8 } from '../../color/rgba8.js';
 import { writeGridNormal, type UniformScalarGrid } from '../../math/grid-gradient.js';
-import { createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
 import {
   beginPreparation,
   resumePreparation,
@@ -13,6 +11,9 @@ import {
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
+import { readInBounds } from '../../structures/dense-array.js';
+import { createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
+import type { HeightfieldGrid } from './types.js';
 
 const MAX_TYPED_ARRAY_LENGTH = 0xffff_ffff;
 const MAX_VERTEX_COUNT = Math.floor(MAX_TYPED_ARRAY_LENGTH / 4);
@@ -41,7 +42,8 @@ export function validateHeightfieldHeights(heights: Float32Array): void {
 
 /** Checks dimensions, array lengths, and allocation bounds before reading sample data. */
 export function validateHeightfieldGridShape(grid: HeightfieldGrid): void {
-  if (grid === null || typeof grid !== 'object') {
+  const input: unknown = grid;
+  if (input === null || typeof input !== 'object') {
     throw new RangeError('Grid must be an object.');
   }
   if (!Number.isFinite(grid.spacing) || grid.spacing <= 0) {
@@ -111,7 +113,7 @@ function validateDimension(value: number, name: 'rows' | 'columns'): void {
   }
 }
 
-function validateOrigin(origin: HeightfieldGrid['origin']): void {
+function validateOrigin(origin: unknown): void {
   if (origin === undefined) return;
   if (!Array.isArray(origin) || origin.length !== 2 || !Number.isFinite(origin[0]) || !Number.isFinite(origin[1])) {
     throw new RangeError('origin must contain exactly two finite numbers.');
@@ -167,7 +169,7 @@ function writePositions(grid: HeightfieldGrid, positions: Float32Array, start: n
       const offset = sample * 3;
       positions[offset] = originX + column * grid.spacing;
       positions[offset + 1] = originY + row * grid.spacing;
-      positions[offset + 2] = grid.heights[sample]!;
+      positions[offset + 2] = readInBounds(grid.heights, sample);
       sample += 1;
     }
     column = 0;
@@ -220,7 +222,7 @@ function prepareColors(
 function* buildColors(colors: Uint8Array, chunkSize = PREPARATION_CHUNK_SIZE): Generator<void, Float32Array, void> {
   const normalized = new Float32Array(colors.length);
   yield* visitChunks(colors.length, chunkSize, (start, end) => {
-    for (let index = start; index < end; index += 1) normalized[index] = decodeUnorm8(colors[index]!);
+    for (let index = start; index < end; index += 1) normalized[index] = decodeUnorm8(readInBounds(colors, index));
   });
   return normalized;
 }

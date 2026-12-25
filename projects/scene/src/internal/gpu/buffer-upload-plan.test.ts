@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { planBufferUploads, type BufferUploadPlanOptions } from './buffer-upload-plan.js';
+
+import { requiredAt } from '../../../test/values.js';
 import type { RangeInterval } from '../structures/range-interval.js';
+import { planBufferUploads, type BufferUploadPlanOptions } from './buffer-upload-plan.js';
 
 describe(planBufferUploads.name, () => {
   it('aligns, clips, sorts, and merges dirty bytes without changing the input', () => {
@@ -150,10 +152,10 @@ function minimumGroupingCost(ranges: readonly RangeInterval[], overhead: number)
   let minimum = Number.POSITIVE_INFINITY;
   for (let splits = 0; splits < 2 ** (ranges.length - 1); splits += 1) {
     let cost = 0;
-    let start = ranges[0]!.offset;
+    let start = requiredAt(ranges, 0).offset;
     for (let index = 0; index < ranges.length; index += 1) {
       if (index === ranges.length - 1 || (splits & (1 << index)) !== 0) {
-        cost += ranges[index]!.offset + ranges[index]!.size - start + overhead;
+        cost += requiredAt(ranges, index).offset + requiredAt(ranges, index).size - start + overhead;
         start = ranges[index + 1]?.offset ?? 0;
       }
     }

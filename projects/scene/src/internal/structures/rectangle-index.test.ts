@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
 import { RectangleIndex, type RectangleBounds } from './rectangle-index.js';
 
 function candidates(index: RectangleIndex, bounds: RectangleBounds): number[] {
@@ -81,7 +83,7 @@ describe(RectangleIndex.name, () => {
         return [x, y, x + random() * 10, y + random() * 10];
       };
       const reference: Array<RectangleBounds | undefined> = Array.from({ length: count }, rectangle);
-      const index = new RectangleIndex(reference.map(bounds => bounds!));
+      const index = new RectangleIndex(reference.map(bounds => required(bounds, 'Expected bounds.')));
       expect(index.byteLength).toBe(count * 64);
       for (let step = 0; step < 150; step += 1) {
         const slot = Math.floor(random() * count);

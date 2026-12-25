@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import { compileHeightfield, prepareHeightfield } from './compile.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
@@ -24,7 +27,7 @@ describe('heightfield compilation', () => {
         let checksum = 0;
         for (let index = 0; index < batch; index += 1) {
           const result = compileHeightfield(grid);
-          checksum += result.indices.length + result.normals[17]!;
+          checksum += result.indices.length + requiredAt(result.normals, 17);
         }
         return checksum;
       }).run(options);
@@ -38,15 +41,15 @@ describe('heightfield compilation', () => {
           let checksum = 0;
           for (let index = 0; index < batch; index += 1) {
             const result = compileHeightfield(colored);
-            checksum += result.indices.length + result.colors![17]!;
+            checksum += result.indices.length + requiredAt(required(result.colors, 'Expected colors.'), 17);
           }
           return checksum;
         };
         const scheduled = async () => {
           let checksum = 0;
           for (let index = 0; index < batch; index += 1) {
-            const result = (await prepareHeightfield(colored, context))!;
-            checksum += result.indices.length + result.colors![17]!;
+            const result = required(await prepareHeightfield(colored, context), 'Expected prepare heightfield.');
+            checksum += result.indices.length + requiredAt(required(result.colors, 'Expected colors.'), 17);
           }
           return checksum;
         };

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { ArrayBackedLinkedList } from './array-backed-linked-list.js';
 
 function indices(list: ArrayBackedLinkedList): number[] {
@@ -64,14 +66,16 @@ describe(ArrayBackedLinkedList.name, () => {
     let step = 0;
     while (reference.length > 0) {
       const offset = (step++ * 37) % reference.length;
-      const removed = reference.splice(offset, 1)[0]!;
+      const removed = requiredAt(reference.splice(offset, 1), 0);
       expect(list.remove(removed)).toBe(true);
       expect(list.size).toBe(reference.length);
       expect(list.first).toBe(reference[0] ?? -1);
       expect(indices(list)).toEqual(reference);
       for (let index = 0; index < reference.length; index += 1) {
-        expect(list.previous(reference[index]!)).toBe(reference[(index + reference.length - 1) % reference.length]);
-        expect(list.next(reference[index]!)).toBe(reference[(index + 1) % reference.length]);
+        expect(list.previous(requiredAt(reference, index))).toBe(
+          reference[(index + reference.length - 1) % reference.length]
+        );
+        expect(list.next(requiredAt(reference, index))).toBe(reference[(index + 1) % reference.length]);
       }
       expect(list.next(removed)).toBe(-1);
       expect(list.previous(removed)).toBe(-1);

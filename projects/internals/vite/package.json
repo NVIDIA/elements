@@ -23,7 +23,11 @@
     "./plugins/*.js": "./src/plugins/*.js",
     "./runners/*.js": "./src/runners/*.js",
     "./setup/*.js": "./src/setup/*.js",
-    "./configs/*.js": "./src/configs/*.js"
+    "./configs/*.js": "./src/configs/*.js",
+    "./performance": {
+      "types": "./src/runners/performance.d.ts",
+      "default": "./src/runners/performance.js"
+    }
   },
   "dependencies": {
     "@lit-labs/ssr": "catalog:",
@@ -69,7 +73,9 @@
     "test": {
       "command": "node --test 'src/**/*.test.js'",
       "files": [
-        "src/**/*.js"
+        "src/**/*.js",
+        "src/**/*.d.ts",
+        "package.json"
       ],
       "output": []
     }

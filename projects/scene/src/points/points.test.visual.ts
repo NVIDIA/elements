@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('scene points visual runtime', () => {
@@ -153,10 +154,10 @@ describe('scene points visual runtime', () => {
         })
     );
 
-    expect(bounds?.pixel).toBeGreaterThanOrEqual(63);
-    expect(bounds?.pixel).toBeLessThanOrEqual(65);
-    expect(bounds?.world).toBeGreaterThanOrEqual(127);
-    expect(bounds?.world).toBeLessThanOrEqual(129);
-    expect(bounds?.worldHit).toEqual({ index: 0, layer: 'world' });
+    expect(bounds.pixel).toBeGreaterThanOrEqual(63);
+    expect(bounds.pixel).toBeLessThanOrEqual(65);
+    expect(bounds.world).toBeGreaterThanOrEqual(127);
+    expect(bounds.world).toBeLessThanOrEqual(129);
+    expect(bounds.worldHit).toEqual({ index: 0, layer: 'world' });
   });
 });

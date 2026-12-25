@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { getWebGPUTestMode, WebGPUTestRunner, type WebGPUTestSession } from '@internals/vite/webgpu';
+import { requiredAt } from '../../../test/values.js';
 import {
   LINE_TOPOLOGY_CODE,
   LINE_TOPOLOGY_WGSL,
@@ -33,7 +34,7 @@ const bindings = /* wgsl */ `
 
 describe.runIf(getWebGPUTestMode() === 'check')('shared numeric shader kernels', () => {
   const runner = new WebGPUTestRunner({
-    harnessPath: 'performance/webgpu/index.html',
+    fixture: 'test/fixtures/webgpu/workload.ts',
     projectRoot: resolve(import.meta.dirname, '../../..'),
     mode: 'check'
   });
@@ -98,7 +99,7 @@ ${LINE_TOPOLOGY_WGSL}
 
   test('executes half-space support rejection at and immediately around float32 boundaries', async () => {
     const step = 2 ** -23;
-    const pairs = [
+    const pairs: [number, number][] = [
       [-1, 1],
       [-1 - step, 1],
       [-1 + step, 1],
@@ -121,7 +122,7 @@ ${FRUSTUM_WGSL}
       outputLength: pairs.length,
       workgroups: pairs.length
     });
-    expect(actual).toEqual(pairs.map(([distance, support]) => Number(isOutsideHalfSpace(distance!, support!))));
+    expect(actual).toEqual(pairs.map(([distance, support]) => Number(isOutsideHalfSpace(distance, support))));
     expect(session.errors).toEqual([]);
   });
 
@@ -217,7 +218,7 @@ ${POLYLINE_WGSL}
     for (const [index, fixture] of fixtures.entries()) {
       const expected = expectedJoinVertices(fixture.offsets, 2);
       expect(actual.slice(index * 18, index * 18 + 18), fixture.name).toEqual(
-        expected.map(value => expect.closeTo(value, 5))
+        expected.map((value): unknown => expect.closeTo(value, 5))
       );
     }
     expect(session.errors).toEqual([]);
@@ -257,14 +258,14 @@ ${POLYLINE_WGSL}
     for (const [index, fixture] of fixtures.entries()) {
       const expected = expectedJoinVertices(fixture.offsets, 3);
       expect(actual.slice(index * 24, index * 24 + 24), fixture.name).toEqual(
-        expected.map(value => expect.closeTo(value, 5))
+        expected.map((value): unknown => expect.closeTo(value, 5))
       );
     }
     expect(session.errors).toEqual([]);
   });
 
   test('keeps the miter limit inclusive and defines bevel tips for cancelling side vectors', async () => {
-    const fixtures = [
+    const fixtures: { first: [number, number]; second: [number, number]; expected: [number, number][] }[] = [
       {
         first: [1, 0],
         second: [-0.875, Math.sqrt(15) / 8],
@@ -307,7 +308,7 @@ ${POLYLINE_WGSL}
     });
     expectCloseTo(
       actual,
-      fixtures.flatMap(fixture => fixture.expected.flatMap(([x, y]) => [x!, y!, x!, y!, 0]))
+      fixtures.flatMap(fixture => fixture.expected.flatMap(([x, y]) => [x, y, x, y, 0]))
     );
     expect(session.errors).toEqual([]);
   });
@@ -317,10 +318,10 @@ ${POLYLINE_WGSL}
     const inputs = new Float32Array(count * 8);
     const expected: number[] = [];
     for (let index = 0; index < count; index += 1) {
-      const q = normalizeQuaternion([(index % 7) - 3, (index % 5) - 2, (index % 3) - 1, 1]);
+      const rotation = normalizeQuaternion([(index % 7) - 3, (index % 5) - 2, (index % 3) - 1, 1]);
       const vector: Vec3 = [index / 8, -2, index % 5];
-      inputs.set([...q, ...vector, 0], index * 8);
-      expected.push(...rotateVectorByQuaternion(vector, q), 0);
+      inputs.set([...rotation, ...vector, 0], index * 8);
+      expected.push(...rotateVectorByQuaternion(vector, rotation), 0);
     }
     const code = /* wgsl */ `${bindings}
 ${ROTATE_BY_QUATERNION_WGSL}
@@ -347,7 +348,7 @@ ${ROTATE_BY_QUATERNION_WGSL}
       [1e-20, 2, -4]
     ];
     const fixtures = [PRIMITIVE_ENCLOSING_RADII.cube, PRIMITIVE_ENCLOSING_RADII.arrow].flatMap(unitRadius =>
-      scales.map(scale => [unitRadius, ...scale])
+      scales.map(scale => [unitRadius, ...scale] as const)
     );
     const code = /* wgsl */ `${bindings}
 ${SCALED_ENCLOSING_RADIUS_WGSL}
@@ -364,9 +365,7 @@ ${SCALED_ENCLOSING_RADIUS_WGSL}
     });
     expectCloseTo(
       actual,
-      fixtures.map(([unitRadius, scaleX, scaleY, scaleZ]) =>
-        scaledEnclosingRadius(unitRadius!, scaleX!, scaleY!, scaleZ!)
-      )
+      fixtures.map(([unitRadius, scaleX, scaleY, scaleZ]) => scaledEnclosingRadius(unitRadius, scaleX, scaleY, scaleZ))
     );
     expect(session.errors).toEqual([]);
   });
@@ -478,7 +477,7 @@ function frustumSphereFixtures(): FrustumSphereFixture[] {
     for (const radius of [0, 0.25]) {
       for (const delta of [-(2 ** -22), 0, 2 ** -22]) {
         const center: Vec3 = [...point];
-        center[axis] = center[axis]! + direction * (radius + delta);
+        center[axis] = requiredAt(center, axis) + direction * (radius + delta);
         fixtures.push({ transform: identityMat4(), center, radius, visible: delta <= 0 });
       }
     }
@@ -494,7 +493,7 @@ function transformedFrustumSpheres(): FrustumSphereFixture[] {
     new Float32Array(16)
   ];
   return Array.from({ length: 512 }, (_, index) => {
-    const transform = transforms[index % transforms.length]!;
+    const transform = requiredAt(transforms, index % transforms.length);
     const center: Vec3 = [(((index * 13) % 37) - 18) / 4, (((index * 7) % 29) - 14) / 4, -((index * 11) % 53) / 4];
     const radius = (index % 5) / 8;
     return { transform, center, radius, visible: referenceSphereVisible(transform, center, radius) };
@@ -512,12 +511,19 @@ function referenceSphereVisible(transform: Matrix4, center: Readonly<Vec3>, radi
   const gradients = axes.map(axis => clipDistances(multiplyMat4Vec4(transform, axis)));
   return distances.every(
     (distance, plane) =>
-      distance + radius * Math.hypot(gradients[0]![plane]!, gradients[1]![plane]!, gradients[2]![plane]!) >= 0
+      distance +
+        radius *
+          Math.hypot(
+            requiredAt(requiredAt(gradients, 0), plane),
+            requiredAt(requiredAt(gradients, 1), plane),
+            requiredAt(requiredAt(gradients, 2), plane)
+          ) >=
+      0
   );
 }
 
-function clipDistances([x, y, z, w]: readonly number[]): number[] {
-  return [w! + x!, w! - x!, w! + y!, w! - y!, z!, w! - z!];
+function clipDistances([x, y, z, w]: readonly [number, number, number, number]): number[] {
+  return [w + x, w - x, w + y, w - y, z, w - z];
 }
 
 interface ScreenJoinFixture {
@@ -756,14 +762,14 @@ function worldJoinFixtures(): readonly WorldJoinFixture[] {
 
 function expectedJoinVertices(offsets: readonly (readonly number[])[] | undefined, dimension: 2 | 3): number[] {
   if (!offsets) return Array<number>(6 * (dimension + 1)).fill(0);
-  const miter = offsets[0]!.some(value => value !== 0);
+  const miter = requiredAt(offsets, 0).some(value => value !== 0);
   const inner = miter ? [Array<number>(dimension).fill(0), offsets[2], offsets[1]] : [undefined, undefined, undefined];
   return [...offsets, ...inner].flatMap(offset => (offset ? [...offset, 1] : Array<number>(dimension + 1).fill(0)));
 }
 
 function expectCloseTo(actual: readonly number[], expected: readonly number[]): void {
   expect(actual).toHaveLength(expected.length);
-  actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 5));
+  actual.forEach((value, index) => expect(value).toBeCloseTo(requiredAt(expected, index), 5));
 }
 
 function lineTopologyFixtures() {

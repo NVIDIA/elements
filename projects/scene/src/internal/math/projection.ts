@@ -19,9 +19,9 @@ interface ProjectionRay {
 /** Builds a right-handed view matrix from a world-from-optical-camera pose: right, down, forward. */
 export function createCameraViewMatrix(pose: ScenePose): PreciseMat4 {
   const worldFromCamera = composePreciseMat4(pose.position, normalizeQuaternion(pose.orientation));
-  const right: Vec3 = [worldFromCamera[0]!, worldFromCamera[1]!, worldFromCamera[2]!];
-  const down: Vec3 = [worldFromCamera[4]!, worldFromCamera[5]!, worldFromCamera[6]!];
-  const forward: Vec3 = [worldFromCamera[8]!, worldFromCamera[9]!, worldFromCamera[10]!];
+  const right: Vec3 = [worldFromCamera[0], worldFromCamera[1], worldFromCamera[2]];
+  const down: Vec3 = [worldFromCamera[4], worldFromCamera[5], worldFromCamera[6]];
+  const forward: Vec3 = [worldFromCamera[8], worldFromCamera[9], worldFromCamera[10]];
   const up: Vec3 = [-down[0], -down[1], -down[2]];
   return new Float64Array([
     right[0],

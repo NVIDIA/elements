@@ -54,9 +54,7 @@ export function copyPickHit(result: ScenePickResult): ScenePickHit {
     throw new TypeError('Pick layer must be an Element.');
   }
   const position = result.worldPosition;
-  if (position.length !== 3 || position.some(value => !Number.isFinite(value))) {
-    throw new RangeError('Pick world position must contain three finite values.');
-  }
+  assertPickPosition(position);
   return Object.freeze({
     clientX: result.clientX,
     clientY: result.clientY,
@@ -66,6 +64,12 @@ export function copyPickHit(result: ScenePickResult): ScenePickHit {
     target: copyPickTarget(result.target),
     worldPosition: Object.freeze<Vec3>([position[0], position[1], position[2]])
   });
+}
+
+function assertPickPosition(position: readonly number[]): void {
+  if (position.length !== 3 || position.some(value => !Number.isFinite(value))) {
+    throw new RangeError('Pick world position must contain three finite values.');
+  }
 }
 
 function createPickRequest(canvas: HTMLCanvasElement, clientX: number, clientY: number): ScenePickRequest | undefined {

@@ -42,6 +42,7 @@ test('requires sibling unit tests for TypeScript implementations', t => {
         'run.test.lighthouse.ts',
         'run.test.bench.ts',
         'run.test.webgpu.ts',
+        'run.test.performance.ts',
         'run.test.render.ts',
         'run.examples.ts',
         'test/helper.ts',

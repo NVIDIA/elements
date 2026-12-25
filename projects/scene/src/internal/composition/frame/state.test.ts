@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { updateFrameRegistry } from './registry.js';
+
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
+import { registerSceneRenderNotifications } from '../scene/notifications.js';
+import { updateFrameRegistry } from './registry.js';
 import {
   clearFrameTransform,
   FrameEvaluation,
@@ -19,7 +21,6 @@ import {
   setFrameReference,
   setFrameTransform
 } from './state.js';
-import { registerSceneRenderNotifications } from '../scene/notifications.js';
 
 describe('frame reference state', () => {
   it('notifies only when the authored reference changes, including detachment', () => {
@@ -69,7 +70,9 @@ describe('frame reference state', () => {
     try {
       for (const value of ['tool', ' tool ', '', null]) setFrameReference(element, value);
       for (const value of [undefined, 0, {}, ['tool']]) {
-        expect(() => Reflect.apply(setFrameReference, undefined, [element, value])).toThrow(TypeError);
+        expect(() => {
+          Reflect.apply(setFrameReference, undefined, [element, value]);
+        }).toThrow(TypeError);
       }
       expect(getFrameReference(element)).toBeNull();
       expect(changes).toEqual(['tool', ' tool ', '', null]);

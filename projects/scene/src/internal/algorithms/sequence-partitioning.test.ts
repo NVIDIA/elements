@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
 import { mapSequenceSourceRanges, partitionSequence, type SequencePartitionOptions } from './sequence-partitioning.js';
 
 interface SequenceSourceRange {
@@ -50,7 +52,7 @@ describe(partitionSequence.name, () => {
     ]);
     const complete = collectPartitions({ count: 10, capacity: 4, before: 1, after: 1 });
     expect(complete.at(-1)?.count).toBe(3);
-    expect(expandWindow(complete.at(-1)!)).toEqual([6, 7, 8, 9]);
+    expect(expandWindow(required(complete.at(-1), 'Expected final window.'))).toEqual([6, 7, 8, 9]);
   });
 
   it('wraps both ends while keeping source ranges in target order', () => {

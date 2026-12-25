@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
@@ -48,7 +48,7 @@ const meshTriangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
 describe(Scene.metadata.tag, () => {
   const fixtures: HTMLElement[] = [];
-  let consoleError: ReturnType<typeof vi.spyOn> | undefined;
+  let consoleError: MockInstance | undefined;
 
   afterEach(() => {
     fixtures.forEach(removeFixture);
@@ -517,12 +517,10 @@ describe(Scene.metadata.tag, () => {
 
       const perspective = projection === 'perspective';
       const point = required(element.getClientPoint([12, -19, 34]), 'Expected projected point.');
-      expect(point).toEqual({
-        clientX: expect.closeTo(perspective ? 135 : 160),
-        clientY: expect.closeTo(perspective ? 82.5 : 95),
-        depth: expect.closeTo(perspective ? 0.625 : 0.25),
-        visibility: 'visible'
-      });
+      expect(point.clientX).toBeCloseTo(perspective ? 135 : 160);
+      expect(point.clientY).toBeCloseTo(perspective ? 82.5 : 95);
+      expect(point.depth).toBeCloseTo(perspective ? 0.625 : 0.25);
+      expect(point.visibility).toBe('visible');
       expect(Object.isFrozen(point)).toBe(true);
       const ray = required(element.getRay(point.clientX, point.clientY), 'Expected world ray.');
       expect(ray.origin).toEqual([
@@ -648,9 +646,7 @@ describe(Scene.metadata.tag, () => {
     layer.publish();
     await drainSceneTicks(animation, element);
     expect(device.submissions).toHaveLength(submissions + 1);
-    expect(renderedItems(render)).toContainEqual(
-      expect.objectContaining({ data: expect.objectContaining({ count: 0 }) })
-    );
+    expect(renderedItems(render).find(item => item.layer === layer)).toMatchObject({ data: { count: 0 } });
 
     layer.publish();
     await drainSceneTicks(animation, element);
@@ -708,7 +704,7 @@ describe(Scene.metadata.tag, () => {
     `);
     const camera = element.querySelector<SceneCamera>('nve-scene-camera');
     const frame = element.querySelector<HTMLElement>('nve-scene-frame');
-    const points = element.querySelector<HTMLElement>('nve-scene-points');
+    const points = element.querySelector('nve-scene-points');
     if (!camera || !frame || !points || !resizeCallback) throw new Error('Expected wake fixtures.');
     const notifyResize = resizeCallback;
     gpu.resolveNextDevice();
@@ -726,7 +722,7 @@ describe(Scene.metadata.tag, () => {
     };
 
     await expectWake(() => {
-      Reflect.get(points, 'publish').call(points);
+      points.publish();
     });
     await expectWake(async () => {
       Reflect.set(points, 'size', 7);
@@ -1332,6 +1328,7 @@ describe(Scene.metadata.tag, () => {
 
   it('should use the safe WebGPU-unavailable message for a non-Error initialization rejection', async () => {
     configureSceneTesting({
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- Exercise a non-Error from a browser adapter.
       requestAdapter: async () => Promise.reject('adapter rejected')
     });
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -1518,22 +1515,22 @@ describe(Scene.metadata.tag, () => {
     const state = element.cameraState;
     (state.pose.position as Vec3)[0] = 12;
     expect(element.cameraState.pose.position[0]).not.toBe(12);
-    expect(Object.getOwnPropertyDescriptor(Scene.prototype, 'cameraState')?.set).toBeUndefined();
+    expect(Object.getOwnPropertyDescriptor(Scene.prototype, 'cameraState')).toMatchObject({ set: undefined });
     const canvas = element.shadowRoot?.querySelector('canvas');
     if (!canvas) throw new Error('Expected canvas.');
-    const changes: CustomEvent[] = [];
-    element.addEventListener('nve-scene-camera-change', event => changes.push(event as CustomEvent));
+    const changes: HTMLElementEventMap['nve-scene-camera-change'][] = [];
+    element.addEventListener('nve-scene-camera-change', event => changes.push(event));
     element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: '+' }));
     await waitForAnimationFrames(2);
     expect(changes).toHaveLength(1);
     expect(changes[0]?.bubbles).toBe(true);
     expect(changes[0]?.composed).toBe(true);
     expect(changes[0]?.cancelable).toBe(false);
-    expect(changes[0]?.detail).toMatchObject({
-      source: 'keyboard',
-      cameraState: { pose: { position: expect.any(Array), orientation: expect.any(Array) } }
-    });
-    required(changes[0], 'Expected camera change event.').detail.cameraState.pose.position[0] = 999;
+    const { detail } = required(changes[0], 'Expected camera change event.');
+    expect(detail.source).toBe('keyboard');
+    expect(detail.cameraState.pose.position).toBeInstanceOf(Array);
+    expect(detail.cameraState.pose.orientation).toBeInstanceOf(Array);
+    expect(Reflect.set(detail.cameraState.pose.position, 0, 999)).toBe(true);
     expect(element.cameraState.pose.position[0]).not.toBe(999);
     expect(camera.distance).toBeCloseTo(30 / 1.1);
   });
@@ -1555,8 +1552,8 @@ describe(Scene.metadata.tag, () => {
     });
 
     const before = element.cameraState;
-    const changes: CustomEvent[] = [];
-    element.addEventListener('nve-scene-camera-change', event => changes.push(event as CustomEvent));
+    const changes: HTMLElementEventMap['nve-scene-camera-change'][] = [];
+    element.addEventListener('nve-scene-camera-change', event => changes.push(event));
     element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }));
     const canvas = element.shadowRoot?.querySelector('canvas');
     if (!canvas) throw new Error('Expected canvas.');
@@ -1802,8 +1799,8 @@ describe(Scene.metadata.tag, () => {
         <nve-scene-points frame="target"></nve-scene-points>
       </nve-scene>
     `);
-    const points = element.querySelector('nve-scene-points')!;
-    const target = element.querySelector('nve-scene-frame')!;
+    const points = required(element.querySelector('nve-scene-points'), 'Expected nve-scene-points.');
+    const target = required(element.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.');
     const unresolved: unknown[] = [];
     element.addEventListener('nve-scene-error', event => {
       if (event.detail.code === 'frame-unresolved') unresolved.push(event.detail.element);
@@ -1921,7 +1918,7 @@ describe(Scene.metadata.tag, () => {
     expect(canvas.style.touchAction).toBe('none');
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
     const sources: string[] = [];
-    element.addEventListener('nve-scene-camera-change', event => sources.push((event as CustomEvent).detail.source));
+    element.addEventListener('nve-scene-camera-change', event => sources.push(event.detail.source));
     const initialTheta = camera.azimuth;
     element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }));
     await waitForAnimationFrames(2);
@@ -2092,7 +2089,7 @@ describe(Scene.metadata.tag, () => {
       (2 * initial.distance * Math.tan(camera.projection === 'perspective' ? camera.verticalFieldOfView / 2 : 0.5)) /
       100;
     const source: string[] = [];
-    element.addEventListener('nve-scene-camera-change', event => source.push((event as CustomEvent).detail.source));
+    element.addEventListener('nve-scene-camera-change', event => source.push(event.detail.source));
 
     const down = new PointerEvent('pointerdown', {
       bubbles: true,
@@ -2785,7 +2782,7 @@ async function waitForAnimationFrames(count: number): Promise<void> {
 }
 
 class ManualAnimationFrames {
-  #callbacks = new Map<number, FrameRequestCallback>();
+  readonly #callbacks = new Map<number, FrameRequestCallback>();
   #nextHandle = 1;
 
   get pendingCount(): number {
@@ -2803,6 +2800,10 @@ class ManualAnimationFrames {
     this.#callbacks.delete(handle);
   }
 
+  hasPendingFrames(): boolean {
+    return this.#callbacks.size > 0;
+  }
+
   flush(): void {
     const callbacks = [...this.#callbacks.values()];
     this.#callbacks.clear();
@@ -2814,9 +2815,9 @@ async function drainSceneTicks(animation: ManualAnimationFrames, scene: Scene): 
   for (let attempt = 0; attempt < 20; attempt += 1) {
     await Promise.resolve();
     await scene.updateComplete;
-    if (animation.pendingCount === 0) {
+    if (!animation.hasPendingFrames()) {
       await Promise.resolve();
-      if (animation.pendingCount === 0) return;
+      if (!animation.hasPendingFrames()) return;
     }
     animation.flush();
   }

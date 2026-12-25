@@ -23,11 +23,15 @@ async function comparePixels(session: WebGPUTestSession, baseline: number[]) {
           return context.getImageData(0, 0, canvas.width, canvas.height).data;
         })
       );
+      const [before, after] = pixels;
+      if (!before || !after || before.length !== after.length) throw new Error('Expected two matching image sizes.');
+      const first = new DataView(before.buffer, before.byteOffset, before.byteLength);
+      const second = new DataView(after.buffer, after.byteOffset, after.byteLength);
       let changed = 0;
       let foreground = 0;
-      for (let index = 0; index < pixels[0]!.length; index += 4) {
-        if (pixels[0]![index]! > 10) foreground += 1;
-        if ([0, 1, 2].some(channel => Math.abs(pixels[0]![index + channel]! - pixels[1]![index + channel]!) > 2))
+      for (let index = 0; index < before.length; index += 4) {
+        if (first.getUint8(index) > 10) foreground += 1;
+        if ([0, 1, 2].some(channel => Math.abs(first.getUint8(index + channel) - second.getUint8(index + channel)) > 2))
           changed += 1;
       }
       return { changed, foreground };
@@ -39,7 +43,7 @@ async function comparePixels(session: WebGPUTestSession, baseline: number[]) {
 describe.runIf(getWebGPUTestMode() === 'check')('lighting across frame and instance poses', () => {
   const runner = new WebGPUTestRunner({
     projectRoot: resolve(import.meta.dirname, '../../..'),
-    harnessPath: 'performance/webgpu/frame-lighting.html',
+    fixture: 'test/fixtures/webgpu/frame-lighting.ts',
     mode: 'check'
   });
   beforeAll(async () => runner.open());

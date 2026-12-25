@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { scaledEnclosingRadius } from '../../math/bounds.js';
+import { classifyAabbFrustum, type AabbBounds, type FrustumRelation } from '../../math/frustum.js';
+import { multiplyMat4Into } from '../../math/mat4.js';
+import type { Matrix4 } from '../../math/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import type { Matrix4 } from '../../math/types.js';
-import { multiplyMat4Into } from '../../math/mat4.js';
-import { scaledEnclosingRadius } from '../../math/bounds.js';
-import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
-import { classifyAabbFrustum, type AabbBounds, type FrustumRelation } from '../../math/frustum.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
+import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
 
 const BLOCK_SIZE = 256;
 const FACE_ALPHA_OFFSET = getFieldOffset(MARKER, 'color') + 3;
@@ -31,7 +31,7 @@ type MarkerFrustumRelation = FrustumRelation;
  */
 export class MarkerBoundsIndex {
   #blocks = new BoundsSegmentTree();
-  #queryBounds = new Float64Array(6);
+  readonly #queryBounds = new Float64Array(6);
   #recordBounds = new Float64Array(6);
   readonly #unitRadius: number;
 
@@ -148,7 +148,7 @@ export class MarkerBoundsIndex {
 
 /** Allocation-free local-AABB classification against a WebGPU clip-space frustum. */
 export class MarkerBoundsClassifier {
-  #transform = new Float64Array(16);
+  readonly #transform = new Float64Array(16);
 
   classify(bounds: MarkerBounds | null | undefined, viewProjection: Matrix4, frame: Matrix4): MarkerFrustumRelation {
     if (bounds === undefined) return 'intersecting';

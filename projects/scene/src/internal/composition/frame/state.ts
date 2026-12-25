@@ -6,7 +6,7 @@ import { FRAME_UNRESOLVED } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
-import type { Mat4, PreciseMat4, ScenePose, Vec3 } from '../../math/types.js';
+import type { Mat4, Mat4Components, PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
 import { ParentEvaluation } from '../../structures/parent-evaluation.js';
 import { captureJointConnections, reportJointConnections } from '../joint/connections.js';
 import { notifyOwningScene } from '../scene/notifications.js';
@@ -15,8 +15,10 @@ import { getLocalOpacity } from './opacity.js';
 import { invalidatePointCache } from './point-cache.js';
 import { resolveFrameName } from './registry.js';
 
+type FrameMatrix = PreciseMat4 & Mat4Components;
+
 interface FrameTransform extends ScenePose {
-  readonly localMatrix: PreciseMat4;
+  readonly localMatrix: FrameMatrix;
 }
 
 interface FrameState {
@@ -32,7 +34,7 @@ const frameStates = new WeakMap<HTMLElement, FrameState>();
 /** Memoizes DOM ancestry for one synchronous render snapshot. Create a new instance after edits. */
 export class FrameEvaluation {
   #opacity?: ParentEvaluation<HTMLElement, number>;
-  #matrices?: ParentEvaluation<HTMLElement, PreciseMat4 | null>;
+  #matrices?: ParentEvaluation<HTMLElement, FrameMatrix | null>;
   #validity?: ParentEvaluation<HTMLElement, boolean>;
   #visibility?: ParentEvaluation<HTMLElement, boolean>;
   #domVisibility?: ParentEvaluation<HTMLElement, boolean>;
@@ -45,7 +47,7 @@ export class FrameEvaluation {
   }
 
   /** Returns a shared world matrix, or null for an invalid chain. Treat returned matrices as read-only. */
-  getWorldMatrix(element: HTMLElement): PreciseMat4 | null {
+  getWorldMatrix(element: HTMLElement): FrameMatrix | null {
     this.#initializeFor(element);
     this.#matrices ??= new ParentEvaluation({
       getParent: ancestor => this.#getParent(ancestor),
@@ -119,7 +121,7 @@ export class FrameEvaluation {
     return parent?.localName === 'nve-scene' ? undefined : (parent ?? undefined);
   }
 
-  #compose(element: HTMLElement, parent: PreciseMat4 | null): PreciseMat4 | null {
+  #compose(element: HTMLElement, parent: FrameMatrix | null): FrameMatrix | null {
     if (!parent) return null;
     const state = frameStates.get(element);
     if (state) {
@@ -218,7 +220,7 @@ export function getFrameWorldMatrix(frame: HTMLElement): Mat4 {
 }
 
 /** Resolves the world matrix without truncating translations to GPU precision. */
-export function getFrameWorldMatrixPrecise(frame: HTMLElement): PreciseMat4 {
+export function getFrameWorldMatrixPrecise(frame: HTMLElement): FrameMatrix {
   const matrix = new FrameEvaluation().getWorldMatrix(frame);
   if (!matrix) {
     throw new DOMException('The frame or one of its ancestors has an invalid transform.', 'InvalidStateError');
@@ -246,27 +248,29 @@ function getNamedFrameElement(scene: HTMLElement, name: string, context: HTMLEle
     : undefined;
 }
 
-function normalizeFrameTransform(value: ScenePose): FrameTransform {
+function normalizeFrameTransform(value: unknown): FrameTransform {
   if (typeof value !== 'object' || value === null) {
     throw new TypeError('Frame transform must be an object.');
   }
   if (Reflect.has(value, 'stamp')) {
     throw new TypeError('Frame transforms do not accept timestamps.');
   }
-  const position = Reflect.get(value, 'position');
-  const orientation = Reflect.get(value, 'orientation');
+  const position: unknown = Reflect.get(value, 'position');
+  const orientation: unknown = Reflect.get(value, 'orientation');
   assertNumberTuple(position, 3, 'Position');
   assertNumberTuple(orientation, 4, 'Orientation');
-  const translation = [...position] as Vec3;
+  const translation: Vec3 = [...position];
   const rotation = normalizeQuaternion(orientation);
   return { position: translation, orientation: rotation, localMatrix: composePreciseMat4(translation, rotation) };
 }
 
-function assertNumberTuple(value: unknown, length: number, label: string): asserts value is number[] {
+function assertNumberTuple(value: unknown, length: 3, label: string): asserts value is Vec3;
+function assertNumberTuple(value: unknown, length: 4, label: string): asserts value is Quaternion;
+function assertNumberTuple(value: unknown, length: 3 | 4, label: string): void {
   if (!Array.isArray(value) || value.length !== length || value.some(item => typeof item !== 'number')) {
     throw new TypeError(`${label} must contain exactly ${length} numbers.`);
   }
-  if (value.some(item => !Number.isFinite(item))) {
+  if (value.findIndex(item => !Number.isFinite(item)) >= 0) {
     throw new RangeError(`${label} components must be finite.`);
   }
 }

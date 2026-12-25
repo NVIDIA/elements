@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
+import { requiredAt } from '../../test/values.js';
 
 describe('scene gridlines visual runtime', () => {
   test('updates default colors on theme switches and resolves live stylesheet variables', async () => {
@@ -208,12 +210,12 @@ describe('scene gridlines visual runtime', () => {
       expect(transparent[0]).toEqual([0, 255, 0]);
       expect(transparent[1]).toEqual([0, 0, 255]);
       expect(translucent[1]).toEqual([0, 255, 0]);
-      for (const channel of translucent[0]!.slice(0, 2)) {
+      for (const channel of requiredAt(translucent, 0).slice(0, 2)) {
         expect(channel).toBeGreaterThan(175);
         expect(channel).toBeLessThan(200);
       }
-      expect(translucent[0]![2]).toBe(0);
-      for (const channel of minified[0]!) {
+      expect(requiredAt(translucent, 0)[2]).toBe(0);
+      for (const channel of requiredAt(minified, 0)) {
         expect(channel).toBeGreaterThan(175);
         expect(channel).toBeLessThan(200);
       }

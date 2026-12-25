@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { captureGeometryBytes, fetchGeometryBytes } from './fetch.js';
 import { getGeometryDecoder, inferGeometryFormat, type SceneGeometryFormat } from './decoders.js';
+import { captureGeometryBytes, fetchGeometryBytes } from './fetch.js';
 import type { SceneBodyGeometry } from './types.js';
 
 /** File decoding options shared by loading helpers. */
@@ -33,9 +33,12 @@ export async function decodeGeometry(
   options.signal?.throwIfAborted();
   const loader = getGeometryDecoder(options.format);
   const captured = captureGeometryBytes(bytes, options.signal);
-  const { decode } = await loader();
+  const decoder = await loader();
   options.signal?.throwIfAborted();
-  const geometry = await decode(captured, { fragment: options.fragment ?? '', signal: options.signal });
+  const geometry = await decoder.decode.call(undefined, captured, {
+    fragment: options.fragment ?? '',
+    signal: options.signal
+  });
   options.signal?.throwIfAborted();
   return geometry;
 }

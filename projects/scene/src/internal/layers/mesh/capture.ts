@@ -21,12 +21,17 @@ export interface CapturedMeshGeometry {
 /** Resolves array references and checks array types before copying. */
 export function readMeshGeometry(input: unknown): MeshGeometryInput {
   if (typeof input !== 'object' || input === null) throw new TypeError('Mesh geometry must be an object.');
-  const geometry: MeshGeometryInput = {
-    colors: Reflect.get(input, 'colors') ?? null,
-    indices: Reflect.get(input, 'indices') ?? null,
-    normals: Reflect.get(input, 'normals') ?? null,
-    positions: Reflect.get(input, 'positions'),
-    uvs: Reflect.get(input, 'uvs') ?? null
+  const colors: unknown = Reflect.get(input, 'colors');
+  const indices: unknown = Reflect.get(input, 'indices');
+  const normals: unknown = Reflect.get(input, 'normals');
+  const positions: unknown = Reflect.get(input, 'positions');
+  const uvs: unknown = Reflect.get(input, 'uvs');
+  const geometry = {
+    colors: colors ?? null,
+    indices: indices ?? null,
+    normals: normals ?? null,
+    positions,
+    uvs: uvs ?? null
   };
   validateMeshGeometryArrayTypes(geometry);
   return geometry;

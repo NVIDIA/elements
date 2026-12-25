@@ -3,24 +3,27 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { SceneContent } from '../internal/composition/scene/content.js';
-import { getNamedSceneFrame, isFrameChainValid } from '../internal/composition/frame/state.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { requiredAt } from '../../test/values.js';
 import type { SceneBody } from '../body/body.js';
 import type { SceneErrorDetail } from '../index.js';
+import { getNamedSceneFrame, isFrameChainValid } from '../internal/composition/frame/state.js';
 import './define.js';
 import '../model/define.js';
-import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { SceneContent } from '../internal/composition/scene/content.js';
 
 function graph() {
   const scene = document.createElement('nve-scene');
   const model = document.createElement('nve-scene-model');
-  const bodies = ['base', 'arm', 'tool'].map(name => {
+  const createBody = (name: string) => {
     const body = document.createElement('nve-scene-body');
     body.name = name;
     body.geometry = [{ type: 'cube' }];
     return body;
-  });
+  };
+  const bodies = [createBody('base'), createBody('arm'), createBody('tool')] as const;
   const joint = document.createElement('nve-scene-joint');
   joint.name = 'arm';
   joint.parent = 'base';
@@ -57,13 +60,13 @@ describe('body connections', () => {
     resolve();
     expect(getNamedSceneFrame(scene, 'robot/arm')).toBe(bodies[1]);
     expect(model.joints.get('arm')).toBe(joint);
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(12);
-    expect(bodies[0]!.getWorldMatrix()[12]).toBe(10);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(12);
+    expect(bodies[0].getWorldMatrix()[12]).toBe(10);
     joint.value = 4;
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(14);
-    model.prepend(bodies[1]!);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(14);
+    model.prepend(bodies[1]);
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(14);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(14);
   });
 
   it.each(['missing', 'non-body', 'outside/body', 'base'])(
@@ -76,11 +79,11 @@ describe('body connections', () => {
       joint.child = child;
       resolve();
       expect(isFrameChainValid(joint)).toBe(false);
-      expect(isFrameChainValid(bodies[2]!)).toBe(true);
+      expect(isFrameChainValid(bodies[2])).toBe(true);
       expect(errors).toContainEqual(expect.objectContaining({ code: 'joint-connection', element: joint }));
       joint.child = 'arm';
       resolve();
-      expect(isFrameChainValid(bodies[1]!)).toBe(true);
+      expect(isFrameChainValid(bodies[1])).toBe(true);
     }
   );
 
@@ -88,18 +91,18 @@ describe('body connections', () => {
     const { model, bodies, joint, resolve } = graph();
     joint.parent = 'late';
     resolve();
-    expect(() => bodies[1]!.getWorldMatrix()).toThrow();
+    expect(() => bodies[1].getWorldMatrix()).toThrow();
     const late = document.createElement('nve-scene-body');
     late.name = 'late';
     model.append(late);
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
     late.remove();
     resolve();
-    expect(() => bodies[1]!.getWorldMatrix()).toThrow();
+    expect(() => bodies[1].getWorldMatrix()).toThrow();
     model.append(late);
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
   });
 
   it('rejects multiple incoming joints, including an invalid competing connection, and recovers on removal', () => {
@@ -110,10 +113,10 @@ describe('body connections', () => {
     model.append(other);
     resolve();
     expect(isFrameChainValid(joint)).toBe(false);
-    expect(isFrameChainValid(bodies[1]!)).toBe(false);
+    expect(isFrameChainValid(bodies[1])).toBe(false);
     other.remove();
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
   });
 
   it('rejects cycles and propagates invalidity through downstream bodies', () => {
@@ -135,20 +138,20 @@ describe('body connections', () => {
 
   it('rejects competing child frame authority and duplicate body names', () => {
     const { bodies, model, resolve } = graph();
-    bodies[1]!.frame = 'base';
+    bodies[1].frame = 'base';
     resolve();
-    expect(isFrameChainValid(bodies[1]!)).toBe(false);
-    bodies[1]!.frame = null;
+    expect(isFrameChainValid(bodies[1])).toBe(false);
+    bodies[1].frame = null;
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
     const duplicate = document.createElement('nve-scene-body');
     duplicate.name = 'base';
     model.append(duplicate);
     resolve();
-    expect(isFrameChainValid(bodies[1]!)).toBe(false);
+    expect(isFrameChainValid(bodies[1])).toBe(false);
     duplicate.remove();
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
   });
 
   it('suppresses ambiguous child bodies instead of moving them to the model root', () => {
@@ -157,12 +160,12 @@ describe('body connections', () => {
     duplicate.name = 'arm';
     model.append(duplicate);
     resolve();
-    expect(isFrameChainValid(bodies[1]!)).toBe(false);
+    expect(isFrameChainValid(bodies[1])).toBe(false);
     expect(isFrameChainValid(duplicate)).toBe(false);
-    expect(isFrameChainValid(bodies[2]!)).toBe(true);
+    expect(isFrameChainValid(bodies[2])).toBe(true);
     duplicate.remove();
     resolve();
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
   });
 
   it('does not connect bodies across enclosing model scopes or nested scenes', () => {
@@ -175,7 +178,7 @@ describe('body connections', () => {
     model.append(joint);
     const otherScene = document.createElement('nve-scene');
     model.append(otherScene);
-    otherScene.append(bodies[0]!);
+    otherScene.append(bodies[0]);
     resolve();
     expect(isFrameChainValid(joint)).toBe(false);
   });
@@ -185,30 +188,43 @@ describe('body connections', () => {
     for (const body of bodies) body.geometry = [];
     resolve();
     expect(content.compileRenderItems()).toEqual([]);
-    expect(bodies[1]!.getWorldMatrix()[12]).toBe(2);
-    bodies[1]!.geometry = [{ type: 'cube' }];
+    expect(bodies[1].getWorldMatrix()[12]).toBe(2);
+    bodies[1].geometry = [{ type: 'cube' }];
     expect(content.compileRenderItems().map(item => item.layer)).toEqual([bodies[1]]);
     model.joints.set('arm', 3);
-    expect(content.compileRenderItems()[0]!.frameMatrix[12]).toBe(3);
+    expect(requiredAt(content.compileRenderItems(), 0).frameMatrix[12]).toBe(3);
   });
 
   it('keeps empty body frames available to sensors and point queries before a GPU exists', async () => {
     configureSceneTesting({ requestAdapter: async () => null });
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    fixture = await createFixture(html`<nve-scene aria-label="Rigid bodies">
-      <nve-scene-model name="robot" position="[10,0,0]">
-        <nve-scene-body name="base"></nve-scene-body>
-        <nve-scene-body name="tool"></nve-scene-body>
-        <nve-scene-joint name="lift" parent="base" child="tool" type="prismatic" axis="[0,0,1]" value="2"></nve-scene-joint>
-        <nve-scene-frame name="sensor" frame="tool" position="[0,1,0]"></nve-scene-frame>
-      </nve-scene-model>
-    </nve-scene>`);
-    const body = fixture.querySelector<SceneBody>('nve-scene-body[name="tool"]')!;
+    fixture = await createFixture(
+      html`<nve-scene aria-label="Rigid bodies">
+        <nve-scene-model name="robot" position="[10,0,0]">
+          <nve-scene-body name="base"></nve-scene-body>
+          <nve-scene-body name="tool"></nve-scene-body>
+          <nve-scene-joint
+            name="lift"
+            parent="base"
+            child="tool"
+            type="prismatic"
+            axis="[0,0,1]"
+            value="2"></nve-scene-joint>
+          <nve-scene-frame name="sensor" frame="tool" position="[0,1,0]"></nve-scene-frame>
+        </nve-scene-model>
+      </nve-scene>`
+    );
+    const body = required(
+      fixture.querySelector<SceneBody>('nve-scene-body[name="tool"]'),
+      'Expected nve-scene-body[name="tool"].'
+    );
     await elementIsStable(body);
     await vi.waitFor(() => expect(body.getWorldPoint([0, 0, 1])).toEqual([10, 0, 3]));
     expect(body.getLocalPoint([10, 0, 3])).toEqual([0, 0, 1]);
-    expect(fixture.querySelector('nve-scene-frame')!.getWorldPoint([0, 0, 0])).toEqual([10, 1, 2]);
-    const joint = fixture.querySelector('nve-scene-joint')!;
+    expect(
+      required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.').getWorldPoint([0, 0, 0])
+    ).toEqual([10, 1, 2]);
+    const joint = required(fixture.querySelector('nve-scene-joint'), 'Expected nve-scene-joint.');
     joint.setAttribute('parent', 'missing');
     await elementIsStable(joint);
     await vi.waitFor(() => expect(body.getWorldPoint([0, 0, 0])).toBeNull());

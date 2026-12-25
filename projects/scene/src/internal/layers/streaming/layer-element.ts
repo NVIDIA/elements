@@ -35,8 +35,9 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
   implements SceneInteractionTarget
 {
   /**
-   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
-   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
+   * Multiplies source alpha along the resolved frame chain.
+   * By default and for invalid values, the layer adds no attenuation.
+   * Finite values clamp to [0, 1]. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
   get opacity(): number {

@@ -14,7 +14,6 @@ import {
   getCurrentWebGPUTextures,
   getWebGPUTestMode,
   getWebGPUWrites,
-  median,
   positiveEnvironmentInteger,
   summarizeWebGPUResources,
   summarizeWebGPUWrites
@@ -25,29 +24,17 @@ import type {
   WebGPUTestEnvironment,
   WebGPUTestSession
 } from '@internals/vite/webgpu';
-import { profiles, type ProfileDefinition } from '../performance/webgpu/profiles.js';
-
-type ProfileName = ProfileDefinition['name'];
-
-interface WorkloadProfile {
-  readonly dpr: number;
-  readonly expectedDynamicBytesPerSecond: number | null;
-  readonly lineVertexCount: number;
-  readonly mode: string;
-  readonly markerPublishBytes: number;
-  readonly markerPublishCount: number;
-  readonly markerPublishesPerSecond: number;
-  readonly markerCount: number;
-  readonly markerStride: number;
-  readonly name: ProfileName;
-  readonly pointCount: number;
-  readonly pointStride: number;
-  readonly pointUpdateBytes: number;
-  readonly pointUpdatesPerSecond: number;
-  readonly translucent: boolean;
-  readonly triangleVertexCount: number;
-  readonly operations: readonly string[];
-}
+import {
+  openWorkload,
+  expectMeasuredOperations,
+  expectTruthfulMatrixUpdateRates,
+  type WorkloadProfile,
+  type WorkloadMetrics,
+  boundaryForbiddenTokens,
+  productionBoundaryForbiddenTokens,
+  legacyBaselineHookTokens
+} from '../test/fixtures/webgpu/acceptance.js';
+import { profiles } from '../test/fixtures/webgpu/profiles.js';
 
 type ProfileProbeResult =
   | { readonly profile: 'shader-coverage'; readonly snapshot: WebGPUObserverSnapshot }
@@ -100,100 +87,20 @@ type ProfileProbeResult =
       readonly snapshot: WebGPUObserverSnapshot;
     };
 
-interface LatencySummary {
-  readonly available: boolean;
-  readonly count: number;
-  readonly missed: number;
-  readonly missedPercent: number;
-  readonly p50: number | null;
-  readonly p95: number | null;
-  readonly p99: number | null;
-}
-
-interface WorkloadMetrics {
-  readonly elapsedMs: number;
-  readonly expectedDynamicBytesPerSecond: number | null;
-  readonly frameIntervals: LatencySummary;
-  readonly initialization: { readonly readyMs: number; readonly workloadPreparationMs: number };
-  readonly longTasks: {
-    readonly available: boolean;
-    readonly count: number;
-    readonly maxMs: number;
-    readonly totalMs: number;
-  };
-  readonly markerPublishLatency: LatencySummary;
-  readonly pickLatency: LatencySummary;
-  readonly pointUpdateLatency: LatencySummary;
-  readonly profileOperationEvidence: Record<string, string>;
-  readonly profileOperations: Record<string, { readonly count: number; readonly latency: LatencySummary }>;
-  readonly rejectedPickCount: number;
-  readonly updateCounts: { readonly marker: number; readonly pick: number; readonly point: number };
-}
-
-interface MeasurementRun {
-  readonly budget: { readonly long: number; readonly p50: number; readonly p95: number };
-  readonly checks: { readonly longFrames: boolean; readonly p50: boolean; readonly p95: boolean };
-  readonly metrics: WorkloadMetrics;
-  readonly run: number;
-}
-
-interface MeasurementProfileResult {
-  readonly failure?: string;
-  readonly profile: ProfileName;
-  readonly runMedians: Record<string, number | null>;
-  readonly runs: MeasurementRun[];
-}
-
-interface MeasuredWorkloadRun {
-  readonly errors: readonly string[];
-  readonly run: MeasurementRun;
-  readonly workload: WorkloadProfile;
-}
-
 const mode = getWebGPUTestMode();
 const matrixProfiles = profiles.filter(profile => profile.category === 'matrix');
 const oitUsage = 0x14;
 const indexBufferUsage = 0x10;
 const geometryBufferUsage = WEBGPU_BUFFER_USAGE.storage | WEBGPU_BUFFER_USAGE.vertex | indexBufferUsage;
-const baselineHarness = process.env.WEBGPU_TEST_BASELINE === '1';
-const legacyBaselineHookTokens: readonly string[] = [
-  'nve.scene.pick-driver.set',
-  'nve.scene.label-testing',
-  'nve.scene.label-capture.reset'
-];
-const productionBoundaryForbiddenTokens: string[] = [
-  '__webgpuTest',
-  'nve.scene.tick-performance',
-  'getPerformanceSnapshot',
-  'getSceneInstanceUploadCount',
-  'getSceneMeshUploadSnapshot',
-  'getScenePickPerformanceSnapshot',
-  'latestPointLatencyMs',
-  ...legacyBaselineHookTokens,
-  'reportValidationErrors',
-  'Scene WebGPU validation error'
-];
 const runner = new WebGPUTestRunner({
-  harnessPath: 'performance/webgpu/index.html',
+  fixture: 'test/fixtures/webgpu/workload.ts',
   projectRoot: resolve(import.meta.dirname, '..')
 });
 let boundary: WebGPUProductionBoundary;
 let report: unknown;
 
 beforeAll(async () => {
-  boundary = await runner.inspectProductionBoundary({
-    forbiddenSourcePatterns: [
-      {
-        message: 'imports the standalone performance example',
-        pattern: /(?:performance\.examples|Elements\/Scene\/Performance)/u
-      }
-    ],
-    forbiddenTokens: boundaryForbiddenTokens(baselineHarness),
-    isAllowedFile: isStandalonePerformanceExample,
-    isForbiddenFile: file =>
-      file.startsWith('dist/performance/') || /(?:performance|\.test\.bench)\./u.test(fileName(file))
-  });
-  await runner.open();
+  boundary = await openWorkload(runner);
 });
 
 test('keeps every production-boundary token outside baseline mode', () => {
@@ -284,7 +191,7 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
   });
 
   afterAll(async () => {
-    if (!session) return;
+    if (typeof session === 'undefined') return;
     report = {
       boundary,
       checks,
@@ -860,84 +767,6 @@ describe.runIf(mode === 'check')('Scene WebGPU resource budgets', () => {
   });
 });
 
-describe.runIf(mode === 'measure')('Scene native WebGPU performance', () => {
-  const results: MeasurementProfileResult[] = [];
-  let environment: WebGPUTestEnvironment | undefined;
-  const durationMs = positiveEnvironmentInteger('WEBGPU_TEST_DURATION_MS', 30_000);
-  const runCount = positiveEnvironmentInteger('WEBGPU_TEST_RUNS', 3);
-  const warmupMs = positiveEnvironmentInteger('WEBGPU_TEST_WARMUP_MS', 5_000);
-
-  afterAll(() => {
-    report = {
-      boundary,
-      environment,
-      measurementAvailability: {
-        frameCadence: true,
-        gpuDuration: 'unavailable from the acceptance harness',
-        longTasks: 'reported per run when PerformanceObserver supports longtask',
-        memoryCategories: 'unavailable from the acceptance harness',
-        presentationTiming: 'requestAnimationFrame interval and update-to-next-animation-frame proxies only'
-      },
-      provisionalReference: {
-        label: 'Apple M5 Pro',
-        matchesHost: environment?.host.cpu.includes('Apple M5 Pro') ?? false
-      },
-      results,
-      runConfiguration: { durationMs, runCount, warmupMs }
-    };
-  });
-
-  async function measureWorkloadRun(options: {
-    readonly durationMs: number;
-    readonly profile: ProfileDefinition;
-    readonly run: number;
-    readonly warmupMs: number;
-  }): Promise<MeasuredWorkloadRun> {
-    const session = await runner.load({
-      deviceScaleFactor: options.profile.dpr,
-      profile: options.profile.name
-    });
-    try {
-      assertNativeWebGPUAdapter(session.adapter);
-      environment ??= await runner.environmentReport(session);
-      const workload = await session.call<WorkloadProfile>('getProfile');
-      await delay(options.warmupMs);
-      await session.call('startMeasurement');
-      await delay(options.durationMs);
-      const metrics = await session.call<WorkloadMetrics>('stopMeasurement');
-      const budget = frameBudgetFor(options.profile.name);
-      return {
-        errors: [...session.errors],
-        run: { budget, checks: frameBudgetChecks(metrics, budget), metrics, run: options.run },
-        workload
-      };
-    } finally {
-      await session.close();
-    }
-  }
-
-  test.each(profiles)('$name meets its frame-time budget', async profile => {
-    const runs: MeasurementRun[] = [];
-    let failure: string | undefined;
-    try {
-      for (let run = 1; run <= runCount; run += 1) {
-        const measured = await measureWorkloadRun({ durationMs, profile, run, warmupMs });
-        runs.push(measured.run);
-
-        expect(measured.run.checks).toEqual({ longFrames: true, p50: true, p95: true });
-        expectMeasuredOperations(measured.run.metrics, profile);
-        expectTruthfulMatrixUpdateRates(measured.run.metrics, profile, measured.workload);
-        expect(measured.errors).toEqual([]);
-      }
-    } catch (error) {
-      failure = describeFailure(error);
-      throw error;
-    } finally {
-      results.push(summarizeMeasurementProfile(profile.name, runs, failure));
-    }
-  });
-});
-
 describe.runIf(mode === 'diagnostic')('Scene WebGPU diagnostics', () => {
   test('captures an observed native workload trace', async () => {
     const session = await runner.load({ observeWebGPU: true, profile: 'required' });
@@ -1026,78 +855,6 @@ describe.runIf(mode === 'lifecycle')('Scene WebGPU lifecycle', () => {
     }
   });
 });
-
-function isStandalonePerformanceExample(file: string): boolean {
-  return /^dist\/scene\/performance\.examples\.(?:js|js\.map|json)$/u.test(file);
-}
-
-function boundaryForbiddenTokens(baseline: boolean): string[] {
-  return baseline
-    ? productionBoundaryForbiddenTokens.filter(token => !legacyBaselineHookTokens.includes(token))
-    : productionBoundaryForbiddenTokens;
-}
-
-function fileName(file: string): string {
-  return file.split('/').at(-1) ?? file;
-}
-
-function expectMeasuredOperations(metrics: WorkloadMetrics, profile: ProfileDefinition): void {
-  expect(profile.operations.length).toBeGreaterThan(0);
-  for (const operation of profile.operations) {
-    expect(
-      metrics.profileOperations[operation]?.count ?? 0,
-      profile.name + ' did not execute ' + operation
-    ).toBeGreaterThan(0);
-  }
-}
-
-function expectTruthfulMatrixUpdateRates(
-  metrics: WorkloadMetrics,
-  profile: ProfileDefinition,
-  workload: WorkloadProfile
-): void {
-  if (profile.category !== 'matrix') return;
-  expect(workload.expectedDynamicBytesPerSecond).toBeNull();
-  expect(metrics.expectedDynamicBytesPerSecond).toBeNull();
-  expect(workload.markerPublishBytes).toBe(0);
-  expect(workload.markerPublishesPerSecond).toBe(0);
-  expect(workload.pointUpdateBytes).toBe(0);
-  expect(workload.pointUpdatesPerSecond).toBe(0);
-}
-
-function frameBudgetFor(profile: ProfileName): MeasurementRun['budget'] {
-  return profile === 'required' ? { long: 33.3, p50: 17.5, p95: 20 } : { long: 66.7, p50: 34, p95: 40 };
-}
-
-function frameBudgetChecks(metrics: WorkloadMetrics, budget: MeasurementRun['budget']): MeasurementRun['checks'] {
-  const frameIntervals = metrics.frameIntervals;
-  return {
-    longFrames: frameIntervals.available && frameIntervals.missedPercent < 1,
-    p50: frameIntervals.available && frameIntervals.p50 !== null && frameIntervals.p50 <= budget.p50,
-    p95: frameIntervals.available && frameIntervals.p95 !== null && frameIntervals.p95 <= budget.p95
-  };
-}
-
-function summarizeMeasurementProfile(
-  profile: ProfileName,
-  runs: readonly MeasurementRun[],
-  failure: string | undefined
-): MeasurementProfileResult {
-  return {
-    ...(failure ? { failure } : {}),
-    profile,
-    runMedians: {
-      p50: median(runs.map(run => run.metrics.frameIntervals.p50)),
-      p95: median(runs.map(run => run.metrics.frameIntervals.p95)),
-      p99: median(runs.map(run => run.metrics.frameIntervals.p99))
-    },
-    runs: [...runs]
-  };
-}
-
-function describeFailure(error: unknown): string {
-  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-}
 
 function expectMatrixProfileProbe(probe: ProfileProbeResult): void {
   expect(probe.snapshot.renderPasses.length).toBeGreaterThan(0);

@@ -3,19 +3,20 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { restoreScenePlatform } from '../../test/platform.js';
+import type { SceneBodyGeometry } from '../body/index.js';
+import { type GeometryDecoderModule, registerGeometryDecoder, decodeGeometry, loadGeometry } from '../index.js';
 import { MESH_SRC } from '../internal/diagnostics/errors.js';
+import { scenePlatform } from '../internal/gpu/platform.js';
+import { MAX_GEOMETRY_BYTES } from '../internal/layers/body/limits.js';
+import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
 import { getMeshRenderData } from '../internal/layers/mesh/layer-state.js';
-import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { MAX_GEOMETRY_BYTES } from '../internal/layers/body/limits.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
-import { registerGeometryDecoder, decodeGeometry, loadGeometry } from '../index.js';
-import type { SceneBodyGeometry } from '../body/index.js';
-import { SceneMesh } from './mesh.js';
-import { scenePlatform } from '../internal/gpu/platform.js';
 import './define.js';
-import { restoreScenePlatform } from '../../test/platform.js';
+import { SceneMesh } from './mesh.js';
 
 const ASCII_STL =
   'solid triangle\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 2 0 0\nvertex 0 3 0\nendloop\nendfacet\nendsolid triangle\n';
@@ -39,7 +40,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     const releases: (() => void)[] = [];
     scenePlatform.yieldForPreparation = () => new Promise<void>(resolve => releases.push(resolve));
     fixture = await createFixture(html`<nve-scene-mesh></nve-scene-mesh>`);
-    const mesh = fixture.querySelector<SceneMesh>('nve-scene-mesh')!;
+    const mesh = required(fixture.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
     mesh.src = '/first.capturepending';
     const pending = mesh.loadComplete;
     let settled = false;
@@ -56,7 +57,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     expect(mesh.geometry).toBeNull();
     mesh.geometry = { positions: new Float32Array(9).fill(3) };
     scenePlatform.yieldForPreparation = async () => undefined;
-    releases.shift()!();
+    required(releases.shift(), 'Expected pending release callback.')();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     await mesh.loadComplete;
     expect(mesh.src).toBe('');
@@ -131,7 +132,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     await elementIsStable(mesh);
     expect(mesh.src).toBe('');
     expect(mesh.hasAttribute('src')).toBe(false);
-    expect(mesh.geometry?.positions).toBe(positions);
+    expect(mesh.geometry.positions).toBe(positions);
     expect(takeMarkerLayerRenderData(mesh).count).toBe(1);
   });
 
@@ -190,7 +191,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
 
   it('loads registered decoders lazily and preserves fragments, bytes, and cancellation signals', async () => {
     const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
-    const decode = vi.fn().mockResolvedValue([{ geometry: { positions } }]);
+    const decode = vi.fn<GeometryDecoderModule['decode']>().mockResolvedValue([{ geometry: { positions } }]);
     const loader = vi.fn().mockResolvedValue({ decode });
     registerGeometryDecoder('.FAKE', loader);
     expect(loader).not.toHaveBeenCalled();
@@ -204,10 +205,9 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     const mesh = fixture.querySelector(SceneMesh.metadata.tag) as SceneMesh;
     await mesh.loadComplete;
     expect(loader).toHaveBeenCalledOnce();
-    expect(decode).toHaveBeenLastCalledWith(new TextEncoder().encode('fake geometry'), {
-      fragment: '#part',
-      signal: expect.any(AbortSignal)
-    });
+    expect(decode.mock.lastCall?.[0]).toEqual(new TextEncoder().encode('fake geometry'));
+    expect(decode.mock.lastCall?.[1].fragment).toBe('#part');
+    expect(decode.mock.lastCall?.[1].signal).toBeInstanceOf(AbortSignal);
     expect(mesh.geometry?.positions).toEqual(positions);
     expect(getMeshRenderData(mesh).ready).toBe(true);
     mesh.src = 'x.fake#part%2Fone with space#two';

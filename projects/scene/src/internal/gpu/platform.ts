@@ -232,7 +232,7 @@ export interface SceneGPUDevice {
   createTexture?(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
   destroy(): void;
   pushErrorScope?(filter: 'validation'): void;
-  popErrorScope?(): Promise<unknown | null>;
+  popErrorScope?(): Promise<unknown>;
 }
 
 interface SceneGPUSupportedLimits {
@@ -398,10 +398,10 @@ let preparationChannel: MessageChannel | undefined;
 const preparationYields: Array<() => void> = [];
 
 function yieldForPreparation(): Promise<void> {
-  const scheduler = Reflect.get(globalThis, 'scheduler');
+  const scheduler: unknown = Reflect.get(globalThis, 'scheduler');
   if (isObject(scheduler)) {
-    const yieldMethod = Reflect.get(scheduler, 'yield');
-    if (typeof yieldMethod === 'function') {
+    const yieldMethod = getPlatformMethod(scheduler, 'yield');
+    if (yieldMethod) {
       return Promise.resolve(Reflect.apply(yieldMethod, scheduler, [])).then(() => undefined);
     }
   }
@@ -437,19 +437,19 @@ async function requestPlatformAdapter(): Promise<SceneGPUAdapter | null> {
     return null;
   }
 
-  const adapter = await Reflect.apply(gpu.requestAdapter, gpu.target, []);
+  const adapter: unknown = await Reflect.apply(gpu.requestAdapter, gpu.target, []);
   if (!isObject(adapter)) {
     return null;
   }
 
-  const requestDevice = Reflect.get(adapter, 'requestDevice');
-  if (typeof requestDevice !== 'function') {
+  const requestDevice = getPlatformMethod(adapter, 'requestDevice');
+  if (!requestDevice) {
     return null;
   }
 
   return {
     async requestDevice() {
-      const device = await Reflect.apply(requestDevice, adapter, []);
+      const device: unknown = await Reflect.apply(requestDevice, adapter, []);
       if (!isSceneGPUDevice(device)) {
         throw new TypeError('The WebGPU adapter returned an invalid device.');
       }
@@ -463,7 +463,7 @@ function getPlatformCanvasFormat(): string {
   if (!gpu) {
     throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
   }
-  const format = Reflect.apply(gpu.getPreferredCanvasFormat, gpu.target, []);
+  const format: unknown = Reflect.apply(gpu.getPreferredCanvasFormat, gpu.target, []);
   if (typeof format !== 'string') {
     throw new TypeError('WebGPU returned an invalid preferred canvas format.');
   }
@@ -471,25 +471,34 @@ function getPlatformCanvasFormat(): string {
 }
 
 function getPlatformCanvasContext(canvas: HTMLCanvasElement): SceneGPUCanvasContext | null {
-  const context = Reflect.apply(canvas.getContext, canvas, ['webgpu']);
+  const context = canvas.getContext('webgpu');
   return isSceneGPUCanvasContext(context) ? context : null;
 }
 
 function getNavigatorGPU(): {
   target: object;
-  requestAdapter: (...args: never[]) => unknown;
-  getPreferredCanvasFormat: (...args: never[]) => unknown;
+  requestAdapter: PlatformMethod;
+  getPreferredCanvasFormat: PlatformMethod;
 } | null {
-  const gpu = Reflect.get(navigator, 'gpu');
+  const gpu: unknown = Reflect.get(navigator, 'gpu');
   if (!isObject(gpu)) {
     return null;
   }
 
-  const requestAdapter = Reflect.get(gpu, 'requestAdapter');
-  const getPreferredCanvasFormat = Reflect.get(gpu, 'getPreferredCanvasFormat');
-  return typeof requestAdapter === 'function' && typeof getPreferredCanvasFormat === 'function'
-    ? { target: gpu, requestAdapter, getPreferredCanvasFormat }
-    : null;
+  const requestAdapter = getPlatformMethod(gpu, 'requestAdapter');
+  const getPreferredCanvasFormat = getPlatformMethod(gpu, 'getPreferredCanvasFormat');
+  return requestAdapter && getPreferredCanvasFormat ? { target: gpu, requestAdapter, getPreferredCanvasFormat } : null;
+}
+
+type PlatformMethod = (this: object) => unknown;
+
+function getPlatformMethod(target: object, key: string): PlatformMethod | undefined {
+  const method: unknown = Reflect.get(target, key);
+  return isPlatformMethod(method) ? method : undefined;
+}
+
+function isPlatformMethod(value: unknown): value is PlatformMethod {
+  return typeof value === 'function';
 }
 
 function isSceneGPUCanvasContext(value: unknown): value is SceneGPUCanvasContext {
@@ -505,7 +514,7 @@ function isSceneGPUDevice(value: unknown): value is SceneGPUDevice {
   if (!isObject(value)) {
     return false;
   }
-  const queue = Reflect.get(value, 'queue');
+  const queue: unknown = Reflect.get(value, 'queue');
   return (
     isObject(queue) &&
     typeof Reflect.get(queue, 'submit') === 'function' &&

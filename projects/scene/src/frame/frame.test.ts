@@ -2,23 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import { transformPointMat4 } from '../internal/math/mat4.js';
-import type { Vec3 } from '../internal/math/types.js';
-import { Scene } from '../scene/scene.js';
-import { SceneFrame } from './frame.js';
-import './define.js';
-import '../joint/define.js';
-import '../model/define.js';
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
 import { getNamedSceneFrame } from '../internal/composition/frame/state.js';
 import { type SceneGPUCanvasContext, type SceneGPUDevice } from '../internal/gpu/platform.js';
+import { transformPointMat4 } from '../internal/math/mat4.js';
+import './define.js';
+import '../joint/define.js';
+import '../model/define.js';
+import type { Vec3 } from '../internal/math/types.js';
+import { Scene } from '../scene/scene.js';
+import { SceneFrame } from './frame.js';
 
 describe(SceneFrame.metadata.tag, () => {
   const fixtures: HTMLElement[] = [];
-  let consoleError: ReturnType<typeof vi.spyOn> | undefined;
-  let consoleWarn: ReturnType<typeof vi.spyOn> | undefined;
+  let consoleError: MockInstance | undefined;
+  let consoleWarn: MockInstance | undefined;
 
   afterEach(() => {
     fixtures.forEach(removeFixture);
@@ -79,8 +80,8 @@ describe(SceneFrame.metadata.tag, () => {
   it('should report invalid transforms once per error episode and recover', async () => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const frame = await createFrame();
-    const errors: CustomEvent[] = [];
-    frame.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
+    const errors: HTMLElementEventMap['nve-scene-error'][] = [];
+    frame.addEventListener('nve-scene-error', event => errors.push(event));
     frame.position = [4, 5, 6];
     frame.orientation = [0, 0, 0, 1];
 
@@ -135,7 +136,9 @@ describe(SceneFrame.metadata.tag, () => {
 
   it('should reject unexpected arguments during world-matrix resolution', async () => {
     const frame = await createFrame();
-    expect(() => Reflect.apply(frame.getWorldMatrix, frame, ['invalid'])).toThrow(TypeError);
+    expect(() => {
+      Reflect.apply(frame.getWorldMatrix.bind(frame), frame, ['invalid']);
+    }).toThrow(TypeError);
   });
 
   describe('owning scene integration', () => {
@@ -298,7 +301,13 @@ describe(SceneFrame.metadata.tag, () => {
           <nve-scene-model position="[10,0,0]">
             <nve-scene-body name="base"></nve-scene-body>
             <nve-scene-body name="tool"></nve-scene-body>
-            <nve-scene-joint name="lift" parent="base" child="tool" type="prismatic" axis="[0,0,1]" value="2"></nve-scene-joint>
+            <nve-scene-joint
+              name="lift"
+              parent="base"
+              child="tool"
+              type="prismatic"
+              axis="[0,0,1]"
+              value="2"></nve-scene-joint>
             <nve-scene-frame frame="tool" position="[0,1,0]"></nve-scene-frame>
           </nve-scene-model>
         </nve-scene>
@@ -330,8 +339,8 @@ describe(SceneFrame.metadata.tag, () => {
       `);
       const first = required(scene.querySelector<SceneFrame>('#first'), 'Expected first named frame.');
       const second = required(scene.querySelector<SceneFrame>('#second'), 'Expected second named frame.');
-      const errors: CustomEvent[] = [];
-      scene.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
+      const errors: HTMLElementEventMap['nve-scene-error'][] = [];
+      scene.addEventListener('nve-scene-error', event => errors.push(event));
       gpu.resolveNextDevice();
       await scene.ready;
 
@@ -366,8 +375,8 @@ describe(SceneFrame.metadata.tag, () => {
       `);
       const trimmed = scene.querySelector<SceneFrame>('#trimmed');
       if (!trimmed) throw new Error('Expected trimmed frame.');
-      const errors: CustomEvent[] = [];
-      scene.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
+      const errors: HTMLElementEventMap['nve-scene-error'][] = [];
+      scene.addEventListener('nve-scene-error', event => errors.push(event));
       gpu.resolveNextDevice();
       await scene.ready;
 

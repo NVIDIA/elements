@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
+
 export interface DistanceTransformWorkspace {
   readonly boundaries: Float64Array;
   readonly line: Float64Array;
@@ -66,7 +68,7 @@ function assertDistanceGrid(options: DistanceGridOptions): number {
     throw new RangeError('Distance transform workspace must fit both grid axes.');
   }
   for (let index = 0; index < length; index += 1) {
-    const cost = distances[index]!;
+    const cost = readInBounds(distances, index);
     if (Number.isNaN(cost) || cost < 0) throw new RangeError('Distance costs must be nonnegative numbers.');
   }
   return length;
@@ -96,14 +98,14 @@ function transformLine(options: DistanceLineOptions): void {
   let envelopeEnd = -1;
 
   for (let candidate = 0; candidate < length; candidate += 1) {
-    const cost = distances[offset + candidate * stride]!;
+    const cost = readInBounds(distances, offset + candidate * stride);
     line[candidate] = cost;
     if (cost === Infinity) continue;
     let intersection = -Infinity;
     while (envelopeEnd >= 0) {
-      const site = sites[envelopeEnd]!;
-      intersection = (cost - line[site]!) / (2 * (candidate - site)) + (candidate + site) / 2;
-      if (intersection > boundaries[envelopeEnd]!) break;
+      const site = readInBounds(sites, envelopeEnd);
+      intersection = (cost - readInBounds(line, site)) / (2 * (candidate - site)) + (candidate + site) / 2;
+      if (intersection > readInBounds(boundaries, envelopeEnd)) break;
       envelopeEnd -= 1;
     }
     envelopeEnd += 1;
@@ -119,9 +121,9 @@ function transformLine(options: DistanceLineOptions): void {
       distances[offset + point * stride] = Infinity;
       continue;
     }
-    while (boundaries[envelopeEnd + 1]! < point) envelopeEnd += 1;
-    const site = sites[envelopeEnd]!;
+    while (readInBounds(boundaries, envelopeEnd + 1) < point) envelopeEnd += 1;
+    const site = readInBounds(sites, envelopeEnd);
     const delta = point - site;
-    distances[offset + point * stride] = line[site]! + delta * delta;
+    distances[offset + point * stride] = readInBounds(line, site) + delta * delta;
   }
 }

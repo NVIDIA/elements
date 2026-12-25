@@ -3,7 +3,9 @@
 
 import type { ReactiveController } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { GestureController, type Gesture, type GestureInput } from '@nvidia-elements/core/internal';
+
 import { PickController } from './pick.controller.js';
 import type { SceneClick, ScenePickDriver, ScenePickHit, ScenePickResult } from './routing.js';
 
@@ -433,9 +435,11 @@ describe(PickController.name, () => {
     );
     const events: string[] = [];
     layer.addEventListener('nve-scene-pointerenter', () => events.push('enter'));
-    layer.addEventListener('nve-scene-pointerleave', event =>
-      events.push(`leave:${(event as CustomEvent).detail.target.index}`)
-    );
+    layer.addEventListener('nve-scene-pointerleave', event => {
+      const { target } = event.detail;
+      if (target.kind !== 'instance') throw new Error('Expected an instance target.');
+      events.push(`leave:${target.index}`);
+    });
 
     picking.handleUnhandledPointer({
       event: new PointerEvent('pointermove', { buttons: 1, clientX: 4, clientY: 5, pointerId: 9 }),

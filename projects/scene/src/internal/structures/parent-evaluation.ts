@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
+
 interface ParentEvaluationOptions<Node, Value> {
   /** Undefined ends a valid root path; null ends an invalid path. */
   readonly getParent: (node: Node) => Node | null | undefined;
@@ -37,9 +39,10 @@ export class ParentEvaluation<Node extends object | string | number | bigint | b
       current = this.#getParent(current);
     }
     let value =
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Traversal only stops at a concrete node when its value is cached.
       current === null ? this.#invalidValue : current === undefined ? this.#rootValue : this.#values.get(current)!;
     for (let index = path.length - 1; index >= 0; index -= 1) {
-      const ancestor = path[index]!;
+      const ancestor = readInBounds(path, index);
       value = this.#reduce(ancestor, value);
       this.#values.set(ancestor, value);
     }

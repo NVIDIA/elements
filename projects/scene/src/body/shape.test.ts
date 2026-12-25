@@ -2,23 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import type { SceneShape } from './shape.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
 import type { SceneBody } from './body.js';
 import './define.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import type { SceneShape } from './shape.js';
 
 let fixture: HTMLElement;
 afterEach(() => {
-  if (fixture) removeFixture(fixture);
+  removeFixture(fixture);
 });
 describe('scene shape declarations', () => {
   it('updates its owning body synchronously and skips equivalent vectors', async () => {
     fixture = await createFixture(
       html`<nve-scene-body><nve-scene-shape position="[1,2,3]"></nve-scene-shape></nve-scene-body>`
     );
-    const shape = fixture.querySelector<SceneShape>('nve-scene-shape')!;
-    const body = fixture.querySelector<SceneBody>('nve-scene-body')!;
+    const shape = required(fixture.querySelector<SceneShape>('nve-scene-shape'), 'Expected nve-scene-shape.');
+    const body = required(fixture.querySelector<SceneBody>('nve-scene-body'), 'Expected nve-scene-body.');
     await elementIsStable(shape);
     await elementIsStable(body);
     const topology = takeBodyLayerRenderData(body).topologyVersion;
@@ -34,7 +35,7 @@ describe('scene shape declarations', () => {
 
   it('keeps orphan declarations inert and restores vector defaults when cleared', async () => {
     fixture = await createFixture(html`<nve-scene-shape></nve-scene-shape>`);
-    const shape = fixture.querySelector<SceneShape>('nve-scene-shape')!;
+    const shape = required(fixture.querySelector<SceneShape>('nve-scene-shape'), 'Expected nve-scene-shape.');
     await elementIsStable(shape);
     shape.orientation = [0, 0, 1, 0];
     shape.scale = [2, 3, 4];

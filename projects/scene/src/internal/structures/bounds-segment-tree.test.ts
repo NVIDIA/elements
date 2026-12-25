@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { BoundsSegmentTree } from './bounds-segment-tree.js';
 
 function emptyBounds(): Float64Array {
@@ -138,7 +140,7 @@ describe(BoundsSegmentTree.name, () => {
         } else {
           const input = bounds(((mutation * 13) % 101) - 50);
           tree.include(index, input);
-          merge(leaves[index]!, input);
+          merge(requiredAt(leaves, index), input);
         }
         // Query between mutations, and also leave batches pending between queries.
         if (mutation % 11 === 0) expect(prefix(tree, count)).toEqual(leaves.reduce(merge, emptyBounds()));
@@ -146,7 +148,7 @@ describe(BoundsSegmentTree.name, () => {
       let expected = emptyBounds();
       for (let length = 0; length <= count; length += 1) {
         expect(prefix(tree, length)).toEqual(expected);
-        if (length < count) expected = merge(expected, leaves[length]!);
+        if (length < count) expected = merge(expected, requiredAt(leaves, length));
       }
     }
   );
@@ -165,14 +167,14 @@ function mutateReferenceLeaf(tree: BoundsSegmentTree, leaves: Float64Array[], se
   } else {
     const input = bounds((seed % 2001) - 1000);
     tree.include(index, input);
-    merge(leaves[index]!, input);
+    merge(requiredAt(leaves, index), input);
   }
 }
 
 function merge(target: Float64Array, source: Float64Array): Float64Array {
   for (let axis = 0; axis < 3; axis += 1) {
-    target[axis] = Math.min(target[axis]!, source[axis]!);
-    target[axis + 3] = Math.max(target[axis + 3]!, source[axis + 3]!);
+    target[axis] = Math.min(requiredAt(target, axis), requiredAt(source, axis));
+    target[axis + 3] = Math.max(requiredAt(target, axis + 3), requiredAt(source, axis + 3));
   }
   return target;
 }

@@ -42,9 +42,9 @@ export class PickCoordinator<T = ScenePickHit> {
   #nextOrderedToRelease = 1;
   #activeHover?: PendingHover<T>;
   #queuedHover?: PendingHover<T>;
-  #ordered = new Map<number, PendingOrdered<T>>();
-  #onComplete?: (completion: PickCompletion<T>) => void;
-  #onStaleHover?: (request: PickRequest) => void;
+  readonly #ordered = new Map<number, PendingOrdered<T>>();
+  readonly #onComplete?: (completion: PickCompletion<T>) => void;
+  readonly #onStaleHover?: (request: PickRequest) => void;
 
   constructor(options: PickCoordinatorOptions<T> = {}) {
     this.#onComplete = options.onComplete;
@@ -105,7 +105,7 @@ export class PickCoordinator<T = ScenePickHit> {
       .then(() => pending.resolver(pending.request))
       .then(
         hit => this.#settleActiveHover(pending, { hit }),
-        error => this.#settleActiveHover(pending, { error })
+        (error: unknown) => this.#settleActiveHover(pending, { error })
       );
   }
 
@@ -168,7 +168,7 @@ export class PickCoordinator<T = ScenePickHit> {
           pending.settled = true;
           this.#releaseOrdered();
         },
-        error => {
+        (error: unknown) => {
           pending.error = error;
           pending.failed = true;
           pending.settled = true;
@@ -179,7 +179,7 @@ export class PickCoordinator<T = ScenePickHit> {
   }
 
   #releaseOrdered(): void {
-    while (true) {
+    for (;;) {
       const pending = this.#ordered.get(this.#nextOrderedToRelease);
       if (!pending?.settled) return;
       this.#ordered.delete(this.#nextOrderedToRelease);

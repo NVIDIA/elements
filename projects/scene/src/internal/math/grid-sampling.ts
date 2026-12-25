@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import type { UniformScalarGrid } from './grid-gradient.js';
 import type { Vec3 } from './types.js';
 
@@ -25,8 +26,8 @@ export class PreparedGridSampler {
   readonly #originX: number;
   readonly #originY: number;
   #index = 0;
-  #u = 0;
-  #v = 0;
+  #columnFraction = 0;
+  #rowFraction = 0;
   #xSlope = 0;
   #ySlope = 0;
 
@@ -45,20 +46,22 @@ export class PreparedGridSampler {
     if (!this.#locate(x, y)) return undefined;
     const values = this.#values;
     const index = this.#index;
-    const topLeft = values[index]!;
-    const topRight = values[index + 1]!;
-    const bottomLeft = values[index + this.#columns]!;
-    const bottomRight = values[index + this.#columns + 1]!;
-    const u = this.#u;
-    const v = this.#v;
+    const topLeft = readInBounds(values, index);
+    const topRight = readInBounds(values, index + 1);
+    const bottomLeft = readInBounds(values, index + this.#columns);
+    const bottomRight = readInBounds(values, index + this.#columns + 1);
+    const columnFraction = this.#columnFraction;
+    const rowFraction = this.#rowFraction;
     if (interpolation === 'triangle') {
-      return isGridTopLeftTriangle(u, v)
-        ? topLeft + (topRight - topLeft) * u + (bottomLeft - topLeft) * v
-        : bottomRight + (bottomRight - bottomLeft) * (u - 1) + (bottomRight - topRight) * (v - 1);
+      return isGridTopLeftTriangle(columnFraction, rowFraction)
+        ? topLeft + (topRight - topLeft) * columnFraction + (bottomLeft - topLeft) * rowFraction
+        : bottomRight +
+            (bottomRight - bottomLeft) * (columnFraction - 1) +
+            (bottomRight - topRight) * (rowFraction - 1);
     }
-    const top = topLeft + (topRight - topLeft) * u;
-    const bottom = bottomLeft + (bottomRight - bottomLeft) * u;
-    return top + (bottom - top) * v;
+    const top = topLeft + (topRight - topLeft) * columnFraction;
+    const bottom = bottomLeft + (bottomRight - bottomLeft) * columnFraction;
+    return top + (bottom - top) * rowFraction;
   }
 
   /** Returns the analytic upward surface normal, distinct from finite-difference sample shading normals. */
@@ -94,7 +97,7 @@ export class PreparedGridSampler {
     const { interpolation = 'bilinear', lift = 0 } = options;
     assertPointStorage(points, lift, this.#values);
     for (let offset = 0; offset < points.length; offset += 3) {
-      const height = this.heightAt(points[offset]!, points[offset + 1]!, interpolation);
+      const height = this.heightAt(readInBounds(points, offset), readInBounds(points, offset + 1), interpolation);
       if (height !== undefined) points[offset + 2] = height + lift;
     }
   }
@@ -108,22 +111,22 @@ export class PreparedGridSampler {
     const column = Math.min(Math.floor(localX), this.#lastColumn - 1);
     const row = Math.min(Math.floor(localY), this.#lastRow - 1);
     this.#index = row * this.#columns + column;
-    this.#u = localX - column;
-    this.#v = localY - row;
+    this.#columnFraction = localX - column;
+    this.#rowFraction = localY - row;
     return true;
   }
 
   #slopes(interpolation: GridInterpolation): void {
     const values = this.#values;
     const index = this.#index;
-    const topLeft = values[index]!;
-    const topRight = values[index + 1]!;
-    const bottomLeft = values[index + this.#columns]!;
-    const bottomRight = values[index + this.#columns + 1]!;
-    const u = this.#u,
-      v = this.#v;
+    const topLeft = readInBounds(values, index);
+    const topRight = readInBounds(values, index + 1);
+    const bottomLeft = readInBounds(values, index + this.#columns);
+    const bottomRight = readInBounds(values, index + this.#columns + 1);
+    const columnFraction = this.#columnFraction,
+      rowFraction = this.#rowFraction;
     if (interpolation === 'triangle') {
-      if (isGridTopLeftTriangle(u, v)) {
+      if (isGridTopLeftTriangle(columnFraction, rowFraction)) {
         this.#xSlope = (topRight - topLeft) / this.#spacing;
         this.#ySlope = (bottomLeft - topLeft) / this.#spacing;
       } else {
@@ -131,8 +134,10 @@ export class PreparedGridSampler {
         this.#ySlope = (bottomRight - topRight) / this.#spacing;
       }
     } else {
-      this.#xSlope = ((topRight - topLeft) * (1 - v) + (bottomRight - bottomLeft) * v) / this.#spacing;
-      this.#ySlope = ((bottomLeft - topLeft) * (1 - u) + (bottomRight - topRight) * u) / this.#spacing;
+      this.#xSlope =
+        ((topRight - topLeft) * (1 - rowFraction) + (bottomRight - bottomLeft) * rowFraction) / this.#spacing;
+      this.#ySlope =
+        ((bottomLeft - topLeft) * (1 - columnFraction) + (bottomRight - topRight) * columnFraction) / this.#spacing;
     }
   }
 }

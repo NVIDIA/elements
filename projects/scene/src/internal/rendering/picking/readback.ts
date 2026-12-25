@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SceneGPUBuffer, SceneGPUCommandEncoder, SceneGPUDevice, SceneGPUTexture } from '../../gpu/platform.js';
-import type { Matrix4, Vec3 } from '../../math/types.js';
 import { reconstructWorldPosition } from '../../interaction/picking/coordinates.js';
+import type { Matrix4, Vec3 } from '../../math/types.js';
 
 /** A renderer-owned target snapshot retained until its asynchronous map completes. */
 interface PickFrame<T> {
@@ -42,9 +42,9 @@ const READBACK_POOL_CAPACITY = 4;
  */
 export class PickReadback<T> {
   #available: SceneGPUBuffer[] = [];
-  #device: PickReadbackDevice;
+  readonly #device: PickReadbackDevice;
   #disposed = false;
-  #inFlight = new Set<SceneGPUBuffer>();
+  readonly #inFlight = new Set<SceneGPUBuffer>();
 
   constructor(device: PickReadbackDevice) {
     this.#device = device;
@@ -65,18 +65,15 @@ export class PickReadback<T> {
     readonly textures: { readonly depth: SceneGPUTexture; readonly id: SceneGPUTexture };
   }): Promise<PickPixelResult<T> | null> {
     const { encoder, frame, pixel, size, textures } = options;
-    const copy = encoder.copyTextureToBuffer;
-    if (!copy) return Promise.resolve(null);
+    if (!encoder.copyTextureToBuffer) return Promise.resolve(null);
     const buffer = this.#acquireBuffer();
     try {
-      copy.call(
-        encoder,
+      encoder.copyTextureToBuffer(
         { texture: textures.id, origin: { x: pixel.x, y: pixel.y } },
         { buffer, bytesPerRow: PIXEL_ROW_BYTES },
         { width: 1, height: 1 }
       );
-      copy.call(
-        encoder,
+      encoder.copyTextureToBuffer(
         { texture: textures.depth, origin: { x: pixel.x, y: pixel.y } },
         { buffer, bytesPerRow: PIXEL_ROW_BYTES, offset: PIXEL_ROW_BYTES },
         { width: 1, height: 1 }

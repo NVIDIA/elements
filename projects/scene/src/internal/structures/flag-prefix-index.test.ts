@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { FlagPrefixIndex } from './flag-prefix-index.js';
 
 describe(FlagPrefixIndex.name, () => {
@@ -133,13 +135,13 @@ describe(FlagPrefixIndex.name, () => {
     for (let index = 0; index < length; index += 1) {
       summary.updateFlagsBatched(index, 255);
       flags[index] = index % 2 === 0 ? 64 : 128;
-      summary.updateFlagsBatched(index, flags[index]!);
+      summary.updateFlagsBatched(index, requiredAt(flags, index));
     }
     expectPrefixes(summary, flags, 8);
 
     for (let index = 0; index < length; index += 1) {
       summary.updateFlagsBatched(index, 0);
-      summary.updateFlagsBatched(index, flags[index]!);
+      summary.updateFlagsBatched(index, requiredAt(flags, index));
     }
     expectPrefixes(summary, flags, 8);
     for (let index = 0; index < length; index += 1) summary.updateFlagsBatched(index, 0);

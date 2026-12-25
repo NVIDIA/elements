@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { assertRangeInterval, type RangeInterval } from '../structures/range-interval.js';
 import { BoundedHeap } from '../structures/bounded-heap.js';
+import { readInBounds } from '../structures/dense-array.js';
+import { assertRangeInterval, type RangeInterval } from '../structures/range-interval.js';
 
 type GapSelection = 'merge' | 'keep';
 
@@ -71,8 +72,8 @@ function mergeGaps(ranges: readonly Readonly<RangeInterval>[], overhead: number)
 
 function mergeCheapestGaps(ranges: RangeInterval[], maxRanges: number): RangeInterval[] {
   if (maxRanges === 1) {
-    const first = ranges[0]!;
-    const last = ranges[ranges.length - 1]!;
+    const first = readInBounds(ranges, 0);
+    const last = readInBounds(ranges, ranges.length - 1);
     first.size = last.offset + last.size - first.offset;
     ranges.length = 1;
     return ranges;
@@ -97,8 +98,8 @@ function selectGaps(ranges: readonly RangeInterval[], count: number, selection: 
 }
 
 function gapSize(ranges: readonly RangeInterval[], index: number): number {
-  const previous = ranges[index - 1]!;
-  return ranges[index]!.offset - previous.offset - previous.size;
+  const previous = readInBounds(ranges, index - 1);
+  return readInBounds(ranges, index).offset - previous.offset - previous.size;
 }
 
 function mergeSelectedGaps(
@@ -109,11 +110,11 @@ function mergeSelectedGaps(
   let count = 1;
   let cursor = 0;
   for (let index = 1; index < ranges.length; index += 1) {
-    const range = ranges[index]!;
+    const range = readInBounds(ranges, index);
     const included = selected[cursor] === index;
     if (included) cursor += 1;
     if (selection === 'merge' ? included : !included) {
-      const previous = ranges[count - 1]!;
+      const previous = readInBounds(ranges, count - 1);
       previous.size = range.offset + range.size - previous.offset;
     } else {
       ranges[count++] = range;

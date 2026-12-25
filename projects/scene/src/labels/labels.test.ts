@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { LABEL } from '@nvidia-elements/scene';
 import { LabelBuffer } from '@nvidia-elements/scene/labels';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { getLabelLayerRenderData } from '../internal/layers/labels/layer-state.js';
 import { SceneLabels } from './labels.js';
 import './define.js';
@@ -99,7 +101,9 @@ describe(LabelBuffer.name, () => {
   });
 
   it('rejects invalid label values', () => {
-    expect(() => Reflect.construct(LabelBuffer, [null])).toThrow(TypeError);
+    expect(() => {
+      Reflect.construct(LabelBuffer, [null]);
+    }).toThrow(TypeError);
     expect(() => new LabelBuffer({ capacity: -1 })).toThrow(RangeError);
     const labels = new LabelBuffer({ capacity: 1 });
     expect(() => labels.add({ text: 'invalid', scale: 0 })).toThrow(RangeError);

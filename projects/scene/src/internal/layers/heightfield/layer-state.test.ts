@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { HEIGHTFIELD_GRID, LAYER_CHILD } from '../../diagnostics/errors.js';
 import {
   connectHeightfieldLayer,
@@ -113,7 +114,7 @@ describe('heightfield layer state', () => {
     const layer = document.createElement('div');
     registerHeightfieldLayer(layer, [0.5, 0.5, 0.5, 1]);
     const events: string[] = [];
-    layer.addEventListener('nve-scene-error', event => events.push((event as CustomEvent).detail.code));
+    layer.addEventListener('nve-scene-error', event => events.push(event.detail.code));
     setHeightfieldLayerGrid(layer, { ...grid(), spacing: 0 });
     expect(takeHeightfieldLayerRenderData(layer).geometryError).toBe(true);
     expect(events).toContain(HEIGHTFIELD_GRID);

@@ -67,7 +67,7 @@ export class ScenePolygon extends MarkerLayerElement<PolygonInstanceSource, Mark
   }
 
   set geometry(value: PolygonGeometry | null) {
-    if (value === undefined) throw new TypeError('Polygon geometry must be an object or null.');
+    if (typeof value === 'undefined') throw new TypeError('Polygon geometry must be an object or null.');
     const previous = this.#geometry;
     this.#geometry = value;
     setPolygonLayerGeometry(this, value);

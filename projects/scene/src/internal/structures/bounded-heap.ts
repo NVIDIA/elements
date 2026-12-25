@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
+
 /**
  * Retains the smallest values under a caller-defined order in a bounded max heap.
  * The greatest retained value is the root, so rejected additions take constant time.
@@ -32,7 +34,7 @@ export class BoundedHeap<T> {
       this.#insert(value);
       return true;
     }
-    if (this.#compare(value, this.#values[0]!) >= 0) return false;
+    if (this.#compare(value, readInBounds(this.#values, 0)) >= 0) return false;
     this.#replaceRoot(value);
     return true;
   }
@@ -50,8 +52,8 @@ export class BoundedHeap<T> {
     values.push(value);
     while (index > 0) {
       const parent = Math.floor((index - 1) / 2);
-      if (this.#compare(values[parent]!, value) >= 0) break;
-      values[index] = values[parent]!;
+      if (this.#compare(readInBounds(values, parent), value) >= 0) break;
+      values[index] = readInBounds(values, parent);
       index = parent;
     }
     values[index] = value;
@@ -63,9 +65,10 @@ export class BoundedHeap<T> {
     while (index * 2 + 1 < values.length) {
       let child = index * 2 + 1;
       const right = child + 1;
-      if (right < values.length && this.#compare(values[right]!, values[child]!) > 0) child = right;
-      if (this.#compare(value, values[child]!) >= 0) break;
-      values[index] = values[child]!;
+      if (right < values.length && this.#compare(readInBounds(values, right), readInBounds(values, child)) > 0)
+        child = right;
+      if (this.#compare(value, readInBounds(values, child)) >= 0) break;
+      values[index] = readInBounds(values, child);
       index = child;
     }
     values[index] = value;

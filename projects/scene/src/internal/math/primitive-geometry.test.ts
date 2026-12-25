@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { scaledEnclosingRadius, unitScaleEnclosingRadius } from './bounds.js';
 import { PRIMITIVE_BOUNDS, PRIMITIVE_ENCLOSING_RADII } from './primitive-bounds.js';
 import { createPrimitiveGeometry, type PrimitiveKind } from './primitive-geometry.js';
@@ -32,10 +34,12 @@ describe('primitive geometry', () => {
     const { max, min } = getBounds(createPrimitiveGeometry(kind).vertices);
 
     for (let axis = 0; axis < 3; axis += 1) {
-      expect(min[axis]).toBeGreaterThanOrEqual(minimum[axis]!);
-      expect(max[axis]).toBeLessThanOrEqual(maximum[axis]!);
+      expect(min[axis]).toBeGreaterThanOrEqual(requiredAt(minimum, axis));
+      expect(max[axis]).toBeLessThanOrEqual(requiredAt(maximum, axis));
       // Faceted spheres reach slightly short of their analytic bounds.
-      expect(max[axis]! - min[axis]!).toBeGreaterThan(0.95 * (maximum[axis]! - minimum[axis]!));
+      expect(requiredAt(max, axis) - requiredAt(min, axis)).toBeGreaterThan(
+        0.95 * (requiredAt(maximum, axis) - requiredAt(minimum, axis))
+      );
     }
     expect(PRIMITIVE_ENCLOSING_RADII[kind]).toBe(unitScaleEnclosingRadius(PRIMITIVE_BOUNDS[kind]));
   });
@@ -52,9 +56,9 @@ describe('primitive geometry', () => {
     for (const [scaleX, scaleY, scaleZ] of scales) {
       const radius = scaledEnclosingRadius(PRIMITIVE_ENCLOSING_RADII[kind], scaleX, scaleY, scaleZ);
       for (let offset = 0; offset < vertices.length; offset += 6) {
-        const x = vertices[offset]! * scaleX;
-        const y = vertices[offset + 1]! * scaleY;
-        const z = vertices[offset + 2]! * scaleZ;
+        const x = requiredAt(vertices, offset) * scaleX;
+        const y = requiredAt(vertices, offset + 1) * scaleY;
+        const z = requiredAt(vertices, offset + 2) * scaleZ;
         // Rotation preserves this distance, so the radius bounds every record orientation.
         expect(Math.sqrt(x * x + y * y + z * z)).toBeLessThanOrEqual(radius);
       }
@@ -187,8 +191,8 @@ function getBounds(vertices: Float32Array): { max: number[]; min: number[] } {
   const min = [Infinity, Infinity, Infinity];
   for (let offset = 0; offset < vertices.length; offset += 6) {
     for (let axis = 0; axis < 3; axis += 1) {
-      min[axis] = Math.min(min[axis]!, vertices[offset + axis]!);
-      max[axis] = Math.max(max[axis]!, vertices[offset + axis]!);
+      min[axis] = Math.min(requiredAt(min, axis), requiredAt(vertices, offset + axis));
+      max[axis] = Math.max(requiredAt(max, axis), requiredAt(vertices, offset + axis));
     }
   }
   return { max, min };
@@ -196,9 +200,9 @@ function getBounds(vertices: Float32Array): { max: number[]; min: number[] } {
 
 function expectOutwardWinding(vertices: Float32Array, indices: Uint32Array): void {
   for (let offset = 0; offset < indices.length; offset += 3) {
-    const first = indices[offset]! * 6;
-    const second = indices[offset + 1]! * 6;
-    const third = indices[offset + 2]! * 6;
+    const first = requiredAt(indices, offset) * 6;
+    const second = requiredAt(indices, offset + 1) * 6;
+    const third = requiredAt(indices, offset + 2) * 6;
     const ab = subtractVertex(vertices, second, first);
     const ac = subtractVertex(vertices, third, first);
     const normal = vertices.subarray(first + 3, first + 6);
@@ -209,10 +213,10 @@ function expectOutwardWinding(vertices: Float32Array, indices: Uint32Array): voi
 function expectClosedTopology(vertices: Float32Array, indices: Uint32Array): void {
   const edgeCounts = new Map<string, number>();
   for (let offset = 0; offset < indices.length; offset += 3) {
-    const triangle = [indices[offset]!, indices[offset + 1]!, indices[offset + 2]!];
+    const triangle = [requiredAt(indices, offset), requiredAt(indices, offset + 1), requiredAt(indices, offset + 2)];
     for (let edge = 0; edge < 3; edge += 1) {
-      const start = vertexKey(vertices, triangle[edge]!);
-      const end = vertexKey(vertices, triangle[(edge + 1) % 3]!);
+      const start = vertexKey(vertices, requiredAt(triangle, edge));
+      const end = vertexKey(vertices, requiredAt(triangle, (edge + 1) % 3));
       const key = start < end ? `${start}|${end}` : `${end}|${start}`;
       edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
     }
@@ -229,16 +233,17 @@ function vertexKey(vertices: Float32Array, index: number): string {
 
 function hasVertexAt(vertices: Float32Array, expected: [number, number, number]): boolean {
   for (let offset = 0; offset < vertices.length; offset += 6) {
-    if (expected.every((value, index) => Math.abs(vertices[offset + index]! - value) < 0.000001)) return true;
+    if (expected.every((value, index) => Math.abs(requiredAt(vertices, offset + index) - value) < 0.000001))
+      return true;
   }
   return false;
 }
 
 function subtractVertex(values: Float32Array, left: number, right: number): [number, number, number] {
   return [
-    values[left]! - values[right]!,
-    values[left + 1]! - values[right + 1]!,
-    values[left + 2]! - values[right + 2]!
+    requiredAt(values, left) - requiredAt(values, right),
+    requiredAt(values, left + 1) - requiredAt(values, right + 1),
+    requiredAt(values, left + 2) - requiredAt(values, right + 2)
   ];
 }
 
@@ -254,5 +259,9 @@ function cross(
 }
 
 function dot(left: readonly number[], right: ArrayLike<number>): number {
-  return left[0]! * (right[0] ?? 0) + left[1]! * (right[1] ?? 0) + left[2]! * (right[2] ?? 0);
+  return (
+    requiredAt(left, 0) * (right[0] ?? 0) +
+    requiredAt(left, 1) * (right[1] ?? 0) +
+    requiredAt(left, 2) * (right[2] ?? 0)
+  );
 }

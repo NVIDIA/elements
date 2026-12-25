@@ -21,3 +21,6 @@ export type PreciseMat4 = Float64Array;
 
 /** Internal matrix inputs can cross either side of the GPU precision boundary. */
 export type Matrix4 = Mat4 | PreciseMat4;
+
+/** Fixed numeric slots of a checked four-by-four matrix. */
+export type Mat4Components = Record<0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15, number>;

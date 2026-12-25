@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
 import { createGpu, createLineItem, createMarkerItem, createMeshItem } from '../../../test/rendering.js';
-import { LINE_VERTEX } from '../records/layouts/built-ins.js';
+import { requiredAt } from '../../../test/values.js';
 import type { StoragePartition } from '../gpu/partition.js';
+import { LINE_VERTEX } from '../records/layouts/built-ins.js';
 import {
   getInstanceAllocation,
   type ConnectedLineDrawPartition,
@@ -25,8 +28,8 @@ describe('instance partition planning', () => {
         };
         const allocation = getInstanceAllocation(item, device);
         const edges: number[][] = [];
-        for (const [index, partition] of allocation.partitions!.entries()) {
-          const draw = allocation.linePartitions![index]!;
+        for (const [index, partition] of required(allocation.partitions, 'Expected partitions.').entries()) {
+          const draw = requiredAt(required(allocation.linePartitions, 'Expected line partitions.'), index);
           expect(partition.recordCount % 2).toBe(0);
           expect(partition.recordCount).toBeLessThanOrEqual(capacity);
           expect(draw.joinCount).toBe(0);
@@ -57,8 +60,8 @@ describe('instance partition planning', () => {
           const allocation = getInstanceAllocation(item, device);
           const segments: number[] = [],
             joins: number[] = [];
-          for (const [index, partition] of allocation.partitions!.entries()) {
-            const draw = allocation.linePartitions![index]!;
+          for (const [index, partition] of required(allocation.partitions, 'Expected partitions.').entries()) {
+            const draw = requiredAt(required(allocation.linePartitions, 'Expected line partitions.'), index);
             const result = inspectConnectedPartition({ partition, draw, count, topology, capacity });
             segments.push(...result.segments);
             joins.push(...result.joins);
@@ -107,10 +110,11 @@ describe('instance partition planning', () => {
         limits: { maxStorageBufferBindingSize: LINE_VERTEX.stride * 4, maxBufferSize: 4096 }
       };
       const allocation = getInstanceAllocation(item, device);
-      const draws = allocation.linePartitions!;
-      expect(draws.reduce((n, draw) => n + draw.segmentCount, 0)).toBe(topology === 'loop' ? 10 : 9);
-      expect(draws.reduce((n, draw) => n + draw.joinCount, 0)).toBe(topology === 'loop' ? 10 : 8);
-      for (const partition of allocation.partitions!) expect(partition.byteLength).toBeLessThanOrEqual(160);
+      const draws = required(allocation.linePartitions, 'Expected line partitions.');
+      expect(draws.reduce((count, draw) => count + draw.segmentCount, 0)).toBe(topology === 'loop' ? 10 : 9);
+      expect(draws.reduce((count, draw) => count + draw.joinCount, 0)).toBe(topology === 'loop' ? 10 : 8);
+      for (const partition of required(allocation.partitions, 'Expected partitions.'))
+        expect(partition.byteLength).toBeLessThanOrEqual(160);
       const uniforms = new Float32Array(48);
       writeInstancePartitionUniforms(uniforms, { item, line: draws[0], recordCount: 4 });
       expect(uniforms[36]).toBe(4);
@@ -172,7 +176,7 @@ function inspectConnectedPartition(options: {
   }
   for (let join = 0; join < draw.joinCount; join += 1) {
     const local = draw.joinStart + join + (topology === 'strip' ? 1 : 0);
-    const identity = records[local]!;
+    const identity = requiredAt(records, local);
     expect([records[(local + records.length - 1) % records.length], records[(local + 1) % records.length]]).toEqual([
       (identity + count - 1) % count,
       (identity + 1) % count

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import {
   classifyAlpha,
   EMPTY_ALPHA_SUMMARY,
@@ -62,7 +64,7 @@ describe('alpha summaries', () => {
       const count = Math.min(values.length - start, step % 5);
       const before = Object.freeze(summary(values.subarray(start, start + count)));
       const previous = Object.freeze(total);
-      values.fill(([0, 0.5, 1] as const)[step % 3]!, start, start + count);
+      values.fill(requiredAt([0, 0.5, 1] as const, step % 3), start, start + count);
       total = replaceAlphaSummary(total, before, summary(values.subarray(start, start + count)));
       expect(total).toEqual(summary(values));
       expect(previous.zero + previous.partial + previous.opaque).toBe(values.length);

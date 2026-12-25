@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
-import type { Scene } from '../scene/scene.js';
 import type { SceneBody } from '../body/body.js';
+import type { Scene } from '../scene/scene.js';
 
 describe('referenced coordinate frame rendering', () => {
   test('matches nested pixels and hides unresolved or hidden chains while unrelated bodies render', async () => {
@@ -32,21 +33,26 @@ describe('referenced coordinate frame rendering', () => {
       </script>`,
       page =>
         page.evaluate(async () => {
-          const nested = document.querySelector<Scene>('#nested')!;
-          const referenced = document.querySelector<Scene>('#referenced')!;
-          const attached = referenced.querySelector<SceneBody>('#attached')!;
-          const base = referenced.querySelector<HTMLElement>('#base')!;
+          const required = <Value>(value: Value | undefined | null): Value => {
+            if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+            return value;
+          };
+
+          const nested = required(document.querySelector<Scene>('#nested'));
+          const referenced = required(document.querySelector<Scene>('#referenced'));
+          const attached = required(referenced.querySelector<SceneBody>('#attached'));
+          const base = required(referenced.querySelector<HTMLElement>('#base'));
           const wait = () =>
             new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           const pixels = async (scene: Scene) => {
-            const canvas = scene.shadowRoot!.querySelector('canvas')!;
+            const canvas = required(required(scene.shadowRoot).querySelector('canvas'));
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
             if (!blob) throw new Error('Expected Scene image.');
             const bitmap = await createImageBitmap(blob);
             const probe = document.createElement('canvas');
             probe.width = bitmap.width;
             probe.height = bitmap.height;
-            const context = probe.getContext('2d')!;
+            const context = required(probe.getContext('2d'));
             context.drawImage(bitmap, 0, 0);
             bitmap.close();
             return [...context.getImageData(0, 0, probe.width, probe.height).data];

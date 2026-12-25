@@ -90,13 +90,12 @@ export class MarkerCompactor {
     readonly indexCount: number;
     readonly resources: MarkerCompactionResources;
   }): boolean {
-    const beginComputePass = options.encoder.beginComputePass;
-    if (!beginComputePass) return false;
+    if (!options.encoder.beginComputePass) return false;
     this.#argumentsScratch.fill(0);
     this.#argumentsScratch[0] = options.indexCount;
     this.#argumentsScratch[5] = options.indexCount;
     this.#device.queue.writeBuffer(options.resources.arguments, 0, this.#argumentsScratch);
-    const pass = beginComputePass.call(options.encoder);
+    const pass = options.encoder.beginComputePass();
     pass.setPipeline(this.#pipeline);
     pass.setBindGroup(0, options.resources.sceneBindGroup);
     pass.setBindGroup(1, options.resources.bindGroup);

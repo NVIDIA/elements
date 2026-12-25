@@ -1,6 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { resolveSceneColor, writePackedColor } from '../../color/color.js';
+import { readRGBA8 } from '../../color/rgba8.js';
+import type { SceneColor, RGBA } from '../../color/types.js';
+import { getSceneFeatureId, setSceneFeatureId } from '../../interaction/feature-ids.js';
+import { normalizeQuaternion } from '../../math/quaternion.js';
+import type { Quaternion, Vec3 } from '../../math/types.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import { writeMarker } from '../../records/layouts/codecs.js';
+import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import {
   MutableVector3View,
   PackedRecordBuffer,
@@ -9,19 +18,9 @@ import {
   type MutableVector3,
   type RecordBufferOptions
 } from '../../records/packed-record-buffer.js';
-import { resolveSceneColor, writePackedColor } from '../../color/color.js';
-import { readRGBA8 } from '../../color/rgba8.js';
-import type { SceneColor, RGBA } from '../../color/types.js';
-import { getSceneFeatureId, setSceneFeatureId } from '../../interaction/feature-ids.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { writeMarker } from '../../records/layouts/codecs.js';
-import { normalizeQuaternion } from '../../math/quaternion.js';
 import type { ExternalMarkerSource } from '../../records/packed-record-source.js';
-import type { Quaternion, Vec3 } from '../../math/types.js';
-
-import { registerSemanticMarkerSource, type SemanticMarkerKind } from './semantic-brand.js';
 import { initializeMarkerRecords, MarkerQuaternionView, writeMarkerQuaternion } from './record-format.js';
+import { registerSemanticMarkerSource, type SemanticMarkerKind } from './semantic-brand.js';
 
 const POSITION_OFFSET = getFieldOffset(MARKER, 'position');
 const ORIENTATION_OFFSET = getFieldOffset(MARKER, 'orientation');
@@ -414,13 +413,17 @@ function assertRecord(value: unknown): asserts value is object {
 }
 
 function copyVec3(value: Readonly<Vec3>): Vec3 {
-  if (!Array.isArray(value) || value.length !== 3) throw new RangeError('Vector values must contain three components.');
+  if (!hasComponentCount(value, 3)) throw new RangeError('Vector values must contain three components.');
   return [value[0], value[1], value[2]];
 }
 
 function copyQuaternion(value: Readonly<Quaternion>): Quaternion {
-  if (!Array.isArray(value) || value.length !== 4) {
+  if (!hasComponentCount(value, 4)) {
     throw new RangeError('Orientations must contain four components.');
   }
   return [value[0], value[1], value[2], value[3]];
+}
+
+function hasComponentCount(value: unknown, count: number): boolean {
+  return Array.isArray(value) && value.length === count;
 }

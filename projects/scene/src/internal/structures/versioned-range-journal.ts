@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { RangeSet } from './range-set.js';
 import { assertRangeInterval, type RangeInterval } from './range-interval.js';
+import { RangeSet } from './range-set.js';
 
 export interface VersionedRangeSnapshot {
   readonly baseVersion: number;
@@ -36,11 +36,12 @@ export class VersionedRangeJournal {
       assertRangeInterval(offset, size);
       return { offset, size };
     });
-    if (!hasVersionedRangeCoverage(change.baseVersion, change.version, this.#version)) {
+    const baseVersion = this.#baseVersion;
+    if (baseVersion === undefined || !hasVersionedRangeCoverage(change.baseVersion, change.version, this.#version)) {
       this.clear();
       this.#baseVersion = change.baseVersion;
     } else {
-      this.#baseVersion = Math.min(this.#baseVersion!, change.baseVersion);
+      this.#baseVersion = Math.min(baseVersion, change.baseVersion);
     }
     this.#ranges.addAll(incoming);
     this.#version = change.version;
@@ -60,7 +61,8 @@ export class VersionedRangeJournal {
     validateVersion(version);
     if (!hasVersionedRangeCoverage(this.#baseVersion, this.#version, version)) return UNKNOWN_CHANGES;
     if (version === this.#version) return NO_CHANGES;
-    return { kind: 'ranges', ranges: this.snapshot()!.ranges };
+    const snapshot = this.snapshot();
+    return snapshot ? { kind: 'ranges', ranges: snapshot.ranges } : UNKNOWN_CHANGES;
   }
 
   drain(): VersionedRangeSnapshot | undefined {
@@ -136,14 +138,18 @@ function mergeRanges(
     return ranges.drain();
   }
   const merged: RangeInterval[] = [];
-  let leftIndex = 0;
-  let rightIndex = 0;
-  while (leftIndex < left.length || rightIndex < right.length) {
-    const range =
-      rightIndex >= right.length || (leftIndex < left.length && left[leftIndex]!.offset <= right[rightIndex]!.offset)
-        ? left[leftIndex++]!
-        : right[rightIndex++]!;
-    appendRange(merged, range);
+  let leftIndex = 0,
+    rightIndex = 0,
+    leftRange = left[0],
+    rightRange = right[0];
+  while (leftRange || rightRange) {
+    if (leftRange && (!rightRange || leftRange.offset <= rightRange.offset)) {
+      appendRange(merged, leftRange);
+      leftRange = left[++leftIndex];
+    } else if (rightRange) {
+      appendRange(merged, rightRange);
+      rightRange = right[++rightIndex];
+    }
   }
   return merged;
 }

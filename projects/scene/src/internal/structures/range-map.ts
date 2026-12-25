@@ -36,7 +36,8 @@ export class RangeMap<T> {
     let high = this.#entries.length;
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
-      const entry = this.#entries[middle]!;
+      const entry = this.#entries[middle];
+      if (!entry) throw new TypeError('Range map entries must be dense.');
       if (point < entry.start) {
         high = middle;
       } else if (point >= entry.end) {

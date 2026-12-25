@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneGPUBuffer, SceneGPUBufferDescriptor, SceneGPUDevice, SceneGPUQueue } from './platform.js';
-import { planStoragePartitions, type StoragePartition } from './partition.js';
-import { planBufferUploads } from './buffer-upload-plan.js';
 import { ByteTransferIndex, type ByteTransferSpan } from '../structures/byte-transfer-index.js';
+import { readInBounds } from '../structures/dense-array.js';
 import type { RangeInterval } from '../structures/range-interval.js';
+import { planBufferUploads } from './buffer-upload-plan.js';
+import { planStoragePartitions, type StoragePartition } from './partition.js';
+import type { SceneGPUBuffer, SceneGPUBufferDescriptor, SceneGPUDevice, SceneGPUQueue } from './platform.js';
 
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_STORAGE = 0x80;
@@ -115,7 +116,7 @@ export function writeSharedInstanceBuffer(options: WriteSharedInstanceBufferOpti
   // eslint-disable-next-line max-params -- @hotpath Numeric arguments avoid allocating an object for every GPU write.
   lease.transferIndex.forEachIntersection(start, rangeEnd - start, (target, sourceOffset, targetOffset, size) => {
     device.queue.writeBuffer(
-      lease.partitions[target]!.buffer,
+      readInBounds(lease.partitions, target).buffer,
       targetOffset,
       bytes.subarray(sourceOffset, sourceOffset + size)
     );
@@ -140,8 +141,9 @@ export function writeSharedInstanceBufferRanges(
 
 function writeSinglePartition(options: WriteSharedInstanceBufferOptions): boolean {
   const { bytes, device, lease, range } = options;
-  const partition = lease.partitions[0]!;
-  if (lease.partitions.length !== 1 || partition.sourceRanges) return false;
+  if (lease.partitions.length !== 1) return false;
+  const partition = readInBounds(lease.partitions, 0);
+  if (partition.sourceRanges) return false;
   if (
     partition.byteOffset === 0 &&
     partition.byteLength === lease.byteLength &&
@@ -170,6 +172,7 @@ function resolveSharedInstanceBufferOptions(
     throw new RangeError('Shared instance buffer length must be positive and within its byte snapshot.');
   }
   const partitions = options.partitions ?? planStoragePartitions({ byteLength, device, primitiveRecordCount, stride });
+  if (partitions.length === 0) throw new RangeError('A shared instance buffer must have at least one partition.');
   const initialized = options.initialRanges?.map(range => `${range.offset},${range.size}`).join(';') ?? 'full';
   return {
     byteLength,
@@ -200,7 +203,7 @@ function createLease(options: {
   let source = options.bytes;
   const { byteLength, cache, entry, key } = options;
   return {
-    buffer: entry.partitions[0]!.buffer,
+    buffer: readInBounds(entry.partitions, 0).buffer,
     byteLength,
     get bytes() {
       return source;

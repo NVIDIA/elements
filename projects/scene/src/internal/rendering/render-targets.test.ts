@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { RenderTargets, type OitResources } from './render-targets.js';
+
+import { required } from '@internals/testing';
+import { getMock } from '../../../test/mocks.js';
 import type {
   SceneGPUBindGroup,
   SceneGPUDevice,
@@ -13,6 +15,7 @@ import type {
   SceneGPUTexture,
   SceneGPUTextureView
 } from '../gpu/platform.js';
+import { RenderTargets, type OitResources } from './render-targets.js';
 
 describe(RenderTargets.name, () => {
   it('returns no resources before initialization and ignores unsupported draw passes', () => {
@@ -62,13 +65,13 @@ describe(RenderTargets.name, () => {
       setBindGroup: vi.fn(),
       setPipeline: vi.fn()
     };
-    targets.drawComposite(pass, oit!);
-    expect(pass.setPipeline).toHaveBeenCalledWith(pipeline);
-    expect(pass.setBindGroup).toHaveBeenCalledWith(0, bindGroup);
-    expect(pass.draw).toHaveBeenCalledWith(3);
+    targets.drawComposite(pass, required(oit, 'Expected oit.'));
+    expect(getMock(pass, 'setPipeline')).toHaveBeenCalledWith(pipeline);
+    expect(getMock(pass, 'setBindGroup')).toHaveBeenCalledWith(0, bindGroup);
+    expect(getMock(pass, 'draw')).toHaveBeenCalledWith(3);
 
     targets.invalidateSize();
-    expect(textures.every(texture => vi.mocked(texture.destroy!).mock.calls.length === 1)).toBe(true);
+    for (const texture of textures) expect(getMock(texture, 'destroy')).toHaveBeenCalledTimes(1);
     expect(targets.getDepthView()).not.toBeNull();
     expect(targets.getOitResources()).toBeDefined();
     expect(createTexture).toHaveBeenCalledTimes(6);

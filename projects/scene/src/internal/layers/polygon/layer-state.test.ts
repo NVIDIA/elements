@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../../test/values.js';
 import { registerMarkerLayer } from '../markers/layer-state.js';
 import {
   isPolygonLayerRegistered,
@@ -30,7 +32,7 @@ describe('polygon layer state', () => {
     expect(isPolygonLayerRegistered(element)).toBe(true);
     const before = takePolygonLayerRenderData(element);
     const topology = takePolygonLayerRenderData(element).topologyVersion;
-    outer[0]![0] = 10;
+    requiredAt(outer, 0)[0] = 10;
     expect(takePolygonLayerRenderData(element).positions?.slice(0, 3)).toEqual(new Float32Array([0, 0, 0]));
     setPolygonLayerColor(element, [1, 0, 0, 1]);
     expect(takePolygonLayerRenderData(element).positions).toBe(before.positions);

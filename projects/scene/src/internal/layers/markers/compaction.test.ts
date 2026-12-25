@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { getMock } from '../../../../test/mocks.js';
 import {
   supportsSceneGPUCompute,
   type SceneGPUBuffer,
@@ -68,7 +69,7 @@ describe('marker compaction', () => {
     expect(setBindGroup).toHaveBeenCalledTimes(2);
 
     destroyMarkerCompactionResources(resources);
-    expect(buffers.every(buffer => vi.mocked(buffer.destroy).mock.calls.length === 1)).toBe(true);
+    expect(buffers.every(buffer => getMock(buffer, 'destroy').mock.calls.length === 1)).toBe(true);
   });
 
   it('composes shared frustum tests with marker radius, alpha, and index routing', () => {

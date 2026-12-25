@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
-import { coalesceRanges } from './range-coalescing.js';
+
+import { requiredAt } from '../../../test/values.js';
 import type { RangeInterval } from '../structures/range-interval.js';
+import { coalesceRanges } from './range-coalescing.js';
 
 const options = { iterations: 10, throws: true, time: 500, warmupTime: 100 } satisfies BenchRunOptions;
 type GapDistribution = 'equal' | 'ascending' | 'descending' | 'shuffled';
@@ -25,7 +27,7 @@ function measure(count: number, maxRanges: number, distribution: GapDistribution
       let checksum = 0;
       for (let index = 0; index < batch; index += 1) {
         const plan = coalesceRanges({ ranges, maxRanges });
-        checksum += plan.length + plan[0]!.size + plan[plan.length - 1]!.offset;
+        checksum += plan.length + requiredAt(plan, 0).size + requiredAt(plan, plan.length - 1).offset;
       }
       return checksum;
     }).run(options);

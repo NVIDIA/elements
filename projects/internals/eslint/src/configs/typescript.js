@@ -28,9 +28,11 @@ import { layoutPerformanceConfig } from './performance.js';
 const source = ['src/**/*.ts', 'src/**/*.tsx', 'src/**/*.d.ts'];
 const tests = [
   'src/test/*.ts',
+  'test/fixtures/**/*.ts',
   '**/*.test.ts',
   '**/*.test.bench.ts',
   '**/*.test.webgpu.ts',
+  '**/*.test.performance.ts',
   '**/*.test.render.ts',
   '**/*.test.visual.ts',
   '**/*.test.lighthouse.ts',

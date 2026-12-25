@@ -101,8 +101,8 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
   }
 
   /**
-   * Copies one upcoming nonempty PointBuffer cloud with all points opaque or all translucent.
-   * Set the source count first and provide one position and color per active point.
+   * Copies a nonempty PointBuffer cloud with uniformly opaque or translucent points.
+   * Set the count first. Supply one position and color per active point.
    * Reuse inputs on success. For undefined, use publishPlanar() at release. Both methods
    * throw for invalid types, lengths, or aliased storage. Call cancel() to discard.
    * The handle's publish() succeeds once and returns false for stale or canceled work.

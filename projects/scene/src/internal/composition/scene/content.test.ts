@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { requiredAt } from '../../../../test/values.js';
 import { invalidateFrameTransform, setFrameTransform } from '../frame/state.js';
 import { SceneContent } from './content.js';
 import '@nvidia-elements/scene/cubes/define.js';
@@ -50,7 +51,7 @@ describe(SceneContent.name, () => {
     outer.removeAttribute('opacity');
     expect(outer.opacity).toBe(1);
     expect(content.compileRenderItems()[0]?.opacity).toBeCloseTo(0.4);
-    expect(before?.opacity).toBeCloseTo(0.2);
+    expect(before.opacity).toBeCloseTo(0.2);
   });
 
   it('defaults opacity to one, clamps finite values and resets invalid input', () => {
@@ -95,7 +96,7 @@ describe(SceneContent.name, () => {
     expect(before.map(item => item.frameMatrix[12])).toEqual([2, 2]);
     setFrameTransform(first, { position: [4, 0, 0], orientation: [0, 0, 0, 1] });
     expect(content.compileRenderItems().map(item => item.frameMatrix[12])).toEqual([4, 4]);
-    second.append(layers[1]!);
+    second.append(requiredAt(layers, 1));
     expect(content.compileRenderItems().map(item => item.frameMatrix[12])).toEqual([4, 7]);
     expect(before.map(item => item.frameMatrix[12])).toEqual([2, 2]);
   });

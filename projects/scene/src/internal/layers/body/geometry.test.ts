@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { bodyGeometryWorkIsBounded, compileBodyGeometry, prepareBodyGeometry } from './geometry.js';
-import { compileShapes } from './compile.js';
-import type { SceneBodyGeometry, SceneBodyGroupNode, SceneBodyNode } from './types.js';
-import { MAX_GEOMETRY_BYTES } from './limits.js';
 
+import { required } from '@internals/testing';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
+import { compileShapes } from './compile.js';
+import { bodyGeometryWorkIsBounded, compileBodyGeometry, prepareBodyGeometry } from './geometry.js';
+import { MAX_GEOMETRY_BYTES } from './limits.js';
+import type { SceneBodyGeometry, SceneBodyGroupNode, SceneBodyNode } from './types.js';
 
 const triangle = () => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]) });
 
@@ -140,7 +141,7 @@ describe('scheduled body geometry', () => {
         isCurrent: () => true,
         yield: async () => {}
       });
-      const count = compiled!.colors.length / 4;
+      const count = required(compiled, 'Expected compiled.').colors.length / 4;
       expect(compiled?.alphaSummary).toEqual({
         zero: alpha === 0 ? count : 0,
         partial: alpha > 0 && Math.fround(alpha) < 1 ? count : 0,

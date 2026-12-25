@@ -2,21 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/errors.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { MarkerBoundsIndex, type MarkerBounds } from './bounds.js';
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
-import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
-import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
-import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
-import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
 import {
   capturePackedPublication,
   createRecordRangeValidator,
   type PackedSourcePublication
 } from '../../records/packed-source-publication.js';
+import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
+import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
+import { readInBounds } from '../../structures/dense-array.js';
+import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
+import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
+import { MarkerBoundsIndex, type MarkerBounds } from './bounds.js';
 
 type MarkerInstanceIssue = typeof LAYOUT_STRIDE_MISMATCH | typeof LAYOUT_VALUE_INVALID;
 
@@ -80,7 +81,7 @@ export class MarkerInstanceBuffer {
   #source: ArrayBufferView | null = null;
   #sourceCount: number | undefined;
   #status?: MarkerInstanceStatus;
-  #structuralIssues = new Set<MarkerInstanceIssue>();
+  readonly #structuralIssues = new Set<MarkerInstanceIssue>();
   #summary = new FlagPrefixIndex(6);
   #summaryShared = false;
   readonly #storage = new CopyOnWriteBytes();
@@ -447,16 +448,16 @@ function validateAndNormalizeFloatRecord(
   index: number,
   bounds?: MarkerBoundsIndex
 ): boolean {
-  const positionX = values[offset]!;
-  const positionY = values[offset + 1]!;
-  const positionZ = values[offset + 2]!;
-  const orientationX = values[offset + 3]!;
-  const orientationY = values[offset + 4]!;
-  const orientationZ = values[offset + 5]!;
-  const orientationW = values[offset + 6]!;
-  const scaleX = values[offset + 7]!;
-  const scaleY = values[offset + 8]!;
-  const scaleZ = values[offset + 9]!;
+  const positionX = readInBounds(values, offset);
+  const positionY = readInBounds(values, offset + 1);
+  const positionZ = readInBounds(values, offset + 2);
+  const orientationX = readInBounds(values, offset + 3);
+  const orientationY = readInBounds(values, offset + 4);
+  const orientationZ = readInBounds(values, offset + 5);
+  const orientationW = readInBounds(values, offset + 6);
+  const scaleX = readInBounds(values, offset + 7);
+  const scaleY = readInBounds(values, offset + 8);
+  const scaleZ = readInBounds(values, offset + 9);
   const fieldSum =
     positionX +
     positionY +
@@ -584,10 +585,10 @@ function includeRecordBounds(
 
 function normalizeFloatQuaternion(values: Float32Array, offset: number, lengthSquared: number): void {
   const inverseLength = 1 / Math.sqrt(lengthSquared);
-  values[offset] = values[offset]! * inverseLength;
-  values[offset + 1] = values[offset + 1]! * inverseLength;
-  values[offset + 2] = values[offset + 2]! * inverseLength;
-  values[offset + 3] = values[offset + 3]! * inverseLength;
+  values[offset] = readInBounds(values, offset) * inverseLength;
+  values[offset + 1] = readInBounds(values, offset + 1) * inverseLength;
+  values[offset + 2] = readInBounds(values, offset + 2) * inverseLength;
+  values[offset + 3] = readInBounds(values, offset + 3) * inverseLength;
 }
 
 function normalizeDataViewQuaternion(values: DataView, offset: number, lengthSquared: number): void {
@@ -599,8 +600,8 @@ function normalizeDataViewQuaternion(values: DataView, offset: number, lengthSqu
 }
 
 function markerAlphaFlags(bytes: Uint8Array, offset: number): number {
-  const faceAlpha = bytes[offset + FACE_ALPHA_OFFSET]!;
-  const outlineAlpha = bytes[offset + OUTLINE_ALPHA_OFFSET]!;
+  const faceAlpha = readInBounds(bytes, offset + FACE_ALPHA_OFFSET);
+  const outlineAlpha = readInBounds(bytes, offset + OUTLINE_ALPHA_OFFSET);
   return (
     (faceAlpha > 0 && faceAlpha < 255 ? PARTIAL_FACE_ALPHA : 0) |
     (outlineAlpha > 0 && outlineAlpha < 255 ? PARTIAL_OUTLINE_ALPHA : 0) |
@@ -611,5 +612,5 @@ function markerAlphaFlags(bytes: Uint8Array, offset: number): number {
 }
 
 function markerRecordIsVisible(bytes: Uint8Array, offset: number): boolean {
-  return bytes[offset + FACE_ALPHA_OFFSET]! > 0 || bytes[offset + OUTLINE_ALPHA_OFFSET]! > 0;
+  return readInBounds(bytes, offset + FACE_ALPHA_OFFSET) > 0 || readInBounds(bytes, offset + OUTLINE_ALPHA_OFFSET) > 0;
 }

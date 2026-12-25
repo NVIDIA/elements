@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import {
   composeMat4Into,
   composePreciseMat4,
@@ -122,8 +125,8 @@ describe('mat4 math', () => {
     const right = composePreciseMat4([-1_000_000, 0, 0], [0, 0, 0, 1]);
     const precise = multiplyMat4Into(left, right, new Float64Array(16));
     const gpu = multiplyMat4Into(left, right, new Float32Array(16));
-    expect(precise[12]).toBe(left[12]! - 1_000_000);
-    expect(gpu[12]).toBe(Math.fround(precise[12]!));
+    expect(precise[12]).toBe(left[12] - 1_000_000);
+    expect(gpu[12]).toBe(Math.fround(precise[12]));
     expect(gpu[12]).toBeCloseTo(0.01, 6);
   });
 
@@ -190,13 +193,13 @@ describe('mat4 math', () => {
 
     expect(inverse).toBeInstanceOf(Float64Array);
     expectArrayCloseTo(
-      [...inverse!],
+      [...required(inverse, 'Expected inverse.')],
       [1 / denominator, -1 / denominator, 0, 0, -1 / denominator, 1e-15 / denominator, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
     );
-    expectInverseProducts(matrix, inverse!);
+    expectInverseProducts(matrix, required(inverse, 'Expected inverse.'));
     expect(matrix).toEqual(original);
-    inverse![0] = 0;
-    expect(invertPreciseMat4(matrix)![0]).toBeCloseTo(1 / denominator, 12);
+    required(inverse, 'Expected inverse.')[0] = 0;
+    expect(required(invertPreciseMat4(matrix), 'Expected invert precise mat4.')[0]).toBeCloseTo(1 / denominator, 12);
   });
 
   it('accepts Float32 inputs and preserves precision in the inverse', () => {
@@ -205,7 +208,7 @@ describe('mat4 math', () => {
     const inverse = invertPreciseMat4(matrix);
 
     expect(inverse).toBeInstanceOf(Float64Array);
-    expectInverseProducts(matrix, inverse!, 6);
+    expectInverseProducts(matrix, required(inverse, 'Expected inverse.'), 6);
     expect(matrix).toEqual(original);
   });
 
@@ -214,7 +217,7 @@ describe('mat4 math', () => {
     const inverse = invertPreciseMat4(matrix);
 
     expect(inverse).not.toBeNull();
-    expectInverseProducts(matrix, inverse!);
+    expectInverseProducts(matrix, required(inverse, 'Expected inverse.'));
   });
 
   it.each([
@@ -226,7 +229,7 @@ describe('mat4 math', () => {
     const inverse = invertPreciseMat4(matrix);
 
     expect(inverse).not.toBeNull();
-    expectInverseProducts(matrix, inverse!);
+    expectInverseProducts(matrix, required(inverse, 'Expected inverse.'));
   });
 
   it('returns null for dependent rows, nonfinite input, and unrepresentable inverses', () => {
@@ -240,8 +243,10 @@ describe('mat4 math', () => {
     }
     const tiny = identityMat4();
     tiny[0] = 1e-40;
-    expect(() => writeMat4ToFloat32(new Float32Array(16), invertPreciseMat4(tiny)!)).toThrow(RangeError);
-    expectInverseProducts(tiny, invertPreciseMat4(tiny)!);
+    expect(() =>
+      writeMat4ToFloat32(new Float32Array(16), required(invertPreciseMat4(tiny), 'Expected invert precise mat4.'))
+    ).toThrow(RangeError);
+    expectInverseProducts(tiny, required(invertPreciseMat4(tiny), 'Expected invert precise mat4.'));
     const subnormal = new Float64Array(identityMat4());
     subnormal[0] = Number.MIN_VALUE;
     expect(invertPreciseMat4(subnormal)).toBeNull();
@@ -298,7 +303,8 @@ function expectIdentityProduct(left: ArrayLike<number>, right: ArrayLike<number>
   for (let row = 0; row < 4; row += 1) {
     for (let column = 0; column < 4; column += 1) {
       let product = 0;
-      for (let inner = 0; inner < 4; inner += 1) product += left[inner * 4 + row]! * right[column * 4 + inner]!;
+      for (let inner = 0; inner < 4; inner += 1)
+        product += requiredAt(left, inner * 4 + row) * requiredAt(right, column * 4 + inner);
       expect(product).toBeCloseTo(row === column ? 1 : 0, precision);
     }
   }

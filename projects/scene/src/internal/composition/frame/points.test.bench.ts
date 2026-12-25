@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test, type BenchRunOptions } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../../../test/platform.js';
+import { requiredAt } from '../../../../test/values.js';
 import type { SceneBody } from '../../../body/body.js';
 import type { SceneModel } from '../../../model/model.js';
 import type { Vec3 } from '../../math/types.js';
-import { configureSceneTesting, resetSceneTesting } from '../../../../test/platform.js';
 import '../../../joint/define.js';
 import '../../../model/define.js';
 import '../../../scene/define.js';
@@ -30,7 +32,8 @@ describe('scene articulated frame point queries', () => {
 
               await bench(`${method}, ${depth} joints, ${workload}, ${pose}`, { beforeEach }, () => {
                 let checksum = 0;
-                for (const { link, point } of queries) checksum += link[method](point)![0];
+                for (const { link, point } of queries)
+                  checksum += required(link[method](point), 'Expected link[method].')[0];
                 return checksum;
               }).run({
                 ...options,
@@ -39,7 +42,7 @@ describe('scene articulated frame point queries', () => {
                   fixture = await createFixture();
                   const chain = await connectChain(fixture, depth);
                   model = chain.model;
-                  const tip = chain.links[depth - 1]!;
+                  const tip = requiredAt(chain.links, depth - 1);
                   const targets =
                     workload === 'one point per link' ? chain.links : Array<SceneBody>(TIP_QUERIES).fill(tip);
                   queries = targets.map((link, index) => ({ link, point: [1 + index / 4, 2, 3] }));

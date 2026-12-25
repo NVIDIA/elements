@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { PickReadback } from './readback.js';
-import type { PickPipelines } from './pipelines.js';
+import { lineSegmentEnd, lineSegmentStart } from '../../algorithms/line-topology.js';
+import type { SceneGPURenderPass, SceneGPURenderPassDescriptor, SceneGPUTextureView } from '../../gpu/platform.js';
+import { resolveSceneFeatureId, type SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import type { PickScope, ScenePickRequest, ScenePickResult } from '../../interaction/picking/routing.js';
 import type { ScenePickTarget } from '../../interaction/picking/types.js';
-import type { SceneGPURenderPass, SceneGPURenderPassDescriptor, SceneGPUTextureView } from '../../gpu/platform.js';
-import type { Matrix4 } from '../../math/types.js';
 import { invertPreciseMat4 } from '../../math/mat4.js';
+import type { Matrix4 } from '../../math/types.js';
+import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
 import type { GeometryDevice } from '../geometry-renderer.js';
 import { forEachPickRange, isMarkerRenderItem, isMeshRenderItem, type SceneRenderItem } from '../render-items.js';
-import { resolveSceneFeatureId, type SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
-import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
-import { lineSegmentEnd, lineSegmentStart } from '../../algorithms/line-topology.js';
+import type { PickPipelines } from './pipelines.js';
+import { PickReadback } from './readback.js';
 
 const PICK_ATTEMPTS = 2;
 const PICK_FRAME_CHANGED = Symbol('pick-frame-changed');
@@ -246,7 +246,8 @@ export class PickRenderer {
     const device = this.#device;
     const canvas = this.#canvas;
     const projection = this.#projection;
-    if (!device || !canvas || request.canvas !== canvas || !projection || !device.createBuffer) return undefined;
+    if (!device || !canvas || request.canvas !== canvas || !projection || typeof device.createBuffer !== 'function')
+      return undefined;
     const { width, height } = canvas;
     if (request.pixelX < 0 || request.pixelY < 0 || request.pixelX >= width || request.pixelY >= height)
       return undefined;

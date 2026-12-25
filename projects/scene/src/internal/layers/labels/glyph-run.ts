@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { LabelFontAtlas, LabelGlyphMetric } from './font/atlas.js';
 import {
   beginPreparation,
   resumePreparation,
@@ -9,9 +8,9 @@ import {
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
-
-import { LABEL_GLYPH_STRIDE, validateLabelTextBudget } from './limits.js';
 import type { RangeInterval } from '../../structures/range-set.js';
+import type { LabelFontAtlas, LabelGlyphMetric } from './font/atlas.js';
+import { LABEL_GLYPH_STRIDE, validateLabelTextBudget } from './limits.js';
 export { LABEL_GLYPH_STRIDE } from './limits.js';
 
 export type LabelWidthPrecision = 'number' | 'float32';
@@ -97,7 +96,8 @@ export function createLabelGlyphUpdates(options: {
     const metrics = runPreparationSync(
       buildLabelMetrics({ ...range, chunkSize: Number.MAX_SAFE_INTEGER, widthPrecision: layout.widthPrecision })
     );
-    const firstGlyph = layout.offsets[start]!;
+    const firstGlyph = layout.offsets[start];
+    if (firstGlyph === undefined) return undefined;
     if (metrics.offsets.some((offset, index) => firstGlyph + offset !== layout.offsets[start + index])) {
       return undefined;
     }

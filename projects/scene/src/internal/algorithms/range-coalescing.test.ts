@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { coalesceRanges } from './range-coalescing.js';
+
+import { requiredAt } from '../../../test/values.js';
 import type { RangeInterval } from '../structures/range-interval.js';
+import { coalesceRanges } from './range-coalescing.js';
 
 describe(coalesceRanges.name, () => {
   it('reuses empty and unchanged plans without allocating output ranges', () => {
@@ -186,14 +188,14 @@ function sortedReference(ranges: readonly RangeInterval[], overhead: number, bud
   if (merged.length <= budget) return merged;
   const gaps = merged.slice(1).map((range, index) => ({
     index: index + 1,
-    size: range.offset - merged[index]!.offset - merged[index]!.size
+    size: range.offset - requiredAt(merged, index).offset - requiredAt(merged, index).size
   }));
   gaps.sort((left, right) => left.size - right.size || left.index - right.index);
   const selected = new Set(gaps.slice(0, merged.length - budget).map(gap => gap.index));
   const result: RangeInterval[] = [];
   merged.forEach((range, index) => {
     if (selected.has(index)) {
-      const previous = result[result.length - 1]!;
+      const previous = requiredAt(result, result.length - 1);
       previous.size = range.offset + range.size - previous.offset;
     } else {
       result.push({ ...range });
@@ -208,10 +210,10 @@ function minimumGroupingCost(ranges: readonly RangeInterval[], overhead: number,
   for (let splits = 0; splits < 2 ** (ranges.length - 1); splits += 1) {
     let cost = 0;
     let count = 0;
-    let start = ranges[0]!.offset;
+    let start = requiredAt(ranges, 0).offset;
     for (let index = 0; index < ranges.length; index += 1) {
       if (index === ranges.length - 1 || (splits & (1 << index)) !== 0) {
-        cost += ranges[index]!.offset + ranges[index]!.size - start + overhead;
+        cost += requiredAt(ranges, index).offset + requiredAt(ranges, index).size - start + overhead;
         count += 1;
         start = ranges[index + 1]?.offset ?? 0;
       }

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import * as layouts from './built-ins.js';
-import { FIELD_BYTE_WIDTHS } from './define-layout.js';
-import { writeMarker } from './codecs.js';
+
 import { readMarker } from '../../../../test/records.js';
+import * as layouts from './built-ins.js';
+import { writeMarker } from './codecs.js';
+import { FIELD_BYTE_WIDTHS } from './define-layout.js';
 
 describe('built-in packed layouts', () => {
   it('defines distinct immutable protocols with aligned fields that fit one record', () => {
@@ -13,7 +14,7 @@ describe('built-in packed layouts', () => {
     for (const layout of descriptors) {
       expect(Object.isFrozen(layout)).toBe(true);
       expect(Object.isFrozen(layout.fields)).toBe(true);
-      const fields = Object.values(layout.fields).sort((a, b) => a.offset - b.offset);
+      const fields = Object.values(layout.fields).sort((left, right) => left.offset - right.offset);
       let end = 0;
       for (const field of fields) {
         expect(field.offset % 4).toBe(0);

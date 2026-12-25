@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 import { HEIGHTFIELD_COMPUTE_SHADER } from '../internal/layers/heightfield/gpu.js';
 
@@ -139,7 +140,7 @@ describe('scene heightfield visual runtime', () => {
 
           async function validateShader(code: string): Promise<void> {
             const gpu = navigator.gpu;
-            if (!gpu) throw new Error('Expected WebGPU support.');
+            if (!('gpu' in navigator)) throw new Error('Expected WebGPU support.');
             const adapter = await gpu.requestAdapter();
             if (!adapter) throw new Error('Expected a WebGPU adapter.');
             const device = await adapter.requestDevice();

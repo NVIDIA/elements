@@ -130,7 +130,7 @@ export class VertexStreamBuffer {
   #sparePlanes?: Uint8Array;
   #sourceCount: number | undefined;
   #status?: VertexStreamStatus;
-  #structuralIssues = new Set<VertexStreamIssue>();
+  readonly #structuralIssues = new Set<VertexStreamIssue>();
   #summary = new FlagPrefixIndex(3);
   #summaryShared = false;
   readonly #storage = new CopyOnWriteBytes();
@@ -784,14 +784,13 @@ function packPlanarPoints(bytes: Uint8Array, { xyz, rgba }: PlanarPoints, count:
   const records = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const colors = new DataView(rgba.buffer, rgba.byteOffset, rgba.byteLength);
   let passes = 0;
-  for (let index = 0; index < count; index++) {
+  for (let index = 0, offset = 0; index < count; index++, offset += POINT.stride) {
     const positionX = xyz[index * 3] ?? NaN;
     const positionY = xyz[index * 3 + 1] ?? NaN;
     const positionZ = xyz[index * 3 + 2] ?? NaN;
     // Three finite float32 values cannot overflow a JavaScript number.
     if (!Number.isFinite(positionX + positionY + positionZ)) passes |= INVALID_RECORD;
     const color = colors.getUint32(index * 4, true);
-    const offset = index * POINT.stride;
     records.setFloat32(offset, positionX, true);
     records.setFloat32(offset + 4, positionY, true);
     records.setFloat32(offset + 8, positionZ, true);

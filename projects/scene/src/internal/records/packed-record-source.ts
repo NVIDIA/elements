@@ -96,24 +96,28 @@ export function getPackedRecordState(value: unknown): PackedRecordState | undefi
   if (typeof value !== 'object' || value === null) return undefined;
   const external = externalSources.get(value);
   if (external) return external.state;
-  const readState = Reflect.get(value, PACKED_RECORD_STATE);
-  if (typeof readState !== 'function') return undefined;
-  const state: unknown = Reflect.apply(readState, value, []);
+  const readState: unknown = Reflect.get(value, PACKED_RECORD_STATE);
+  if (!isStateReader(readState)) return undefined;
+  const state = Reflect.apply(readState, value, []);
   if (typeof state !== 'object' || state === null) return undefined;
-  const bytes = Reflect.get(state, 'bytes');
-  const cacheable = Reflect.get(state, 'cacheable');
-  const version = Reflect.get(state, 'version');
+  const bytes: unknown = Reflect.get(state, 'bytes');
+  const cacheable: unknown = Reflect.get(state, 'cacheable');
+  const version: unknown = Reflect.get(state, 'version');
   return bytes instanceof Uint8Array && typeof cacheable === 'boolean' && typeof version === 'number'
     ? { bytes, cacheable, version }
     : undefined;
 }
 
+function isStateReader(value: unknown): value is (this: object) => unknown {
+  return typeof value === 'function';
+}
+
 export function isPackedRecordSource(value: unknown): value is AnyPackedRecordSource {
   if (typeof value !== 'object' || value === null) return false;
   const external = externalSources.get(value);
-  const capacity = Reflect.get(value, 'capacity');
-  const count = Reflect.get(value, 'count');
-  const bytes = getPackedRecordState(value)?.bytes ?? Reflect.get(value, 'bytes');
+  const capacity: unknown = Reflect.get(value, 'capacity');
+  const count: unknown = Reflect.get(value, 'count');
+  const bytes: unknown = getPackedRecordState(value)?.bytes ?? Reflect.get(value, 'bytes');
   const recognized = external !== undefined || typeof Reflect.get(value, PACKED_RECORD_SOURCE) === 'string';
   return recognized && bytes instanceof Uint8Array && isValidRecordRange(capacity, count);
 }

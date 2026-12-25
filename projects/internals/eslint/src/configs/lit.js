@@ -30,6 +30,7 @@ const tests = [
   '**/*.test.ts',
   '**/*.test.bench.ts',
   '**/*.test.webgpu.ts',
+  '**/*.test.performance.ts',
   '**/*.test.render.ts',
   '**/*.test.visual.ts',
   '**/*.test.lighthouse.ts',

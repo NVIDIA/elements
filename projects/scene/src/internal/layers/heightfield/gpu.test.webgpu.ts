@@ -9,7 +9,7 @@ import { getWebGPUTestMode, getWebGPUWrites, WEBGPU_BUFFER_USAGE, WebGPUTestRunn
 describe.runIf(getWebGPUTestMode() === 'check')('heightfield sample publication', () => {
   const runner = new WebGPUTestRunner({
     projectRoot: resolve(import.meta.dirname, '../../../..'),
-    harnessPath: 'performance/webgpu/heightfield.html',
+    fixture: 'test/fixtures/webgpu/heightfield.ts',
     mode: 'check'
   });
 

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { FlagPrefixIndex } from './flag-prefix-index.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
@@ -16,7 +18,7 @@ describe('flag prefix updates', () => {
       'all records',
       'unchanged'
     ].entries()) {
-      const batch = batches[workloadIndex]!;
+      const batch = requiredAt(batches, workloadIndex);
       const indices =
         workload === 'one record'
           ? [0]

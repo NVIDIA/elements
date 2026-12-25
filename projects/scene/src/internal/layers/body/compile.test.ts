@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { compileShapes, createBodyPrimitiveGeometry, type BodyShape } from './compile.js';
+
+import { requiredAt } from '../../../../test/values.js';
 import { createPrimitiveGeometry, type ScenePrimitiveType } from '../../math/primitive-geometry.js';
 import { normalizeQuaternion, rotateVectorByQuaternion } from '../../math/quaternion.js';
+import { compileShapes, createBodyPrimitiveGeometry, type BodyShape } from './compile.js';
 
 describe(compileShapes.name, () => {
   it('should compile an identity cube from its unit tessellation with opaque white colors', () => {
@@ -49,9 +51,9 @@ describe(compileShapes.name, () => {
   it('should retain outward-facing winding after a mirrored transform', () => {
     const compiled = compileShapes([{ type: 'cube', scale: [-1, 2, 3] }]);
     for (let offset = 0; offset < compiled.indices.length; offset += 3) {
-      const first = compiled.indices[offset]! * 3;
-      const second = compiled.indices[offset + 1]! * 3;
-      const third = compiled.indices[offset + 2]! * 3;
+      const first = requiredAt(compiled.indices, offset) * 3;
+      const second = requiredAt(compiled.indices, offset + 1) * 3;
+      const third = requiredAt(compiled.indices, offset + 2) * 3;
       const ab = subtract(compiled.positions, second, first);
       const ac = subtract(compiled.positions, third, first);
       const normal = compiled.normals.subarray(first, first + 3);
@@ -69,22 +71,30 @@ describe(compileShapes.name, () => {
       ]);
       for (let offset = 0, vertex = 0; offset < source.vertices.length; offset += 6, vertex += 1) {
         const position = rotateVectorByQuaternion(
-          [source.vertices[offset]! * -2, source.vertices[offset + 1]! * 0.125, source.vertices[offset + 2]! * 5],
+          [
+            requiredAt(source.vertices, offset) * -2,
+            requiredAt(source.vertices, offset + 1) * 0.125,
+            requiredAt(source.vertices, offset + 2) * 5
+          ],
           orientation
         );
         position[0] += 1e6 + 0.125;
         position[1] -= 0.25;
         position[2] += 30;
         const normal = rotateVectorByQuaternion(
-          [source.vertices[offset + 3]! / -2, source.vertices[offset + 4]! / 0.125, source.vertices[offset + 5]! / 5],
+          [
+            requiredAt(source.vertices, offset + 3) / -2,
+            requiredAt(source.vertices, offset + 4) / 0.125,
+            requiredAt(source.vertices, offset + 5) / 5
+          ],
           orientation
         );
         const length = Math.hypot(...normal);
         for (let axis = 0; axis < 3; axis += 1) {
-          expect(Math.abs(compiled.positions[vertex * 3 + axis]! - position[axis]!)).toBeLessThanOrEqual(
-            Math.max(1, Math.abs(position[axis]!)) * 2 ** -22
-          );
-          expect(compiled.normals[vertex * 3 + axis]).toBeCloseTo(normal[axis]! / length, 6);
+          expect(
+            Math.abs(requiredAt(compiled.positions, vertex * 3 + axis) - requiredAt(position, axis))
+          ).toBeLessThanOrEqual(Math.max(1, Math.abs(requiredAt(position, axis))) * 2 ** -22);
+          expect(compiled.normals[vertex * 3 + axis]).toBeCloseTo(requiredAt(normal, axis) / length, 6);
         }
       }
     }
@@ -262,9 +272,9 @@ function deinterleave(vertices: Float32Array, start: number): Float32Array {
 
 function subtract(values: Float32Array, left: number, right: number): [number, number, number] {
   return [
-    values[left]! - values[right]!,
-    values[left + 1]! - values[right + 1]!,
-    values[left + 2]! - values[right + 2]!
+    requiredAt(values, left) - requiredAt(values, right),
+    requiredAt(values, left + 1) - requiredAt(values, right + 1),
+    requiredAt(values, left + 2) - requiredAt(values, right + 2)
   ];
 }
 
@@ -280,5 +290,9 @@ function cross(
 }
 
 function dot(left: readonly number[], right: ArrayLike<number>): number {
-  return left[0]! * (right[0] ?? 0) + left[1]! * (right[1] ?? 0) + left[2]! * (right[2] ?? 0);
+  return (
+    requiredAt(left, 0) * (right[0] ?? 0) +
+    requiredAt(left, 1) * (right[1] ?? 0) +
+    requiredAt(left, 2) * (right[2] ?? 0)
+  );
 }

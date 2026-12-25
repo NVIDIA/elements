@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import {
   classifyPointInRing,
   isCollinearBetween,
@@ -173,11 +175,11 @@ describe('2D geometric predicates', () => {
     }
   ] satisfies Array<{ points: [Point2, Point2, Point2, Point2]; intersects: boolean }>)(
     'tests closed-segment intersection %#',
-    ({ points: [a, b, c, d], intersects }) => {
-      expect(segmentsIntersect(a, b, c, d)).toBe(intersects);
-      expect(segmentsIntersect(b, a, c, d)).toBe(intersects);
-      expect(segmentsIntersect(a, b, d, c)).toBe(intersects);
-      expect(segmentsIntersect(c, d, a, b)).toBe(intersects);
+    ({ points: [firstStart, firstEnd, secondStart, secondEnd], intersects }) => {
+      expect(segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)).toBe(intersects);
+      expect(segmentsIntersect(firstEnd, firstStart, secondStart, secondEnd)).toBe(intersects);
+      expect(segmentsIntersect(firstStart, firstEnd, secondEnd, secondStart)).toBe(intersects);
+      expect(segmentsIntersect(secondStart, secondEnd, firstStart, firstEnd)).toBe(intersects);
     }
   );
 
@@ -290,9 +292,9 @@ describe('2D geometric predicates', () => {
     }
   ] satisfies Array<{ points: [Point2, Point2, Point2, Point2]; conflicts: boolean }>)(
     'distinguishes diagonal conflicts from permitted bridge contacts %#',
-    ({ points: [a, b, c, d], conflicts }) => {
-      expect(segmentsConflict(a, b, c, d)).toBe(conflicts);
-      expect(segmentsConflict(c, d, a, b)).toBe(conflicts);
+    ({ points: [firstStart, firstEnd, secondStart, secondEnd], conflicts }) => {
+      expect(segmentsConflict(firstStart, firstEnd, secondStart, secondEnd)).toBe(conflicts);
+      expect(segmentsConflict(secondStart, secondEnd, firstStart, firstEnd)).toBe(conflicts);
     }
   );
 
@@ -429,7 +431,15 @@ function referenceSelfIntersection(ring: readonly Point2[]): boolean {
     for (let second = first + 1; second < ring.length; second += 1) {
       const nextSecond = (second + 1) % ring.length;
       if (nextFirst === second || nextSecond === first) continue;
-      if (segmentsIntersect(ring[first]!, ring[nextFirst]!, ring[second]!, ring[nextSecond]!)) return true;
+      if (
+        segmentsIntersect(
+          requiredAt(ring, first),
+          requiredAt(ring, nextFirst),
+          requiredAt(ring, second),
+          requiredAt(ring, nextSecond)
+        )
+      )
+        return true;
     }
   }
   return false;

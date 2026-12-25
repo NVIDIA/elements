@@ -189,7 +189,7 @@ export declare class WebGPUTestRunner {
   constructor(options?: {
     adapterMode?: 'native' | 'software';
     executablePath?: string;
-    harnessPath?: string;
+    fixture?: string;
     headless?: boolean;
     mode?: WebGPUTestMode;
     outputRoot?: string;
@@ -264,6 +264,7 @@ export declare function delay(milliseconds: number): Promise<void>;
 
 export declare const VERSION: string;
 
+export declare const libraryPerformanceTestConfig: UserConfig;
 export declare const libraryRenderTestConfig: UserConfig;
 export interface RenderBudgets {
   layoutCount?: number;

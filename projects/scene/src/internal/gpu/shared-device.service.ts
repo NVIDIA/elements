@@ -20,7 +20,7 @@ class SharedDeviceService {
   #device?: SceneGPUDevice;
   #format?: string;
   #request?: Promise<SharedDeviceLease>;
-  #listeners = new Set<SharedDeviceListener>();
+  readonly #listeners = new Set<SharedDeviceListener>();
   #lastLoss?: number;
   #recoveryBlocked = false;
   #generation = 0;

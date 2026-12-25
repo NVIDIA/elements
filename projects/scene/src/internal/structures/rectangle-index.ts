@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
+
 export type RectangleBounds = readonly [minX: number, minY: number, maxX: number, maxY: number];
 
 /**
@@ -19,8 +21,7 @@ export class RectangleIndex {
     this.capacity = rectangles.length;
     this.#size = rectangles.length;
     this.#bounds = new Float64Array(rectangles.length * 8);
-    for (let index = 0; index < rectangles.length; index += 1) {
-      const bounds = rectangles[index]!;
+    for (const [index, bounds] of rectangles.entries()) {
       assertStoredBounds(...bounds);
       this.#bounds.set(bounds, (index + this.capacity) * 4);
     }
@@ -94,10 +95,10 @@ export class RectangleIndex {
     const offset = node * 4;
     if (
       this.#bounds[offset] === Infinity ||
-      this.#bounds[offset]! > maxX ||
-      this.#bounds[offset + 1]! > maxY ||
-      this.#bounds[offset + 2]! < minX ||
-      this.#bounds[offset + 3]! < minY
+      readInBounds(this.#bounds, offset) > maxX ||
+      readInBounds(this.#bounds, offset + 1) > maxY ||
+      readInBounds(this.#bounds, offset + 2) < minX ||
+      readInBounds(this.#bounds, offset + 3) < minY
     )
       return false;
     if (node >= this.capacity) return test(node - this.capacity);
@@ -117,10 +118,10 @@ export class RectangleIndex {
     const offset = node * 4;
     const left = offset * 2;
     const right = left + 4;
-    this.#bounds[offset] = Math.min(this.#bounds[left]!, this.#bounds[right]!);
-    this.#bounds[offset + 1] = Math.min(this.#bounds[left + 1]!, this.#bounds[right + 1]!);
-    this.#bounds[offset + 2] = Math.max(this.#bounds[left + 2]!, this.#bounds[right + 2]!);
-    this.#bounds[offset + 3] = Math.max(this.#bounds[left + 3]!, this.#bounds[right + 3]!);
+    this.#bounds[offset] = Math.min(readInBounds(this.#bounds, left), readInBounds(this.#bounds, right));
+    this.#bounds[offset + 1] = Math.min(readInBounds(this.#bounds, left + 1), readInBounds(this.#bounds, right + 1));
+    this.#bounds[offset + 2] = Math.max(readInBounds(this.#bounds, left + 2), readInBounds(this.#bounds, right + 2));
+    this.#bounds[offset + 3] = Math.max(readInBounds(this.#bounds, left + 3), readInBounds(this.#bounds, right + 3));
   }
 }
 

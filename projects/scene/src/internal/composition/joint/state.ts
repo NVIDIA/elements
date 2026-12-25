@@ -30,7 +30,7 @@ export function registerJoint(element: HTMLElement, refresh: () => void, mimic: 
 
 /** One level of mimic dependency; targets that themselves mimic are never subscribed. */
 export function getJointMimicValue(element: HTMLElement): number | null {
-  const state = joints.get(element)!;
+  const state = getJointState(element);
   const { scene, candidate, candidateMimic } = lookupTarget(element, state);
   const target = candidate && candidate !== element && joints.has(candidate) && !candidateMimic ? candidate : null;
   rebindTarget(element, state, target);
@@ -49,13 +49,13 @@ function rebindTarget(element: HTMLElement, state: JointState, target: HTMLEleme
 }
 
 export function publishJointValue(element: HTMLElement, effective: number | null): void {
-  const state = joints.get(element)!;
+  const state = getJointState(element);
   state.effective = effective;
   for (const dependent of [...state.dependents]) joints.get(dependent)?.refresh();
 }
 
 export function disconnectJoint(element: HTMLElement): void {
-  const state = joints.get(element)!;
+  const state = getJointState(element);
   if (state.target) joints.get(state.target)?.dependents.delete(element);
   state.target = null;
   state.candidate = undefined;
@@ -73,6 +73,12 @@ export function refreshSceneJoints(scene: HTMLElement, frames: readonly HTMLElem
     if (state.scene !== scene || state.candidate !== target.candidate || state.candidateMimic !== target.candidateMimic)
       state.refresh();
   }
+}
+
+function getJointState(element: HTMLElement): JointState {
+  const state = joints.get(element);
+  if (!state) throw new TypeError('Element is not a registered scene joint.');
+  return state;
 }
 
 function lookupTarget(element: HTMLElement, state: JointState) {

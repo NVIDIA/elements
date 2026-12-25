@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { ByteTransferIndex, type ByteTransferSpan } from './byte-transfer-index.js';
 
 describe(ByteTransferIndex.name, () => {
@@ -27,7 +29,7 @@ describe(ByteTransferIndex.name, () => {
       targetOffset: (index * 7) % 64,
       size: index === 0 ? 250 : (index % 5) + 1
     }));
-    const reordered = [...ordered.slice(-1), ...ordered.slice(1, -1).reverse(), ordered[0]!];
+    const reordered = [...ordered.slice(-1), ...ordered.slice(1, -1).reverse(), requiredAt(ordered, 0)];
     for (const spans of [ordered, reordered]) {
       const index = new ByteTransferIndex(spans);
       for (let offset = 0; offset <= 260; offset += 7) {
@@ -39,7 +41,7 @@ describe(ByteTransferIndex.name, () => {
   it('owns input spans and handles empty spans and the largest safe endpoint', () => {
     const spans = [{ sourceOffset: 2, target: 0, targetOffset: 8, size: 4 }];
     const index = new ByteTransferIndex(spans);
-    spans[0]!.sourceOffset = 100;
+    requiredAt(spans, 0).sourceOffset = 100;
     spans.length = 0;
     expect(intersections(index, 3, 1)).toEqual([{ sourceOffset: 3, target: 0, targetOffset: 9, size: 1 }]);
     const empty = new ByteTransferIndex([{ sourceOffset: 0, target: 0, targetOffset: 0, size: 0 }]);
@@ -134,7 +136,8 @@ function verifyByteTransfers(
   // eslint-disable-next-line max-params -- Mirrors the allocation-free transfer visitor contract.
   index.forEachIntersection(range.offset, range.size, (target, sourceOffset, targetOffset, length) => {
     targets.push(target);
-    for (let byte = 0; byte < length; byte += 1) actual[target]![targetOffset + byte] = (sourceOffset + byte + 1) % 251;
+    for (let byte = 0; byte < length; byte += 1)
+      requiredAt(actual, target)[targetOffset + byte] = (sourceOffset + byte + 1) % 251;
   });
   const expectedTargets: number[] = [];
   for (const span of spans) {
@@ -142,7 +145,7 @@ function verifyByteTransfers(
     for (let byte = 0; byte < span.size; byte += 1) {
       const source = span.sourceOffset + byte;
       if (source < range.offset || source >= range.offset + range.size) continue;
-      expected[span.target]![span.targetOffset + byte] = (source + 1) % 251;
+      requiredAt(expected, span.target)[span.targetOffset + byte] = (source + 1) % 251;
       matched = true;
     }
     if (matched) expectedTargets.push(span.target);

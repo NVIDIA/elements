@@ -2,9 +2,10 @@
   "compilerOptions": {
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true,
-    "module": "es2022",
+    "module": "esnext",
+    "allowImportingTsExtensions": true,
     "target": "es2022",
-    "lib": ["es2022", "dom", "dom.iterable"],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "typeRoots": ["./node_modules/@types"],
     "declaration": true,
     "emitDeclarationOnly": true,
@@ -26,5 +27,5 @@
       "@nvidia-elements/scene/*.js": ["./src/*.js"]
     }
   },
-  "include": ["src/**/*.ts", "performance/webgpu/**/*.test.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts"]
 }

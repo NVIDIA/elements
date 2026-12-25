@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { PreparedAffineGeometryTransform } from './affine-transform.js';
-import type { Matrix4 } from './types.js';
 import type { PreparedRGBAModulation } from '../color/modulation.js';
 import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../rendering/preparation.js';
+import { readInBounds } from '../structures/dense-array.js';
+import { PreparedAffineGeometryTransform } from './affine-transform.js';
+import type { Matrix4 } from './types.js';
 
 /** Attribute offsets and strides count numeric elements; a zero stride broadcasts one value. */
 export interface MeshAttributeSpan {
@@ -236,7 +237,10 @@ function copyAttribute(
   const { start, end, width, offset } = options;
   for (let vertex = start; vertex < end; vertex += 1) {
     for (let component = 0; component < width; component += 1) {
-      target[offset + vertex * width + component] = source.values[source.offset + vertex * source.stride + component]!;
+      target[offset + vertex * width + component] = readInBounds(
+        source.values,
+        source.offset + vertex * source.stride + component
+      );
     }
   }
 }
@@ -247,9 +251,9 @@ function writeIndices({ part, target, transform, vertexOffset, indexOffset, star
   const third = transform.mirrored ? 1 : 2;
   if (indices) {
     for (let index = start; index < end; index += 3) {
-      target.indices[indexOffset + index] = vertexOffset + indices[index]!;
-      target.indices[indexOffset + index + 1] = vertexOffset + indices[index + second]!;
-      target.indices[indexOffset + index + 2] = vertexOffset + indices[index + third]!;
+      target.indices[indexOffset + index] = vertexOffset + readInBounds(indices, index);
+      target.indices[indexOffset + index + 1] = vertexOffset + readInBounds(indices, index + second);
+      target.indices[indexOffset + index + 2] = vertexOffset + readInBounds(indices, index + third);
     }
   } else {
     for (let index = start; index < end; index += 3) {

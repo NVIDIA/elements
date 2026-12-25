@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
 import { required } from '@internals/testing';
-import { writeMarker } from '../../records/layouts/codecs.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
+import { requiredAt } from '../../../../test/values.js';
 import { composePreciseMat4, transformPointMat4 } from '../../math/mat4.js';
 import { createPrimitiveGeometry } from '../../math/primitive-geometry.js';
 import type { Quaternion } from '../../math/types.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import { writeMarker } from '../../records/layouts/codecs.js';
 import { MarkerBoundsIndex } from './bounds.js';
 import { MarkerInstanceBuffer } from './instance-buffer.js';
 
@@ -335,7 +337,11 @@ describe('marker instance buffer', () => {
 
     for (const matrix of records) {
       for (let offset = 0; offset < vertices.length; offset += 6) {
-        const [x, y, z] = transformPointMat4(matrix, [vertices[offset]!, vertices[offset + 1]!, vertices[offset + 2]!]);
+        const [x, y, z] = transformPointMat4(matrix, [
+          requiredAt(vertices, offset),
+          requiredAt(vertices, offset + 1),
+          requiredAt(vertices, offset + 2)
+        ]);
         expect(x).toBeGreaterThanOrEqual(bounds.minimumX);
         expect(x).toBeLessThanOrEqual(bounds.maximumX);
         expect(y).toBeGreaterThanOrEqual(bounds.minimumY);

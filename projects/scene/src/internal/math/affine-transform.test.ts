@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import { PreparedAffineGeometryTransform, PreparedAffineTransform } from './affine-transform.js';
 import { composePreciseMat4, identityPreciseMat4, invertPreciseMat4, transformPointMat4 } from './mat4.js';
 import type { Vec3 } from './types.js';
@@ -57,7 +60,7 @@ describe(PreparedAffineTransform.name, () => {
         [fixture % 5, (fixture % 7) - 3, fixture % 11, 1],
         [fixture % 2 ? -2 : 2, 0.5, 3]
       );
-      matrix[4] = matrix[4]! + 0.25;
+      matrix[4] = requiredAt(matrix, 4) + 0.25;
       const transform = new PreparedAffineTransform(matrix);
       for (let index = 0; index < 16; index += 1) {
         const point: Vec3 = [index * 0.125, (index % 3) - 1, (index % 5) * 2];
@@ -95,8 +98,8 @@ describe(PreparedAffineGeometryTransform.name, () => {
     expect(target[1]).toBeCloseTo(3 / Math.sqrt(10), 12);
     expect(target[2]).toBeCloseTo(-1 / Math.sqrt(10), 12);
     expect(target[3]).toBe(0);
-    expect(target[1]! + target[2]! * 3).toBeCloseTo(0, 12);
-    expect(Math.hypot(target[1]!, target[2]!, target[3]!)).toBeCloseTo(1, 12);
+    expect(requiredAt(target, 1) + requiredAt(target, 2) * 3).toBeCloseTo(0, 12);
+    expect(Math.hypot(requiredAt(target, 1), requiredAt(target, 2), requiredAt(target, 3))).toBeCloseTo(1, 12);
     expect(transform.mirrored).toBe(true);
   });
 
@@ -136,13 +139,13 @@ describe(PreparedAffineGeometryTransform.name, () => {
     const target = new Float64Array(3);
     for (let index = 0; index < 64; index += 1) {
       const matrix = composePreciseMat4([index, -index, 1e12], [1, index % 5, 2, 3], [index % 2 ? -2 : 2, 3, 0.5]);
-      const inverse = invertPreciseMat4(matrix)!;
+      const inverse = required(invertPreciseMat4(matrix), 'Expected invert precise mat4.');
       const transform = new PreparedAffineGeometryTransform(matrix);
       const source: Vec3 = [1, index % 3, 2];
       const expected: Vec3 = [
-        inverse[0]! * source[0] + inverse[1]! * source[1] + inverse[2]! * source[2],
-        inverse[4]! * source[0] + inverse[5]! * source[1] + inverse[6]! * source[2],
-        inverse[8]! * source[0] + inverse[9]! * source[1] + inverse[10]! * source[2]
+        requiredAt(inverse, 0) * source[0] + requiredAt(inverse, 1) * source[1] + requiredAt(inverse, 2) * source[2],
+        requiredAt(inverse, 4) * source[0] + requiredAt(inverse, 5) * source[1] + requiredAt(inverse, 6) * source[2],
+        requiredAt(inverse, 8) * source[0] + requiredAt(inverse, 9) * source[1] + requiredAt(inverse, 10) * source[2]
       ];
       const length = Math.hypot(...expected);
       transform.writeNormal(source, 0, target, 0);

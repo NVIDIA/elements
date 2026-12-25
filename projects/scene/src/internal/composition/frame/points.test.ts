@@ -3,7 +3,10 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, removeFixture } from '@internals/testing';
+
+import { createFixture, removeFixture, required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
+import { setFrameConstraint } from './constraints.js';
 import { getLocalPoint, getWorldPoint } from './points.js';
 import { updateFrameRegistry } from './registry.js';
 import {
@@ -12,7 +15,6 @@ import {
   resolveSceneFrameReferences,
   setFrameTransform
 } from './state.js';
-import { setFrameConstraint } from './constraints.js';
 
 describe('frame point conversion', () => {
   let fixture: HTMLElement | undefined;
@@ -23,8 +25,8 @@ describe('frame point conversion', () => {
 
   it('round trips through translated and rotated ancestors with independent immutable outputs', async () => {
     fixture = await createFixture(html`<div id="parent"><div id="point"></div></div>`);
-    const parent = fixture.querySelector<HTMLElement>('#parent')!;
-    const frame = fixture.querySelector<HTMLElement>('#point')!;
+    const parent = required(fixture.querySelector<HTMLElement>('#parent'), 'Expected #parent.');
+    const frame = required(fixture.querySelector<HTMLElement>('#point'), 'Expected #point.');
     const scene = document.createElement('nve-scene');
     fixture.append(scene);
     scene.append(parent);
@@ -33,12 +35,12 @@ describe('frame point conversion', () => {
     setFrameTransform(parent, { position: [10, 20, 30], orientation: [0, 0, Math.SQRT1_2, Math.SQRT1_2] });
     setFrameTransform(frame, { position: [2, 0, 0], orientation: [0, 0, 0, 1] });
     const input: [number, number, number] = [3, 0, 0];
-    const world = getWorldPoint(frame, input)!;
+    const world = required(getWorldPoint(frame, input), 'Expected get world point.');
     expect(world[0]).toBeCloseTo(10);
     expect(world[1]).toBeCloseTo(25);
     expect(world[2]).toBeCloseTo(30);
-    const local = getLocalPoint(frame, world)!;
-    local.forEach((value, index) => expect(value).toBeCloseTo(input[index]!));
+    const local = required(getLocalPoint(frame, world), 'Expected get local point.');
+    local.forEach((value, index) => expect(value).toBeCloseTo(requiredAt(input, index)));
     expect(Object.isFrozen(world)).toBe(true);
     expect(Object.isFrozen(local)).toBe(true);
     expect(input).toEqual([3, 0, 0]);
@@ -104,8 +106,8 @@ describe('frame point conversion', () => {
     const detached = document.createElement('div');
     expect(getWorldPoint(detached, [0, 0, 0])).toBeNull();
     fixture = await createFixture(html`<div id="outside"></div><div id="inside"></div>`);
-    const outside = fixture.querySelector<HTMLElement>('#outside')!;
-    const inside = fixture.querySelector<HTMLElement>('#inside')!;
+    const outside = required(fixture.querySelector<HTMLElement>('#outside'), 'Expected #outside.');
+    const inside = required(fixture.querySelector<HTMLElement>('#inside'), 'Expected #inside.');
     const scene = document.createElement('nve-scene');
     fixture.append(scene);
     scene.append(inside);
@@ -117,7 +119,7 @@ describe('frame point conversion', () => {
 
   it('rejects nonfinite or malformed points without throwing', async () => {
     fixture = await createFixture(html`<div id="point"></div>`);
-    const frame = fixture.querySelector<HTMLElement>('#point')!;
+    const frame = required(fixture.querySelector<HTMLElement>('#point'), 'Expected #point.');
     const scene = document.createElement('nve-scene');
     fixture.append(scene);
     scene.append(frame);

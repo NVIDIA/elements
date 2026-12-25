@@ -139,23 +139,23 @@ interface PublishMeshUpdateOptions {
 
 /** Deferred mesh-only GPU ownership and draw orchestration. */
 export class MeshRenderer {
-  #device: MeshRendererDevice;
+  readonly #device: MeshRendererDevice;
   #meshCompiler?: MeshGPUCompiler;
   #meshComputeDisabled = false;
   readonly #meshStates = new Set<MeshGPUState>();
-  #heightfieldCompiler?: HeightfieldGPUCompiler;
-  #heightfieldStates = new Set<HeightfieldGPUState>();
-  #heightfields = new Map<HTMLElement, HeightfieldLayerResources>();
-  #instanceLayers = new Map<HTMLElement, LayerResources>();
-  #layers = new Map<HTMLElement, MeshLayerResources>();
+  readonly #heightfieldCompiler?: HeightfieldGPUCompiler;
+  readonly #heightfieldStates = new Set<HeightfieldGPUState>();
+  readonly #heightfields = new Map<HTMLElement, HeightfieldLayerResources>();
+  readonly #instanceLayers = new Map<HTMLElement, LayerResources>();
+  readonly #layers = new Map<HTMLElement, MeshLayerResources>();
   readonly #pending = new GenerationTasks<HTMLElement, PendingGeometry>();
   readonly #prepared = new Map<HTMLElement, PreparedGeometry>();
   #pickIdScratch = new Uint32Array(1);
-  #pipelines: MeshPipelines;
-  #sampler: SceneGPUSampler;
-  #uniformScratch = new Float32Array(40);
-  #matrixScratch = new Float64Array(16);
-  #whiteTexture: SceneGPUTexture;
+  readonly #pipelines: MeshPipelines;
+  readonly #sampler: SceneGPUSampler;
+  readonly #uniformScratch = new Float32Array(40);
+  readonly #matrixScratch = new Float64Array(16);
+  readonly #whiteTexture: SceneGPUTexture;
   readonly #onFailure: (error: unknown) => void;
   readonly #requestRender: () => void;
 
@@ -251,7 +251,7 @@ export class MeshRenderer {
         : prepareMeshGeometry(preparationItem.data, context);
     void work
       .then(processed => this.#publishMeshPreparation({ existing, item: preparationItem, task, processed }))
-      .catch(error => {
+      .catch((error: unknown) => {
         if (task.fail()) this.#onFailure(error);
       });
   }
@@ -486,7 +486,7 @@ export class MeshRenderer {
           textureBindGroups: new WeakMap()
         });
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         if (task.fail()) this.#onFailure(error);
       });
   }
@@ -563,7 +563,7 @@ export class MeshRenderer {
         const geometry = createMeshGeometryResources(this.#device, meshUpload(processed));
         this.#stageGeometry(layer, task, { kind: 'fallback', geometry, processed, source });
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         if (task.fail()) this.#onFailure(error);
       });
   }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import { copyRGBA } from './rgba.js';
 import { decodeSrgbChannel, encodeSrgbChannel } from './transfer.js';
 import type { RGBA } from './types.js';
@@ -35,10 +36,10 @@ export class PreparedRGBAModulation {
     target: T,
     targetOffset: number
   ): T {
-    const red = source[sourceOffset]!,
-      green = source[sourceOffset + 1]!,
-      blue = source[sourceOffset + 2]!,
-      alpha = source[sourceOffset + 3]!;
+    const red = readInBounds(source, sourceOffset),
+      green = readInBounds(source, sourceOffset + 1),
+      blue = readInBounds(source, sourceOffset + 2),
+      alpha = readInBounds(source, sourceOffset + 3);
     const tint = this.#linearTint;
     target[targetOffset] = encodeSrgbChannel(decodeSrgbChannel(red) * tint[0]);
     target[targetOffset + 1] = encodeSrgbChannel(decodeSrgbChannel(green) * tint[1]);

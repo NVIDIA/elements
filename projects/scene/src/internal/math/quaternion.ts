@@ -116,6 +116,16 @@ export function multiplyQuaternions(left: Readonly<Quaternion>, right: Readonly<
 }
 
 function quaternionSquaredLength(quaternion: Readonly<Quaternion>): number {
+  assertFiniteQuaternionComponents(quaternion);
+  return (
+    quaternion[0] * quaternion[0] +
+    quaternion[1] * quaternion[1] +
+    quaternion[2] * quaternion[2] +
+    quaternion[3] * quaternion[3]
+  );
+}
+
+function assertFiniteQuaternionComponents(quaternion: ArrayLike<number>): void {
   if (
     quaternion.length !== 4 ||
     !Number.isFinite(quaternion[0]) ||
@@ -125,13 +135,6 @@ function quaternionSquaredLength(quaternion: Readonly<Quaternion>): number {
   ) {
     throw new RangeError('Quaternion must contain 4 finite components.');
   }
-
-  return (
-    quaternion[0] * quaternion[0] +
-    quaternion[1] * quaternion[1] +
-    quaternion[2] * quaternion[2] +
-    quaternion[3] * quaternion[3]
-  );
 }
 
 function normalizeExtremeQuaternion(quaternion: Readonly<Quaternion>): Quaternion {

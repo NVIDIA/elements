@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { PolygonRing } from './types.js';
 import { type Point2 as Point, samePoint, signedDoubleArea } from '../../math/geometry-2d.js';
-import { removeCollinearVertices } from '../../math/ring-simplification.js';
 import { triangulatePolygon } from '../../math/polygon-triangulation.js';
 import { RingQuery } from '../../math/ring-query.js';
+import { removeCollinearVertices } from '../../math/ring-simplification.js';
+import { readInBounds } from '../../structures/dense-array.js';
+import type { PolygonRing } from './types.js';
 
 export const POLYGON_VERTEX_LIMIT = 4096;
 export const POLYGON_INPUT_VERTEX_LIMIT = 16_384;
@@ -94,23 +95,29 @@ function validatePolygon(data: { outer: Ring; holes: Ring[] }): void {
   assertSimpleRing(outer);
   holes.forEach(assertSimpleRing);
   for (const hole of holes) {
-    if (outer.classify(hole.ring[0]!) !== 'inside' || hole.intersects(outer)) {
+    if (outer.classify(firstRingPoint(hole)) !== 'inside' || hole.intersects(outer)) {
       throw new RangeError('Polygon holes must be strictly inside the outer ring.');
     }
   }
   for (let left = 0; left < holes.length; left += 1) {
+    const first = readInBounds(holes, left);
     for (let right = left + 1; right < holes.length; right += 1) {
-      const first = holes[left]!;
-      const second = holes[right]!;
+      const second = readInBounds(holes, right);
       if (
         first.intersects(second) ||
-        second.classify(first.ring[0]!) !== 'outside' ||
-        first.classify(second.ring[0]!) !== 'outside'
+        second.classify(firstRingPoint(first)) !== 'outside' ||
+        first.classify(firstRingPoint(second)) !== 'outside'
       ) {
         throw new RangeError('Polygon holes must be disjoint and unnested.');
       }
     }
   }
+}
+
+function firstRingPoint(query: RingQuery): Point {
+  const point = query.ring[0];
+  if (!point) throw new RangeError('Polygon rings must contain at least three distinct vertices.');
+  return point;
 }
 
 function assertSimpleRing(ring: RingQuery): void {

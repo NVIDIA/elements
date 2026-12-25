@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import {
   drape,
   drapeToSurface,
@@ -47,7 +50,7 @@ describe('heightfield queries', () => {
       heights: new Float32Array([0, 2, 4, 3, 5, 7, 6, 8, 10])
     });
     const expectedNormal = normalize(-2, -3, 1);
-    expectCloseArray(normalAt(plane, 1.25, 0.75)!, expectedNormal, 12);
+    expectCloseArray(required(normalAt(plane, 1.25, 0.75), 'Expected normal at.'), expectedNormal, 12);
     expect(slopeAt(plane, 1.25, 0.75)).toBeCloseTo(Math.atan(Math.hypot(2, 3)), 6);
   });
 
@@ -95,7 +98,11 @@ describe('heightfield queries', () => {
     expect(surfaceHeightAt(bilinearGrid, 11, -4)).toBe(3);
     expect(surfaceHeightAt(bilinearGrid, 11.5, -3.5)).toBe(6.5);
     expect(surfaceHeightAt(bilinearGrid, 12, -3)).toBe(10);
-    expectCloseArray(surfaceNormalAt(bilinearGrid, 10.5, -4.5)!, normalize(-1, -2, 1), 12);
+    expectCloseArray(
+      required(surfaceNormalAt(bilinearGrid, 10.5, -4.5), 'Expected surface normal at.'),
+      normalize(-1, -2, 1),
+      12
+    );
     expect(drapeToSurface(bilinearGrid, new Float32Array([11, -4, 99]))).toEqual(new Float32Array([11, -4, 3]));
   });
 });
@@ -107,6 +114,6 @@ function normalize(x: number, y: number, z: number): [number, number, number] {
 
 function expectCloseArray(actual: readonly number[], expected: readonly number[], precision: number): void {
   for (let index = 0; index < expected.length; index += 1) {
-    expect(actual[index]).toBeCloseTo(expected[index]!, precision);
+    expect(actual[index]).toBeCloseTo(requiredAt(expected, index), precision);
   }
 }

@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import { invertPreciseMat4 } from './mat4.js';
-import type { Matrix4, Vec3 } from './types.js';
+import type { Mat4Components, Matrix4, Vec3 } from './types.js';
 
 type VectorStorage = Float32Array | Float64Array | Vec3;
+type PositionRows = readonly [...Vec3, number, ...Vec3, number, ...Vec3, number];
+type NormalRows = readonly [...Vec3, ...Vec3, ...Vec3];
 
 /**
  * Captures a finite column-major affine matrix for repeated position transforms.
@@ -13,23 +16,23 @@ type VectorStorage = Float32Array | Float64Array | Vec3;
  * Singular matrices are valid for positions. Perspective matrices require transformPointMat4.
  */
 export class PreparedAffineTransform {
-  readonly #positions: readonly number[];
+  readonly #positions: PositionRows;
 
   constructor(matrix: Matrix4) {
     assertAffineMatrix(matrix);
     this.#positions = [
-      matrix[0]!,
-      matrix[4]!,
-      matrix[8]!,
-      matrix[12]!,
-      matrix[1]!,
-      matrix[5]!,
-      matrix[9]!,
-      matrix[13]!,
-      matrix[2]!,
-      matrix[6]!,
-      matrix[10]!,
-      matrix[14]!
+      matrix[0],
+      matrix[4],
+      matrix[8],
+      matrix[12],
+      matrix[1],
+      matrix[5],
+      matrix[9],
+      matrix[13],
+      matrix[2],
+      matrix[6],
+      matrix[10],
+      matrix[14]
     ];
   }
 
@@ -45,20 +48,20 @@ export class PreparedAffineTransform {
     target: T,
     targetOffset: number
   ): T {
-    const x = source[sourceOffset]!,
-      y = source[sourceOffset + 1]!,
-      z = source[sourceOffset + 2]!;
+    const x = readInBounds(source, sourceOffset),
+      y = readInBounds(source, sourceOffset + 1),
+      z = readInBounds(source, sourceOffset + 2);
     const values = this.#positions;
-    target[targetOffset] = values[0]! * x + values[1]! * y + values[2]! * z + values[3]!;
-    target[targetOffset + 1] = values[4]! * x + values[5]! * y + values[6]! * z + values[7]!;
-    target[targetOffset + 2] = values[8]! * x + values[9]! * y + values[10]! * z + values[11]!;
+    target[targetOffset] = values[0] * x + values[1] * y + values[2] * z + values[3];
+    target[targetOffset + 1] = values[4] * x + values[5] * y + values[6] * z + values[7];
+    target[targetOffset + 2] = values[8] * x + values[9] * y + values[10] * z + values[11];
     return target;
   }
 }
 
 /** Adds a captured inverse-transpose normal transform and reflection classification for mesh preparation. */
 export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
-  readonly #normals: readonly number[];
+  readonly #normals: NormalRows;
   readonly mirrored: boolean;
 
   constructor(matrix: Matrix4) {
@@ -66,15 +69,15 @@ export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
     const inverse = invertPreciseMat4(matrix);
     if (!inverse) throw new RangeError('Normal transforms require a nonsingular matrix with a finite inverse.');
     this.#normals = [
-      inverse[0]!,
-      inverse[1]!,
-      inverse[2]!,
-      inverse[4]!,
-      inverse[5]!,
-      inverse[6]!,
-      inverse[8]!,
-      inverse[9]!,
-      inverse[10]!
+      inverse[0],
+      inverse[1],
+      inverse[2],
+      inverse[4],
+      inverse[5],
+      inverse[6],
+      inverse[8],
+      inverse[9],
+      inverse[10]
     ];
     this.mirrored = isMirrored(matrix);
   }
@@ -91,13 +94,13 @@ export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
     target: T,
     targetOffset: number
   ): T {
-    const x = source[sourceOffset]!,
-      y = source[sourceOffset + 1]!,
-      z = source[sourceOffset + 2]!;
+    const x = readInBounds(source, sourceOffset),
+      y = readInBounds(source, sourceOffset + 1),
+      z = readInBounds(source, sourceOffset + 2);
     const values = this.#normals;
-    const nx = values[0]! * x + values[1]! * y + values[2]! * z;
-    const ny = values[3]! * x + values[4]! * y + values[5]! * z;
-    const nz = values[6]! * x + values[7]! * y + values[8]! * z;
+    const nx = values[0] * x + values[1] * y + values[2] * z;
+    const ny = values[3] * x + values[4] * y + values[5] * z;
+    const nz = values[6] * x + values[7] * y + values[8] * z;
     const length = Math.hypot(nx, ny, nz);
     target[targetOffset] = length === 0 ? 0 : nx / length;
     target[targetOffset + 1] = length === 0 ? 0 : ny / length;
@@ -107,7 +110,7 @@ export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
 }
 
 /** Checks finite affine coefficients, including transforms with singular linear parts. */
-export function assertAffineMatrix(matrix: Matrix4): void {
+export function assertAffineMatrix(matrix: Matrix4): asserts matrix is Matrix4 & Mat4Components {
   if (matrix.length !== 16 || !matrix.every(Number.isFinite)) {
     throw new RangeError('Affine matrices must contain 16 finite values.');
   }
@@ -118,17 +121,26 @@ export function assertAffineMatrix(matrix: Matrix4): void {
 
 // Positive column scaling preserves determinant sign without overflowing or underflowing uniform scales.
 function isMirrored(matrix: Matrix4): boolean {
-  const sx = Math.max(Math.abs(matrix[0]!), Math.abs(matrix[1]!), Math.abs(matrix[2]!));
-  const sy = Math.max(Math.abs(matrix[4]!), Math.abs(matrix[5]!), Math.abs(matrix[6]!));
-  const sz = Math.max(Math.abs(matrix[8]!), Math.abs(matrix[9]!), Math.abs(matrix[10]!));
-  const a = matrix[0]! / sx,
-    b = matrix[1]! / sx,
-    c = matrix[2]! / sx;
-  const d = matrix[4]! / sy,
-    e = matrix[5]! / sy,
-    f = matrix[6]! / sy;
-  const g = matrix[8]! / sz,
-    h = matrix[9]! / sz,
-    i = matrix[10]! / sz;
-  return a * (e * i - h * f) - d * (b * i - h * c) + g * (b * f - e * c) < 0;
+  const x0 = readInBounds(matrix, 0),
+    x1 = readInBounds(matrix, 1),
+    x2 = readInBounds(matrix, 2),
+    y0 = readInBounds(matrix, 4),
+    y1 = readInBounds(matrix, 5),
+    y2 = readInBounds(matrix, 6),
+    z0 = readInBounds(matrix, 8),
+    z1 = readInBounds(matrix, 9),
+    z2 = readInBounds(matrix, 10);
+  const sx = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
+  const sy = Math.max(Math.abs(y0), Math.abs(y1), Math.abs(y2));
+  const sz = Math.max(Math.abs(z0), Math.abs(z1), Math.abs(z2));
+  const xx = x0 / sx,
+    xy = x1 / sx,
+    xz = x2 / sx;
+  const yx = y0 / sy,
+    yy = y1 / sy,
+    yz = y2 / sy;
+  const zx = z0 / sz,
+    zy = z1 / sz,
+    zz = z2 / sz;
+  return xx * (yy * zz - zy * yz) - yx * (xy * zz - zy * xz) + zx * (xy * yz - yy * xz) < 0;
 }

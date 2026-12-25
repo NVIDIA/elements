@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { sceneCameraController, setCameraRuntimeProperty } from './behavior.js';
-import type { CameraElement } from './configuration.js';
-import { getCameraInputRevision, isCameraElement } from './input.js';
+import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
 import {
   GestureController,
   KeyNavigationSpatialController,
@@ -13,9 +12,17 @@ import {
   type WheelGestureInput,
   type SpatialKeyCommand
 } from '@nvidia-elements/core/internal';
-import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import { resolveCameraState, type CameraContribution, type CameraField } from './state.js';
+
+import type { SceneBounds } from '../../math/bounds.js';
+import { transformPointMat4 } from '../../math/mat4.js';
+import { multiplyQuaternions } from '../../math/quaternion.js';
+import type { Mat4Components, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
+import { transformPointByInverseRigidMatrix } from '../frame/points.js';
 import { getFrameWorldMatrixPrecise, getNamedSceneFrame, isFrameChainValid } from '../frame/state.js';
+import { sceneCameraController, setCameraRuntimeProperty } from './behavior.js';
+import type { CameraElement } from './configuration.js';
+import { fitCameraToBounds, type SceneCameraFitOptions } from './fit.js';
+import { getCameraInputRevision, isCameraElement } from './input.js';
 import {
   applyOrbitDrag,
   applyOrbitKey,
@@ -35,11 +42,7 @@ import {
   type OrbitCameraState,
   type SceneCameraChangeDetail
 } from './math.js';
-import { transformPointMat4 } from '../../math/mat4.js';
-import { multiplyQuaternions } from '../../math/quaternion.js';
-import type { Quaternion, ScenePose, Vec3 } from '../../math/types.js';
-import type { SceneBounds } from '../../math/bounds.js';
-import { fitCameraToBounds, type SceneCameraFitOptions } from './fit.js';
+import { resolveCameraState, type CameraContribution, type CameraField } from './state.js';
 
 type CameraBehaviorContribution = NonNullable<ReturnType<typeof sceneCameraController.getContribution>>;
 
@@ -164,13 +167,7 @@ export class CameraController implements ReactiveController {
     const frame = this.#resolveFollowFrame(frameName, context);
     if (!frame) throw new DOMException('The camera frame is unresolved.', 'InvalidStateError');
     const matrix = getFrameWorldMatrixPrecise(frame);
-    const delta = [position[0] - matrix[12]!, position[1] - matrix[13]!, position[2] - matrix[14]!];
-    // Subtract the precise origin before rotating into the frame's local basis.
-    const local: Vec3 = [
-      matrix[0]! * delta[0]! + matrix[1]! * delta[1]! + matrix[2]! * delta[2]!,
-      matrix[4]! * delta[0]! + matrix[5]! * delta[1]! + matrix[6]! * delta[2]!,
-      matrix[8]! * delta[0]! + matrix[9]! * delta[1]! + matrix[10]! * delta[2]!
-    ];
+    const local = transformPointByInverseRigidMatrix(matrix, position);
     if (!local.every(Number.isFinite)) throw new RangeError('Fitted local camera position must remain finite.');
     return local;
   }
@@ -324,8 +321,8 @@ export class CameraController implements ReactiveController {
       fields: contribution.fields,
       patch: {
         target: {
-          position: [matrix[12]!, matrix[13]!, matrix[14]!],
-          ...(contribution.followMode === 'pose' ? { heading: Math.atan2(matrix[1]!, matrix[0]!) } : {})
+          position: [matrix[12], matrix[13], matrix[14]],
+          ...(contribution.followMode === 'pose' ? { heading: Math.atan2(matrix[1], matrix[0]) } : {})
         }
       }
     };
@@ -426,7 +423,7 @@ export class CameraController implements ReactiveController {
     );
   }
 
-  #handleGestureInput = (event: CustomEvent<GestureInput>): void => {
+  readonly #handleGestureInput = (event: CustomEvent<GestureInput>): void => {
     const input = event.detail;
     if (input.kind === 'pointerend') {
       if (input.event.button === 2) input.event.preventDefault();
@@ -456,16 +453,23 @@ export class CameraController implements ReactiveController {
     }
   }
 
-  #handleGestureEvent = (event: CustomEvent<Gesture<number>>): void => {
+  readonly #handleGestureEvent = (event: CustomEvent<Gesture<number>>): void => {
     this.#handleGesture(event.detail);
   };
 
   #handleGesture(gesture: Gesture<number>): void {
-    if (gesture.kind === 'drag') return this.#handleDrag(gesture);
-    if (gesture.kind === 'pan') return this.#handlePan(gesture);
-    if (gesture.kind === 'pinch') return this.#handlePinch(gesture);
-    const exhaustive: never = gesture;
-    throw new Error(`Unhandled camera gesture: ${String(exhaustive)}`);
+    switch (gesture.kind) {
+      case 'drag':
+        return this.#handleDrag(gesture);
+      case 'pan':
+        return this.#handlePan(gesture);
+      case 'pinch':
+        return this.#handlePinch(gesture);
+      default: {
+        const exhaustive: never = gesture;
+        throw new Error(`Unhandled camera gesture: ${String(exhaustive)}`);
+      }
+    }
   }
 
   #handleDrag(gesture: Extract<Gesture<number>, { kind: 'drag' }>): void {
@@ -494,7 +498,7 @@ export class CameraController implements ReactiveController {
     this.#setUserState(applyOrbitZoom(this.#orbitState, pinchDistance(gesture.context, gesture.scale), orbit), 'touch');
   }
 
-  #handleSpatialKeyEvent = (event: CustomEvent<SpatialKeyCommand>): void => {
+  readonly #handleSpatialKeyEvent = (event: CustomEvent<SpatialKeyCommand>): void => {
     if (this.#handleSpatialKey(event.detail) === 'handled') event.detail.event.preventDefault();
   };
 
@@ -602,11 +606,11 @@ export class CameraController implements ReactiveController {
   }
 }
 
-function frameOrientation(matrix: Float64Array) {
+function frameOrientation(matrix: Mat4Components) {
   return quaternionFromBasis(
-    [matrix[0]!, matrix[1]!, matrix[2]!],
-    [matrix[4]!, matrix[5]!, matrix[6]!],
-    [matrix[8]!, matrix[9]!, matrix[10]!]
+    [matrix[0], matrix[1], matrix[2]],
+    [matrix[4], matrix[5], matrix[6]],
+    [matrix[8], matrix[9], matrix[10]]
   );
 }
 

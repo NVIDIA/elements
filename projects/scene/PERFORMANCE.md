@@ -89,7 +89,7 @@ Use these measurements to distinguish packing work from scheduling and submissio
 | Mixed opacity                                 |                   7.84 ms |
 | Alternating full and one point below capacity |                  16.03 ms |
 
-- [x] Extend the [playback workload](performance/playback/workload.js) with a repeatable sequence
+- [x] Extend the [playback workload](test/fixtures/playback/workload.ts) with a repeatable sequence
       of 1.6 million to 2 million points. Include a separate case that alternates between
       2,000,000 and 1,999,999 points. Reproduce the slowdown on the starting build.
 - [x] Exercise `PointBuffer.setCount()` on a fixed allocation. Reuse CPU and GPU storage
@@ -129,7 +129,7 @@ See the [label measurements](#label-measurements) and the
 
 ## 3. Publish scattered record changes
 
-The [box fixture](performance/playback/fixtures.js) changes the first 100 records. Tracking
+The [box fixture](test/fixtures/playback/fixtures.ts) changes the first 100 records. Tracking
 systems can change records throughout the buffer. The review measured these costs for
 100 and 1,000 changes among 10,000 boxes. CPU time covers the edits and publication calls.
 
@@ -252,7 +252,7 @@ record can update every joint in one sample. The review measured CPU p95 on conn
 ## 9. Seek to a recorded frame
 
 The paired one-million-point workload measured 9.07 ms p95 for a seek between resident
-snapshots. The [seek check](performance/playback/workload.js) verifies the target after submission.
+snapshots. The [seek check](test/fixtures/playback/workload.ts) verifies the target after submission.
 Keep loading and decoding times separate from Scene's cost.
 
 - [ ] Alternate forward and backward seeks at one million and two million points. Add
@@ -370,7 +370,7 @@ workload, checks, and decision. Use the full comparison below when changing Scen
    Keep that baseline throughout the step. Run the same workload on both builds.
 2. Add a reproducible check for the step before optimizing. The current fixed-size workload
    alone cannot verify these changes. Keep diagnostic instrumentation separate from native timing.
-3. Run `mise exec -- pnpm run test:perf`, `mise exec -- pnpm run test:webgpu`, and the affected
+3. Run `mise exec -- pnpm run test:node`, `mise exec -- pnpm run test:webgpu`, and the affected
    unit tests. Check rendered output. Target at most 1.05× upload amplification, zero
    steady-state geometry allocations, zero idle submissions, and zero unchanged geometry uploads.
 4. On an idle native GPU host with AC power, set `WEBGPU_TEST_POWER_STATE=AC`. Run

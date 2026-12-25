@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
 import { decodeGeometry } from '../layers/body/load.js';
 import { prepareMeshGeometry, processMeshGeometry } from '../layers/mesh/processing.js';
 
@@ -32,7 +34,7 @@ describe('flat triangle normals', () => {
     const meshNormal = test.meshNormal ?? test.normal;
     const expectedMesh = new Float32Array([...meshNormal, ...meshNormal, ...meshNormal]);
     const input = { positions, colors: null, indices: null, normals: null, uvs: null };
-    const synchronous = processMeshGeometry(input)!;
+    const synchronous = required(processMeshGeometry(input), 'Expected process mesh geometry.');
     const asynchronous = await prepareMeshGeometry(input, { isCurrent: () => true, yield: async () => undefined });
     expect(synchronous.normals).toEqual(new Float32Array([...expectedMesh, ...expectedMesh]));
     expect(Object.is(synchronous.normals[0], meshNormal[0])).toBe(true);

@@ -1,14 +1,6 @@
 import { elementsRecommended } from '@nvidia-elements/lint/eslint';
 
-import {
-  browserJavaScriptConfig,
-  nodeJavaScriptConfig,
-  browserTypescriptConfig,
-  libraryConfig,
-  litConfig,
-  jsonConfig,
-  performanceConfig
-} from '@internals/eslint';
+import { browserTypescriptConfig, libraryConfig, litConfig, jsonConfig, performanceConfig } from '@internals/eslint';
 
 const decoderImportBoundary = {
   meta: {
@@ -38,13 +30,7 @@ export default [
   { ignores: ['.webgpu/'] },
   ...elementsRecommended,
   ...browserTypescriptConfig.map(config =>
-    config.files?.includes('**/*.test.ts')
-      ? { ...config, files: [...config.files, 'test/**/*.ts', 'performance/**/*.ts'] }
-      : config
-  ),
-  ...browserJavaScriptConfig.map(config => (config.files ? { ...config, files: ['performance/**/*.js'] } : config)),
-  ...nodeJavaScriptConfig.map(config =>
-    config.files ? { ...config, files: ['performance/playback/**/*.mjs'] } : config
+    config.files?.includes('**/*.test.ts') ? { ...config, files: [...config.files, 'test/**/*.ts'] } : config
   ),
   ...performanceConfig,
   ...libraryConfig,
@@ -55,7 +41,9 @@ export default [
     plugins: { scene: { rules: { 'decoder-import-boundary': decoderImportBoundary } } },
     rules: {
       'local-typescript/no-internal-external-imports': 'error',
-      'scene/decoder-import-boundary': 'error'
+      'scene/decoder-import-boundary': 'error',
+      // Vector components and WebGPU color channels use the same names as the public records.
+      'id-length': ['error', { min: 2, exceptions: ['_', 'x', 'y', 'z', 'w', 'r', 'g', 'b', 'a'] }]
     }
   },
   {

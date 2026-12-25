@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../../test/values.js';
 import { compilePolygon, POLYGON_INPUT_VERTEX_LIMIT, POLYGON_RING_LIMIT, POLYGON_VERTEX_LIMIT } from './compile.js';
 import type { PolygonGeometry, PolygonRing } from './types.js';
 
@@ -249,9 +251,9 @@ describe(compilePolygon.name, () => {
   it('rejects crossing, touching, and nested boundaries with indexed rings', () => {
     const data = seededPolygon(1, 257);
     const crossed = [...data.outer];
-    [crossed[1], crossed[128]] = [crossed[128]!, crossed[1]!];
+    [crossed[1], crossed[128]] = [requiredAt(crossed, 128), requiredAt(crossed, 1)];
     expect(() => compilePolygon({ outer: crossed })).toThrow('simple');
-    const touching: PolygonRing = [data.outer[0]!, [10, 0], [10, 1]];
+    const touching: PolygonRing = [requiredAt(data.outer, 0), [10, 0], [10, 1]];
     expect(() => compilePolygon({ outer: data.outer, holes: [touching] })).toThrow('strictly inside');
     const largeHole = seededPolygon(2, 129).outer.map(([x, y]) => [x * 0.5, y * 0.5] as const);
     const smallHole: PolygonRing = [
@@ -493,7 +495,7 @@ describe(compilePolygon.name, () => {
     ]);
     expect([...compiled.indices]).toEqual([3, 0, 1, 1, 2, 3]);
     expect(outer).toHaveLength(count);
-    outer[0]![0] = 10;
+    requiredAt(outer, 0)[0] = 10;
     expect(compiled.outer[0]).toEqual([0, 0]);
     expect(compiled.positions[0]).toBe(0);
   });
@@ -563,8 +565,8 @@ type Point = readonly [number, number];
 
 function trianglePoints(positions: Float32Array, indices: Uint32Array, offset: number): [Point, Point, Point] {
   return [0, 1, 2].map(delta => {
-    const vertex = indices[offset + delta]! * 3;
-    return [positions[vertex]!, positions[vertex + 1]!] as const;
+    const vertex = requiredAt(indices, offset + delta) * 3;
+    return [requiredAt(positions, vertex), requiredAt(positions, vertex + 1)] as const;
   }) as [Point, Point, Point];
 }
 
@@ -590,8 +592,8 @@ function pointInPolygon(point: Point, data: PolygonGeometry): boolean {
 function pointInRing(point: Point, ring: PolygonRing): boolean {
   let inside = false;
   for (let index = 0; index < ring.length; index += 1) {
-    const start = ring[index]!;
-    const end = ring[(index + 1) % ring.length]!;
+    const start = requiredAt(ring, index);
+    const end = requiredAt(ring, (index + 1) % ring.length);
     if (start[1] > point[1] !== end[1] > point[1]) {
       const crossing = start[0] + ((point[1] - start[1]) * (end[0] - start[0])) / (end[1] - start[1]);
       if (crossing > point[0]) inside = !inside;
@@ -633,8 +635,8 @@ function seededPolygon(seed: number, count = 12): PolygonGeometry {
 function ringArea(ring: PolygonRing): number {
   let area = 0;
   for (let index = 0; index < ring.length; index += 1) {
-    const point = ring[index]!;
-    const next = ring[(index + 1) % ring.length]!;
+    const point = requiredAt(ring, index);
+    const next = requiredAt(ring, (index + 1) % ring.length);
     area += point[0] * next[1] - next[0] * point[1];
   }
   return area / 2;
@@ -643,10 +645,10 @@ function ringArea(ring: PolygonRing): number {
 function triangleCrossesBoundary(triangle: [Point, Point, Point], data: PolygonGeometry): boolean {
   const rings = [data.outer, ...(data.holes ?? [])];
   return triangle.some((start, index) => {
-    const end = triangle[(index + 1) % triangle.length]!;
+    const end = requiredAt(triangle, (index + 1) % triangle.length);
     return rings.some(ring =>
       ring.some((boundaryStart, boundaryIndex) => {
-        const boundaryEnd = ring[(boundaryIndex + 1) % ring.length]!;
+        const boundaryEnd = requiredAt(ring, (boundaryIndex + 1) % ring.length);
         return properIntersection({ boundaryEnd, boundaryStart, end, start });
       })
     );

@@ -1,21 +1,23 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
+import { getMock } from '../../../test/mocks.js';
 import { createGpu } from '../../../test/rendering.js';
-import { MARKER_VERTEX_LAYOUTS, MESH_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS } from './vertex-layouts.js';
-import { createMeshPipelines } from '../layers/mesh/pipelines.js';
 import { createMarkerPipelines } from '../layers/markers/pipelines.js';
+import { createMeshPipelines } from '../layers/mesh/pipelines.js';
 import { createPickPipelines } from './picking/pipelines.js';
+import { MARKER_VERTEX_LAYOUTS, MESH_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS } from './vertex-layouts.js';
 
 describe('shared GPU vertex layouts', () => {
   it('keeps primitive and planar mesh input layouts identical in color and pick passes', () => {
     const { device } = createGpu();
     createMarkerPipelines(device, 'bgra8unorm');
     createMeshPipelines(device, 'bgra8unorm');
-    const color = vi.mocked(device.createRenderPipeline).mock.calls.map(([descriptor]) => descriptor.vertex.buffers);
-    vi.mocked(device.createRenderPipeline).mockClear();
+    const color = getMock(device, 'createRenderPipeline').mock.calls.map(([descriptor]) => descriptor.vertex.buffers);
+    getMock(device, 'createRenderPipeline').mockClear();
     createPickPipelines(device);
-    const pick = vi.mocked(device.createRenderPipeline).mock.calls.map(([descriptor]) => descriptor.vertex.buffers);
+    const pick = getMock(device, 'createRenderPipeline').mock.calls.map(([descriptor]) => descriptor.vertex.buffers);
     for (const layout of [MARKER_VERTEX_LAYOUTS, MESH_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS]) {
       expect(color).toContainEqual(layout);
       expect(pick).toContainEqual(layout);

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from './dense-array.js';
 import { assertRangeInterval } from './range-interval.js';
 
 export interface ByteTransferSpan {
@@ -31,7 +32,7 @@ export class ByteTransferIndex {
   constructor(spans: readonly ByteTransferSpan[]) {
     const entries = copySpans(spans);
     const sourceOrdered = entries.every(
-      (entry, index) => index === 0 || entry.sourceOffset >= entries[index - 1]!.sourceOffset
+      (entry, index) => index === 0 || entry.sourceOffset >= readInBounds(entries, index - 1).sourceOffset
     );
     this.#entries = entries;
     this.#sourceOrdered = sourceOrdered;
@@ -53,7 +54,7 @@ export class ByteTransferIndex {
     if (size === 0) return;
     const end = offset + size;
     if (this.#entries.length === 0) return;
-    if (offset <= this.#sorted[0]!.sourceOffset && end >= this.#maximumEnd) {
+    if (offset <= readInBounds(this.#sorted, 0).sourceOffset && end >= this.#maximumEnd) {
       for (const entry of this.#entries) visit(entry.target, entry.sourceOffset, entry.targetOffset, entry.size);
     } else if (this.#entries.length <= LINEAR_SPAN_LIMIT) {
       for (const entry of this.#entries) visitIntersection(entry, offset, end, visit);
@@ -70,7 +71,11 @@ export class ByteTransferIndex {
   #build(low: number, high: number): number {
     if (low >= high) return 0;
     const middle = Math.floor((low + high) / 2);
-    const end = Math.max(this.#sorted[middle]!.end, this.#build(low, middle), this.#build(middle + 1, high));
+    const end = Math.max(
+      readInBounds(this.#sorted, middle).end,
+      this.#build(low, middle),
+      this.#build(middle + 1, high)
+    );
     this.#subtreeEnds[middle] = end;
     return end;
   }
@@ -79,9 +84,9 @@ export class ByteTransferIndex {
   #visit(low: number, high: number, start: number, end: number, visit: ByteTransferVisitor): void {
     if (low >= high) return;
     const middle = Math.floor((low + high) / 2);
-    if (this.#subtreeEnds[middle]! <= start || this.#sorted[low]!.sourceOffset >= end) return;
+    if (readInBounds(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
     this.#visit(low, middle, start, end, visit);
-    visitIntersection(this.#sorted[middle]!, start, end, visit);
+    visitIntersection(readInBounds(this.#sorted, middle), start, end, visit);
     this.#visit(middle + 1, high, start, end, visit);
   }
 
@@ -89,9 +94,9 @@ export class ByteTransferIndex {
   #collect(low: number, high: number, start: number, end: number, matches: IndexedSpan[]): void {
     if (low >= high) return;
     const middle = Math.floor((low + high) / 2);
-    if (this.#subtreeEnds[middle]! <= start || this.#sorted[low]!.sourceOffset >= end) return;
+    if (readInBounds(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
     this.#collect(low, middle, start, end, matches);
-    const entry = this.#sorted[middle]!;
+    const entry = readInBounds(this.#sorted, middle);
     if (entry.sourceOffset < end && entry.end > start) matches.push(entry);
     this.#collect(middle + 1, high, start, end, matches);
   }

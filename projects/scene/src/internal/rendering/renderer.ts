@@ -365,7 +365,7 @@ export class SceneRenderer {
         });
         this.#requestRender();
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         if (this.#isResourceContextCurrent(resources)) this.#reportRenderingFailure(error);
       })
       .finally(() => {

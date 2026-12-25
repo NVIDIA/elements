@@ -157,9 +157,7 @@ export class LabelRenderer {
     }
     const resources = this.#ensureResources(item, bytes);
     const uniforms = resources.uniformValues;
-    uniforms.fill(0);
-    writeMat4ToFloat32(uniforms, projection);
-    writeMat4ToFloat32(uniforms, item.frameMatrix, 16);
+    writeLabelTransforms(uniforms, projection, item.frameMatrix);
     uniforms[32] = frame.pixelRatio;
     uniforms[33] = frame.viewportWidth;
     uniforms[34] = frame.viewportHeight;
@@ -646,6 +644,12 @@ function labelGlyphWorkIsBounded(texts: readonly string[], count: number): boole
     if (work > PREPARATION_CHUNK_SIZE) return false;
   }
   return true;
+}
+
+function writeLabelTransforms(uniforms: Float32Array, projection: Matrix4, frame: Matrix4): void {
+  uniforms.fill(0);
+  writeMat4ToFloat32(uniforms, projection);
+  writeMat4ToFloat32(uniforms, frame, 16);
 }
 
 function writeLayerCurrentColor(uniforms: Float32Array, resources: LabelLayerResources, layer: HTMLElement): void {

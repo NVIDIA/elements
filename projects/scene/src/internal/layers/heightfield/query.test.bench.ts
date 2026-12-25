@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { readInBounds } from '../../structures/dense-array.js';
 import { drape, drapeToSurface, heightAt, prepareHeightfieldSampler, surfaceHeightAt } from './query.js';
 import type { HeightfieldGrid } from './types.js';
 
@@ -33,7 +35,7 @@ describe('heightfield sampling', () => {
           let sum = 0;
           for (let iteration = 0; iteration < batch; iteration += 1) {
             for (let offset = 0; offset < points.length; offset += 3) {
-              sum += sample(sampler, points[offset]!, points[offset + 1]!) ?? 0;
+              sum += sample(sampler, readInBounds(points, offset), readInBounds(points, offset + 1)) ?? 0;
             }
           }
           return sum;

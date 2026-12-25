@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import {
   BoundsAccumulator,
   boundsCorners,
@@ -34,7 +37,7 @@ describe(BoundsAccumulator.name, () => {
 function cornerBounds(bounds: SceneBounds, matrix: Matrix4): SceneBounds {
   const result = new BoundsAccumulator();
   for (const corner of boundsCorners(bounds)) result.include(transformPointMat4(matrix, corner));
-  return result.bounds!;
+  return required(result.bounds, 'Expected bounds.');
 }
 
 describe(extendAffineBounds.name, () => {
@@ -48,8 +51,8 @@ describe(extendAffineBounds.name, () => {
       const minimum: Vec3 = [sample(), sample(), sample()];
       const maximum: Vec3 = [sample(), sample(), sample()];
       for (let axis = 0; axis < 3; axis += 1) {
-        const first = minimum[axis]!,
-          second = maximum[axis]!;
+        const first = requiredAt(minimum, axis),
+          second = requiredAt(maximum, axis);
         minimum[axis] = Math.min(first, second);
         maximum[axis] = Math.max(first, second);
       }
@@ -189,7 +192,7 @@ describe(BoundsAccumulator.name, () => {
         [1, index % 5, 2, 3],
         [index % 2 ? -2 : 2, index % 3 ? 3 : 0, 0.5]
       );
-      matrix[4] = matrix[4]! + 0.25;
+      matrix[4] = requiredAt(matrix, 4) + 0.25;
       const expected = new BoundsAccumulator();
       for (const corner of boundsCorners(box)) expected.include(transformPointMat4(matrix, corner));
       const actual = new BoundsAccumulator();

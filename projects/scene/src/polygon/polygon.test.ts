@@ -3,7 +3,8 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { LAYER_CHILD, POLYGON_GEOMETRY } from '../internal/diagnostics/errors.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
@@ -64,8 +65,12 @@ describe(ScenePolygon.metadata.tag, () => {
     const render = takePolygonLayerRenderData(polygon);
     expect(render).toMatchObject({ identityInstance: true, ready: true, shading: 'unlit', transparent: false });
     expect(render.indices?.length).toBe(6);
-    expect([...render.positions!].filter((_, index) => index % 3 === 2)).toEqual([0, 0, 0, 0]);
-    expect([...render.normals!].filter((_, index) => index % 3 === 2)).toEqual([1, 1, 1, 1]);
+    expect([...required(render.positions, 'Expected positions.')].filter((_, index) => index % 3 === 2)).toEqual([
+      0, 0, 0, 0
+    ]);
+    expect([...required(render.normals, 'Expected normals.')].filter((_, index) => index % 3 === 2)).toEqual([
+      1, 1, 1, 1
+    ]);
   });
 
   it('should preserve topology for coordinate-only recompiles and replace changed topology', () => {
@@ -114,8 +119,7 @@ describe(ScenePolygon.metadata.tag, () => {
       <nve-scene-polygon
         color="white"
         geometry='{"outer":[[0,0],[2,0],[2,2],[0,2]]}'
-        source='[{"position":[1,2,3],"color":"magenta"}]'
-      ></nve-scene-polygon>
+        source='[{"position":[1,2,3],"color":"magenta"}]'></nve-scene-polygon>
     `);
     const polygon = fixture.querySelector(ScenePolygon.metadata.tag) as ScenePolygon;
     await elementIsStable(polygon);
@@ -131,8 +135,8 @@ describe(ScenePolygon.metadata.tag, () => {
   it('should emit one recoverable diagnostic episode and render nothing for invalid geometry', async () => {
     fixture = await createFixture(html`<nve-scene-polygon></nve-scene-polygon>`);
     const polygon = fixture.querySelector(ScenePolygon.metadata.tag) as ScenePolygon;
-    const events: CustomEvent[] = [];
-    polygon.addEventListener('nve-scene-error', event => events.push(event as CustomEvent));
+    const events: HTMLElementEventMap['nve-scene-error'][] = [];
+    polygon.addEventListener('nve-scene-error', event => events.push(event));
     polygon.geometry = {
       outer: [
         [0, 0],
@@ -183,7 +187,7 @@ describe(ScenePolygon.metadata.tag, () => {
     );
     const polygon = fixture.querySelector(ScenePolygon.metadata.tag) as ScenePolygon;
     const codes: string[] = [];
-    polygon.addEventListener('nve-scene-error', event => codes.push((event as CustomEvent).detail.code));
+    polygon.addEventListener('nve-scene-error', event => codes.push(event.detail.code));
     polygon.append(document.createElement('span'));
     await new Promise<void>(resolve => queueMicrotask(() => resolve()));
     expect(takeMarkerLayerRenderData(polygon).ready).toBe(false);

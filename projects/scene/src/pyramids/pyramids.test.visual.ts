@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('scene pyramids visual runtime', () => {
@@ -21,6 +22,11 @@ describe('scene pyramids visual runtime', () => {
       `,
       page =>
         page.evaluate(async () => {
+          const required = <Value>(value: Value | undefined | null): Value => {
+            if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+            return value;
+          };
+
           const scene = document.querySelector('nve-scene');
           if (!(scene instanceof HTMLElement)) throw new Error('Expected a pyramid scene.');
           await (scene as unknown as { ready: Promise<void> }).ready;
@@ -121,7 +127,7 @@ describe('scene pyramids visual runtime', () => {
             const left = Math.min(...[...rows.values()].flat().map(x => x));
             const right = Math.max(...[...rows.values()].flat().map(x => x));
             const middleX = (left + right) / 2;
-            const middleY = (occupiedRows[0]! + occupiedRows.at(-1)!) / 2;
+            const middleY = (required(occupiedRows[0]) + required(occupiedRows.at(-1))) / 2;
             const candidates: Array<{ distance: number; x: number; y: number }> = [];
             for (const [y, xs] of rows) {
               for (const x of xs) {

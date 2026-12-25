@@ -3,9 +3,11 @@
 
 import { LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
+
 import type { SceneColor } from '../internal/color/types.js';
+import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
 import type { ScenePrimitiveType } from '../internal/math/primitive-geometry.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
 import styles from '../internal/dom/host.css?inline';
@@ -116,7 +118,7 @@ export class SceneShape extends LitElement {
   }
 }
 
-type ShapePropertyValue = SceneColor | ScenePrimitiveType | Vec3 | Quaternion | null;
+type ShapePropertyValue = SceneColor | Vec3 | Quaternion | null;
 
 function shapePropertyValuesEqual(left: ShapePropertyValue, right: ShapePropertyValue): boolean {
   return Array.isArray(left) && Array.isArray(right)

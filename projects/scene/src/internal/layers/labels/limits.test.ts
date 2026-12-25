@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { LABEL_GLYPH_STRIDE, LabelTextBudget, MAX_LABEL_COUNT } from './limits.js';
 
 describe(LabelTextBudget.name, () => {
@@ -9,7 +10,7 @@ describe(LabelTextBudget.name, () => {
     let reads = 0;
     const texts = Array.from({ length: 1024 }, () => 'A');
     const source = new Proxy(texts, {
-      get(target, key, receiver) {
+      get(target, key, receiver): unknown {
         if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
         return Reflect.get(target, key, receiver);
       }

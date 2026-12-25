@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { getMock } from '../../../../test/mocks.js';
+import { restoreScenePlatform } from '../../../../test/platform.js';
 import { createGpu, createMeshItem } from '../../../../test/rendering.js';
+import { requiredAt } from '../../../../test/values.js';
 import { scenePlatform } from '../../gpu/platform.js';
 import { identityMat4 } from '../../math/mat4.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import { MeshRenderer } from './renderer.js';
-import { restoreScenePlatform } from '../../../../test/platform.js';
 
 type PreparationMode = 'mesh' | 'heightfield topology' | 'heightfield fallback';
 const modes: readonly PreparationMode[] = ['mesh', 'heightfield topology', 'heightfield fallback'];
@@ -34,13 +37,13 @@ describe('mesh preparation ownership', () => {
     owner.prepare(latest, identityMat4());
     expect(yields).toHaveLength(1);
     owner.prepare(installed, identityMat4());
-    vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+    getMock(gpu.device.queue, 'writeBuffer').mockClear();
     const allocations = gpu.buffers.length;
     scenePlatform.yieldForPreparation = async () => undefined;
-    yields[0]!.resolve();
+    requiredAt(yields, 0).resolve();
     await flushPreparation();
     expect(requestRender).not.toHaveBeenCalled();
-    expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+    expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
     expect(gpu.buffers).toHaveLength(allocations);
     expect(owner.readyFor(installed)).toBe(true);
     expect(owner.readyFor(latest)).toBe(false);
@@ -52,7 +55,7 @@ describe('mesh preparation ownership', () => {
     const item = createLargeItem(mode);
     owner.prepare(item, identityMat4());
     const error = new Error('current scheduling failure');
-    yields[0]!.reject(error);
+    requiredAt(yields, 0).reject(error);
     await vi.waitFor(() => expect(onFailure).toHaveBeenCalledExactlyOnceWith(error));
     scenePlatform.yieldForPreparation = async () => undefined;
     owner.prepare(item, identityMat4());
@@ -72,16 +75,16 @@ describe('mesh preparation ownership', () => {
     expect(yields).toHaveLength(1);
     owner.prepare(latest, identityMat4());
     expect(yields).toHaveLength(2);
-    vi.mocked(gpu.device.queue.writeBuffer).mockClear();
-    yields[0]!.reject(new Error('obsolete scheduling failure'));
+    getMock(gpu.device.queue, 'writeBuffer').mockClear();
+    requiredAt(yields, 0).reject(new Error('obsolete scheduling failure'));
     await flushPreparation();
     expect(onFailure).not.toHaveBeenCalled();
     expect(requestRender).not.toHaveBeenCalled();
-    expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+    expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
     owner.prepare(latest, identityMat4());
     expect(yields).toHaveLength(2);
     scenePlatform.yieldForPreparation = async () => undefined;
-    yields[1]!.resolve();
+    requiredAt(yields, 1).resolve();
     await vi.waitFor(() => expect(requestRender).toHaveBeenCalledOnce());
     owner.prepare(latest, identityMat4());
     expect(owner.readyFor(latest)).toBe(true);
@@ -97,11 +100,11 @@ describe('mesh preparation ownership', () => {
       if (stop === 'prune') owner.prune(new Set());
       else owner.disconnect();
       const allocations = gpu.buffers.length;
-      vi.mocked(gpu.device.queue.writeBuffer).mockClear();
-      yields[0]!.resolve();
+      getMock(gpu.device.queue, 'writeBuffer').mockClear();
+      requiredAt(yields, 0).resolve();
       await flushPreparation();
       expect(gpu.buffers).toHaveLength(allocations);
-      expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+      expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
       expect(requestRender).not.toHaveBeenCalled();
       expect(onFailure).not.toHaveBeenCalled();
       for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledOnce();
@@ -113,7 +116,7 @@ describe('mesh preparation ownership', () => {
     const { gpu, onFailure, requestRender, owner } = createRenderer(mode);
     const yields = controlledYields();
     owner.prepare(createLargeItem(mode), identityMat4());
-    const allocations = vi.mocked(gpu.device.createBuffer);
+    const allocations = getMock(gpu.device, 'createBuffer');
     const createBuffer = allocations.getMockImplementation();
     if (!createBuffer) throw new Error('Buffer allocation mock is unavailable.');
     allocations.mockImplementationOnce(descriptor => {
@@ -122,9 +125,9 @@ describe('mesh preparation ownership', () => {
       return buffer;
     });
     scenePlatform.yieldForPreparation = async () => undefined;
-    yields[0]!.resolve();
+    requiredAt(yields, 0).resolve();
     await flushPreparation();
-    expect(gpu.device.createBuffer).toHaveBeenCalled();
+    expect(getMock(gpu.device, 'createBuffer')).toHaveBeenCalled();
     for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledOnce();
     expect(requestRender).not.toHaveBeenCalled();
     expect(onFailure).not.toHaveBeenCalled();
@@ -149,10 +152,10 @@ describe('mesh preparation ownership', () => {
     owner.prepare(latest, identityMat4());
     expect(yields).toHaveLength(1);
     scenePlatform.yieldForPreparation = async () => undefined;
-    yields[0]!.resolve();
+    requiredAt(yields, 0).resolve();
     await vi.waitFor(() => expect(requestRender).toHaveBeenCalledOnce());
-    expect(vi.mocked(gpu.device.queue.writeBuffer).mock.calls.some(([, , data]) => data === heights)).toBe(true);
-    expect(vi.mocked(gpu.device.queue.writeBuffer).mock.calls.some(([, , data]) => data === source.heights)).toBe(
+    expect(getMock(gpu.device.queue, 'writeBuffer').mock.calls.some(([, , data]) => data === heights)).toBe(true);
+    expect(getMock(gpu.device.queue, 'writeBuffer').mock.calls.some(([, , data]) => data === source.heights)).toBe(
       false
     );
     owner.prepare(latest, identityMat4());

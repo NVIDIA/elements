@@ -33,7 +33,7 @@ export class MeshAssetLoader {
     return this.#src;
   }
 
-  set src(value: string) {
+  set src(value: string | null | undefined) {
     const next = value ?? '';
     if (typeof next !== 'string') throw new TypeError('Mesh src must be a URL string.');
     const previous = this.#src;

@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
+import { getMock } from '../../../test/mocks.js';
 import { createGpu } from '../../../test/rendering.js';
+import { requiredAt } from '../../../test/values.js';
 import {
   createOitCompositePipeline,
   oitTargetStates,
@@ -23,7 +26,7 @@ describe('weighted transparency', () => {
   it('composites premultiplied color to the requested canvas without replacing depth', () => {
     const { device } = createGpu();
     createOitCompositePipeline(device, 'bgra8unorm');
-    const descriptor = vi.mocked(device.createRenderPipeline).mock.calls[0]![0];
+    const descriptor = requiredAt(getMock(device, 'createRenderPipeline').mock.calls, 0)[0];
     expect(descriptor.fragment?.targets[0]?.format).toBe('bgra8unorm');
     expect(descriptor.fragment?.targets[0]?.blend).toMatchObject({ color: { dstFactor: 'one-minus-src-alpha' } });
     expect(descriptor.depthStencil).toEqual({
@@ -31,7 +34,7 @@ describe('weighted transparency', () => {
       depthWriteEnabled: false,
       depthCompare: 'always'
     });
-    const code = vi.mocked(device.createShaderModule).mock.calls[0]![0].code;
+    const code = requiredAt(getMock(device, 'createShaderModule').mock.calls, 0)[0].code;
     expect(code).toContain('if (opacity <= 0.0) { discard; }');
     expect(code).toContain('accumulation != accumulation');
     expect(code).toContain('max(accumulation.a, 1e-5)');

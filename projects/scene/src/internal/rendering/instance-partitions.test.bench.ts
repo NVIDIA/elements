@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
+import { required } from '@internals/testing';
 import { createGpu, createLineItem } from '../../../test/rendering.js';
 import { LINE_VERTEX } from '../records/layouts/built-ins.js';
 import { getInstanceAllocation } from './instance-partitions.js';
@@ -23,7 +25,12 @@ describe('connected sequence allocation', () => {
             let checksum = 0;
             for (let iteration = 0; iteration < batch; iteration += 1) {
               const allocation = getInstanceAllocation(item, device);
-              checksum += allocation.partitions!.length + allocation.linePartitions!.at(-1)!.segmentBase;
+              checksum +=
+                required(allocation.partitions, 'Expected partitions.').length +
+                required(
+                  required(allocation.linePartitions, 'Expected line partitions.').at(-1),
+                  'Expected final line partition.'
+                ).segmentBase;
             }
             return checksum;
           }).run(options);

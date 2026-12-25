@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 declare global {
@@ -22,18 +23,23 @@ describe('replay video synchronization', () => {
   test('uses presented frames through delayed decoding, seeks, pause, speed changes, and looping', async () => {
     const result = await visualRunner.inspect('scene-replay-video-clock', replayTemplate(), async page => {
       await page.waitForFunction(() =>
-        document.querySelector('#lerobot-frame-time')?.textContent?.startsWith('Frame 0 / 95')
+        document.querySelector('#lerobot-frame-time')?.textContent.startsWith('Frame 0 / 95')
       );
       return page.evaluate(async () => {
-        const video = document.querySelector<HTMLVideoElement>('#lerobot-episode-video')!;
-        const output = document.querySelector<HTMLOutputElement>('#lerobot-frame-time')!;
+        const required = <Value>(value: Value | undefined | null): Value => {
+          if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+          return value;
+        };
+
+        const video = required(document.querySelector<HTMLVideoElement>('#lerobot-episode-video'));
+        const output = required(document.querySelector<HTMLOutputElement>('#lerobot-frame-time'));
         const probe = window.replayVideoProbe;
         const frame = () => Number(output.value.match(/^Frame (\d+)/)?.[1]);
         const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
         video.dispatchEvent(new Event('canplay'));
         probe.present(0);
         probe.command('--seek', 1);
-        const obsolete = [...probe.active.keys()][0]!;
+        const obsolete = required([...probe.active.keys()][0]);
         await nextFrame();
         const delayed = frame();
         probe.command('--seek', 2);
@@ -65,7 +71,7 @@ describe('replay video synchronization', () => {
         const fallbackSeek = frame();
         probe.command('--seek', 1);
         const fallback = { frame: frame(), hidden: video.hidden, pending: probe.active.size };
-        document.querySelector('#lerobot-episode-replay')!.remove();
+        required(document.querySelector('#lerobot-episode-replay')).remove();
         await nextFrame();
         for (const id of probe.callbacks.keys()) probe.present(3, id);
         return {
@@ -103,15 +109,20 @@ describe('replay video synchronization', () => {
   test('uses the recording clock when video frame callbacks are unavailable', async () => {
     const result = await visualRunner.inspect('scene-replay-video-fallback', replayTemplate(false), async page => {
       await page.waitForFunction(() =>
-        document.querySelector('#lerobot-frame-time')?.textContent?.startsWith('Frame 0 / 95')
+        document.querySelector('#lerobot-frame-time')?.textContent.startsWith('Frame 0 / 95')
       );
       return page.evaluate(() => {
-        const video = document.querySelector<HTMLVideoElement>('#lerobot-episode-video')!;
+        const required = <Value>(value: Value | undefined | null): Value => {
+          if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+          return value;
+        };
+
+        const video = required(document.querySelector<HTMLVideoElement>('#lerobot-episode-video'));
         video.dispatchEvent(new Event('canplay'));
         window.replayVideoProbe.command('--seek', 2);
         return {
           hidden: video.hidden,
-          output: document.querySelector<HTMLOutputElement>('#lerobot-frame-time')!.value
+          output: required(document.querySelector<HTMLOutputElement>('#lerobot-frame-time')).value
         };
       });
     });

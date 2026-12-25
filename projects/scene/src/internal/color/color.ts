@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { RGBA, SceneColor } from './types.js';
-import { decodeSrgbChannel } from './transfer.js';
 import { copyRGBA } from './rgba.js';
 import { decodeUnorm8, writeRGBA8 } from './rgba8.js';
+import { decodeSrgbChannel } from './transfer.js';
+import type { RGBA, SceneColor } from './types.js';
 
 let colorContext: CanvasRenderingContext2D | null | undefined;
 
@@ -14,7 +14,7 @@ export interface CSSColor {
 }
 
 export function parseCSSColor(source: string): RGBA | null {
-  if (source.includes('var(') || !globalThis.CSS?.supports('color', source)) {
+  if (source.includes('var(') || !supportsCSSColor(globalThis.CSS, source)) {
     return null;
   }
   colorContext ??= createColorContext();
@@ -72,6 +72,10 @@ export function srgbToLinear(channel: number): number {
 /** Converts one byte-scale sRGB channel to linear light. */
 export function srgbByteToLinear(channel: number): number {
   return srgbToLinear(decodeUnorm8(channel));
+}
+
+function supportsCSSColor(css: typeof CSS | null | undefined, source: string): boolean {
+  return css?.supports('color', source) ?? false;
 }
 
 function createColorContext(): CanvasRenderingContext2D | null {

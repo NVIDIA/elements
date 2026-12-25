@@ -1,22 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { resumePreparation, type PreparationContext } from '../../rendering/preparation.js';
-
-import { composePreciseMat4 } from '../../math/mat4.js';
-import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import { classifyAlpha, type AlphaSummary } from '../../color/alpha.js';
 import { resolveSceneColor } from '../../color/color.js';
 import type { SceneColor, RGBA } from '../../color/types.js';
+import { composePreciseMat4 } from '../../math/mat4.js';
+import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import {
   createPrimitiveGeometry,
   type PrimitiveGeometry,
   type ScenePrimitiveType
 } from '../../math/primitive-geometry.js';
+import { resumePreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { MAX_GEOMETRY_BYTES as MAX_COMPILED_BYTES } from './limits.js';
 import { normalizeBodyTransform } from './transform.js';
 import type { SceneBodyTransform } from './types.js';
-
-import { MAX_GEOMETRY_BYTES as MAX_COMPILED_BYTES } from './limits.js';
 
 /** One unit primitive and its body-local transform and vertex tint. */
 export interface BodyShape extends SceneBodyTransform {
@@ -107,11 +105,12 @@ function* prepareShapeParts(
   const alphaSummary = { zero: 0, partial: 0, opaque: 0 };
   let bytes = 0;
   for (let index = 0; index < shapes.length; index += 1) {
-    const part = prepareShape(normalizeBodyShape(shapes[index], `shapes[${index}]`));
+    const shape = normalizeBodyShape(shapes[index], `shapes[${index}]`);
+    const part = prepareShape(shape);
     bytes += part.vertexCount * 40 + (part.indices?.byteLength ?? part.vertexCount * 4);
     if (bytes > MAX_COMPILED_BYTES) throw new RangeError('body shapes exceed the compiled allocation limit.');
     parts.push(part);
-    alphaSummary[classifyAlpha(Math.fround(part.colors.values[3]!), 1)] += part.vertexCount;
+    alphaSummary[classifyAlpha(Math.fround(shape.color[3]), 1)] += part.vertexCount;
     if ((index + 1) % 64 === 0) yield;
   }
   return { parts, alphaSummary };

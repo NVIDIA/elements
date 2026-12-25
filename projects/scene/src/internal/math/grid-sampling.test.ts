@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { writeGridNormal, type UniformScalarGrid } from './grid-gradient.js';
 import { isGridTopLeftTriangle, PreparedGridSampler, type GridInterpolation } from './grid-sampling.js';
 
@@ -108,7 +110,9 @@ describe('prepared uniform grid sampling', () => {
     expect(() => sampler.writeHeights(storage.subarray(1, 4))).toThrow(RangeError);
     expect(() => sampler.writeHeights(new Float32Array(4))).toThrow(RangeError);
     expect(() => sampler.writeHeights(storage.subarray(4), { lift: Infinity })).toThrow(RangeError);
-    expect(() => Reflect.apply(sampler.writeHeights, sampler, [new Float64Array(3)])).toThrow(TypeError);
+    expect(() => {
+      Reflect.apply(sampler.writeHeights.bind(sampler), sampler, [new Float64Array(3)]);
+    }).toThrow(TypeError);
     expect(storage).toEqual(before);
     sampler.writeHeights(storage.subarray(4));
     expect(storage[6]).toBe(1);
@@ -131,32 +135,32 @@ function referenceSample(options: {
   if (localX < 0 || localX > grid.columns - 1 || localY < 0 || localY > grid.rows - 1) return undefined;
   const column = Math.min(Math.floor(localX), grid.columns - 2);
   const row = Math.min(Math.floor(localY), grid.rows - 2);
-  const u = localX - column;
-  const v = localY - row;
+  const fractionX = localX - column;
+  const fractionY = localY - row;
   const index = row * grid.columns + column;
-  const [a, b, c, d] = [
-    grid.values[index]!,
-    grid.values[index + 1]!,
-    grid.values[index + grid.columns]!,
-    grid.values[index + grid.columns + 1]!
+  const [topLeft, topRight, bottomLeft, bottomRight] = [
+    requiredAt(grid.values, index),
+    requiredAt(grid.values, index + 1),
+    requiredAt(grid.values, index + grid.columns),
+    requiredAt(grid.values, index + grid.columns + 1)
   ];
   let height: number, dx: number, dy: number;
   if (interpolation === 'triangle') {
-    if (u + v <= 1) {
-      height = a + (b - a) * u + (c - a) * v;
-      dx = (b - a) / grid.spacing;
-      dy = (c - a) / grid.spacing;
+    if (fractionX + fractionY <= 1) {
+      height = topLeft + (topRight - topLeft) * fractionX + (bottomLeft - topLeft) * fractionY;
+      dx = (topRight - topLeft) / grid.spacing;
+      dy = (bottomLeft - topLeft) / grid.spacing;
     } else {
-      height = d + (d - c) * (u - 1) + (d - b) * (v - 1);
-      dx = (d - c) / grid.spacing;
-      dy = (d - b) / grid.spacing;
+      height = bottomRight + (bottomRight - bottomLeft) * (fractionX - 1) + (bottomRight - topRight) * (fractionY - 1);
+      dx = (bottomRight - bottomLeft) / grid.spacing;
+      dy = (bottomRight - topRight) / grid.spacing;
     }
   } else {
-    const top = a + (b - a) * u;
-    const bottom = c + (d - c) * u;
-    height = top + (bottom - top) * v;
-    dx = ((b - a) * (1 - v) + (d - c) * v) / grid.spacing;
-    dy = ((c - a) * (1 - u) + (d - b) * u) / grid.spacing;
+    const top = topLeft + (topRight - topLeft) * fractionX;
+    const bottom = bottomLeft + (bottomRight - bottomLeft) * fractionX;
+    height = top + (bottom - top) * fractionY;
+    dx = ((topRight - topLeft) * (1 - fractionY) + (bottomRight - bottomLeft) * fractionY) / grid.spacing;
+    dy = ((bottomLeft - topLeft) * (1 - fractionX) + (bottomRight - topRight) * fractionX) / grid.spacing;
   }
   const inverseLength = 1 / Math.hypot(dx, dy, 1);
   return {

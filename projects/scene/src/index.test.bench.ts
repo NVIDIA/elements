@@ -3,36 +3,12 @@
 
 import type { BenchRunOptions } from 'vitest';
 import { afterAll, describe, test } from 'vitest';
-import { MarkerInstanceBuffer } from './internal/layers/markers/instance-buffer.js';
-import { LINE_VERTEX, MARKER, POINT } from './internal/records/layouts/built-ins.js';
-import { getFieldOffset } from './internal/records/layouts/define-layout.js';
-import { writeLineVertex, writeMarker, writePoint } from './internal/records/layouts/codecs.js';
-import { validateMeshGeometry, type MeshGeometryInput } from './internal/layers/mesh/geometry.js';
-import {
-  continueMeshGeometryPreparation,
-  prepareMeshGeometry,
-  processMeshGeometry
-} from './internal/layers/mesh/processing.js';
-import { createLabelGlyphRun, prepareLabelGlyphRun } from './internal/layers/labels/glyph-run.js';
-import { getLabelFontAtlas } from './internal/layers/labels/font/atlas.js';
-import { compileHeightfield, prepareHeightfield } from './internal/layers/heightfield/compile.js';
-import type { PreparationContext } from './internal/rendering/preparation.js';
-import { VertexStreamBuffer } from './internal/layers/streaming/vertex-stream.js';
-import { MarkerBuffer } from './internal/layers/markers/buffer.js';
-import { CubeBuffer } from './internal/layers/markers/semantic-buffer.js';
-import { LineVertexBuffer } from './internal/layers/lines/buffer.js';
-import { PointBuffer } from './internal/layers/points/buffer.js';
-import { TriangleVertexBuffer } from './internal/layers/triangles/buffer.js';
-import {
-  replacePreparedMarkerSource,
-  replacePreparedVertexSource
-} from './internal/layers/sources/prepared-record-source.js';
-import { compileShapes } from './internal/layers/body/compile.js';
-import { CameraController } from './internal/composition/camera/camera.controller.js';
+
+import { requiredAt } from '../test/values.js';
 import { SceneBody } from './body/body.js';
 import { SceneShape } from './body/shape.js';
 import { SceneCamera } from './camera/camera.js';
-import type { Scene } from './scene/scene.js';
+import { CameraController } from './internal/composition/camera/camera.controller.js';
 import {
   publishSceneFeatureIds,
   registerSceneFeatureIdSource,
@@ -41,6 +17,33 @@ import {
   setSceneFeatureIds,
   takeSceneFeatureIdSnapshot
 } from './internal/interaction/feature-ids.js';
+import { compileShapes } from './internal/layers/body/compile.js';
+import { compileHeightfield, prepareHeightfield } from './internal/layers/heightfield/compile.js';
+import { getLabelFontAtlas } from './internal/layers/labels/font/atlas.js';
+import { createLabelGlyphRun, prepareLabelGlyphRun } from './internal/layers/labels/glyph-run.js';
+import { LineVertexBuffer } from './internal/layers/lines/buffer.js';
+import { MarkerBuffer } from './internal/layers/markers/buffer.js';
+import { MarkerInstanceBuffer } from './internal/layers/markers/instance-buffer.js';
+import { CubeBuffer } from './internal/layers/markers/semantic-buffer.js';
+import { validateMeshGeometry, type MeshGeometryInput } from './internal/layers/mesh/geometry.js';
+import {
+  continueMeshGeometryPreparation,
+  prepareMeshGeometry,
+  processMeshGeometry
+} from './internal/layers/mesh/processing.js';
+import { PointBuffer } from './internal/layers/points/buffer.js';
+import {
+  replacePreparedMarkerSource,
+  replacePreparedVertexSource
+} from './internal/layers/sources/prepared-record-source.js';
+import { VertexStreamBuffer } from './internal/layers/streaming/vertex-stream.js';
+import { TriangleVertexBuffer } from './internal/layers/triangles/buffer.js';
+import { LINE_VERTEX, MARKER, POINT } from './internal/records/layouts/built-ins.js';
+import { writeLineVertex, writeMarker, writePoint } from './internal/records/layouts/codecs.js';
+import { getFieldOffset } from './internal/records/layouts/define-layout.js';
+import type { PreparationContext } from './internal/rendering/preparation.js';
+import { readInBounds } from './internal/structures/dense-array.js';
+import type { Scene } from './scene/scene.js';
 import './camera/define.js';
 import './cubes/define.js';
 import './body/define.js';
@@ -511,7 +514,7 @@ describe('feature identity', () => {
   test('1M direct typed-array lookup reference', async ({ bench }) => {
     await bench('1M direct typed-array lookup reference', () => {
       let total = 0;
-      for (let index = 0; index < source.length; index += 1) total += source[index]!;
+      for (let index = 0; index < source.length; index += 1) total += readInBounds(source, index);
       return total;
     }).run(runOptions);
   });
@@ -582,7 +585,7 @@ describe('body edits', () => {
       let position = 0;
       await bench(`${count} declarative edit`, async () => {
         position += 1;
-        declarativeParts[0]!.position = [position, 0, 0];
+        requiredAt(declarativeParts, 0).position = [position, 0, 0];
         await declarativeBody.loadComplete;
       }).run(runOptions);
     });

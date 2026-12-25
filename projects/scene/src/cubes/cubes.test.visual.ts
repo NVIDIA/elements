@@ -168,8 +168,9 @@ describe('scene cubes visual runtime', () => {
           while (!document.documentElement.dataset.markerCompaction) {
             await new Promise(resolve => requestAnimationFrame(resolve));
           }
-          const compaction = JSON.parse(document.documentElement.dataset.markerCompaction);
-          if (compaction.error) throw new Error(compaction.error);
+          const compaction: unknown = JSON.parse(document.documentElement.dataset.markerCompaction);
+          if (!compaction || typeof compaction !== 'object') throw new Error('Missing compaction result.');
+          if ('error' in compaction) throw new Error(String(compaction.error));
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const canvas = scene.shadowRoot?.querySelector('canvas');
           const layer = document.querySelector('nve-scene-cubes');

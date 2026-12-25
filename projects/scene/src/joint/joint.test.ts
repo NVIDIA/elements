@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { html } from 'lit';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { SceneContent } from '../internal/composition/scene/content.js';
-import { isFrameChainValid } from '../internal/composition/frame/state.js';
-import { SceneJoint, type SceneJointType } from './index.js';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { requiredAt } from '../../test/values.js';
 import type { SceneBody } from '../body/body.js';
 import type { SceneErrorDetail, ScenePose, Vec3 } from '../index.js';
+import { isFrameChainValid } from '../internal/composition/frame/state.js';
+import { SceneContent } from '../internal/composition/scene/content.js';
 import './define.js';
 import '../frame/define.js';
 import '../body/define.js';
-import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { SceneJoint, type SceneJointType } from './index.js';
 
 function composition() {
   const scene = document.createElement('nve-scene');
@@ -38,7 +40,7 @@ function composition() {
     unrelated,
     errors,
     content,
-    resolve() {
+    resolve: () => {
       content.refresh();
       content.resolveFrames();
     }
@@ -46,8 +48,8 @@ function composition() {
 }
 
 function expectPose(actual: ScenePose, expected: ScenePose) {
-  actual.position.forEach((value, index) => expect(value).toBeCloseTo(expected.position[index]!, 6));
-  actual.orientation.forEach((value, index) => expect(value).toBeCloseTo(expected.orientation[index]!, 6));
+  actual.position.forEach((value, index) => expect(value).toBeCloseTo(requiredAt(expected.position, index), 6));
+  actual.orientation.forEach((value, index) => expect(value).toBeCloseTo(requiredAt(expected.orientation, index), 6));
 }
 
 describe(SceneJoint.metadata.tag, () => {
@@ -74,9 +76,11 @@ describe(SceneJoint.metadata.tag, () => {
 
   it('composes a non-identity origin before rotational and prismatic motion', async () => {
     fixture = await createFixture(
-      html`<nve-scene-joint position="[3,4,5]" orientation="[0,0,0.7071067811865476,0.7071067811865476]"></nve-scene-joint>`
+      html`<nve-scene-joint
+        position="[3,4,5]"
+        orientation="[0,0,0.7071067811865476,0.7071067811865476]"></nve-scene-joint>`
     );
-    const joint = fixture.querySelector('nve-scene-joint')!;
+    const joint = required(fixture.querySelector('nve-scene-joint'), 'Expected nve-scene-joint.');
     await elementIsStable(joint);
     joint.type = 'prismatic';
     joint.value = 2;
@@ -289,14 +293,19 @@ describe(SceneJoint.metadata.tag, () => {
 
   it('matches a flat three-joint chain to nested frames driven by precomputed poses', async () => {
     configureSceneTesting({ requestAdapter: async () => null });
-    fixture = await createFixture(html`<nve-scene aria-label="Kinematics">
-      <nve-scene-body name="base"></nve-scene-body><nve-scene-body name="b1"></nve-scene-body><nve-scene-body name="b2"></nve-scene-body><nve-scene-body name="b3"></nve-scene-body>
-      <nve-scene-joint name="j3" parent="b2" child="b3" axis="[0,1,0]" position="[0,0,3]"></nve-scene-joint>
-      <nve-scene-joint name="j2" parent="b1" child="b2" axis="[0,1,0]" position="[0,0,2]"></nve-scene-joint>
-      <nve-scene-joint name="j1" parent="base" child="b1" axis="[0,0,1]" position="[1,0,0]"></nve-scene-joint>
-      <nve-scene-frame id="f1"><nve-scene-frame id="f2"><nve-scene-frame id="f3"></nve-scene-frame></nve-scene-frame></nve-scene-frame>
-    </nve-scene>`);
-    const scene = fixture.querySelector('nve-scene')!;
+    fixture = await createFixture(
+      html`<nve-scene aria-label="Kinematics">
+        <nve-scene-body name="base"></nve-scene-body><nve-scene-body name="b1"></nve-scene-body
+        ><nve-scene-body name="b2"></nve-scene-body><nve-scene-body name="b3"></nve-scene-body>
+        <nve-scene-joint name="j3" parent="b2" child="b3" axis="[0,1,0]" position="[0,0,3]"></nve-scene-joint>
+        <nve-scene-joint name="j2" parent="b1" child="b2" axis="[0,1,0]" position="[0,0,2]"></nve-scene-joint>
+        <nve-scene-joint name="j1" parent="base" child="b1" axis="[0,0,1]" position="[1,0,0]"></nve-scene-joint>
+        <nve-scene-frame id="f1"
+          ><nve-scene-frame id="f2"><nve-scene-frame id="f3"></nve-scene-frame></nve-scene-frame
+        ></nve-scene-frame>
+      </nve-scene>`
+    );
+    const scene = required(fixture.querySelector('nve-scene'), 'Expected nve-scene.');
     const joints = [...scene.querySelectorAll('nve-scene-joint')];
     await Promise.all(joints.map(joint => elementIsStable(joint)));
     for (const joint of joints) joint.value = Math.PI / 2;
@@ -306,11 +315,12 @@ describe(SceneJoint.metadata.tag, () => {
       { position: [0, 0, 3], orientation: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }
     ];
     const frames = [...scene.querySelectorAll('nve-scene-frame')];
-    frames.forEach((frame, index) => Object.assign(frame, poses[index]!));
-    scene
-      .querySelector<SceneBody>('nve-scene-body[name="b3"]')!
+    frames.forEach((frame, index) => Object.assign(frame, requiredAt(poses, index)));
+    required(scene.querySelector<SceneBody>('nve-scene-body[name="b3"]'), 'Expected nve-scene-body[name="b3"].')
       .getWorldMatrix()
-      .forEach((value, index) => expect(value).toBeCloseTo(frames[2]!.getWorldMatrix()[index]!, 5));
+      .forEach((value, index) =>
+        expect(value).toBeCloseTo(requiredAt(requiredAt(frames, 2).getWorldMatrix(), index), 5)
+      );
     expectTypeOf<SceneJoint['type']>().toEqualTypeOf<SceneJointType>();
     expectTypeOf<SceneJoint['value']>().toEqualTypeOf<number>();
   });

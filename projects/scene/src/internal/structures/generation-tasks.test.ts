@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import { GenerationTasks, type GenerationTask, type GenerationTaskState } from './generation-tasks.js';
 
 interface Attempt {
@@ -52,7 +55,7 @@ describe(GenerationTasks.name, () => {
     const secondKey = {};
     const first = tasks.start(firstKey, { source: 1 });
     const second = tasks.start(secondKey, { source: 2 });
-    tasks.get(secondKey)!.source = 3;
+    required(tasks.get(secondKey), 'Expected task for the second key.').source = 3;
     tasks.retain(new Set([secondKey]));
     expect(first.state).toBe('cancelled');
     expect(first.complete()).toBe(false);
@@ -100,16 +103,16 @@ describe(GenerationTasks.name, () => {
       const operation = (seed >>> 8) % 5;
       if (operation === 0 || attempts.length === 0) {
         const previous = owners.get(key);
-        if (previous !== undefined) attempts[previous]!.state = 'superseded';
+        if (previous !== undefined) requiredAt(attempts, previous).state = 'superseded';
         owners.set(key, attempts.length);
         attempts.push({ key, state: 'pending', task: tasks.start(key, step) });
       } else if (operation === 1) {
         const previous = owners.get(key);
-        if (previous !== undefined) attempts[previous]!.state = 'cancelled';
+        if (previous !== undefined) requiredAt(attempts, previous).state = 'cancelled';
         owners.delete(key);
         tasks.cancel(key);
       } else if (operation === 2) {
-        for (const previous of owners.values()) attempts[previous]!.state = 'cancelled';
+        for (const previous of owners.values()) requiredAt(attempts, previous).state = 'cancelled';
         owners.clear();
         tasks.clear();
       } else {
@@ -126,7 +129,7 @@ function settleAttempt(
   owners: Map<number, number>,
   options: { readonly index: number; readonly operation: number }
 ): void {
-  const attempt = attempts[options.index]!;
+  const attempt = requiredAt(attempts, options.index);
   const current = owners.get(attempt.key) === options.index;
   expect(options.operation === 3 ? attempt.task.complete() : attempt.task.fail()).toBe(current);
   if (current) {
@@ -146,6 +149,6 @@ function expectOwnership(
   }
   for (let ownerKey = 0; ownerKey < 5; ownerKey += 1) {
     const index = owners.get(ownerKey);
-    expect(tasks.get(ownerKey)).toBe(index === undefined ? undefined : attempts[index]!.task.value);
+    expect(tasks.get(ownerKey)).toBe(index === undefined ? undefined : requiredAt(attempts, index).task.value);
   }
 }

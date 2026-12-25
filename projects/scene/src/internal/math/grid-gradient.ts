@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
+
 /** Validated row-major samples with at least two rows and columns and finite positive spacing. */
 export interface UniformScalarGrid {
   readonly values: Float32Array;
@@ -23,16 +25,22 @@ export function writeGridNormal(grid: UniformScalarGrid, normals: Float32Array, 
 
 function differenceX(grid: UniformScalarGrid, row: number, column: number): number {
   const current = row * grid.columns + column;
-  if (column === 0) return (grid.values[current + 1]! - grid.values[current]!) / grid.spacing;
-  if (column === grid.columns - 1) return (grid.values[current]! - grid.values[current - 1]!) / grid.spacing;
-  return (grid.values[current + 1]! - grid.values[current - 1]!) / (2 * grid.spacing);
+  if (column === 0) return (readInBounds(grid.values, current + 1) - readInBounds(grid.values, current)) / grid.spacing;
+  if (column === grid.columns - 1)
+    return (readInBounds(grid.values, current) - readInBounds(grid.values, current - 1)) / grid.spacing;
+  return (readInBounds(grid.values, current + 1) - readInBounds(grid.values, current - 1)) / (2 * grid.spacing);
 }
 
 function differenceY(grid: UniformScalarGrid, row: number, column: number): number {
   const current = row * grid.columns + column;
-  if (row === 0) return (grid.values[current + grid.columns]! - grid.values[current]!) / grid.spacing;
-  if (row === grid.rows - 1) return (grid.values[current]! - grid.values[current - grid.columns]!) / grid.spacing;
-  return (grid.values[current + grid.columns]! - grid.values[current - grid.columns]!) / (2 * grid.spacing);
+  if (row === 0)
+    return (readInBounds(grid.values, current + grid.columns) - readInBounds(grid.values, current)) / grid.spacing;
+  if (row === grid.rows - 1)
+    return (readInBounds(grid.values, current) - readInBounds(grid.values, current - grid.columns)) / grid.spacing;
+  return (
+    (readInBounds(grid.values, current + grid.columns) - readInBounds(grid.values, current - grid.columns)) /
+    (2 * grid.spacing)
+  );
 }
 
 /** Shader differences for validated row-major storage; dimensions contain columns and rows. */

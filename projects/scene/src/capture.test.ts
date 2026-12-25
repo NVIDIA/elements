@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SceneMesh } from './mesh/mesh.js';
+
+import { required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../test/platform.js';
 import { SceneHeightfield } from './heightfield/heightfield.js';
-import { getMeshRenderData } from './internal/layers/mesh/layer-state.js';
 import { takeHeightfieldLayerRenderData } from './internal/layers/heightfield/layer-state.js';
+import { getMeshRenderData } from './internal/layers/mesh/layer-state.js';
 import './mesh/define.js';
 import './heightfield/define.js';
-import { configureSceneTesting, resetSceneTesting } from '../test/platform.js';
+import { SceneMesh } from './mesh/mesh.js';
 
 const triangle = { positions: new Float32Array(9) };
 const smallGrid = { rows: 2, columns: 2, spacing: 1, heights: new Float32Array(4) };
@@ -39,7 +41,7 @@ describe('owned geometry capture', () => {
     const version = getMeshRenderData(mesh).version;
     mesh.geometry = largeMesh();
     const pending = mesh.loadComplete;
-    expect(mesh.geometry?.positions).toBe(triangle.positions);
+    expect(mesh.geometry.positions).toBe(triangle.positions);
     expect(getMeshRenderData(mesh).version).toBe(version);
     expect(getMeshRenderData(mesh).ready).toBe(true);
     expect(() => mesh.publishGeometry({ attribute: 'positions', source: new Float32Array(36_000) })).toThrow(
@@ -76,12 +78,12 @@ describe('owned geometry capture', () => {
     expect(copies).not.toHaveBeenCalled();
     expect(releases).toHaveLength(1);
     expect(getMeshRenderData(mesh).positions).toBe(accepted.positions);
-    releases.shift()!();
+    required(releases.shift(), 'Expected pending release callback.')();
     await vi.waitFor(() => expect(releases).toHaveLength(1));
     expect(getMeshRenderData(mesh).positions).toBe(accepted.positions);
     expect(copies.mock.calls.reduce((count, [values]) => count + values.length, 0)).toBeLessThanOrEqual(65_536);
     configureSceneTesting({ yieldForPreparation: async () => undefined });
-    releases.shift()!();
+    required(releases.shift(), 'Expected pending release callback.')();
     await pending;
     await mesh.loadComplete;
     const captured = getMeshRenderData(mesh);
@@ -108,11 +110,11 @@ describe('owned geometry capture', () => {
     const pending = terrain.loadComplete;
     expect(releases).toHaveLength(1);
     expect(terrain.heightAt(0, 0)).toBe(0);
-    releases.shift()!();
+    required(releases.shift(), 'Expected pending release callback.')();
     await vi.waitFor(() => expect(releases).toHaveLength(1));
     expect(terrain.heightAt(0, 0)).toBe(0);
     configureSceneTesting({ yieldForPreparation: async () => undefined });
-    releases.shift()!();
+    required(releases.shift(), 'Expected pending release callback.')();
     await pending;
     await terrain.loadComplete;
     expect(terrain.heightAt(0, 0)).toBe(2);
@@ -175,7 +177,7 @@ describe('owned geometry capture', () => {
   it('preserves accepted data when validation fails in the final copied range', async () => {
     configureSceneTesting({ yieldForPreparation: async () => undefined });
     const mesh = new SceneMesh();
-    const meshErrors: CustomEvent[] = [];
+    const meshErrors: HTMLElementEventMap['nve-scene-error'][] = [];
     mesh.addEventListener('nve-scene-error', event => meshErrors.push(event));
     mesh.geometry = triangle;
     const source = largeMesh();
@@ -185,7 +187,7 @@ describe('owned geometry capture', () => {
     expect(getMeshRenderData(mesh).positions).toEqual(triangle.positions);
     expect(meshErrors.at(-1)?.detail.code).toBe('mesh-geometry');
     const terrain = new SceneHeightfield();
-    const terrainErrors: CustomEvent[] = [];
+    const terrainErrors: HTMLElementEventMap['nve-scene-error'][] = [];
     terrain.addEventListener('nve-scene-error', event => terrainErrors.push(event));
     terrain.grid = smallGrid;
     const grid = largeGrid();

@@ -28,7 +28,6 @@ function expectVector(actual: Readonly<Vec3> | null, expected: Readonly<Vec3>) {
 }
 
 function viewportPoint(viewportX: number, viewportY: number, depth: number): SceneViewportPoint {
-  // eslint-disable-next-line id-length -- Viewport coordinates use the public x and y property names.
   return { x: viewportX, y: viewportY, depth };
 }
 

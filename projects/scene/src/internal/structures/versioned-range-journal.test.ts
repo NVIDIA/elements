@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { requiredAt } from '../../../test/values.js';
 import {
   VersionedRangeJournal,
   hasVersionedRangeCoverage,
@@ -54,13 +57,13 @@ describe(VersionedRangeJournal.name, () => {
     const journal = new VersionedRangeJournal();
     const ranges = [{ offset: 4, size: 8 }];
     journal.record({ baseVersion: 0, version: 1, ranges });
-    ranges[0]!.offset = 100;
-    const snapshot = journal.snapshot()!;
+    requiredAt(ranges, 0).offset = 100;
+    const snapshot = required(journal.snapshot(), 'Expected snapshot.');
     expect(journal.snapshot()).toBe(snapshot);
     expect(Object.isFrozen(snapshot)).toBe(true);
     expect(Object.isFrozen(snapshot.ranges)).toBe(true);
     expect(Object.isFrozen(snapshot.ranges[0])).toBe(true);
-    expect(Reflect.set(snapshot.ranges[0]!, 'size', 100)).toBe(false);
+    expect(Reflect.set(requiredAt(snapshot.ranges, 0), 'size', 100)).toBe(false);
     journal.record({ baseVersion: 1, version: 2, ranges: [{ offset: 12, size: 4 }] });
     expect(snapshot.ranges).toEqual([{ offset: 4, size: 8 }]);
     expect(journal.drain()).toEqual({ baseVersion: 0, version: 2, ranges: [{ offset: 4, size: 12 }] });

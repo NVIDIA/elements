@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
-import { createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
+
+import { required } from '@internals/testing';
 import type { PreparationContext } from '../../rendering/preparation.js';
+import { createHeightfieldIndices, prepareHeightfieldIndices } from './topology.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
 // Immediate yields isolate CPU traversal and promise overhead from browser scheduling latency.
@@ -17,7 +19,7 @@ describe('heightfield topology generation', () => {
         let checksum = 0;
         for (let index = 0; index < batch; index += 1) {
           const indices = createHeightfieldIndices(size, size);
-          checksum += indices.length + indices.at(-1)!;
+          checksum += indices.length + required(indices.at(-1), 'Expected final topology index.');
         }
         return checksum;
       }).run(options);
@@ -28,7 +30,7 @@ describe('heightfield topology generation', () => {
         let checksum = 0;
         for (let index = 0; index < batch; index += 1) {
           const indices = await prepareHeightfieldIndices(size, size, context);
-          if (indices) checksum += indices.length + indices.at(-1)!;
+          if (indices) checksum += indices.length + required(indices.at(-1), 'Expected final topology index.');
         }
         return checksum;
       }).run(options);

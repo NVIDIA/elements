@@ -5,6 +5,8 @@
     "types": []
   },
   "exclude": [
+    "test/**",
+    "**/*.test.performance.ts",
     "src/internal/testing/scene.ts",
     "**/*.typecheck.ts",
     "**/*.test.bench.ts",

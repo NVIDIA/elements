@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
 import { PointBuffer } from '@nvidia-elements/scene/points';
-import '@nvidia-elements/scene/points/define.js';
-import { createSceneLayerRenderItem } from '../composition/scene/layer-record.js';
+
+import { required } from '@internals/testing';
 import { createLineItem } from '../../../test/rendering.js';
+import '@nvidia-elements/scene/points/define.js';
+
+import { requiredAt } from '../../../test/values.js';
+import { createSceneLayerRenderItem } from '../composition/scene/layer-record.js';
 import { LINE_VERTEX } from '../records/layouts/built-ins.js';
 import { getInstanceAllocation } from '../rendering/instance-partitions.js';
 import type { StoragePartition } from './partition.js';
@@ -34,9 +39,9 @@ describe('shared instance buffers', () => {
     const positions = new Float32Array(15);
     const colors = new Uint8Array(20).fill(255);
     const capture = (start: number) => {
-      for (let i = 0; i < 5; i++) {
-        positions[i * 3] = start + i;
-        colors[i * 4] = start + i;
+      for (let index = 0; index < 5; index++) {
+        positions[index * 3] = start + index;
+        colors[index * 4] = start + index;
       }
       layer.publishPlanar(positions, colors);
       const item = createSceneLayerRenderItem({ layer, status: 'registered', kind: 'point' });
@@ -52,10 +57,10 @@ describe('shared instance buffers', () => {
         writeSharedInstanceBufferRanges({ bytes, device, lease, ranges });
       }
       for (const { buffer, firstRecord, recordCount } of lease.partitions) {
-        const data = new DataView(buffers.get(buffer)!.buffer);
-        for (let i = 0; i < recordCount; i++) {
-          expect(data.getFloat32(i * 12, true)).toBe(start + firstRecord + i);
-          expect(data.getUint8(recordCount * 12 + i * 4)).toBe(start + firstRecord + i);
+        const data = new DataView(required(buffers.get(buffer), 'Expected allocated buffer storage.').buffer);
+        for (let index = 0; index < recordCount; index++) {
+          expect(data.getFloat32(index * 12, true)).toBe(start + firstRecord + index);
+          expect(data.getUint8(recordCount * 12 + index * 4)).toBe(start + firstRecord + index);
         }
       }
     }
@@ -302,7 +307,7 @@ describe('shared instance buffers', () => {
       bytes[index] = 255 - index;
     });
     writeSharedInstanceBuffer({ bytes, device, lease, range: { offset: 0, size: bytes.byteLength } });
-    expect(buffers.get(lease.buffer)).toEqual(mappedBytes(bytes, partitions[0]!));
+    expect(buffers.get(lease.buffer)).toEqual(mappedBytes(bytes, requiredAt(partitions, 0)));
     lease.release();
   });
 
@@ -326,7 +331,7 @@ describe('shared instance buffers', () => {
     bytes.fill(9);
     writeSharedInstanceBuffer({ bytes, device, lease, range: { offset: 28, size: 36 } });
     expect(writeBuffer).toHaveBeenCalledOnce();
-    expect(buffers.get(lease.partitions[1]!.buffer)).toEqual(new Uint8Array([0, 0, 0, 0, 9, 9, 9, 9]));
+    expect(buffers.get(requiredAt(lease.partitions, 1).buffer)).toEqual(new Uint8Array([0, 0, 0, 0, 9, 9, 9, 9]));
     lease.release();
   });
 
@@ -353,7 +358,7 @@ function createMemoryDevice(limits?: SharedInstanceBufferDevice['limits']) {
     return buffer;
   });
   gpu.writeBuffer.mockImplementation((buffer: SceneGPUBuffer, offset: number, data: Uint8Array) => {
-    buffers.get(buffer)!.set(data, offset);
+    required(buffers.get(buffer), 'Expected allocated buffer storage.').set(data, offset);
   });
   return { ...gpu, buffers };
 }
@@ -374,11 +379,11 @@ function createDevice(limits?: SharedInstanceBufferDevice['limits']): {
   readonly createBuffer: ReturnType<typeof vi.fn>;
   readonly destroy: ReturnType<typeof vi.fn>;
   readonly device: SharedInstanceBufferDevice;
-  readonly writeBuffer: ReturnType<typeof vi.fn>;
+  readonly writeBuffer: ReturnType<typeof vi.fn<(buffer: SceneGPUBuffer, offset: number, data: Uint8Array) => void>>;
 } {
   const destroy = vi.fn();
   const createBuffer = vi.fn((): SceneGPUBuffer => ({ destroy }));
-  const writeBuffer = vi.fn();
+  const writeBuffer = vi.fn<(buffer: SceneGPUBuffer, offset: number, data: Uint8Array) => void>();
   return {
     createBuffer,
     destroy,

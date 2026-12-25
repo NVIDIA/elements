@@ -3,17 +3,19 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { MARKER } from '@nvidia-elements/scene';
-import { CubeBuffer, SceneCubes } from './cubes.js';
-import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { SphereBuffer } from '../internal/layers/markers/semantic-buffer.js';
-import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import './define.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { createExternalRecordFixture, readMarker } from '../../test/records.js';
 import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
 import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
+import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
+import './define.js';
+import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import { takeMarkerLayerRenderData, takeMarkerLayerFeatureIdSnapshot } from '../internal/layers/markers/layer-state.js';
-import { createExternalRecordFixture, readMarker } from '../../test/records.js';
+import { SphereBuffer } from '../internal/layers/markers/semantic-buffer.js';
+import { CubeBuffer, SceneCubes } from './cubes.js';
 
 class ThrowingMarkerLayer extends MarkerLayerElement<CubeBuffer, object> {
   constructor() {
@@ -35,9 +37,7 @@ describe(SceneCubes.metadata.tag, () => {
   afterEach(() => fixture && removeFixture(fixture));
 
   it('should resolve JSON and matching buffer sources', async () => {
-    fixture = await createFixture(html`
-      <nve-scene-cubes source='[{"position":[0,0,0]}]'></nve-scene-cubes>
-    `);
+    fixture = await createFixture(html` <nve-scene-cubes source='[{"position":[0,0,0]}]'></nve-scene-cubes> `);
     const layer = required(fixture.querySelector<SceneCubes>(SceneCubes.metadata.tag), 'Expected cubes fixture.');
     await elementIsStable(layer);
 
@@ -82,8 +82,8 @@ describe(SceneCubes.metadata.tag, () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     fixture = await createFixture(html`<nve-scene-cubes></nve-scene-cubes>`);
     const layer = required(fixture.querySelector<SceneCubes>(SceneCubes.metadata.tag), 'Expected cubes fixture.');
-    const diagnostics: CustomEvent[] = [];
-    layer.addEventListener('nve-scene-error', event => diagnostics.push(event as CustomEvent));
+    const diagnostics: HTMLElementEventMap['nve-scene-error'][] = [];
+    layer.addEventListener('nve-scene-error', event => diagnostics.push(event));
 
     layer.setAttribute('source', '{}');
     expect(layer.source).toBeNull();
@@ -196,10 +196,14 @@ describe(SceneCubes.metadata.tag, () => {
     records.at(0).position.x = 10;
 
     for (const ranges of [undefined, null, {}, [{ start: 0 }], [{ start: '1', count: 1 }], [null]]) {
-      expect(() => Reflect.apply(layer.publish, layer, [{ ranges }])).toThrow(TypeError);
+      expect(() => {
+        Reflect.apply(layer.publish.bind(layer), layer, [{ ranges }]);
+      }).toThrow(TypeError);
     }
     for (const single of [{ start: 0 }, { count: 0 }]) {
-      expect(() => Reflect.apply(layer.publish, layer, [{ ...single, ranges: [] }])).toThrow(TypeError);
+      expect(() => {
+        Reflect.apply(layer.publish.bind(layer), layer, [{ ...single, ranges: [] }]);
+      }).toThrow(TypeError);
     }
     for (const invalid of [
       { start: 4, count: 1 },

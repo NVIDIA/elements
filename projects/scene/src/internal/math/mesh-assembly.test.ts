@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { MeshAssembly, type MeshAssemblyPart, type MeshAttributeSpan } from './mesh-assembly.js';
-import { identityPreciseMat4 } from './mat4.js';
+
+import { requiredAt } from '../../../test/values.js';
 import { PreparedRGBAModulation } from '../color/modulation.js';
+import { identityPreciseMat4 } from './mat4.js';
+import { MeshAssembly, type MeshAssemblyPart, type MeshAttributeSpan } from './mesh-assembly.js';
 
 describe(MeshAssembly.name, () => {
   it('plans and assembles empty geometry with an explicit optional UV output', () => {
@@ -130,7 +132,7 @@ describe(MeshAssembly.name, () => {
     ]).assemble();
     expect(result.normals[0]).toBeCloseTo(-Math.SQRT1_2, 6);
     expect(result.normals[1]).toBeCloseTo(Math.SQRT1_2, 6);
-    expect(result.normals[0]! + result.normals[1]!).toBeCloseTo(0, 6);
+    expect(requiredAt(result.normals, 0) + requiredAt(result.normals, 1)).toBeCloseTo(0, 6);
   });
 
   it('uses the existing positive-Z fallback for zero normals', () => {

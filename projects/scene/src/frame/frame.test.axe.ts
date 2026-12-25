@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
+import { SceneFrame } from '@nvidia-elements/scene/frame';
+import { Scene } from '@nvidia-elements/scene/scene';
+
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { runAxe } from '@internals/testing/axe';
-import { Scene } from '@nvidia-elements/scene/scene';
-import { SceneFrame } from '@nvidia-elements/scene/frame';
 import '@nvidia-elements/scene/frame/define.js';
 
 describe(SceneFrame.metadata.tag, () => {
   let fixture: HTMLElement;
-  let consoleError: ReturnType<typeof vi.spyOn>;
+  let consoleError: MockInstance;
 
   beforeEach(async () => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);

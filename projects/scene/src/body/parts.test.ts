@@ -42,7 +42,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
       </nve-scene-body>
     `);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
-    const mesh = body.querySelector<SceneMesh>('nve-scene-mesh')!;
+    const mesh = required(body.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
     await body.loadComplete;
     await elementIsStable(mesh);
     await elementIsStable(body);
@@ -58,7 +58,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
   it('recompiles the body when a mesh part changes and releases the mesh when it leaves', async () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-mesh></nve-scene-mesh></nve-scene-body>`);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
-    const mesh = body.querySelector<SceneMesh>('nve-scene-mesh')!;
+    const mesh = required(body.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
     expect(body.geometry).toEqual([]);
     mesh.geometry = { positions: TRIANGLE };
     await elementIsStable(mesh);
@@ -80,7 +80,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     scenePlatform.yieldForPreparation = async () => undefined;
     fixture = await createFixture(html`<nve-scene-body><nve-scene-mesh></nve-scene-mesh></nve-scene-body>`);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
-    const mesh = body.querySelector<SceneMesh>('nve-scene-mesh')!;
+    const mesh = required(body.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
     const positions = new Float32Array(Math.ceil((PREPARATION_CHUNK_SIZE * 2) / 9) * 9);
     mesh.geometry = { positions, normals: new Float32Array(positions.length) };
     await mesh.loadComplete;
@@ -113,7 +113,10 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     `);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
     await expect(body.loadComplete).rejects.toThrow('404');
-    body.querySelector('nve-scene-mesh[src="/missing.stl"]')!.remove();
+    required(
+      body.querySelector('nve-scene-mesh[src="/missing.stl"]'),
+      'Expected nve-scene-mesh[src="/missing.stl"].'
+    ).remove();
     await expect(body.loadComplete).resolves.toBeUndefined();
     await vi.waitFor(() => expect(body.geometry).toHaveLength(1));
   });
@@ -126,7 +129,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
       </nve-scene-body>
     `);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
-    const mesh = body.querySelector<SceneMesh>('nve-scene-mesh')!;
+    const mesh = required(body.querySelector<SceneMesh>('nve-scene-mesh'), 'Expected nve-scene-mesh.');
     const errors: SceneErrorDetail[] = [];
     fixture.addEventListener('nve-scene-error', event => errors.push(event.detail));
     mesh.geometry = { positions: TRIANGLE };
@@ -172,8 +175,11 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
       <nve-scene-body><nve-scene-mesh feature-id="4"></nve-scene-mesh></nve-scene-body>
       <nve-scene-mesh id="standalone"></nve-scene-mesh>
     `);
-    const part = fixture.querySelector<SceneMesh>('nve-scene-body nve-scene-mesh')!;
-    const standalone = fixture.querySelector<SceneMesh>('#standalone')!;
+    const part = required(
+      fixture.querySelector<SceneMesh>('nve-scene-body nve-scene-mesh'),
+      'Expected nve-scene-body nve-scene-mesh.'
+    );
+    const standalone = required(fixture.querySelector<SceneMesh>('#standalone'), 'Expected #standalone.');
     const warnings: SceneErrorDetail[] = [];
     fixture.addEventListener('nve-scene-error', event => warnings.push(event.detail));
     standalone.position = [1, 0, 0];

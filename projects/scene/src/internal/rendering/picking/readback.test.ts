@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { identityMat4 } from '../../math/mat4.js';
-import { decodePickPixel, PickReadback } from './readback.js';
+
+import { getMock } from '../../../../test/mocks.js';
 import type {
   SceneGPUBuffer,
   SceneGPUCommandEncoder,
   SceneGPUDeviceLostInfo,
   SceneGPUTexture
 } from '../../gpu/platform.js';
+import { identityMat4 } from '../../math/mat4.js';
+import { decodePickPixel, PickReadback } from './readback.js';
 
 describe(PickReadback.name, () => {
   it('should copy one aligned pixel, retain its target snapshot, and map without stalling submission', async () => {
@@ -44,15 +46,15 @@ describe(PickReadback.name, () => {
       size: { height: 10, width: 10 },
       textures: { depth: texture, id: texture }
     });
-    expect(encoder.copyTextureToBuffer).toHaveBeenCalledTimes(2);
+    expect(getMock(encoder, 'copyTextureToBuffer')).toHaveBeenCalledTimes(2);
     expect(result).toBeInstanceOf(Promise);
     await vi.waitFor(() => expect(resolveMap).toBeTypeOf('function'));
     resolveRequired(resolveMap);
     const mapped = await result;
     expect(mapped?.target).toEqual({ value: 'first' });
     expect(mapped?.worldPosition).toEqual(expect.arrayContaining([expect.closeTo(-0.3), expect.closeTo(0.1), 0.5]));
-    expect(buffer.unmap).toHaveBeenCalledOnce();
-    expect(buffer.destroy).not.toHaveBeenCalled();
+    expect(getMock(buffer, 'unmap')).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'destroy')).not.toHaveBeenCalled();
 
     resolveMap = undefined;
     const reused = readback.copy({
@@ -71,9 +73,9 @@ describe(PickReadback.name, () => {
     expect(createBuffer).toHaveBeenCalledOnce();
 
     readback.dispose();
-    expect(buffer.destroy).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();
     readback.dispose();
-    expect(buffer.destroy).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();
     expect(() =>
       readback.copy({
         encoder,
@@ -152,8 +154,8 @@ describe(PickReadback.name, () => {
         textures: { depth: texture, id: texture }
       })
     ).resolves.toBeNull();
-    expect(unavailable.destroy).toHaveBeenCalledOnce();
-    expect(unavailable.unmap).toHaveBeenCalledOnce();
+    expect(getMock(unavailable, 'destroy')).toHaveBeenCalledOnce();
+    expect(getMock(unavailable, 'unmap')).toHaveBeenCalledOnce();
 
     const cases = [
       { id: 2, depth: 0.5 },
@@ -181,7 +183,7 @@ describe(PickReadback.name, () => {
       resolveMap();
       await expect(pending).resolves.toBeNull();
       caseReadback.dispose();
-      expect(buffer.destroy).toHaveBeenCalledOnce();
+      expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();
     }
   });
 
@@ -213,8 +215,8 @@ describe(PickReadback.name, () => {
         textures: { depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
       })
     ).rejects.toThrow('map failed');
-    expect(buffer.unmap).toHaveBeenCalledOnce();
-    expect(buffer.destroy).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'unmap')).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();
   });
 
   it('releases a buffer when recording a texture copy throws', () => {
@@ -243,7 +245,7 @@ describe(PickReadback.name, () => {
         textures: { depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
       })
     ).toThrow('copy failed');
-    expect(buffer.destroy).toHaveBeenCalledOnce();
+    expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();
   });
 });
 

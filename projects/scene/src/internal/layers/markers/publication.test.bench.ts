@@ -4,7 +4,7 @@
 import { describe, expect, test, type BenchRunOptions } from 'vitest';
 
 import { required } from '@internals/testing';
-import { boxCount as RECORD_COUNT, selectChangedBoxes } from '../../../../performance/playback/box-patterns.js';
+import { boxCount as RECORD_COUNT, selectChangedBoxes } from '../../../../test/fixtures/playback/box-patterns.ts';
 import '../../../arrows/define.js';
 import '../../../cubes/define.js';
 import '../../../mesh/define.js';

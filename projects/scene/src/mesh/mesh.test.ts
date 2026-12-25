@@ -3,7 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+import { getMock } from '../../test/mocks.js';
+import { restoreScenePlatform } from '../../test/platform.js';
+import { createSceneLayerRenderItem, resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
 import {
   FEATURE_ID_INACTIVE,
   LAYER_CHILD,
@@ -11,19 +15,18 @@ import {
   MESH_TEXTURE_CAPTURE,
   MESH_TEXTURE_WITHOUT_UVS
 } from '../internal/diagnostics/errors.js';
+import { scenePlatform } from '../internal/gpu/platform.js';
+import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
+import '@nvidia-elements/scene/mesh/define.js';
+
+import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
+import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
 import {
   getMeshRenderData,
   isMeshLayerRegistered,
   takeMeshLayerRenderData
 } from '../internal/layers/mesh/layer-state.js';
-import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
-import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import { SceneMesh } from './mesh.js';
-import '@nvidia-elements/scene/mesh/define.js';
-import { scenePlatform } from '../internal/gpu/platform.js';
-import { createSceneLayerRenderItem, resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
-import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
-import { restoreScenePlatform } from '../../test/platform.js';
 
 const triangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
@@ -249,9 +252,9 @@ describe(SceneMesh.metadata.tag, () => {
 
   it('reports malformed complete geometry without throwing or retaining partial input', () => {
     const mesh = new SceneMesh();
-    const errors: CustomEvent[] = [];
+    const errors: HTMLElementEventMap['nve-scene-error'][] = [];
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    mesh.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
+    mesh.addEventListener('nve-scene-error', event => errors.push(event));
 
     expect(() => {
       mesh.geometry = { positions: [] } as never;
@@ -294,8 +297,8 @@ describe(SceneMesh.metadata.tag, () => {
   it('reports invalid geometry with composed noncancelable errors and recovers', async () => {
     fixture = await createFixture(html`<nve-scene-mesh></nve-scene-mesh>`);
     const mesh = fixture.querySelector(SceneMesh.metadata.tag) as SceneMesh;
-    const details: CustomEvent[] = [];
-    fixture.addEventListener('nve-scene-error', event => details.push(event as CustomEvent));
+    const details: HTMLElementEventMap['nve-scene-error'][] = [];
+    fixture.addEventListener('nve-scene-error', event => details.push(event));
     mesh.publishGeometry({ attribute: 'positions', source: new Float32Array(6) });
     await elementIsStable(mesh);
     const error = details.find(event => event.detail.code === MESH_GEOMETRY);
@@ -418,7 +421,7 @@ describe(SceneMesh.metadata.tag, () => {
       ]
     ];
     const events: string[] = [];
-    mesh.addEventListener('nve-scene-error', event => events.push((event as CustomEvent).detail.code));
+    mesh.addEventListener('nve-scene-error', event => events.push(event.detail.code));
     mesh.publishGeometry({ attribute: 'positions', source: triangle });
     for (const [, invalidate, recover] of cases) {
       invalidate();
@@ -500,8 +503,8 @@ describe(SceneMesh.metadata.tag, () => {
     if (typeof ImageBitmap === 'undefined') return;
     const mesh = new SceneMesh();
     mesh.publishGeometry({ attribute: 'positions', source: triangle });
-    const events: CustomEvent[] = [];
-    mesh.addEventListener('nve-scene-error', event => events.push(event as CustomEvent));
+    const events: HTMLElementEventMap['nve-scene-error'][] = [];
+    mesh.addEventListener('nve-scene-error', event => events.push(event));
     const texture = Object.assign(Object.create(ImageBitmap.prototype), { close: vi.fn() }) as ImageBitmap;
     scenePlatform.captureImageBitmap = () => Promise.resolve(texture);
     await mesh.setTexture(Object.create(ImageBitmap.prototype) as ImageBitmap);
@@ -551,16 +554,16 @@ describe(SceneMesh.metadata.tag, () => {
     await expect(second).resolves.toEqual({ status: 'applied' });
     firstCapture.resolve(firstOwned);
     await expect(first).resolves.toEqual({ status: 'superseded' });
-    expect(firstOwned.close).toHaveBeenCalledOnce();
+    expect(getMock(firstOwned, 'close')).toHaveBeenCalledOnce();
     expect(getMeshRenderData(mesh).texture).toBe(secondOwned);
 
     await expect(mesh.setTexture(null)).resolves.toEqual({ status: 'applied' });
-    expect(secondOwned.close).toHaveBeenCalledOnce();
+    expect(getMock(secondOwned, 'close')).toHaveBeenCalledOnce();
     expect(getMeshRenderData(mesh).texture).toBeNull();
 
     scenePlatform.captureImageBitmap = () => Promise.reject(new Error('capture failed'));
     const errors: string[] = [];
-    mesh.addEventListener('nve-scene-error', event => errors.push((event as CustomEvent).detail.code));
+    mesh.addEventListener('nve-scene-error', event => errors.push(event.detail.code));
     await expect(mesh.setTexture(source)).resolves.toEqual({ status: 'failed' });
     expect(getMeshRenderData(mesh)).toMatchObject({ geometryError: true, ready: false });
     expect(errors).toContain(MESH_TEXTURE_CAPTURE);
@@ -580,8 +583,8 @@ describe(SceneMesh.metadata.tag, () => {
     capture.resolve(obsolete);
 
     await expect(pending).resolves.toEqual({ status: 'superseded' });
-    expect(obsolete.close).toHaveBeenCalledOnce();
-    expect(source.close).not.toHaveBeenCalled();
+    expect(getMock(obsolete, 'close')).toHaveBeenCalledOnce();
+    expect(getMock(source, 'close')).not.toHaveBeenCalled();
     expect(getMeshRenderData(mesh).texture).toBeNull();
   });
 
@@ -607,7 +610,7 @@ describe(SceneMesh.metadata.tag, () => {
     positions[0] = NaN;
     const errors: string[] = [];
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    mesh.addEventListener('nve-scene-error', event => errors.push((event as CustomEvent).detail.code));
+    mesh.addEventListener('nve-scene-error', event => errors.push(event.detail.code));
 
     for (let episode = 0; episode < 2; episode += 1) {
       const child = document.createElement('span');

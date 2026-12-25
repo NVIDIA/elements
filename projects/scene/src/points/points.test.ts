@@ -28,9 +28,8 @@ describe(ScenePoints.metadata.tag, () => {
     points.add({ position: [0, 0, 0] });
     points.add({ position: [1, 2, 3] });
     expect(ScenePoints.layout).toBe(POINT);
-    expect(layer?.size).toBe(5);
-    expect(layer?.sizeUnit).toBe('pixel');
-    if (!layer) throw new Error('Expected point layer.');
+    expect(layer.size).toBe(5);
+    expect(layer.sizeUnit).toBe('pixel');
     expect(layer.interactive).toBe(false);
     layer.interactive = true;
     await elementIsStable(layer);
@@ -122,8 +121,8 @@ describe(ScenePoints.metadata.tag, () => {
     first.publish({ start: 1, count: 1 });
     const updated = takeStreamingLayerRenderData(first);
     expect(updated).toMatchObject({ planar: false, opaque: true, transparent: true });
-    expect(new DataView(updated.bytes!.buffer).getFloat32(0, true)).toBe(1);
-    expect(new DataView(updated.bytes!.buffer).getFloat32(16, true)).toBe(9);
+    expect(new DataView(required(updated.bytes, 'Expected bytes.').buffer).getFloat32(0, true)).toBe(1);
+    expect(new DataView(required(updated.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(9);
   });
 
   it('rejects marker batch options without capturing pending point edits', () => {
@@ -134,7 +133,9 @@ describe(ScenePoints.metadata.tag, () => {
     const initialBytes = initial.bytes?.slice();
     source.at(0).position.x = 2;
 
-    expect(() => Reflect.apply(layer.publish, layer, [{ ranges: [{ start: 0, count: 1 }] }])).toThrow(TypeError);
+    expect(() => {
+      Reflect.apply(layer.publish.bind(layer), layer, [{ ranges: [{ start: 0, count: 1 }] }]);
+    }).toThrow(TypeError);
     const retained = takeStreamingLayerRenderData(layer);
     expect(retained).toMatchObject({ count: 1, uploadRanges: [], version: initial.version });
     expect(retained.bytes).toEqual(initialBytes);
@@ -160,7 +161,7 @@ describe(ScenePoints.metadata.tag, () => {
     layer.publish({ count: 0 });
     const data = takeStreamingLayerRenderData(layer);
     expect(data.count).toBe(2);
-    const published = new DataView(data.bytes!.buffer);
+    const published = new DataView(required(data.bytes, 'Expected bytes.').buffer);
     expect(published.getFloat32(0, true)).toBe(3);
     expect(published.getFloat32(16, true)).toBe(9);
   });
@@ -176,7 +177,7 @@ describe(ScenePoints.metadata.tag, () => {
     second.publish();
     const data = takeStreamingLayerRenderData(second);
     expect(data).toMatchObject({ opaque: false, transparent: true });
-    expect(new DataView(data.bytes!.buffer).getFloat32(16, true)).toBe(7);
+    expect(new DataView(required(data.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(7);
     source.setCount(1);
     first.publish({ count: 0 });
     expect(takeStreamingLayerRenderData(first)).toMatchObject({ count: 1, planar: true });
@@ -184,7 +185,7 @@ describe(ScenePoints.metadata.tag, () => {
     first.publish({ count: 0 });
     const restored = takeStreamingLayerRenderData(first);
     expect(restored).toMatchObject({ count: 2, transparent: true });
-    expect(new DataView(restored.bytes!.buffer).getFloat32(16, true)).toBe(7);
+    expect(new DataView(required(restored.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(7);
   });
 
   it('queries the published position plane and respects the draw limit', () => {
@@ -323,7 +324,7 @@ describe(ScenePoints.metadata.tag, () => {
       transparent: false,
       uploadRanges: [{ offset: POINT.stride, size: POINT.stride }]
     });
-    expect(new DataView(data.bytes!.buffer).getFloat32(0, true)).toBe(1);
+    expect(new DataView(required(data.bytes, 'Expected bytes.').buffer).getFloat32(0, true)).toBe(1);
     expect(getStreamingLayerRenderData(other).transparent).toBe(true);
     points.setCount(1);
     layer.publishPlanar(xyz.subarray(0, 3), rgba.subarray(0, 4));
@@ -699,8 +700,7 @@ describe(ScenePoints.metadata.tag, () => {
     fixture = await createFixture(html`<nve-scene-points size="0"></nve-scene-points>`);
     const layer = required(fixture.querySelector<ScenePoints>(ScenePoints.metadata.tag), 'Expected points fixture.');
     await elementIsStable(layer);
-    expect(layer?.size).toBe(3);
-    if (!layer) throw new Error('Expected point layer.');
+    expect(layer.size).toBe(3);
     layer.setAttribute('size', 'NaN');
     await elementIsStable(layer);
     expect(layer.size).toBe(3);
@@ -716,8 +716,7 @@ describe(ScenePoints.metadata.tag, () => {
     fixture = await createFixture(html`<nve-scene-points size-unit="world"></nve-scene-points>`);
     const layer = required(fixture.querySelector<ScenePoints>(ScenePoints.metadata.tag), 'Expected points fixture.');
     await elementIsStable(layer);
-    expect(layer?.sizeUnit).toBe('world');
-    if (!layer) throw new Error('Expected point layer.');
+    expect(layer.sizeUnit).toBe('world');
 
     layer.sizeUnit = 'pixel';
     await elementIsStable(layer);

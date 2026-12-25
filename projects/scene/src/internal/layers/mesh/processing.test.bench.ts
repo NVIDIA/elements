@@ -5,6 +5,7 @@ import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { required } from '@internals/testing';
 import { captureTestMeshGeometry } from '../../../../test/rendering.js';
+import { requiredAt } from '../../../../test/values.js';
 import { registerMarkerLayer } from '../markers/layer-state.js';
 import { publishMeshGeometry, registerMeshLayer, takeMeshLayerRenderData } from './layer-state.js';
 import { prepareMeshGeometry, processMeshGeometry, updateFlatGeometry } from './processing.js';
@@ -41,7 +42,10 @@ describe('indexed flat mesh publication and processing', () => {
         registerMarkerLayer(layer, 'cube');
         registerMeshLayer(layer);
         await captureTestMeshGeometry(layer, source);
-        let processed = processMeshGeometry(takeMeshLayerRenderData(layer))!;
+        let processed = required(
+          processMeshGeometry(takeMeshLayerRenderData(layer)),
+          'Expected process mesh geometry.'
+        );
         const attribute = mode === 'one color' ? 'colors' : 'positions';
         const count =
           mode === 'all positions' ? vertexCount : mode === 'one percent positions' ? Math.ceil(vertexCount / 100) : 1;
@@ -53,8 +57,11 @@ describe('indexed flat mesh publication and processing', () => {
             iteration += 1;
             source[attribute][start * (attribute === 'colors' ? 4 : 3) + 2] = iteration % 2 ? 0.25 : 0.75;
             publishMeshGeometry(layer, { attribute, source: source[attribute], start, count });
-            processed = updateFlatGeometry(takeMeshLayerRenderData(layer), processed)!;
-            checksum += processed.positions.length + processed.normals[2]!;
+            processed = required(
+              updateFlatGeometry(takeMeshLayerRenderData(layer), processed),
+              'Expected update flat geometry.'
+            );
+            checksum += processed.positions.length + requiredAt(processed.normals, 2);
           }
           return checksum;
         }).run(options);
@@ -64,7 +71,8 @@ describe('indexed flat mesh publication and processing', () => {
       const source = grid(side);
       await bench('initial processing', () => {
         let checksum = 0;
-        for (let item = 0; item < batch; item += 1) checksum += processMeshGeometry(source)!.positions.length;
+        for (let item = 0; item < batch; item += 1)
+          checksum += required(processMeshGeometry(source), 'Expected process mesh geometry.').positions.length;
         return checksum;
       }).run(options);
     });
@@ -119,16 +127,16 @@ describe('nonindexed mesh generated attributes', () => {
         const synchronous = () => {
           let checksum = 0;
           for (let index = 0; index < batch; index += 1) {
-            const result = processMeshGeometry(source)!;
-            checksum += result.normals[2]! + result.uploadColors.length;
+            const result = required(processMeshGeometry(source), 'Expected process mesh geometry.');
+            checksum += requiredAt(result.normals, 2) + result.uploadColors.length;
           }
           return checksum;
         };
         const scheduled = async () => {
           let checksum = 0;
           for (let index = 0; index < batch; index += 1) {
-            const result = (await prepareMeshGeometry(source, context))!;
-            checksum += result.normals[2]! + result.uploadColors.length;
+            const result = required(await prepareMeshGeometry(source, context), 'Expected prepare mesh geometry.');
+            checksum += requiredAt(result.normals, 2) + result.uploadColors.length;
           }
           return checksum;
         };
@@ -153,7 +161,10 @@ describe('indexed flat mesh publication history', () => {
         registerMarkerLayer(layer, 'cube');
         registerMeshLayer(layer);
         await captureTestMeshGeometry(layer, source);
-        let processed = processMeshGeometry(takeMeshLayerRenderData(layer))!;
+        let processed = required(
+          processMeshGeometry(takeMeshLayerRenderData(layer)),
+          'Expected process mesh geometry.'
+        );
         let iteration = 0;
         await bench('publication burst and generated attributes', () => {
           let checksum = 0;
@@ -169,8 +180,11 @@ describe('indexed flat mesh publication history', () => {
                 count: publications === 0 ? 0 : 1
               });
             }
-            processed = updateFlatGeometry(takeMeshLayerRenderData(layer), processed)!;
-            checksum += processed.positions.length + processed.normals[2]!;
+            processed = required(
+              updateFlatGeometry(takeMeshLayerRenderData(layer), processed),
+              'Expected update flat geometry.'
+            );
+            checksum += processed.positions.length + requiredAt(processed.normals, 2);
           }
           return checksum;
         }).run(options);

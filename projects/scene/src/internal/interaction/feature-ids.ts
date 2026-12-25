@@ -147,7 +147,7 @@ export function assertSceneFeatureId(value: number, name = 'Feature ID'): void {
   }
 }
 
-function captureFeatureIds(source: SceneFeatureIds): SceneFeatureIdSnapshot {
+function captureFeatureIds(source: unknown): SceneFeatureIdSnapshot {
   if (typeof source === 'number') {
     assertSceneFeatureId(source);
     return Object.freeze({ kind: 'scalar', value: source });
@@ -161,15 +161,24 @@ function captureFeatureIds(source: SceneFeatureIds): SceneFeatureIdSnapshot {
   return captureMap(source);
 }
 
-function captureMap(source: SceneFeatureIdMap): SceneFeatureIdSnapshot {
-  const values = source.values;
+function captureMap(source: object): SceneFeatureIdSnapshot {
+  const values: unknown = Reflect.get(source, 'values');
   if (!(values instanceof Uint32Array)) {
     throw new TypeError('Feature ID map values must be a Uint32Array.');
   }
-  const offset = optionalIndex(source.offset, 'Feature ID map offset', { allowZero: true, fallback: 0 });
-  const stride = optionalIndex(source.stride, 'Feature ID map stride', { allowZero: false, fallback: 1 });
-  const repeat = optionalIndex(source.repeat, 'Feature ID map repeat', { allowZero: false, fallback: 1 });
-  const validity = source.validity;
+  const offset = optionalIndex(Reflect.get(source, 'offset'), 'Feature ID map offset', {
+    allowZero: true,
+    fallback: 0
+  });
+  const stride = optionalIndex(Reflect.get(source, 'stride'), 'Feature ID map stride', {
+    allowZero: false,
+    fallback: 1
+  });
+  const repeat = optionalIndex(Reflect.get(source, 'repeat'), 'Feature ID map repeat', {
+    allowZero: false,
+    fallback: 1
+  });
+  const validity: unknown = Reflect.get(source, 'validity');
   if (validity !== undefined) {
     if (!(validity instanceof Uint8Array)) {
       throw new TypeError('Feature ID map validity must be a Uint8Array.');
@@ -246,12 +255,12 @@ function materializeDenseState(state: FeatureIdSourceState): MutableSceneFeature
 }
 
 function optionalIndex(
-  value: number | undefined,
+  value: unknown,
   name: string,
   options: { readonly allowZero: boolean; readonly fallback: number }
 ): number {
   if (value === undefined) return options.fallback;
-  if (!Number.isSafeInteger(value) || value < (options.allowZero ? 0 : 1)) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < (options.allowZero ? 0 : 1)) {
     throw new RangeError(`${name} must be ${options.allowZero ? 'a nonnegative' : 'a positive'} safe integer.`);
   }
   return value;

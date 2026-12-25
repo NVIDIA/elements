@@ -4,5 +4,5 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["src/declarations.d.ts", "src/radio/*.test.ts"]
+  "include": ["src/declarations.d.ts", "src/radio/*.test.ts", "src/**/*.test.performance.ts", "test/fixtures/**/*.ts"]
 }

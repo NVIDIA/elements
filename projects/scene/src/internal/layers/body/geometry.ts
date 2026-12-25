@@ -1,21 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneBodyGeometry, SceneBodyMeshNode, SceneBodyNode, SceneBodyPrimitiveNode } from './types.js';
-import type { SceneMeshGeometry } from '../mesh/types.js';
-import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
-import { validateMeshGeometrySteps } from '../mesh/geometry.js';
-import { continueMeshGeometryPreparation, processMeshGeometry } from '../mesh/processing.js';
-import { resolveSceneColor } from '../../color/color.js';
-import type { Matrix4 } from '../../math/types.js';
-import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
-import type { RGBA } from '../../color/types.js';
-import { PreparedRGBAModulation } from '../../color/modulation.js';
-import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
-import { normalizeBodyTransform } from './transform.js';
-import { MAX_GEOMETRY_BYTES } from './limits.js';
-
+import { resolveSceneColor } from '../../color/color.js';
+import { PreparedRGBAModulation } from '../../color/modulation.js';
+import type { RGBA } from '../../color/types.js';
+import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
+import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
+import type { Matrix4 } from '../../math/types.js';
 import {
   beginPreparation,
   continuePreparation,
@@ -24,6 +16,13 @@ import {
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
+import { validateMeshGeometrySteps } from '../mesh/geometry.js';
+import { continueMeshGeometryPreparation, processMeshGeometry } from '../mesh/processing.js';
+import type { SceneMeshGeometry } from '../mesh/types.js';
+import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
+import { MAX_GEOMETRY_BYTES } from './limits.js';
+import { normalizeBodyTransform } from './transform.js';
+import type { SceneBodyGeometry, SceneBodyMeshNode, SceneBodyNode, SceneBodyPrimitiveNode } from './types.js';
 
 const DEFAULT_COLOR: Readonly<RGBA> = [1, 1, 1, 1];
 
@@ -62,7 +61,7 @@ export function bodyGeometryWorkIsBounded(geometry: SceneBodyGeometry): boolean 
         if (!visit(node.children, depth + 1)) return false;
       } else if (node.geometry !== undefined) {
         work += meshWork(node.geometry);
-      } else if (node.type !== undefined) {
+      } else {
         const primitive = getBodyPrimitiveGeometry(node.type);
         work += primitive.vertices.length * 2 + primitive.indices.length;
       }
@@ -133,13 +132,13 @@ const BODY_ASSEMBLY_OPTIONS = {
 
 function* simplePrimitives(geometry: SceneBodyGeometry): Generator<void, boolean> {
   for (let index = 0; index < geometry.length; index += 1) {
-    if (!isSimplePrimitive(geometry[index]!)) return false;
+    if (!isSimplePrimitive(geometry[index])) return false;
     if ((index + 1) % 64 === 0) yield;
   }
   return true;
 }
 
-function isSimplePrimitive(node: SceneBodyNode): node is SceneBodyPrimitiveNode {
+function isSimplePrimitive(node: SceneBodyNode | undefined): node is SceneBodyPrimitiveNode {
   if (!isNode(node)) return false;
   validateNode(node);
   return node.type !== undefined;
@@ -232,7 +231,9 @@ function meshInput(piece: Piece) {
 }
 
 function preparePiece(piece: Piece): MeshAssemblyPart {
-  return piecePart(piece, processMeshGeometry(meshInput(piece))!);
+  const processed = processMeshGeometry(meshInput(piece));
+  if (!processed) throw new TypeError('Body piece must contain mesh positions.');
+  return piecePart(piece, processed);
 }
 
 function piecePart(piece: Piece, processed: NonNullable<ReturnType<typeof processMeshGeometry>>): MeshAssemblyPart {

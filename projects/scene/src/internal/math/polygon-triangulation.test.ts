@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import type { Point2 } from './geometry-2d.js';
 import { triangulatePolygon } from './polygon-triangulation.js';
 
@@ -84,10 +86,13 @@ describe('polygon hole bridging and ear clipping', () => {
       let actualArea = 0;
       for (const [first, second, third] of result.triangles) {
         expect([first, second, third].every(index => index >= 0 && index < result.boundary.length)).toBe(true);
-        const a = result.boundary[first]!;
-        const b = result.boundary[second]!;
-        const c = result.boundary[third]!;
-        const twiceArea = a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]);
+        const pointA = requiredAt(result.boundary, first);
+        const pointB = requiredAt(result.boundary, second);
+        const pointC = requiredAt(result.boundary, third);
+        const twiceArea =
+          pointA[0] * (pointB[1] - pointC[1]) +
+          pointB[0] * (pointC[1] - pointA[1]) +
+          pointC[0] * (pointA[1] - pointB[1]);
         expect(twiceArea).toBeGreaterThan(0);
         actualArea += twiceArea / 2;
       }

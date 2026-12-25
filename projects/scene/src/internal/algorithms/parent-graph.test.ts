@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { findParentCycles } from './parent-graph.js';
 
 describe(findParentCycles.name, () => {
@@ -90,7 +92,7 @@ describe(findParentCycles.name, () => {
 function expectCycleEdges(parents: ReadonlyMap<number, number | null>, cycles: readonly number[][]): void {
   for (const cycle of cycles) {
     for (let index = 0; index < cycle.length; index += 1) {
-      expect(parents.get(cycle[index]!)).toBe(cycle[(index + 1) % cycle.length]);
+      expect(parents.get(requiredAt(cycle, index))).toBe(cycle[(index + 1) % cycle.length]);
     }
   }
 }

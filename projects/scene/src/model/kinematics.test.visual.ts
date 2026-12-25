@@ -3,13 +3,15 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
+import { requiredAt } from '../../test/values.js';
+import type { SceneBody } from '../body/body.js';
+import type { Quaternion, ScenePose, Vec3 } from '../index.js';
+import type { loadGeometry } from '../index.js';
 import { composePreciseMat4, multiplyPreciseMat4, transformPointMat4 } from '../internal/math/mat4.js';
 import { multiplyQuaternions } from '../internal/math/quaternion.js';
-import type { Quaternion, ScenePose, Vec3 } from '../index.js';
 import type { Scene } from '../scene/scene.js';
-import type { SceneBody } from '../body/body.js';
-import type { loadGeometry } from '../index.js';
 
 declare global {
   interface Window {
@@ -57,7 +59,7 @@ const replayAxes: Vec3[] = [
   [0, 1, 0],
   [0, 0, 1]
 ];
-const replayCalibration = [
+const replayCalibration: [number, number][] = [
   [-1, 0],
   [1, 1.8],
   [1, -Math.PI / 2],
@@ -78,16 +80,16 @@ const replayLinkColors: Record<string, string> = {
 
 function referencePoses(values: number[]): ScenePose[] {
   return replayOrigins.map((origin, index) => {
-    const axis = replayAxes[index]!;
-    const [scale, offset] = replayCalibration[index]!;
-    const half = (scale! * values[index]! + offset!) / 2;
+    const axis = requiredAt(replayAxes, index);
+    const [scale, offset] = requiredAt(replayCalibration, index);
+    const half = (scale * requiredAt(values, index) + offset) / 2;
     const motion: Quaternion = [
       axis[0] * Math.sin(half),
       axis[1] * Math.sin(half),
       axis[2] * Math.sin(half),
       Math.cos(half)
     ];
-    return { position: replayPositions[index]!, orientation: multiplyQuaternions(origin, motion) };
+    return { position: requiredAt(replayPositions, index), orientation: multiplyQuaternions(origin, motion) };
   });
 }
 
@@ -131,11 +133,16 @@ describe('example kinematics preservation', () => {
       page =>
         page.evaluate(
           async ({ poses, camera }) => {
-            const actual = document.querySelector<Scene>('#actual')!;
-            const reference = document.querySelector<Scene>('#reference')!;
+            const required = <Value>(value: Value | undefined | null): Value => {
+              if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+              return value;
+            };
+
+            const actual = required(document.querySelector<Scene>('#actual'));
+            const reference = required(document.querySelector<Scene>('#reference'));
             for (const scene of [actual, reference]) scene.style.cssText = 'width:512px;height:512px;background:black';
-            actual.querySelector('nve-scene-camera')!.outerHTML = camera;
-            const model = actual.querySelector('nve-scene-model')!;
+            required(actual.querySelector('nve-scene-camera')).outerHTML = camera;
+            const model = required(actual.querySelector('nve-scene-model'));
             let parent: HTMLElement = reference;
             const frames = poses.map(pose => {
               const frame = document.createElement('nve-scene-frame');
@@ -148,20 +155,20 @@ describe('example kinematics preservation', () => {
               const clone = body.cloneNode(true) as SceneBody;
               const name = body.name;
               clone.removeAttribute('frame');
-              const owner = name?.startsWith('body') ? frames[Number(name.slice(4)) - 1]! : reference;
+              const owner = name?.startsWith('body') ? required(frames[Number(name.slice(4)) - 1]) : reference;
               owner.insertBefore(clone, owner.querySelector(':scope > nve-scene-frame'));
             }
             await Promise.all([actual.ready, reference.ready]);
             await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
             const read = async (scene: Scene): Promise<number[]> => {
-              const canvas = scene.shadowRoot!.querySelector('canvas')!;
+              const canvas = required(required(scene.shadowRoot).querySelector('canvas'));
               const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
               if (!blob) throw new Error('Expected scene pixels.');
               const bitmap = await createImageBitmap(blob);
               const probe = document.createElement('canvas');
               probe.width = bitmap.width;
               probe.height = bitmap.height;
-              const context = probe.getContext('2d')!;
+              const context = required(probe.getContext('2d'));
               context.drawImage(bitmap, 0, 0);
               bitmap.close();
               return [...context.getImageData(0, 0, probe.width, probe.height).data];
@@ -175,7 +182,10 @@ describe('example kinematics preservation', () => {
             const hasBodyPixels = () =>
               first.some(
                 (value, index) =>
-                  index % 4 === 1 && value > 40 && value > first[index - 1]! * 1.2 && value > first[index + 1]! * 1.2
+                  index % 4 === 1 &&
+                  value > 40 &&
+                  value > required(first[index - 1]) * 1.2 &&
+                  value > required(first[index + 1]) * 1.2
               );
             while ((!equalPixels() || !hasBodyPixels()) && performance.now() < deadline) {
               await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -185,8 +195,8 @@ describe('example kinematics preservation', () => {
             const joints = [...model.querySelectorAll('nve-scene-joint')];
             const maxMatrixError = Math.max(
               ...joints.flatMap((joint, index) =>
-                [...model.bodies.get(joint.child ?? '')!.getWorldMatrix()].map((value, component) =>
-                  Math.abs(value - frames[index]!.getWorldMatrix()[component]!)
+                [...required(model.bodies.get(joint.child ?? '')).getWorldMatrix()].map((value, component) =>
+                  Math.abs(value - required(required(frames[index]).getWorldMatrix()[component]))
                 )
               )
             );
@@ -410,8 +420,8 @@ describe('example kinematics preservation', () => {
             () => {
               const output = document.querySelector('#lerobot-frame-time');
               return (
-                output?.textContent?.startsWith('Frame 0 / 961') ||
-                output?.textContent?.startsWith('Robot recording unavailable:') ||
+                output?.textContent.startsWith('Frame 0 / 961') ||
+                output?.textContent.startsWith('Robot recording unavailable:') ||
                 document.body.dataset.fixtureError
               );
             },
@@ -433,6 +443,11 @@ describe('example kinematics preservation', () => {
           });
         return page.evaluate(
           async ({ robot, values, poses, points, assets, camera, colors }) => {
+            const required = <Value>(value: Value | undefined | null): Value => {
+              if (value === undefined || value === null) throw new Error('Missing expected visual fixture value.');
+              return value;
+            };
+
             const originalFetch = globalThis.fetch;
             globalThis.fetch = (url, options) => {
               const path = new URL(url instanceof Request ? url.url : url, document.baseURI).pathname;
@@ -442,9 +457,9 @@ describe('example kinematics preservation', () => {
                 : originalFetch(url, options);
             };
             if (document.body.dataset.fixtureError) throw new Error(document.body.dataset.fixtureError);
-            const actual = document.querySelector<Scene>('#lerobot-replay-scene')!;
-            const wrapper = document.querySelector<HTMLElement>('#lerobot-episode-replay')!;
-            const output = wrapper.querySelector<HTMLOutputElement>('#lerobot-frame-time')!;
+            const actual = required(document.querySelector<Scene>('#lerobot-replay-scene'));
+            const wrapper = required(document.querySelector<HTMLElement>('#lerobot-episode-replay'));
+            const output = required(wrapper.querySelector<HTMLOutputElement>('#lerobot-frame-time'));
             if (!output.value.startsWith('Frame 0 / 961')) throw new Error(output.value);
             const paths = actual.querySelectorAll('nve-scene-lines');
             const pathErrors = Array.from(paths, (layer, side) => {
@@ -453,10 +468,12 @@ describe('example kinematics preservation', () => {
               const color = side === 0 ? [0, 1, 1, 1] : [1, 0, 1, 1];
               for (let index = 0; index < source.count; index++) {
                 const vertex = source.at(index);
-                const expected = points[2 * index + side]!;
-                if (vertex.width !== 2 || !vertex.color.every((channel, i) => channel === color[i]))
+                const expected = required(points[2 * index + side]);
+                if (vertex.width !== 2 || !vertex.color.every((channel, component) => channel === color[component]))
                   return `Style at ${index}`;
-                if (!vertex.position.toArray().every((value, i) => Math.abs(value - expected[i]!) < 1e-7))
+                if (
+                  !vertex.position.toArray().every((value, axis) => Math.abs(value - required(expected[axis])) < 1e-7)
+                )
                   return `Position at ${index}`;
               }
               return null;
@@ -465,15 +482,15 @@ describe('example kinematics preservation', () => {
             wrapper.hidden = true;
             for (const layer of actual.querySelectorAll('nve-scene-gridlines, nve-scene-axes, nve-scene-lines'))
               layer.remove();
-            const reference = document.querySelector<Scene>('#reference')!;
-            actual.querySelector('nve-scene-camera')!.outerHTML = camera;
+            const reference = required(document.querySelector<Scene>('#reference'));
+            required(actual.querySelector('nve-scene-camera')).outerHTML = camera;
             for (const scene of [actual, reference]) {
               scene.style.cssText = 'width:512px;height:512px;background:black';
-              const cameraControl = scene.querySelector('nve-scene-camera')!;
+              const cameraControl = required(scene.querySelector('nve-scene-camera'));
               cameraControl.target = [0, 0, 0.15];
               cameraControl.distance = 0.8;
             }
-            const model = actual.querySelector('nve-scene-model')!;
+            const model = required(actual.querySelector('nve-scene-model'));
             const root = document.createElement('nve-scene-frame');
             root.position = [0, 0, 0];
             root.orientation = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
@@ -484,7 +501,7 @@ describe('example kinematics preservation', () => {
               const frame = document.createElement('nve-scene-frame');
               parent.append(frame);
               parent = frame;
-              const element = model.joints.get(joint.name)!;
+              const element = required(model.joints.get(joint.name));
               if (element.parent !== joint.parent || element.child !== joint.child)
                 throw new Error('Incorrect URDF endpoints.');
               jointUpdates.push(element.updateComplete);
@@ -497,13 +514,16 @@ describe('example kinematics preservation', () => {
                 Promise.all(
                   link.visuals.map(async visual => {
                     const geometry = await window.sceneLoadGeometry('/replay-fixture/' + visual.asset);
-                    return geometry.map(node => ({ ...node, color: visual.motor ? '#222326' : colors[link.name]! }));
+                    return geometry.map(node => ({
+                      ...node,
+                      color: visual.motor ? '#222326' : required(colors[link.name])
+                    }));
                   })
                 ).then(async visuals => {
                   const clone = document.createElement('nve-scene-body');
                   clone.geometry = visuals.flat();
                   await clone.loadComplete;
-                  const owner = jointIndex >= 0 ? frames[jointIndex]! : root;
+                  const owner = jointIndex >= 0 ? required(frames[jointIndex]) : root;
                   owner.insertBefore(clone, owner.querySelector(':scope > nve-scene-frame'));
                 })
               );
@@ -514,14 +534,14 @@ describe('example kinematics preservation', () => {
             let equal = true;
             let visible = true;
             const read = async (scene: Scene): Promise<number[]> => {
-              const canvas = scene.shadowRoot!.querySelector('canvas')!;
+              const canvas = required(required(scene.shadowRoot).querySelector('canvas'));
               const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
               if (!blob) throw new Error('Expected scene pixels.');
               const bitmap = await createImageBitmap(blob);
               const probe = document.createElement('canvas');
               probe.width = bitmap.width;
               probe.height = bitmap.height;
-              const context = probe.getContext('2d')!;
+              const context = required(probe.getContext('2d'));
               context.drawImage(bitmap, 0, 0);
               bitmap.close();
               return [...context.getImageData(0, 0, probe.width, probe.height).data];
@@ -541,14 +561,16 @@ describe('example kinematics preservation', () => {
               return { equal: same(), visible: hasBodyPixels() };
             };
             for (let sample = 0; sample < values.length; sample += 1) {
-              robot.joints.forEach((joint, index) => model.joints.set(joint.name, values[sample]![index]!));
-              const point = model.bodies.get('jaw')!.getWorldPoint(robot.jawTip)!;
+              robot.joints.forEach((joint, index) =>
+                model.joints.set(joint.name, required(required(values[sample])[index]))
+              );
+              const point = required(required(model.bodies.get('jaw')).getWorldPoint(robot.jawTip));
               maxPointError = Math.max(
                 maxPointError,
-                ...point.map((value, index) => Math.abs(value - points[sample]![index]!))
+                ...point.map((value, index) => Math.abs(value - required(required(points[sample])[index])))
               );
               if ([0, 962, 1923].includes(sample)) {
-                frames.forEach((frame, index) => Object.assign(frame, poses[sample]![index]!));
+                frames.forEach((frame, index) => Object.assign(frame, required(required(poses[sample])[index])));
                 await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
                 const comparison = await capture();
                 equal &&= comparison.equal;

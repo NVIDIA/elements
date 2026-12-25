@@ -236,7 +236,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
    * await loadComplete to replace large arrays.
    */
   publishGeometry(options: SceneMeshGeometryPublishOptions): void {
-    if (typeof options !== 'object' || options === null || !isMeshGeometryAttribute(options.attribute)) {
+    if (!hasGeometryAttribute(options)) {
       throw new TypeError('Mesh geometry publication requires a supported attribute.');
     }
     const source = options.source === undefined ? this.#getProducerGeometry(options.attribute) : options.source;
@@ -288,7 +288,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
       (Array.isArray(value) &&
         Array.isArray(previous) &&
         value.length === previous.length &&
-        value.every((entry, i) => entry === previous[i]))
+        value.every((entry, index) => entry === previous[index]))
     )
       return;
     assign(value);
@@ -326,11 +326,11 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
 
   #storeProducerGeometry(geometry: unknown): void {
     const input = typeof geometry === 'object' && geometry !== null ? geometry : {};
-    const positions = Reflect.get(input, 'positions');
-    const normals = Reflect.get(input, 'normals');
-    const uvs = Reflect.get(input, 'uvs');
-    const colors = Reflect.get(input, 'colors');
-    const indices = Reflect.get(input, 'indices');
+    const positions: unknown = Reflect.get(input, 'positions');
+    const normals: unknown = Reflect.get(input, 'normals');
+    const uvs: unknown = Reflect.get(input, 'uvs');
+    const colors: unknown = Reflect.get(input, 'colors');
+    const indices: unknown = Reflect.get(input, 'indices');
     this.#positions = positions instanceof Float32Array ? positions : null;
     this.#normals = normals instanceof Float32Array ? normals : null;
     this.#uvs = uvs instanceof Float32Array ? uvs : null;
@@ -416,5 +416,11 @@ function isIdentityTransform(
     rotation[2] === 0 &&
     rotation[3] === 1 &&
     scale.every(value => value === 1)
+  );
+}
+
+function hasGeometryAttribute(value: unknown): boolean {
+  return (
+    typeof value === 'object' && value !== null && 'attribute' in value && isMeshGeometryAttribute(value.attribute)
   );
 }

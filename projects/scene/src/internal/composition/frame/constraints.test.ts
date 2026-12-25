@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { bindFrameConstraints, hasFrameConstraintFailure, setFrameConstraint } from './constraints.js';
+
 import { registerSceneRenderNotifications } from '../scene/notifications.js';
+import { bindFrameConstraints, hasFrameConstraintFailure, setFrameConstraint } from './constraints.js';
 
 describe('frame constraints', () => {
   it('retains independent failures across binding and partial recovery', () => {
@@ -26,7 +27,7 @@ describe('frame constraints', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     scene.append(first, second);
-    const notify = vi.fn();
+    const notify = vi.fn<Parameters<typeof registerSceneRenderNotifications>[1]>();
     const release = registerSceneRenderNotifications(scene, notify);
     setFrameConstraint(first, 'pose', true);
     setFrameConstraint(first, 'pose', false);
@@ -43,7 +44,7 @@ describe('frame constraints', () => {
     const scene = document.createElement('nve-scene');
     const element = document.createElement('div');
     scene.append(element);
-    const notify = vi.fn();
+    const notify = vi.fn<Parameters<typeof registerSceneRenderNotifications>[1]>();
     const release = registerSceneRenderNotifications(scene, notify);
     setFrameConstraint(element, 'pose', false);
     setFrameConstraint(element, 'connection', false);

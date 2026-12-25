@@ -13,12 +13,13 @@
 | `pnpm run test:watch`        | Run unit tests in watch mode                |
 | `pnpm run test:axe`          | Run accessibility tests                     |
 | `pnpm run test:bench`        | Run local benchmarks once                   |
+| `pnpm run test:performance`  | Run sustained workloads on a native adapter |
 | `pnpm run test:coverage`     | Run unit tests with coverage                |
 | `pnpm run test:ssr`          | Run server-side rendering tests             |
 | `pnpm run test:types`        | Type-check source, tests, and examples      |
 | `pnpm run test:visual`       | Run visual regression tests                 |
 | `pnpm run test:lighthouse`   | Run Lighthouse performance tests            |
-| `pnpm run test:perf`         | Check playback scoring and saved builds     |
+| `pnpm run test:node`         | Check playback scoring and saved builds     |
 | `pnpm run test:webgpu`       | Check external WebGPU call/resource budgets |
 | `pnpm run webgpu:perf`       | Compare or diagnose native GPU playback     |
 | `pnpm run webgpu:measure`    | Run three native timing passes per profile  |
@@ -32,22 +33,27 @@ Save a Vitest JSON report for the [shared benchmark comparison](../internals/vit
 NODE_ENV=production mise exec -- pnpm run test:bench -- --reporter=json --outputFile=../../.metrics/scene.json
 ```
 
-The shared `vitest.webgpu.ts` configuration runs the package-owned `*.test.webgpu.ts` suite against the production build. The native performance commands require a native Chromium WebGPU adapter. The timing suite uses headed Chromium, warms each profile for five seconds, measures for 30 seconds, and writes reproducible JSON reports to `.webgpu/`. Record the host power state with `WEBGPU_TEST_POWER_STATE`. `WEBGPU_TEST_HEADLESS=1` is available on hosts whose headless Chromium exposes a native adapter; the runner rejects software adapters. The deterministic `test:webgpu` command uses software WebGPU because it checks API call and resource invariants rather than timing. Set `WEBGPU_TEST_EXECUTABLE_PATH` when the native Chrome or Chromium executable is outside a standard installation path.
+The shared `vitest.webgpu.ts` configuration runs the package-owned `*.test.webgpu.ts` suite against the production build. The native performance commands require a native Chromium WebGPU adapter. The native profile matrix uses headed Chromium. Each of its three runs warms up for five seconds and measures for 30 seconds. The mesh comparison warms up with three updates and records 15 updates per edit fraction. Record the host power state with `WEBGPU_TEST_POWER_STATE`. `WEBGPU_TEST_HEADLESS=1` is available on hosts whose headless Chromium exposes a native adapter; the runner rejects software adapters. The deterministic `test:webgpu` command uses software WebGPU because it checks API call and resource invariants rather than timing. Set `WEBGPU_TEST_EXECUTABLE_PATH` when the native Chrome or Chromium executable is outside a standard installation path.
 
-Use `WEBGPU_TEST_WARMUP_MS`, `WEBGPU_TEST_DURATION_MS`, and `WEBGPU_TEST_RUNS` to adjust native timing. Use `WEBGPU_TEST_TRACE_MS` for diagnostic capture and `WEBGPU_TEST_LIFECYCLE_LOOPS` for lifecycle testing.
+Use `WEBGPU_TEST_WARMUP_MS`, `WEBGPU_TEST_DURATION_MS`, and `WEBGPU_TEST_RUNS` to adjust the native profile matrix. Other workloads define their own sampling schedules. Use `WEBGPU_TEST_TRACE_MS` for diagnostic capture and `WEBGPU_TEST_LIFECYCLE_LOOPS` for lifecycle testing.
 
 ## Performance test layout
 
-Keep repeatable CPU benchmarks beside the code they measure in `src/**/*.test.bench.ts`. Use the two directories under `performance/` for experiments that need an isolated browser page.
+Use `*.test.bench.ts` for individual operations and `*.test.performance.ts` for sustained workloads. For example, the [label benchmark](src/labels/labels.test.bench.ts) times text changes. The [label performance test](src/labels/labels.test.performance.ts) measures latency and missed edits across 10,000 labels. Run it on AC power with a native adapter.
 
-- [WebGPU checks and measurements](performance/webgpu/) load the current production build. The [workload](performance/webgpu/workload.js) schedules updates and owns the page lifecycle. The [fixture](performance/webgpu/fixture.js) creates layers and sources. The [measurement collector](performance/webgpu/measurements.js) records samples and reports. Feature probes check publication, picking, and rendered output. Each WebGPU test selects its page with `harnessPath`.
-- [Playback comparisons](performance/playback/) run the same current browser workload against each production snapshot. Keep browser code in `.js` files, Node.js tools in `.mjs` files, and their tests in `.test.mjs` files. Include each new browser page or module in the [snapshot file list](performance/playback/builds.mjs). The [staging test](performance/playback/run.test.mjs) checks both copies and the workload hash.
+```shell
+WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run test:performance -- src/labels/labels.test.performance.ts
+```
 
-Run `test` for unit tests, including the [profile registry tests](performance/webgpu/profiles.test.ts). Run `test:perf` for playback tools and `test:webgpu` for deterministic GPU checks. CI includes all three suites. Saved builds, capture and reference pointers, and playback reports stay under `.webgpu/perf/`.
+Omit the file path for the full local suite. The [shared runner](../internals/vite/README.md#sustained-performance) saves raw samples and separate upload observations under `coverage/performance/runs/`. The native profile matrix and mesh comparison write their workload reports directly to `.webgpu/`. The `webgpu:measure` shortcut selects those two files. Use `webgpu:diagnostic` for tracing and `webgpu:lifecycle` for resource checks.
+
+- [Browser fixtures](test/fixtures/playback/) export TypeScript operations. Vite collects their imports. [Snapshot comparisons](test/playback/builds.ts) load the same compiled fixtures against both saved builds. Use `webgpu:perf` for capture, paired comparisons, calibration, and explicit reference promotion. Keep captures, approved references, and paired reports under `.webgpu/perf/`.
+- [WebGPU fixtures](test/fixtures/webgpu/) exercise production modules. The [workload](test/fixtures/webgpu/workload.ts) schedules updates. The [collector](test/fixtures/webgpu/measurements.ts) records the results. Use `test:webgpu` for deterministic correctness checks.
+- Run `test` for browser unit tests, including the [profile registry](test/fixtures/webgpu/profiles.test.ts). Run `test:node` for the [Node.js tools](test/playback/). Hosted CI runs these checks and excludes native timing.
 
 ## WebGPU workload profiles
 
-Define each workload once in [the profile registry](performance/webgpu/profiles.ts). Streaming profiles publish points and markers and request picks. Matrix profiles exercise specific features such as mesh updates or camera composition. The browser and the test suite use the same profile names, categories, device pixel ratios, and operation lists.
+Define each workload once in [the profile registry](test/fixtures/webgpu/profiles.ts). Streaming profiles publish points and markers and request picks. Matrix profiles exercise specific features such as mesh updates or camera composition. The browser and the test suite use the same profile names, categories, device pixel ratios, and operation lists.
 
 Omit the `profile` option to run `required`. An empty or unknown name fails during page initialization. Run `mise exec -- pnpm run test:webgpu` to confirm that each declared operation runs. This check verifies activity without enforcing native timing budgets.
 
@@ -76,7 +82,7 @@ mise exec -- pnpm run webgpu:perf -- capture
 After making a change, run both deterministic checks. CI runs these checks on every relevant change. The Node tests exercise scheduling, workload execution, saved builds, and scoring. The software WebGPU suite checks the upload budget, buffer reuse, camera movement, paused playback, and the final rendered state after two publications.
 
 ```shell
-mise exec -- pnpm run test:perf
+mise exec -- pnpm run test:node
 mise exec -- pnpm run test:webgpu
 ```
 
@@ -170,7 +176,7 @@ Replace `quick` with `verify` for three pairs or `reference` to check an approve
 
 ### Run paired diagnostics
 
-The label, cube, marker, and trajectory comparisons use the same [measurement loop](performance/playback/profile-measure.mjs). Each build runs first in a clean browser session for timing. A separate session repeats the warmup, resets the WebGPU observer, and records traffic before the final picking checks. Each workload defines its own sample counts and output checks. Only labels reset their text between warmup and measurement.
+The label, cube, marker, and trajectory comparisons use the same [measurement loop](test/playback/profile-measure.ts). Each build runs first in a clean browser session for timing. A separate session repeats the warmup, resets the WebGPU observer, and records traffic before the final picking checks. Each workload defines its own sample counts and output checks. Only labels reset their text between warmup and measurement.
 
 The [shared WebGPU runner](../internals/vite/README.md#compare-visible-webgpu-sessions) checks visibility and the environment in each session. Scene saves a row after both sessions succeed. Each round needs one baseline and one candidate with samples from both sessions for every profile. If a session fails, inspect the error and the completed rows in `results.json`. An interrupted write leaves the last complete JSON file in place.
 
@@ -184,7 +190,7 @@ WEBGPU_TEST_POWER_STATE=AC mise exec -- pnpm run webgpu:perf -- labels
 
 Each of three pairs compares the saved build with the current build using 10,000 labels. One workload changes a digit in `car 123` at 10 Hz. Two others change 100 adjacent labels with vehicle numbers, speeds, and confidence values at 10 Hz and 30 Hz. Each workload warms up for one second.
 
-The runner timestamps color submissions and checks the first changed label against independently rendered text. A frame that still shows the previous text cannot complete an edit. The reported latency starts with the edit and ends at the matching submission. Pixel checks can affect later frames. The measurement excludes display presentation. Check the number of missed updates alongside p95 since only completed edits contribute to the percentile.
+The runner timestamps color submissions and checks the first changed label against independently rendered text. After each measurement and upload observation, it compares the final frame with a fresh render of all 10,000 expected records. A frame that still shows the previous text cannot complete an edit. The reported latency starts with the edit and ends at the matching submission. Pixel checks can affect later frames. The measurement excludes display presentation. Check the number of missed updates alongside p95 since only completed edits contribute to the percentile.
 
 The report includes separate runs with WebGPU observation enabled. Compare storage bytes, writes, and submissions per completed edit. Use `test:webgpu` for the deterministic upload and picking checks. The label comparison is diagnostic. Keep using `verify` for the playback regression check.
 

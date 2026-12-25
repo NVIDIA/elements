@@ -9,6 +9,7 @@ import {
   setSceneFeatureIds,
   type SceneFeatureIds
 } from '../interaction/feature-ids.js';
+import type { Quaternion, Vec3 } from '../math/types.js';
 import {
   PACKED_RECORD_SOURCE,
   PACKED_RECORD_STATE,
@@ -17,7 +18,6 @@ import {
   type RecordPublicationRange,
   type VersionedPackedRecordSource
 } from './packed-record-source.js';
-import type { Quaternion, Vec3 } from '../math/types.js';
 
 /**
  * Fixed-capacity allocation, initial records, or both. Capacity defaults to records.length
@@ -296,7 +296,8 @@ export function resolveRecordBufferOptions<Init>(
   options: RecordBufferOptions<Init>,
   stride: number
 ): ResolvedRecordBufferOptions<Init> {
-  if (typeof options !== 'object' || options === null) {
+  const input: unknown = options;
+  if (typeof input !== 'object' || input === null) {
     throw new TypeError('Record buffer options must be an object.');
   }
   const initialRecords = readInitialRecords<Init>(options);

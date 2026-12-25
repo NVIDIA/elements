@@ -1,19 +1,25 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { property } from 'lit/decorators/property.js';
 import { isServer, type PropertyValues } from 'lit';
+import { property } from 'lit/decorators/property.js';
+
+import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+
+import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
 import {
   getFrameWorldMatrix,
   registerFrameState,
   notifyFrameStateChange
 } from '../internal/composition/frame/state.js';
-import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
-import type { Vec3 } from '../internal/math/types.js';
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
+import { normalizeTint } from '../internal/composition/model/tint.js';
+import {
+  getElementFeatureId,
+  registerElementFeatureId,
+  sceneFeatureIdConverter,
+  setElementFeatureId
+} from '../internal/interaction/element-feature-id.js';
 import {
   connectBodyLayer,
   disconnectBodyLayer,
@@ -23,16 +29,13 @@ import {
   getBodyLayerGeometry,
   setBodyLayerTint
 } from '../internal/layers/body/layer-state.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
 import type { SceneBodyGeometry } from '../internal/layers/body/types.js';
+import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
+import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import { isSceneBodyPart } from '../internal/layers/registry.js';
+import type { Vec3 } from '../internal/math/types.js';
+import { MARKER } from '../internal/records/layouts/built-ins.js';
 import type { SceneMesh } from '../mesh/mesh.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
 import styles from '../internal/dom/host.css?inline';
 
 export type BodyInstanceSource = MarkerSource;
@@ -89,7 +92,8 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
   }
 
   set tint(value: string) {
-    const next = value ?? '#ffffff';
+    const next = normalizeTint(value);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Lit types isServer as false in the browser build and swaps it for SSR.
     if (!isServer) setBodyLayerTint(this, next);
     const previous = this.#tint;
     this.#tint = next;

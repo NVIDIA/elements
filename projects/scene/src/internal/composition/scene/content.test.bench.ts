@@ -3,7 +3,9 @@
 
 import { html } from 'lit';
 import { describe, test, type BenchRunOptions } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { requiredAt } from '../../../../test/values.js';
 import '../../../cubes/define.js';
 import '../../../frame/define.js';
 import { invalidateFrameTransform, setFrameReference, setFrameTransform } from '../frame/state.js';
@@ -38,7 +40,7 @@ describe('scene render snapshot compilation', () => {
         let checksum = 0;
         for (let index = 0; index < batch; index += 1) {
           const items = content.compileRenderItems();
-          checksum += items.length + items[items.length - 1]!.frameMatrix[12]!;
+          checksum += items.length + requiredAt(requiredAt(items, items.length - 1).frameMatrix, 12);
         }
         return checksum;
       }).run({
@@ -65,14 +67,14 @@ describe('scene render snapshot compilation', () => {
           setFrameTransform(frame, { position: [index, 0, 0], orientation: [0, 0, 0, 1] });
           content.resolveFrames();
           const items = content.compileRenderItems();
-          checksum += items.length + items[items.length - 1]!.frameMatrix[12]!;
+          checksum += items.length + requiredAt(requiredAt(items, items.length - 1).frameMatrix, 12);
         }
         return checksum;
       }).run({
         ...options,
         async setup() {
           ({ fixture, content } = await createContentFixture(workload));
-          frame = fixture.querySelector('nve-scene-frame')!;
+          frame = required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.');
           content.compileRenderItems();
         },
         teardown() {
@@ -93,7 +95,7 @@ describe('scene render snapshot compilation', () => {
         async setup() {
           ({ fixture, content } = await createContentFixture(workload));
           // An invalid shared ancestor forces every interactive layer to check its chain.
-          invalidateFrameTransform(fixture.querySelector('nve-scene-frame')!);
+          invalidateFrameTransform(required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.'));
           if (content.hasInteractiveTargets()) throw new Error('The invalid chain must suppress interaction.');
         },
         teardown() {

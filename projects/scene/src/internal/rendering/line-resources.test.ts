@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { getMock } from '../../../test/mocks.js';
 import { createGpu, createLineItem } from '../../../test/rendering.js';
 import { acquireSharedInstanceBuffer } from '../gpu/shared-instance-buffer.js';
 import { LINE_VERTEX } from '../records/layouts/built-ins.js';
@@ -13,11 +16,11 @@ describe('line storage', () => {
   it('uploads only the active prefix on allocation and backfills when an override grows', () => {
     const { device } = createGpu();
     const base = createLineItem(8);
-    const bytes = base.data.bytes!;
+    const bytes = required(base.data.bytes, 'Expected bytes.');
     const stride = LINE_VERTEX.stride;
     const item = { ...base, data: { ...base.data, count: 3, uploadRanges: [] } };
     const allocation = getInstanceAllocation(item, device);
-    const writeBuffer = vi.mocked(device.queue.writeBuffer);
+    const writeBuffer = getMock(device.queue, 'writeBuffer');
     const lease = acquireSharedInstanceBuffer(device, bytes, allocation);
     const resources = { instance: lease, lineUploadedByteLength: getInitializedLineBytes(item, lease) };
 
@@ -37,11 +40,11 @@ describe('line storage', () => {
   it('defers hidden edits until reveal and keeps the clean part of the resident prefix', () => {
     const { device } = createGpu();
     const item = createLineItem(8, 'loop');
-    const bytes = item.data.bytes!;
+    const bytes = required(item.data.bytes, 'Expected bytes.');
     const stride = LINE_VERTEX.stride;
     const lease = acquireSharedInstanceBuffer(device, bytes, getInstanceAllocation(item, device));
     const resources = { instance: lease, lineUploadedByteLength: getInitializedLineBytes(item, lease) };
-    const writeBuffer = vi.mocked(device.queue.writeBuffer);
+    const writeBuffer = getMock(device.queue, 'writeBuffer');
     writeBuffer.mockClear();
     writeLineVertex(bytes, 7, { position: [50, 0, 0] });
     const hidden = {
@@ -67,7 +70,7 @@ describe('line storage', () => {
   it('keeps another layer from sharing an incompletely uploaded replacement source', () => {
     const { device } = createGpu();
     const item = createLineItem(8);
-    const bytes = item.data.bytes!;
+    const bytes = required(item.data.bytes, 'Expected bytes.');
     const allocation = getInstanceAllocation(item, device);
     const lease = acquireSharedInstanceBuffer(device, bytes, allocation);
     const resources = { instance: lease, lineUploadedByteLength: getInitializedLineBytes(item, lease) };
@@ -75,7 +78,7 @@ describe('line storage', () => {
     writeLineVertex(replacement, 0, { position: [50, 0, 0] });
     expect(lease.tryReassign(replacement)).toBe(true);
 
-    const writeBuffer = vi.mocked(device.queue.writeBuffer);
+    const writeBuffer = getMock(device.queue, 'writeBuffer');
     writeBuffer.mockClear();
     const hidden = { ...item, data: { ...item.data, bytes: replacement, count: 0, countLimit: 0 } };
     writeLineInstance({ bytes: replacement, device, draws: undefined, item: hidden, resources });

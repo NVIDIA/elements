@@ -1,5 +1,5 @@
 export function getDevicePixelSize(
-  entry: ResizeObserverEntry,
+  entry: Pick<ResizeObserverEntry, 'contentRect'> & Partial<Pick<ResizeObserverEntry, 'devicePixelContentBoxSize'>>,
   devicePixelRatio: number
 ): { width: number; height: number } {
   const fallback = {

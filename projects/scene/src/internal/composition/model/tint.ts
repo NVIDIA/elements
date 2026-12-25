@@ -7,6 +7,11 @@ import type { RGBA } from '../../color/types.js';
 
 const tints = new WeakMap<HTMLElement, PreparedRGBAModulation>();
 
+/** Lit passes null to the property setter when you remove the tint attribute. */
+export function normalizeTint(value: string | null | undefined): string {
+  return value ?? '#ffffff';
+}
+
 export function setModelTint(model: HTMLElement, tint: string): void {
   tints.set(model, new PreparedRGBAModulation(resolveSceneColor(tint)));
 }

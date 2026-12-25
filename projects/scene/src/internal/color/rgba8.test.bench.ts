@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
-import { writePackedColor } from './color.js';
-import { writePoint } from '../records/layouts/codecs.js';
-import { POINT } from '../records/layouts/built-ins.js';
-import type { RGBA } from './types.js';
+
 import type { Vec3 } from '../math/types.js';
+import { POINT } from '../records/layouts/built-ins.js';
+import { writePoint } from '../records/layouts/codecs.js';
+import { readInBounds } from '../structures/dense-array.js';
+import { writePackedColor } from './color.js';
+import type { RGBA } from './types.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
 
@@ -19,7 +21,7 @@ describe('RGBA8 record encoding', () => {
       await bench('complete color writes', () => {
         let checksum = 0;
         for (let iteration = 0; iteration < batch; iteration += 1) {
-          for (let index = 0; index < count; index += 1) writePackedColor(view, index * 4, colors[index]!);
+          for (let index = 0; index < count; index += 1) writePackedColor(view, index * 4, readInBounds(colors, index));
           checksum += view.getUint8((count - 1) * 4 + 3);
         }
         return checksum;
@@ -34,8 +36,8 @@ describe('RGBA8 record encoding', () => {
       await bench('complete point writes', () => {
         let checksum = 0;
         for (let iteration = 0; iteration < batch; iteration += 1) {
-          for (let index = 0; index < count; index += 1) writePoint(bytes, index, fields[index]!);
-          checksum += bytes[bytes.length - 1]!;
+          for (let index = 0; index < count; index += 1) writePoint(bytes, index, readInBounds(fields, index));
+          checksum += readInBounds(bytes, bytes.length - 1);
         }
         return checksum;
       }).run(options);

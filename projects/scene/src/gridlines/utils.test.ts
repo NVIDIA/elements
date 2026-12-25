@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { readLineVertex } from '../../test/records.js';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import { createCheckerboardVertices, createGridVertices, gridVertexCount, MAX_GRID_COUNT } from './utils.js';
-import { readLineVertex } from '../../test/records.js';
 
 describe('createGridVertices', () => {
   it('writes the exact X-then-Y segments for count two and half-meter spacing', () => {
@@ -37,9 +38,9 @@ describe('createGridVertices', () => {
       [1, -1, 0],
       [1, 1, 0]
     ]);
-    expect(records.every(record => record.width === 1 && record.color.every((value, i) => value === color[i]))).toBe(
-      true
-    );
+    expect(
+      records.every(record => record.width === 1 && record.color.every((value, index) => value === color[index]))
+    ).toBe(true);
   });
 
   it.each([1, 10])('uses the documented vertex-count formula for count %i', count => {

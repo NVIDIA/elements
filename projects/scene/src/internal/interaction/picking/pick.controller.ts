@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { GestureInput } from '@nvidia-elements/core/internal';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+
+import type { GestureInput } from '@nvidia-elements/core/internal';
+
+import { isInteractiveLayer } from '../target.js';
 import { PickCoordinator, type PickCompletion } from './coordinator.js';
 import {
   copyPickHit,
@@ -15,7 +18,6 @@ import {
   type ScenePointerEnter,
   type ScenePointerLeave
 } from './routing.js';
-import { isInteractiveLayer } from '../target.js';
 
 type PickHost = HTMLElement & ReactiveControllerHost & { readonly ready: Promise<void> };
 type UnhandledPointerInput =
@@ -33,7 +35,7 @@ export class PickController implements ReactiveController {
   #hoverHit: ScenePickHit | null = null;
   #invalidation = new DOMException('The scene is unavailable for picking.', 'AbortError');
   #interactionGeneration = 0;
-  #pendingEvents = new Map<number, PointerEvent>();
+  readonly #pendingEvents = new Map<number, PointerEvent>();
   readonly #updateClickSource: (hit: ScenePickHit | null) => HTMLElement;
 
   constructor(options: {
@@ -99,7 +101,7 @@ export class PickController implements ReactiveController {
   }
 
   /** Cancels stale hover readback and leaves the current hit when the pointer exits the canvas. */
-  #handlePointerExit = (event: PointerEvent): void => {
+  readonly #handlePointerExit = (event: PointerEvent): void => {
     if (isInsideScene(this.#host, event.relatedTarget)) return;
     this.#coordinator.cancelHover();
     const previous = this.#hoverHit;
@@ -120,12 +122,13 @@ export class PickController implements ReactiveController {
     this.#coordinator = this.#createCoordinator();
   }
 
-  #handleCanvasPointer = (event: PointerEvent): void => {
+  readonly #handleCanvasPointer = (event: PointerEvent): void => {
     if (event.type === 'lostpointercapture') {
       this.#handlePointerExit(event);
       return;
     }
     if (this.#gesturePointerDownEvents.has(event)) return;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- This is the DOM getter for the stop-propagation flag.
     if (event.cancelBubble) return;
     switch (event.type) {
       case 'pointerdown':
@@ -137,7 +140,7 @@ export class PickController implements ReactiveController {
     }
   };
 
-  #handleGestureInput = (event: CustomEvent<GestureInput>): void => {
+  readonly #handleGestureInput = (event: CustomEvent<GestureInput>): void => {
     const input = event.detail;
     if (input.kind === 'wheel') return;
     if (input.kind === 'pointerdown') {
@@ -213,7 +216,7 @@ export class PickController implements ReactiveController {
         if (result && scope === 'interactive' && !this.#isCurrentInteractiveResult(result)) return null;
         return result ? copyPickHit(result) : null;
       },
-      error => {
+      (error: unknown) => {
         if (epoch !== this.#epoch) throw this.#invalidation;
         throw error;
       }

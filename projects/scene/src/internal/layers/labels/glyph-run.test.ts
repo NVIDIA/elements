@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
 import type { LabelFontAtlas, LabelGlyphMetric } from './font/atlas.js';
 import { createLabelGlyphRun, LABEL_GLYPH_STRIDE, prepareLabelGlyphRun } from './glyph-run.js';
-import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
-
 import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS, validateLabelTextBudget } from './limits.js';
 
 describe(createLabelGlyphRun.name, () => {
@@ -73,12 +74,15 @@ describe(createLabelGlyphRun.name, () => {
       glyphs: new Map(base.glyphs).set('A', glyph({ height: 10, width: 6, xAdvance: 0.1, yOffset: 2 }))
     };
     const sync = createLabelGlyphRun(['AAA'], 1, atlas);
-    const scheduled = (await prepareLabelGlyphRun({
-      atlas,
-      context: createSequencedContext(true),
-      count: 1,
-      texts: ['AAA']
-    }))!;
+    const scheduled = required(
+      await prepareLabelGlyphRun({
+        atlas,
+        context: createSequencedContext(true),
+        count: 1,
+        texts: ['AAA']
+      }),
+      'Expected prepare label glyph run.'
+    );
 
     expect([...sync.offsets]).toEqual([0, 3]);
     expect(scheduled.offsets).toEqual(sync.offsets);
@@ -105,8 +109,12 @@ describe(createLabelGlyphRun.name, () => {
 
     expect(prepared).toEqual(expected);
     expect(yields).toBe(3);
-    expect([...prepared!.offsets]).toEqual([0, PREPARATION_CHUNK_SIZE + 1, PREPARATION_CHUNK_SIZE + 3]);
-    const view = new DataView(prepared!.bytes.buffer);
+    expect([...required(prepared, 'Expected prepared.').offsets]).toEqual([
+      0,
+      PREPARATION_CHUNK_SIZE + 1,
+      PREPARATION_CHUNK_SIZE + 3
+    ]);
+    const view = new DataView(required(prepared, 'Expected prepared.').bytes.buffer);
     expect(readGlyph(view, PREPARATION_CHUNK_SIZE - 1)).toMatchObject({ height: 9, labelIndex: 0, width: 5 });
     expect(readGlyph(view, PREPARATION_CHUNK_SIZE + 1)).toMatchObject({ labelIndex: 1, x: -7.5 });
   });

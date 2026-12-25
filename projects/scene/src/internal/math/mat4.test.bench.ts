@@ -3,7 +3,8 @@
 
 import type { BenchRunOptions } from 'vitest';
 import { describe, test } from 'vitest';
-import type { Quaternion, Vec3 } from './types.js';
+
+import { readInBounds } from '../structures/dense-array.js';
 import {
   composeMat4Into,
   composePreciseMat4,
@@ -11,6 +12,7 @@ import {
   transformPointMat4,
   writeMat4ToFloat32
 } from './mat4.js';
+import type { Quaternion, Vec3 } from './types.js';
 
 const BATCH_SIZE = 10_000;
 const runOptions = {
@@ -59,7 +61,7 @@ describe('mat4 math', () => {
           scales[index] ?? [1, 1, 1],
           destination
         );
-        checksum += matrix[0] ?? 0;
+        checksum += matrix[0];
       }
       return checksum;
     }).run(runOptions);
@@ -71,7 +73,7 @@ describe('mat4 math', () => {
       let checksum = 0;
       for (const [index, leftMatrix] of leftMatrices.entries()) {
         const matrix = multiplyMat4Into(leftMatrix, rightMatrices[index] ?? leftMatrix, destination);
-        checksum += matrix[0] ?? 0;
+        checksum += matrix[0];
       }
       return checksum;
     }).run(runOptions);
@@ -97,8 +99,11 @@ describe('mat4 math', () => {
         let checksum = 0;
         for (let index = 0; index < count * batch; index += 1) {
           const matrix = index % BATCH_SIZE;
-          writeMat4ToFloat32(uniforms, multiplyMat4Into(leftMatrices[matrix]!, rightMatrices[matrix]!, product));
-          checksum += uniforms[12]!;
+          writeMat4ToFloat32(
+            uniforms,
+            multiplyMat4Into(readInBounds(leftMatrices, matrix), readInBounds(rightMatrices, matrix), product)
+          );
+          checksum += readInBounds(uniforms, 12);
         }
         return checksum;
       }).run(runOptions);

@@ -61,7 +61,6 @@ export function createViewportProjection(camera: SceneCameraState, viewport: Sce
       const coordinates = ndcToViewport(ndc, size);
       if (!coordinates.every(Number.isFinite)) return null;
       const [viewportX, viewportY, depth] = coordinates;
-      // eslint-disable-next-line id-length -- Viewport coordinates use the public x and y property names.
       return { x: viewportX, y: viewportY, depth, visibility: isInsideClipVolume(ndc) ? 'visible' : 'clipped' };
     },
     unprojectViewportPoint(point) {

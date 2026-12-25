@@ -3,15 +3,22 @@
 
 import { isServer } from 'lit';
 import { property } from 'lit/decorators/property.js';
-import { SceneFrame } from '../frame/frame.js';
-import type { SceneJoint } from '../joint/joint.js';
+
 import type { SceneBody } from '../body/body.js';
+import { SceneFrame } from '../frame/frame.js';
 import { setFrameConstraint } from '../internal/composition/frame/constraints.js';
 import { addScopedName } from '../internal/composition/frame/registry.js';
-import { setModelTint } from '../internal/composition/model/tint.js';
-import { refreshBodyLayerTint, isBodyLayerRegistered } from '../internal/layers/body/layer-state.js';
+import { normalizeTint, setModelTint } from '../internal/composition/model/tint.js';
 import { MODEL_JOINT } from '../internal/diagnostics/errors.js';
 import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import { refreshBodyLayerTint, isBodyLayerRegistered } from '../internal/layers/body/layer-state.js';
+import type { SceneJoint } from '../joint/joint.js';
+
+type JointUpdate = [name: string, value: number] | [values: Readonly<Record<string, number>>];
+
+function isNamedJointUpdate(update: JointUpdate): update is [string, number] {
+  return typeof update[0] === 'string';
+}
 
 /** A live view of the joint elements owned directly by one model's name scope. */
 export interface SceneModelJoints {
@@ -70,9 +77,9 @@ export class SceneModel extends SceneFrame {
 
   readonly #joints: SceneModelJoints = Object.freeze({
     get: (name: string) => this.#jointMap().get(name.trim()),
-    set: (target: string | Readonly<Record<string, number>>, value?: number) => {
+    set: (...args: JointUpdate) => {
       const joints = this.#jointMap();
-      const entries = typeof target === 'string' ? [[target, value!] as const] : Object.entries(target);
+      const entries = isNamedJointUpdate(args) ? [args] : Object.entries(args[0]);
       let missing = false;
       for (const [name, next] of entries) {
         const joint = joints.get(name.trim());
@@ -116,7 +123,8 @@ export class SceneModel extends SceneFrame {
   }
   set tint(value: string) {
     const previous = this.#tint;
-    this.#tint = value ?? '#ffffff';
+    this.#tint = normalizeTint(value);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Lit types isServer as false in the browser build and swaps it for SSR.
     if (!isServer) {
       setModelTint(this, this.#tint);
       this.#refreshTints();

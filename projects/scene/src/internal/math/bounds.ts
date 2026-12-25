@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Matrix4, Vec3 } from './types.js';
-import { transformPointMat4 } from './mat4.js';
+import { readInBounds } from '../structures/dense-array.js';
 import { assertAffineMatrix } from './affine-transform.js';
+import { transformPointMat4 } from './mat4.js';
+import type { Matrix4, Vec3 } from './types.js';
 
 /** A conservative world-space axis-aligned box at JavaScript numeric precision. */
 export interface SceneBounds {
@@ -30,10 +31,10 @@ export function extendAffineBounds(bounds: SceneBounds, matrix: Matrix4, minimum
     maximumY = bounds.maximum[1],
     maximumZ = bounds.maximum[2];
   for (let axis = 0; axis < 3; axis += 1) {
-    const x = matrix[axis]!,
-      y = matrix[axis + 4]!,
-      z = matrix[axis + 8]!,
-      translation = matrix[axis + 12]!;
+    const x = readInBounds(matrix, axis),
+      y = readInBounds(matrix, axis + 4),
+      z = readInBounds(matrix, axis + 8),
+      translation = readInBounds(matrix, axis + 12);
     const firstX = x * minimumX,
       lastX = x * maximumX,
       firstY = y * minimumY,
@@ -45,8 +46,8 @@ export function extendAffineBounds(bounds: SceneBounds, matrix: Matrix4, minimum
     if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
       throw new RangeError('Bounds arithmetic must remain finite.');
     }
-    minimum[axis] = Math.min(minimum[axis]!, lower);
-    maximum[axis] = Math.max(maximum[axis]!, upper) + 0;
+    minimum[axis] = Math.min(readInBounds(minimum, axis), lower);
+    maximum[axis] = Math.max(readInBounds(maximum, axis), upper) + 0;
   }
 }
 
@@ -96,22 +97,22 @@ export class BoundsAccumulator {
 
   include(point: Readonly<Vec3>, radius = 0): void {
     for (let axis = 0; axis < 3; axis++) {
-      const value = point[axis]!;
+      const value = readInBounds(point, axis);
       const minimum = value - radius;
       const maximum = value + radius;
       if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
         throw new RangeError('Bounds arithmetic must remain finite.');
       }
-      this.#minimum[axis] = Math.min(this.#minimum[axis]!, minimum);
-      this.#maximum[axis] = Math.max(this.#maximum[axis]!, maximum);
+      this.#minimum[axis] = Math.min(readInBounds(this.#minimum, axis), minimum);
+      this.#maximum[axis] = Math.max(readInBounds(this.#maximum, axis), maximum);
     }
   }
 
   /** Combines world-space extrema without feeding frozen snapshots through the per-vertex loop. */
   merge(other: BoundsAccumulator): void {
     for (let axis = 0; axis < 3; axis++) {
-      this.#minimum[axis] = Math.min(this.#minimum[axis]!, other.#minimum[axis]!);
-      this.#maximum[axis] = Math.max(this.#maximum[axis]!, other.#maximum[axis]!);
+      this.#minimum[axis] = Math.min(readInBounds(this.#minimum, axis), readInBounds(other.#minimum, axis));
+      this.#maximum[axis] = Math.max(readInBounds(this.#maximum, axis), readInBounds(other.#maximum, axis));
     }
   }
 

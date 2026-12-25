@@ -33,7 +33,7 @@ describe('scene visual', () => {
             devicePixelRatio: globalThis.devicePixelRatio,
             canvasSizes: canvases.map(canvas => [canvas?.width, canvas?.height]),
             pixels,
-            diagnostics: JSON.parse(diagnostics)
+            diagnostics: JSON.parse(diagnostics) as unknown
           };
 
           async function readCanvasPixel(canvas: HTMLCanvasElement | null | undefined): Promise<number[] | null> {
@@ -139,7 +139,7 @@ describe('scene visual', () => {
     expect(result.initial).not.toEqual(result.first);
     expect(result.first).not.toEqual(result.second);
     expect(result.second?.some((value, index) => index % 4 !== 3 && value > 0)).toBe(true);
-    expect(result.tints).toEqual({ red: expect.any(Number), green: expect.any(Number), blue: expect.any(Number) });
+    expect(Object.keys(result.tints).sort()).toEqual(['blue', 'green', 'red']);
     expect(result.tints.red).toBeGreaterThan(0);
     expect(result.tints.green).toBeGreaterThan(0);
     expect(result.tints.blue).toBeGreaterThan(0);

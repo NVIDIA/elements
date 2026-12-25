@@ -8,7 +8,7 @@ type CameraAssignmentOrigin = 'attribute' | 'author' | 'runtime';
 
 /** Tracks author intent independently from the element's public property values. */
 export class CameraInputTracking<Property extends string> {
-  #explicit = new Set<Property>();
+  readonly #explicit = new Set<Property>();
   #origin: CameraAssignmentOrigin = 'author';
   #revision = 0;
 

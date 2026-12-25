@@ -55,7 +55,8 @@
     "test:visual": "wireit",
     "lint": "wireit",
     "lint:fix": "wireit",
-    "test:render": "wireit"
+    "test:render": "wireit",
+    "test:performance": "wireit"
   },
   "files": [
     "README.md",
@@ -1197,7 +1198,8 @@
         "custom-elements-manifest.config.mjs",
         "!src/**/*.test.render.ts",
         "!src/icon/icons/*.ts",
-        "!src/icon/names.ts"
+        "!src/icon/names.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [
         "dist/**",
@@ -1252,7 +1254,8 @@
         "src/**/*.test.ts",
         "tsconfig.json",
         "!src/**/__screenshots__/**",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [],
       "dependencies": [
@@ -1272,7 +1275,8 @@
       "files": [
         "dist/**/*.js",
         "src/**/*.test.bench.ts",
-        "vitest.bench.ts"
+        "vitest.bench.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [],
       "dependencies": [
@@ -1317,7 +1321,10 @@
         "tsconfig.json",
         "tsconfig.test.json",
         "../foundations/dist/**/*.d.ts",
-        "../internals/testing/dist/**/*.d.ts"
+        "../internals/testing/dist/**/*.d.ts",
+        "test/**/*.ts",
+        "src/**/*.test.performance.ts",
+        "../internals/vite/src/**/*.d.ts"
       ],
       "output": [],
       "dependencies": [
@@ -1342,7 +1349,8 @@
         "src/**/*.test.ts",
         "tsconfig.json",
         "!src/**/__screenshots__/**",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [
         "coverage/unit/**"
@@ -1472,7 +1480,8 @@
         "!src/icon/{server,icons}.ts",
         "!src/**/__screenshots__/**",
         "!src/icon/icons/*.ts",
-        "!src/icon/names.ts"
+        "!src/icon/names.ts",
+        "test/**/*.ts"
       ],
       "output": [],
       "dependencies": [
@@ -1526,6 +1535,14 @@
           "external": true
         }
       }
+    },
+    "test:performance": {
+      "command": "vitest run --config=vitest.performance.ts",
+      "dependencies": [
+        "build",
+        "../internals/testing:build",
+        "../internals/vite:ci"
+      ]
     }
   },
   "publishConfig": {

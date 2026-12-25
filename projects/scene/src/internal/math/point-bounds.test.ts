@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { pointBounds, scalarBounds, type PointBoundsSpan } from './point-bounds.js';
 
 describe(pointBounds.name, () => {
@@ -113,13 +115,13 @@ function boundsFixture(count: number, stride: number): PointBoundsSpan {
 
 function enumeratedBounds({ values, count, offset = 0, stride = 3, indices }: PointBoundsSpan) {
   const points = Array.from(indices ?? Array.from({ length: count }, (_, index) => index), index => [
-    values[offset + index * stride]!,
-    values[offset + index * stride + 1]!,
-    values[offset + index * stride + 2]!
+    requiredAt(values, offset + index * stride),
+    requiredAt(values, offset + index * stride + 1),
+    requiredAt(values, offset + index * stride + 2)
   ]);
   if (points.length === 0) return null;
   return {
-    minimum: [0, 1, 2].map(axis => Math.min(...points.map(point => point[axis]!))),
-    maximum: [0, 1, 2].map(axis => Math.max(...points.map(point => point[axis]!)) + 0)
+    minimum: [0, 1, 2].map(axis => Math.min(...points.map(point => requiredAt(point, axis)))),
+    maximum: [0, 1, 2].map(axis => Math.max(...points.map(point => requiredAt(point, axis))) + 0)
   };
 }

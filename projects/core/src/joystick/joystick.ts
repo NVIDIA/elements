@@ -100,11 +100,10 @@ export class Joystick extends FormControlMixin<typeof LitElement, JoystickValue>
   };
 
   /**
-   * Constrains the movement region or selects one axis. Circle limits vector magnitude to one;
-   * square permits both axes at full scale and a magnitude of up to Math.SQRT2.
-   * With equally scaled planar velocity axes, square corners allow about 41% greater speed.
-   * Mixed forward-velocity and turning-rate axes have no common physical magnitude.
-   * Changing the constraint projects the current value silently and cancels an active interaction.
+   * Limits movement to one axis, a circle, or a square. A circle caps magnitude at one. A square permits full
+   * travel on both axes (magnitude up to Math.SQRT2), about 41% more speed for equally scaled planar velocities.
+   * Forward speed and turn rate share no physical magnitude. Changing the constraint silently projects the value
+   * and cancels active input.
    */
   @property({ type: String, reflect: true }) constraint: JoystickConstraint = 'circle';
 
@@ -121,33 +120,27 @@ export class Joystick extends FormControlMixin<typeof LitElement, JoystickValue>
   @property({ type: String, reflect: true }) release: JoystickRelease = 'center';
 
   /**
-   * Sets the normalized increment for each arrow key press. Repeated presses continue adjusting;
-   * releasing the final arrow applies the release behavior. Escape cancels the interaction.
+   * Sets the normalized increment for each arrow key press, including repeats. Releasing the final arrow
+   * applies the release behavior. Escape cancels input. Editable joysticks use the application role for two-axis input.
    * Invalid steps fall back to 0.1. Modifier shortcuts and locked-axis directions remain available to the browser.
    */
   @property({ type: Number, attribute: 'keyboard-step' }) keyboardStep = 0.1;
 
   /**
-   * Controls automatic position announcements. Focused user input produces polite announcements at most every 500 ms.
-   * A quick tap in center mode reports the input coordinates and the return to center.
-   * Escape announces the resulting coordinates without a separate cancellation message.
-   * Programmatic writes and read-only playback update the description without live announcements.
-   * Set `off` when the application supplies spoken output. The focus description remains available.
-   *
-   * Give each joystick an accessible name using a label, `aria-label`, or `aria-labelledby`.
-   * Editable controls use the application role to receive two-axis keyboard input.
-   * An explicit `aria-description` or `aria-describedby` overrides the default focus description through standard
-   * ARIA precedence. Live announcements follow the `announce` setting.
+   * Name each joystick with a label, `aria-label`, or `aria-labelledby`. Focused input triggers polite announcements
+   * at most every 500 ms. Quick taps in center mode report the input and return to center. Escape reports only
+   * the final coordinates. Programmatic writes and read-only playback update the description silently. Use `off`
+   * for external speech. The focus description remains available.
    */
   @property({ type: String }) announce: 'polite' | 'off' = 'polite';
 
   readonly #i18nController: I18nController<this> = new I18nController(this, i18nDefaults);
 
   /**
-   * Localizes the position description and keyboard instructions. The default description includes both normalized
-   * coordinates, keyboard instructions, and release behavior. Disabled and read-only controls omit instructions.
-   * A locked axis stays at zero. An absent value reads "No position."
-   * Coordinates use the document language for number formatting and display up to six decimal places.
+   * Localizes normalized coordinates, key instructions, and release behavior. Disabled and read-only controls
+   * omit instructions. A locked axis stays at zero. An absent value reads "No position."
+   * Coordinates use the document language and up to six decimal places.
+   * `aria-description` or `aria-describedby` overrides the default focus description without muting announcements.
    */
   @property({ type: Object }) i18n = this.#i18nController.i18n;
 

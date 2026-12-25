@@ -210,12 +210,10 @@ export class Scene extends LitElement {
   }
 
   /**
-   * Resolves when the GPU finishes a color frame that includes the current visible
-   * geometry and camera updates. Concurrent reads can share a submission. An unchanged
-   * scene reuses its last frame. Apply changes before reading and await each capture
-   * before starting the next. Later changes can coalesce into the same frame.
-   * Pending geometry loads can reject on failure or cancellation. Disconnect and
-   * device loss abort outstanding waits. Browser presentation and DOM overlays are separate.
+   * Resolves when the GPU finishes a color frame with the current geometry and camera.
+   * Reads can share a frame. Apply each change, then await completion before the next capture.
+   * Unchanged scenes reuse the last frame. Load failures, cancellation, disconnect, or device
+   * loss can reject the wait. Excludes browser presentation and DOM overlays.
    */
   get renderComplete(): Promise<void> {
     if (!this.isConnected) return Promise.reject(new DOMException('The scene is disconnected.', 'AbortError'));
@@ -229,9 +227,9 @@ export class Scene extends LitElement {
     try {
       // Let Lit and the scene's mutation observer register newly added layers first.
       await Promise.all([this.ready, this.updateComplete]);
-      if (wait.settled) return;
+      if (!this.#renderWaits.has(wait)) return;
       await this.#content.waitForGeometry();
-      if (wait.settled) return;
+      if (!this.#renderWaits.has(wait)) return;
       if (!this.#renderer.active) throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
       this.#preparedWaits.add(wait);
       this.#scheduleTick();
@@ -251,7 +249,7 @@ export class Scene extends LitElement {
           this.#renderWaits.delete(wait);
           wait.resolve();
         },
-        error => {
+        (error: unknown) => {
           this.#renderWaits.delete(wait);
           wait.reject(error);
         }
@@ -589,7 +587,7 @@ export class Scene extends LitElement {
       .then(() => {
         if (this.isConnected) this.#initializeRenderer(lease);
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         if (this.isConnected) this.#failWebGPU(error);
       });
   }

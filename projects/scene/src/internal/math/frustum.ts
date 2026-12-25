@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
 import type { Matrix4 } from './types.js';
 
 /** A finite, ordered axis-aligned box with scalar coordinates. */
@@ -94,7 +95,7 @@ export function classifyAabbFrustum(bounds: AabbBounds, localToClip: Matrix4): F
 
 function planeCoefficient(transform: Matrix4, column: number, rows: FrustumPlaneRows): number {
   const offset = column * 4;
-  const first = transform[offset + rows.firstRow]!;
+  const first = readInBounds(transform, offset + rows.firstRow);
   if (rows.secondRow === undefined) return first;
-  return first + transform[offset + rows.secondRow]! * rows.secondScale;
+  return first + readInBounds(transform, offset + rows.secondRow) * rows.secondScale;
 }

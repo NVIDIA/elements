@@ -15,3 +15,6 @@ export function summarizeSamples(values: readonly number[]) {
     max: sorted.at(-1) ?? null
   };
 }
+
+export { buildSides, comparePairedLatency, comparePairedRates, pairRounds } from './comparison.js';
+export type { BuildSide } from './comparison.js';

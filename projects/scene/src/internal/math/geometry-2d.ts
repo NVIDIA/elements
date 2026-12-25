@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
+
 /** An xy pair. Callers validate finite coordinates before using the geometric predicates. */
 export type Point2 = readonly [number, number];
 
@@ -16,8 +18,8 @@ function orient2D(first: Point2, second: Point2, third: Point2): number {
 function signedDoubleArea(ring: readonly Point2[]): number {
   let area = 0;
   for (let index = 0; index < ring.length; index += 1) {
-    const point = ring[index]!;
-    const next = ring[index + 1 === ring.length ? 0 : index + 1]!;
+    const point = readInBounds(ring, index);
+    const next = readInBounds(ring, index + 1 === ring.length ? 0 : index + 1);
     area += point[0] * next[1] - next[0] * point[1];
   }
   return area;
@@ -73,8 +75,8 @@ function segmentsIntersect(first: Point2, second: Point2, third: Point2, fourth:
 function classifyPointInRing(point: Point2, ring: readonly Point2[]): 'boundary' | 'inside' | 'outside' {
   let inside = false;
   for (let index = 0; index < ring.length; index += 1) {
-    const start = ring[index]!;
-    const end = ring[index + 1 === ring.length ? 0 : index + 1]!;
+    const start = readInBounds(ring, index);
+    const end = readInBounds(ring, index + 1 === ring.length ? 0 : index + 1);
     if (pointOnSegment(point, start, end)) return 'boundary';
     if (start[1] > point[1] !== end[1] > point[1]) {
       const x = start[0] + ((point[1] - start[1]) * (end[0] - start[0])) / (end[1] - start[1]);
@@ -117,7 +119,14 @@ function ringSelfIntersects(ring: readonly Point2[]): boolean {
     const end = first === 0 ? ring.length - 1 : ring.length;
     for (let second = first + 2; second < end; second += 1) {
       const secondNext = second + 1 === ring.length ? 0 : second + 1;
-      if (segmentsIntersect(ring[first]!, ring[first + 1]!, ring[second]!, ring[secondNext]!)) {
+      if (
+        segmentsIntersect(
+          readInBounds(ring, first),
+          readInBounds(ring, first + 1),
+          readInBounds(ring, second),
+          readInBounds(ring, secondNext)
+        )
+      ) {
         return true;
       }
     }
@@ -131,10 +140,10 @@ function ringsIntersect(left: readonly Point2[], right: readonly Point2[]): bool
     for (let rightIndex = 0; rightIndex < right.length; rightIndex += 1) {
       if (
         segmentsIntersect(
-          left[leftIndex]!,
-          left[leftIndex + 1 === left.length ? 0 : leftIndex + 1]!,
-          right[rightIndex]!,
-          right[rightIndex + 1 === right.length ? 0 : rightIndex + 1]!
+          readInBounds(left, leftIndex),
+          readInBounds(left, leftIndex + 1 === left.length ? 0 : leftIndex + 1),
+          readInBounds(right, rightIndex),
+          readInBounds(right, rightIndex + 1 === right.length ? 0 : rightIndex + 1)
         )
       ) {
         return true;

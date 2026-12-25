@@ -4,7 +4,7 @@
 import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { required } from '@internals/testing';
-import { cloudSizes } from '../../performance/playback/cloud-sizes.js';
+import { cloudSizes } from '../../test/fixtures/playback/cloud-sizes.ts';
 import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
 import { PointBuffer, ScenePoints } from './index.js';
 import './define.js';

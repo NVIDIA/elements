@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getMock } from '../../../test/mocks.js';
 import { createGpu, createMarkerItem } from '../../../test/rendering.js';
+import { requiredAt } from '../../../test/values.js';
 import { composePreciseMat4, identityMat4 } from '../math/mat4.js';
 import { GeometryRenderer } from './geometry-renderer.js';
 
@@ -21,7 +23,7 @@ describe('GeometryRenderer', () => {
     canvas.width = canvas.height = 64;
     renderer.initialize(canvas, gpu.device, 'bgra8unorm');
     expect(renderer.active).toBe(true);
-    expect(gpu.device.createRenderPipeline).not.toHaveBeenCalled();
+    expect(getMock(gpu.device, 'createRenderPipeline')).not.toHaveBeenCalled();
     const items = [createMarkerItem(2)];
     const projection = identityMat4();
     expect(renderer.prepare(items, projection)).toBe(projection);
@@ -62,13 +64,13 @@ describe('GeometryRenderer', () => {
     renderer.prepare([item], projection);
     await vi.waitFor(() => expect(renderer?.readyFor([item])).toBe(true));
     for (const offset of [-1_000_000, -999_999]) {
-      vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+      getMock(gpu.device.queue, 'writeBuffer').mockClear();
       renderer.prepare([{ ...item, frameMatrix: composePreciseMat4([offset, 0, 0], [1, 0, 0, 0]) }], projection);
-      const uploads = vi.mocked(gpu.device.queue.writeBuffer).mock.calls;
+      const uploads = getMock(gpu.device.queue, 'writeBuffer').mock.calls;
       const uniforms = uploads.find(([, , data]) => data instanceof Float32Array && data.length === 40)?.[2];
       expect(uniforms).toBeInstanceOf(Float32Array);
       if (!(uniforms instanceof Float32Array)) throw new Error('Marker matrix uniforms were not uploaded.');
-      expect(uniforms[12]).toBe(Math.fround(projection[12]! + offset));
+      expect(uniforms[12]).toBe(Math.fround(requiredAt(projection, 12) + offset));
       expect(Array.from(uniforms.slice(16, 32))).toEqual([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1]);
     }
     projection[0] = Number.MAX_VALUE;

@@ -3,9 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+
 import { LINE_VERTEX } from '@nvidia-elements/scene';
 import { LineVertexBuffer } from '@nvidia-elements/scene/lines';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { SceneLines } from './lines.js';
 import './define.js';
 describe(SceneLines.metadata.tag, () => {
@@ -21,9 +23,8 @@ describe(SceneLines.metadata.tag, () => {
     vertices.add({ position: [1, 0, 0] });
     vertices.add({ position: [0, 1, 0] });
     expect(SceneLines.layout).toBe(LINE_VERTEX);
-    expect(layer?.topology).toBe('loop');
-    expect(layer?.widthUnit).toBe('world');
-    if (!layer) throw new Error('Expected line layer.');
+    expect(layer.topology).toBe('loop');
+    expect(layer.widthUnit).toBe('world');
     layer.source = vertices;
     layer.countLimit = 3;
     const featureIds = { values: new Uint32Array([1842, 2710]), repeat: 2 };
@@ -46,9 +47,8 @@ describe(SceneLines.metadata.tag, () => {
     layer.setAttribute('topology', 'invalid');
     layer.setAttribute('width-unit', 'invalid');
     await elementIsStable(layer);
-    expect(layer?.topology).toBe('strip');
-    expect(layer?.widthUnit).toBe('world');
-    if (!layer) throw new Error('Expected line layer.');
+    expect(layer.topology).toBe('strip');
+    expect(layer.widthUnit).toBe('world');
     layer.topology = 'segments';
     layer.widthUnit = 'pixel';
     await elementIsStable(layer);
@@ -65,7 +65,6 @@ describe(SceneLines.metadata.tag, () => {
     fixture = await createFixture(html`<nve-scene-lines></nve-scene-lines>`);
     const layer = required(fixture.querySelector<SceneLines>(SceneLines.metadata.tag), 'Expected lines fixture.');
     await elementIsStable(layer);
-    if (!layer) throw new Error('Expected line layer.');
     const errors: string[] = [];
     layer.addEventListener('nve-scene-error', event =>
       errors.push((event as CustomEvent<{ code: string }>).detail.code)

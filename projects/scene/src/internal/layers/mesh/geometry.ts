@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { visitChunks } from '../../algorithms/chunk-traversal.js';
-import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../../rendering/preparation.js';
-
 import { MESH_GEOMETRY } from '../../diagnostics/errors.js';
+import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../../rendering/preparation.js';
 
 export interface MeshGeometryInput {
   readonly positions: Float32Array | null;
@@ -79,7 +78,7 @@ export function validateMeshGeometryRange(
 }
 
 function validateArrayType<T extends Float32Array | Uint32Array>(
-  value: T | null,
+  value: unknown,
   field: MeshGeometryField,
   type: new (length: number) => T
 ): void {
@@ -97,7 +96,9 @@ function assertFinite(values: ArrayLike<number>, field: MeshGeometryField): void
 }
 
 /** Checks array types without visiting their contents. */
-export function validateMeshGeometryArrayTypes(input: MeshGeometryInput): void {
+export function validateMeshGeometryArrayTypes(
+  input: Readonly<Record<MeshGeometryField, unknown>>
+): asserts input is MeshGeometryInput {
   validateArrayType(input.positions, 'positions', Float32Array);
   validateArrayType(input.normals, 'normals', Float32Array);
   validateArrayType(input.uvs, 'uvs', Float32Array);

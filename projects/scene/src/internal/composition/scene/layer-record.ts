@@ -242,7 +242,7 @@ function withFeatureIds<Item extends SceneRenderItem>(
 }
 
 function layerNumber(layer: HTMLElement, name: string, fallback: number): number {
-  const value = Reflect.get(layer, name);
+  const value: unknown = Reflect.get(layer, name);
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
@@ -260,6 +260,9 @@ function layerUnit<T extends string>(options: {
   readonly layer: HTMLElement;
   readonly name: string;
 }): T {
-  const value = Reflect.get(options.layer, options.name);
-  return typeof value === 'string' && options.accepted.includes(value as T) ? (value as T) : options.fallback;
+  const value: unknown = Reflect.get(options.layer, options.name);
+  for (const unit of options.accepted) {
+    if (unit === value) return unit;
+  }
+  return options.fallback;
 }

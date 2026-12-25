@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { requiredAt } from '../../../test/values.js';
 import { createDistanceTransformWorkspace, squaredEuclideanDistanceTransform } from './distance-transform.js';
 
 describe('squared Euclidean distance transform', () => {
@@ -131,7 +133,7 @@ function bruteForceDistances(costs: readonly number[], width: number, height: nu
     for (let site = 0; site < costs.length; site += 1) {
       const dx = (point % width) - (site % width);
       const dy = Math.floor(point / width) - Math.floor(site / width);
-      minimum = Math.min(minimum, costs[site]! + dx * dx + dy * dy);
+      minimum = Math.min(minimum, requiredAt(costs, site) + dx * dx + dy * dy);
     }
     return minimum;
   });

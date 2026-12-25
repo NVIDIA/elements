@@ -115,7 +115,8 @@
     "test:visual": "wireit",
     "test:watch": "wireit",
     "test:lighthouse": "wireit",
-    "test:bench": "wireit"
+    "test:bench": "wireit",
+    "test:performance": "wireit"
   },
   "dependencies": {
     "@nvidia-elements/foundations": "workspace:^",
@@ -198,7 +199,8 @@
         "tsconfig.lib.json",
         "vite.config.ts",
         "vite.bundle.ts",
-        "!src/**/*.test.bench.ts"
+        "!src/**/*.test.bench.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [
         "dist/**"
@@ -241,7 +243,8 @@
         "!src/**/__screenshots__/**",
         "tsconfig.json",
         "vite.config.ts",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [],
       "dependencies": [
@@ -262,7 +265,8 @@
         "!src/**/__screenshots__/**",
         "tsconfig.json",
         "vite.config.ts",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [
         "coverage/unit/**"
@@ -283,7 +287,8 @@
         "../core/dist/**/*.d.ts",
         "../forms/dist/**/*.d.ts",
         "../internals/testing/dist/**/*.d.ts",
-        "../internals/vite/src/**/*.d.ts"
+        "../internals/vite/src/**/*.d.ts",
+        "test/**/*.ts"
       ],
       "output": [],
       "dependencies": [
@@ -402,7 +407,8 @@
       "files": [
         "src/**/*.{ts,css}",
         "eslint.config.js",
-        "eslint-suppressions.json"
+        "eslint-suppressions.json",
+        "test/**/*.ts"
       ],
       "output": [],
       "dependencies": [
@@ -430,7 +436,8 @@
       "files": [
         "dist/**/*.js",
         "src/**/*.test.bench.ts",
-        "vitest.bench.ts"
+        "vitest.bench.ts",
+        "!src/**/*.test.performance.ts"
       ],
       "output": [],
       "dependencies": [
@@ -444,6 +451,14 @@
       "env": {
         "NODE_ENV": "production"
       }
+    },
+    "test:performance": {
+      "command": "vitest run --config=vitest.performance.ts",
+      "dependencies": [
+        "build",
+        "../internals/testing:build",
+        "../internals/vite:ci"
+      ]
     }
   },
   "publishConfig": {

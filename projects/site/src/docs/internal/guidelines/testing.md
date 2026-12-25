@@ -1,7 +1,7 @@
 ---
 {
   title: 'Testing Guidelines',
-  description: 'Internal guidelines: an overview of the test types used by NVIDIA Elements (unit, accessibility, visual, SSR, Lighthouse) and when to apply each.',
+  description: 'Choose a test for component behavior, accessibility, visual output, SSR, rendering, or performance in NVIDIA Elements.',
   layout: 'docs.11ty.js'
 }
 ---
@@ -12,7 +12,7 @@ The Elements library uses unit, accessibility, visual, SSR, and performance test
 
 ## Running Tests
 
-Run test scripts from the root directory of the project where the `package.json` lives.
+Run test scripts from the project directory. Check the project's `DEVELOPMENT.md` for available commands.
 
 ```shell
 # Unit tests
@@ -24,7 +24,13 @@ pnpm run test -- src/badge/badge.test.ts
 # Accessibility tests
 pnpm run test:axe
 
-# Performance tests
+# Browser benchmarks
+pnpm run test:bench
+
+# Sustained browser workloads (Core, Viewport, and Scene)
+pnpm run test:performance
+
+# Lighthouse page audits
 pnpm run test:lighthouse
 
 # Render regression tests (Core)
@@ -42,15 +48,36 @@ pnpm run test:ssr
 
 ## Test Types
 
-### Unit Tests (`.test.ts`)
+- [Unit tests (`.test.ts`)](/docs/internal/guidelines/testing-unit/) check behavior, including the correctness of measurement tools.
+- [Accessibility tests (`.test.axe.ts`)](/docs/internal/guidelines/testing-accessibility/) check accessibility with axe-core.
+- [Visual regression tests (`.test.visual.ts`)](/docs/internal/guidelines/testing-visual/) compare Playwright screenshots.
+- [SSR tests (`.test.ssr.ts`)](/docs/internal/guidelines/testing-ssr/) check server rendering compatibility.
 
-- [Unit Tests (`.test.ts`)](/docs/internal/guidelines/testing-unit/) - Standard behavior tests.
-- [Accessibility Tests (`.test.axe.ts`)](/docs/internal/guidelines/testing-accessibility/): best practices tests using axe-core.
-- [Lighthouse Performance Tests (`.test.lighthouse.ts`)](/docs/internal/guidelines/testing-lighthouse/): performance audits and best practices via Lighthouse
-- [Visual Regression Tests (`.test.visual.ts`)](/docs/internal/guidelines/testing-visual/) - Visual regression tests using Playwright screenshots.
-- [SSR Tests (`.test.ssr.ts`)](/docs/internal/guidelines/testing-ssr/) - Server-side rendering compatibility tests.
-- **WebGPU rendering tests (`.test.webgpu.ts`)** - External rendering, resource, timing, diagnostic, and lifecycle tests
-  orchestrated by Vitest against a clean Playwright page.
+### Choosing a performance test
+
+Choose the suite by the question the test answers. For example, a grid can have a benchmark, a rendering test, and a sustained workload.
+
+| Question                                                                                      | File suffix            | Example                                                                 |
+| --------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| How fast is one repeatable operation?                                                         | `.test.bench.ts`       | Measure the cost of updating a grid row.                                |
+| How much work does Chromium do during an interaction?                                         | `.test.render.ts`      | Count layouts and style recalculations after a batch of grid edits.     |
+| Does the renderer use WebGPU correctly?                                                       | `.test.webgpu.ts`      | Verify pixels, picking, buffer writes, and resource cleanup.            |
+| How does a page score in a [Lighthouse audit](/docs/internal/guidelines/testing-lighthouse/)? | `.test.lighthouse.ts`  | Check page load performance and best practices.                         |
+| Can an interaction meet a latency or frame budget under sustained load?                       | `.test.performance.ts` | Measure scroll responsiveness while the grid receives continuous edits. |
+
+### Sustained performance tests
+
+Core, Viewport, and Scene provide the local `test:performance` command. From Core, run `mise exec -- pnpm run test:performance -- src/grid/grid.test.performance.ts` to measure sustained scrolling. Omit the file path to run the package suite.
+
+Place `<feature>.test.performance.ts` beside the feature under `src/`. For example, use `src/grid/grid.test.performance.ts` for sustained grid scrolling. Keep reusable browser fixtures in the package's `test/fixtures/` directory as TypeScript modules.
+
+The `vitest.performance.ts` configuration uses `libraryPerformanceTestConfig` to discover only `src/**/*.test.performance.ts`. The package command supports the full suite and a single file through the usual Vitest file filter. Each timing run collects fresh samples. Follow the [shared runner example](https://github.com/NVIDIA/elements/blob/main/projects/internals/vite/README.md#sustained-performance) for new workloads.
+
+- **Test authors** define the workload, input size, update rate, warmup, duration, and rounds. Name the start and end of each measurement and its units. Verify the output and count missed updates so a test cannot pass by doing less work.
+- **The shared runner** runs Vitest in Node.js and loads the production build in an isolated Chromium page. It owns setup, sampling, environment checks, reports, and cleanup on success or failure. A DOM workload can run without WebGPU.
+- **The package** owns the correctness checks and budgets. Keep timing separate from tracing and resource observation. For example, a timestamp at GPU queue submission measures CPU submission latency. GPU completion and display presentation require separate evidence.
+
+Run native timing locally on an idle machine. Keep deterministic checks and unit tests for the tools in hosted CI. Compare builds with the same workload and environment. Report inconclusive measurements when the controls cannot distinguish a known slowdown from noise.
 
 ### Render regression tests (`.test.render.ts`)
 
@@ -67,8 +94,10 @@ includes the API, a complete grid example, calibration results, commands, and tr
 Each test type has its own Vitest configuration:
 
 - **Unit tests**: `vitest.config.ts` using `libraryTestConfig`
+- **Browser benchmarks**: `vitest.bench.ts` using `libraryBenchConfig`
 - **Axe tests**: `vitest.axe.ts` using `libraryAxeTestConfig`
-- **Lighthouse tests**: `vitest.lighthouse.ts` using `libraryLighthouseConfig`
+- **Lighthouse tests**: `vitest.lighthouse.ts` using `libraryLighthouseTestConfig`
+- **Sustained performance tests** use `vitest.performance.ts` with `libraryPerformanceTestConfig`.
 - **Render tests**: `vitest.render.ts` using `libraryRenderTestConfig`
 - **WebGPU tests**: `vitest.webgpu.ts` using `libraryWebGPUTestConfig`
 - **Visual tests**: `vitest.visual.ts` using `libraryVisualTestConfig`

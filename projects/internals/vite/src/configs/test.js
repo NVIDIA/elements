@@ -130,6 +130,7 @@ export const libraryTestConfig = {
         '**/.pnpm/**',
         '**/*.test.bench.ts',
         '**/*.test.webgpu.ts',
+        '**/*.test.performance.ts',
         '**/*.test.render.ts',
         '**/*.test.ts',
         '**/*.test.bench.ts',

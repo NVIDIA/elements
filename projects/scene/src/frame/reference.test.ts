@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { SceneContent } from '../internal/composition/scene/content.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { requiredAt } from '../../test/values.js';
 import { getFrameWorldMatrixPrecise, isFrameChainValid } from '../internal/composition/frame/state.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
-import type { SceneFrame } from './frame.js';
+import { SceneContent } from '../internal/composition/scene/content.js';
 import type { Vec3 } from '../internal/math/types.js';
+import type { SceneErrorDetail } from '../scene/scene.js';
 import './define.js';
 import '../body/define.js';
 import '../points/define.js';
-import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import type { SceneFrame } from './frame.js';
 
 function frame(name: string, position: Vec3 = [0, 0, 0]): SceneFrame {
   const element = document.createElement('nve-scene-frame');
@@ -35,7 +37,7 @@ function composition() {
     body,
     errors,
     content,
-    resolve() {
+    resolve: () => {
       content.refresh();
       content.resolveFrames();
     }
@@ -141,7 +143,7 @@ describe('coordinate frame references', () => {
     // Repeat registry evaluation to verify that a cached rejected cycle remains invalid.
     resolve();
     expect(isFrameChainValid(points)).toBe(false);
-    frames[0]!.frame = null;
+    requiredAt(frames, 0).frame = null;
     resolve();
     expect(frames.every(isFrameChainValid)).toBe(true);
     expect(content.compileRenderItems().map(item => item.layer)).toEqual([body, points]);
@@ -229,10 +231,12 @@ describe('coordinate frame references', () => {
     configureSceneTesting({ requestAdapter: async () => null });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fixture = await createFixture(
-      html`<nve-scene aria-label="CPU references"><nve-scene-frame name="moving" frame="late"></nve-scene-frame></nve-scene>`
+      html`<nve-scene aria-label="CPU references"
+        ><nve-scene-frame name="moving" frame="late"></nve-scene-frame
+      ></nve-scene>`
     );
-    const scene = fixture.querySelector('nve-scene')!;
-    const moving = scene.querySelector('nve-scene-frame')!;
+    const scene = required(fixture.querySelector('nve-scene'), 'Expected nve-scene.');
+    const moving = required(scene.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.');
     await elementIsStable(moving);
     expect(() => moving.getWorldMatrix()).toThrow();
     const target = frame('late', [3, 0, 0]);

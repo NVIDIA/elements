@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { composeModelTint, setModelTint } from './tint.js';
+
+import { requiredAt } from '../../../../test/values.js';
 import type { RGBA } from '../../color/types.js';
+import { composeModelTint, setModelTint } from './tint.js';
 
 describe('model tint composition', () => {
   it('returns an independent color when models have no authored tint', () => {
@@ -33,7 +35,7 @@ describe('model tint composition', () => {
     expect(color).toEqual([1, 1, 1, 0.5]);
     setModelTint(inner, '#ffffff');
     composeModelTint(body, color).forEach((value, index) =>
-      expect(value).toBeCloseTo([1, 0, 0, 0.5 * (128 / 255)][index]!)
+      expect(value).toBeCloseTo(requiredAt([1, 0, 0, 0.5 * (128 / 255)], index))
     );
   });
 

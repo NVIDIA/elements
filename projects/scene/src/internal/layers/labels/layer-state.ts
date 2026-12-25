@@ -1,24 +1,24 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS } from './limits.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
 import { getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
-import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
-import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
-import { hasVisibleLabelText, labelRecordIsValid } from './data.js';
-import { getLabelSourceTexts } from './source.js';
-import type { LabelSource } from './buffer.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
-import type { RangeInterval } from '../../structures/range-set.js';
 import {
   publishPackedRecords,
   publishPackedSourceGeneration,
   type PackedPublicationState
 } from '../../records/packed-source-publication.js';
+import type { RangeInterval } from '../../structures/range-set.js';
+import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
+import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
+import type { LabelSource } from './buffer.js';
+import { hasVisibleLabelText, labelRecordIsValid } from './data.js';
+import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS } from './limits.js';
+import { getLabelSourceTexts } from './source.js';
 
 export interface LabelLayerRenderData {
   readonly bytes: Uint8Array | null;
@@ -100,18 +100,18 @@ export function publishLabelLayer(layer: HTMLElement, options?: ScenePublishOpti
   const state = getState(layer);
   const source = state.source;
   if (source === null) return;
-  let textChanged = false;
+  const changes = { text: false };
   const visualChanged = publishPackedRecords(state, source, {
     requested: options,
     unavailableStateMessage: 'Packed label source state is unavailable.',
     commitRange: range => {
-      textChanged = copyPublishedTexts({ ...range, source, state }) || textChanged;
+      changes.text = copyPublishedTexts({ ...range, source, state }) || changes.text;
     }
   });
   if (!state.publicationError) state.version += 1;
-  if (textChanged) state.textVersion += 1;
+  if (changes.text) state.textVersion += 1;
   updateDiagnostics(layer, state);
-  notifyOwningScene(layer, visualChanged || textChanged ? 'render' : 'identity');
+  notifyOwningScene(layer, visualChanged || changes.text ? 'render' : 'identity');
 }
 
 function replaceLabelSource(state: LabelLayerState, source: LabelSource | null): void {

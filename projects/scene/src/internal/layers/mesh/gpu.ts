@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
+import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
 import type {
   SceneGPUBindGroup,
   SceneGPUBuffer,
@@ -8,8 +10,6 @@ import type {
   SceneGPUComputeDevice,
   SceneGPUComputePipeline
 } from '../../gpu/platform.js';
-import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
-import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
 import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
 import type { MeshRenderData } from './render-data.js';
 import { uploadMeshGeometryBuffer, type MeshGeometryResources } from './resources.js';
@@ -86,6 +86,12 @@ function createGeometry(
   };
 }
 
+function getMeshVertexCount(source: MeshRenderData): number {
+  if (source.indices) return source.indices.length;
+  if (!source.positions) throw new TypeError('Mesh geometry requires positions.');
+  return source.positions.length / 3;
+}
+
 /** Expands flat triangle attributes into retained vertex buffers without CPU readback. */
 export class MeshGPUCompiler {
   readonly #device: SceneGPUComputeDevice;
@@ -107,7 +113,7 @@ export class MeshGPUCompiler {
       buffers.push(buffer);
       return buffer;
     };
-    const count = source.indices?.length ?? source.positions!.length / 3;
+    const count = getMeshVertexCount(source);
     try {
       const inputs = {
         positions: allocate(inputByteLength(source, 'positions'), BUFFER_STORAGE | BUFFER_COPY_DST),

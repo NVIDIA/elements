@@ -60,7 +60,7 @@ export type { SceneJointType } from '../internal/composition/joint/motion.js';
  */
 export class SceneJoint extends LitElement {
   /**
-   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Multiplies source alpha along the resolved frame chain.
    * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })

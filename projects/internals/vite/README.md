@@ -152,6 +152,45 @@ A direction requires both metrics to agree and their respective mean ± RME rang
 
 Comparisons are advisory. Changes in speed or case coverage leave the exit code at zero. Invalid arguments, unreadable files, unsuccessful runs, or reports without benchmark tasks exit with code 1.
 
+### Sustained performance
+
+Use `libraryPerformanceTestConfig` in `vitest.performance.ts`. The configuration selects `src/**/*.test.performance.ts` in one Node.js worker, with no retries. Add an uncached `test:performance` task that depends on the production build, `../internals/testing:build`, and `../internals/vite:ci`. Follow the [Core package](../../core/package.json) for Wireit inputs. Keep this task outside hosted CI.
+
+Run the [grid test](../../core/src/grid/grid.test.performance.ts) from Core. Its [TypeScript fixture](../../core/test/fixtures/grid.ts) updates 120 records and checks the visible rows after scrolling.
+
+```shell
+mise exec -- pnpm run test:performance -- src/grid/grid.test.performance.ts
+```
+
+The test imports only the fixture type. Vite compiles the fixture and its dependencies. Map runtime library imports to files under `/dist/` so Chromium runs the production code. Each round gets a fresh page. The runner executes and validates the requested warmup iterations on that page before collecting a sample. Export a `ready` promise for asynchronous setup and a `teardown` function for explicit cleanup. The runner closes the browser context even if either fails.
+
+```typescript
+import { expect, test } from 'vitest';
+import { performanceFixture, runPerformance } from '@internals/vite/performance';
+import type * as Grid from '../../test/fixtures/grid.js';
+
+test('scrolls through 120 grid records', async () => {
+  await runPerformance({
+    name: 'grid-scroll',
+    fixture: performanceFixture<typeof Grid>('test/fixtures/grid.ts'),
+    production: { '@nvidia-elements/core/grid/define.js': '/dist/bundles/index.js' },
+    timing: 'Scroll and row text mutation to the next animation frame callback',
+    units: 'ms',
+    warmup: 1,
+    rounds: 3,
+    measure: session => session.call('sample', 120),
+    validate({ latency, checkpoints }) {
+      expect(latency).toHaveLength(120);
+      const visible = checkpoints.at(-1)?.visible ?? [];
+      expect(visible.at(-1)?.index).toBe(119);
+      for (const { index, text } of visible) expect(text).toBe(`${index}-119`);
+    }
+  });
+});
+```
+
+Vitest writes `coverage/performance/summary.json` and `coverage/performance/junit.xml`. Each call to `runPerformance` saves a separate JSON file under `coverage/performance/runs/`. Check the production hash, workload hash, environment, units, and timing boundary before comparing samples. The runner estimates refresh rate from the median animation frame interval. Failed runs retain completed samples. A DOM fixture needs no GPU adapter. Use `webgpu: 'native'` for a native adapter or `webgpu: 'observe'` to repeat each round with GPU observation in a separate context. Keep instrumentation out of clean samples.
+
 ### WebGPU
 
 WebGPU rendering test files use the `.test.webgpu.ts` suffix. Vitest runs these files in Node.js so the shared runner can
@@ -168,12 +207,10 @@ export default mergeConfig(libraryWebGPUTestConfig, {
 ```
 
 Use `WebGPUTestRunner` and the related test utilities from `@internals/vite/webgpu`. The runner starts an isolated Vite
-server and Chromium instance, loads a package-owned workload page, and optionally installs an external WebGPU call
-observer. The workload page must expose a `ready` promise and its operations through
-`globalThis.__webgpuTestWorkload`.
+server and Chromium instance. Pass the package-relative module path as `fixture`. The module exports a `ready` promise and operations, either by name or as a default object. Set `observeWebGPU` when loading a page to install an external WebGPU call observer.
 
-Set `WEBGPU_TEST_MODE` to `check`, `measure`, `diagnostic`, or `lifecycle`. Check mode uses deterministic software WebGPU.
-The other modes use a native adapter and reject software fallbacks. Use `WEBGPU_TEST_EXECUTABLE_PATH` to select a native
+Use `test:performance` for sustained timing. The WebGPU runner supports `check`, `measure`, `diagnostic`, and `lifecycle` modes. Check mode uses deterministic software WebGPU. Vitest saves its reports in `coverage/webgpu/`. Native modes use separate directories such as `coverage/webgpu-diagnostic/` to preserve the check results.
+Native modes reject software adapters. Use `WEBGPU_TEST_EXECUTABLE_PATH` to select a native
 Chrome or Chromium executable and `WEBGPU_TEST_HEADLESS=1` when the host exposes native WebGPU in headless mode.
 `WebGPUTestRunner.load()` rejects a fallback adapter in native mode and waits up to 30 seconds for the workload `ready`
 promise by default. Pass `readyTimeout` to adjust that readiness deadline.

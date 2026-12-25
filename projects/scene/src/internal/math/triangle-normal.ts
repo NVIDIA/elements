@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds } from '../structures/dense-array.js';
+
 // eslint-disable-next-line max-statements -- Direct scalar writes avoid per-triangle temporary arrays.
 export function writeTriangleNormal(
   geometry: { positions: Float32Array; normals: Float32Array },
@@ -8,12 +10,12 @@ export function writeTriangleNormal(
   normalization: 'division' | 'reciprocal' = 'reciprocal'
 ): void {
   const { positions, normals } = geometry;
-  const ax = positions[offset + 3]! - positions[offset]!;
-  const ay = positions[offset + 4]! - positions[offset + 1]!;
-  const az = positions[offset + 5]! - positions[offset + 2]!;
-  const bx = positions[offset + 6]! - positions[offset]!;
-  const by = positions[offset + 7]! - positions[offset + 1]!;
-  const bz = positions[offset + 8]! - positions[offset + 2]!;
+  const ax = readInBounds(positions, offset + 3) - readInBounds(positions, offset);
+  const ay = readInBounds(positions, offset + 4) - readInBounds(positions, offset + 1);
+  const az = readInBounds(positions, offset + 5) - readInBounds(positions, offset + 2);
+  const bx = readInBounds(positions, offset + 6) - readInBounds(positions, offset);
+  const by = readInBounds(positions, offset + 7) - readInBounds(positions, offset + 1);
+  const bz = readInBounds(positions, offset + 8) - readInBounds(positions, offset + 2);
   const nx = ay * bz - az * by;
   const ny = az * bx - ax * bz;
   const nz = ax * by - ay * bx;

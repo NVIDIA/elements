@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
 
 describe('scene polygon visual runtime', () => {
@@ -106,6 +107,6 @@ describe('scene polygon visual runtime', () => {
     expect(result.fill).toMatchObject({ elementTag: 'nve-scene-polygon', layerTag: 'nve-scene-polygon' });
     expect(result.instance).toMatchObject({ elementTag: 'nve-scene-polygon', layerTag: 'nve-scene-polygon' });
     expect(result.instance?.index).toBe(0);
-    expect(result.pixel?.[1]).toBeGreaterThan(170);
+    expect(result.pixel[1]).toBeGreaterThan(170);
   });
 });

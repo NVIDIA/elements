@@ -3,21 +3,23 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { SceneModel, type SceneModelBodies, type SceneModelJoints } from './index.js';
-import { CameraController } from '../internal/composition/camera/camera.controller.js';
-import { SceneContent } from '../internal/composition/scene/content.js';
-import { getNamedSceneFrame, isFrameChainValid } from '../internal/composition/frame/state.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
-import { PreparedRGBAModulation } from '../internal/color/modulation.js';
-import { resolveSceneColor } from '../internal/color/color.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { requiredAt } from '../../test/values.js';
 import type { SceneErrorDetail } from '../index.js';
+import { resolveSceneColor } from '../internal/color/color.js';
+import { PreparedRGBAModulation } from '../internal/color/modulation.js';
+import { CameraController } from '../internal/composition/camera/camera.controller.js';
+import { getNamedSceneFrame, isFrameChainValid } from '../internal/composition/frame/state.js';
+import { SceneContent } from '../internal/composition/scene/content.js';
+import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
 import './define.js';
 import '../joint/define.js';
 import '../body/define.js';
 import '../camera/define.js';
 import '../points/define.js';
-import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import { SceneModel, type SceneModelBodies, type SceneModelJoints } from './index.js';
 
 function composition() {
   const scene = document.createElement('nve-scene');
@@ -32,7 +34,7 @@ function composition() {
     content,
     errors,
     unrelated,
-    resolve() {
+    resolve: () => {
       content.refresh();
       content.resolveFrames();
     }
@@ -200,8 +202,8 @@ describe(SceneModel.metadata.tag, () => {
     expect(isFrameChainValid(entity.body)).toBe(false);
     view.set(view.values());
     expect(isFrameChainValid(entity.body)).toBe(true);
-    expectTypeOf(view.set).toBeCallableWith({ shoulder: 1 });
-    expectTypeOf(view.set).toBeCallableWith('shoulder', 1);
+    expectTypeOf<typeof view.set>().toBeCallableWith({ shoulder: 1 });
+    expectTypeOf<typeof view.set>().toBeCallableWith('shoulder', 1);
   });
 
   it('views bodies named in its own frame scope and follows membership changes', () => {
@@ -340,7 +342,7 @@ describe(SceneModel.metadata.tag, () => {
     const expected = resolveSceneColor('#e8eaed');
     new PreparedRGBAModulation(resolveSceneColor('#808080')).writeColor(expected, 0, expected, 0);
     new PreparedRGBAModulation(resolveSceneColor('#76b900')).writeColor(expected, 0, expected, 0);
-    before.color.forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, 6));
+    before.color.forEach((value, index) => expect(value).toBeCloseTo(requiredAt(expected, index), 6));
     outer.model.tint = '#ffffff';
     const after = takeBodyLayerRenderData(inner.body);
     expect(after.positions).toBe(before.positions);
@@ -350,7 +352,7 @@ describe(SceneModel.metadata.tag, () => {
   it('rejects and corrects an invalid bare frame name without a model or GPU registry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fixture = await createFixture(html`<nve-scene-frame name="bad/name"></nve-scene-frame>`);
-    const frame = fixture.querySelector('nve-scene-frame')!;
+    const frame = required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.');
     await elementIsStable(frame);
     expect(isFrameChainValid(frame)).toBe(false);
     expect(() => frame.getWorldMatrix()).toThrow();
@@ -364,33 +366,45 @@ describe(SceneModel.metadata.tag, () => {
     configureSceneTesting({ requestAdapter: async () => null });
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    fixture = await createFixture(html`<nve-scene aria-label="Named body scope"><nve-scene-model name="arm">
-      <nve-scene-frame name="tip"></nve-scene-frame><nve-scene-body name="tip"></nve-scene-body>
-    </nve-scene-model></nve-scene>`);
-    const scene = fixture.querySelector('nve-scene')!;
+    fixture = await createFixture(
+      html`<nve-scene aria-label="Named body scope"
+        ><nve-scene-model name="arm">
+          <nve-scene-frame name="tip"></nve-scene-frame><nve-scene-body name="tip"></nve-scene-body> </nve-scene-model
+      ></nve-scene>`
+    );
+    const scene = required(fixture.querySelector('nve-scene'), 'Expected nve-scene.');
     await vi.waitFor(() =>
       expect(log).toHaveBeenCalledWith(expect.stringContaining('[frame-name-duplicate]'), expect.anything())
     );
     expect(getNamedSceneFrame(scene, 'arm/tip')).toBeUndefined();
-    scene.querySelector('nve-scene-body')!.removeAttribute('name');
+    required(scene.querySelector('nve-scene-body'), 'Expected nve-scene-body.').removeAttribute('name');
     await vi.waitFor(() => expect(getNamedSceneFrame(scene, 'arm/tip')).toBe(scene.querySelector('nve-scene-frame')));
   });
 
   it('resolves a qualified camera target and model references before a GPU exists', async () => {
     configureSceneTesting({ requestAdapter: async () => null });
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    fixture = await createFixture(html`<nve-scene aria-label="Models">
-      <nve-scene-model name="arm"><nve-scene-body name="base"></nve-scene-body><nve-scene-body name="driven"></nve-scene-body><nve-scene-joint name="shoulder" parent="base" child="driven" type="prismatic" value="3"></nve-scene-joint><nve-scene-frame name="tcp" frame="driven"></nve-scene-frame></nve-scene-model>
-      <nve-scene-camera behavior="follow" frame="arm/tcp"></nve-scene-camera><nve-scene-camera behavior="orbit"></nve-scene-camera>
-    </nve-scene>`);
-    const scene = fixture.querySelector('nve-scene')!;
+    fixture = await createFixture(
+      html`<nve-scene aria-label="Models">
+        <nve-scene-model name="arm"
+          ><nve-scene-body name="base"></nve-scene-body><nve-scene-body name="driven"></nve-scene-body
+          ><nve-scene-joint name="shoulder" parent="base" child="driven" type="prismatic" value="3"></nve-scene-joint
+          ><nve-scene-frame name="tcp" frame="driven"></nve-scene-frame
+        ></nve-scene-model>
+        <nve-scene-camera behavior="follow" frame="arm/tcp"></nve-scene-camera
+        ><nve-scene-camera behavior="orbit"></nve-scene-camera>
+      </nve-scene>`
+    );
+    const scene = required(fixture.querySelector('nve-scene'), 'Expected nve-scene.');
     await elementIsStable(scene);
-    const model = scene.querySelector('nve-scene-model')!;
+    const model = required(scene.querySelector('nve-scene-model'), 'Expected nve-scene-model.');
     await elementIsStable(model);
-    await vi.waitFor(() => expect(model.querySelector('nve-scene-frame')!.getWorldMatrix()[12]).toBe(3));
+    await vi.waitFor(() =>
+      expect(required(model.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.').getWorldMatrix()[12]).toBe(3)
+    );
     expect(getNamedSceneFrame(scene, 'arm/tcp')).toBe(model.querySelector('nve-scene-frame'));
-    const camera = scene.querySelector('nve-scene-camera')!;
-    scene.querySelectorAll('nve-scene-camera')[1]!.remove();
+    const camera = required(scene.querySelector('nve-scene-camera'), 'Expected nve-scene-camera.');
+    requiredAt(scene.querySelectorAll('nve-scene-camera'), 1).remove();
     camera.behavior = 'pose';
     camera.position = [0, 0, 1];
     camera.orientation = [0, 0, 0, 1];

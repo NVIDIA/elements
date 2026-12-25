@@ -9,7 +9,7 @@ const config = mergeConfig(libraryTestConfig, {
     alias: { '@nvidia-elements/scene': resolve(import.meta.dirname, './src') }
   },
   test: {
-    include: ['./build/**/*.test.ts', './src/**/*.test.ts', './performance/webgpu/**/*.test.ts'],
+    include: ['./build/**/*.test.ts', './src/**/*.test.ts', './test/fixtures/**/*.test.ts'],
     setupFiles: [],
     coverage: {
       thresholds: {

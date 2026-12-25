@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { required } from '@internals/testing';
+import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
 import { MeshGeometryValidationError, validateMeshGeometry } from './geometry.js';
 import {
   continueMeshGeometryPreparation,
@@ -11,7 +14,6 @@ import {
   processMeshGeometry,
   updateFlatGeometry
 } from './processing.js';
-import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
 
 const triangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
@@ -52,29 +54,35 @@ describe('mesh geometry processing', () => {
 
   it('computes deterministic flat normals for nonindexed and indexed geometry', () => {
     const input = { positions: triangle, normals: null, uvs: null, colors: null, indices: new Uint32Array([0, 1, 2]) };
-    const indexed = processMeshGeometry(input)!;
+    const indexed = required(processMeshGeometry(input), 'Expected process mesh geometry.');
     expect(indexed.indices).toBeNull();
     expect([...indexed.normals]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
-    const nonindexed = processMeshGeometry({ ...input, indices: null })!;
+    const nonindexed = required(processMeshGeometry({ ...input, indices: null }), 'Expected process mesh geometry.');
     expect(nonindexed.indices).toBeNull();
     expect(nonindexed.triangleCount).toBe(1);
     const zero = processMeshGeometry({ ...input, positions: new Float32Array(9) });
-    expect([...zero!.normals]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    expect([...required(zero, 'Expected zero.').normals]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
   });
 
   it('preserves supplied normals and indexed topology', () => {
     const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]);
-    const indexed = processMeshGeometry({
-      positions: triangle,
-      normals,
-      uvs: null,
-      colors: null,
-      indices: new Uint32Array([0, 1, 2])
-    })!;
+    const indexed = required(
+      processMeshGeometry({
+        positions: triangle,
+        normals,
+        uvs: null,
+        colors: null,
+        indices: new Uint32Array([0, 1, 2])
+      }),
+      'Expected process mesh geometry.'
+    );
     expect(indexed.indices).toEqual(new Uint32Array([0, 1, 2]));
     expect(indexed.normals).toBe(normals);
     expect(indexed.flatNormals).toBe(false);
-    const nonindexed = processMeshGeometry({ positions: triangle, normals, uvs: null, colors: null, indices: null })!;
+    const nonindexed = required(
+      processMeshGeometry({ positions: triangle, normals, uvs: null, colors: null, indices: null }),
+      'Expected process mesh geometry.'
+    );
     expect(nonindexed.normals).toBe(normals);
     expect(nonindexed.triangleCount).toBe(1);
   });
@@ -83,9 +91,12 @@ describe('mesh geometry processing', () => {
     const indices = new Uint32Array([2, 1, 0]);
     const uvs = new Float32Array([0, 0, 0.5, 0.5, 1, 1]);
     const colors = new Float32Array([1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1]);
-    const result = processMeshGeometry({ positions: triangle, normals: null, uvs, colors, indices })!;
-    expect([...result.uvs!]).toEqual([1, 1, 0.5, 0.5, 0, 0]);
-    expect([...result.colors!]).toEqual([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1]);
+    const result = required(
+      processMeshGeometry({ positions: triangle, normals: null, uvs, colors, indices }),
+      'Expected process mesh geometry.'
+    );
+    expect([...required(result.uvs, 'Expected uvs.')]).toEqual([1, 1, 0.5, 0.5, 0, 0]);
+    expect([...required(result.colors, 'Expected colors.')]).toEqual([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1]);
     expect(result.vertexCount).toBe(3);
   });
 
@@ -97,35 +108,47 @@ describe('mesh geometry processing', () => {
   });
 
   it('updates flat geometry for supplied, nonindexed, and indexed sources', () => {
-    const previous = processMeshGeometry({
-      positions: triangle,
-      normals: null,
-      uvs: null,
-      colors: null,
-      indices: null
-    })!;
+    const previous = required(
+      processMeshGeometry({
+        positions: triangle,
+        normals: null,
+        uvs: null,
+        colors: null,
+        indices: null
+      }),
+      'Expected process mesh geometry.'
+    );
     const supplied = new Float32Array(triangle.length).fill(1);
-    const suppliedUpdate = updateFlatGeometry(
-      { positions: triangle, normals: supplied, uvs: null, colors: null, indices: null },
-      previous
-    )!;
+    const suppliedUpdate = required(
+      updateFlatGeometry({ positions: triangle, normals: supplied, uvs: null, colors: null, indices: null }, previous),
+      'Expected update flat geometry.'
+    );
     expect(suppliedUpdate.normals).toBe(supplied);
-    const nonindexedUpdate = updateFlatGeometry(
-      { positions: triangle, normals: null, uvs: null, colors: null, indices: null },
-      previous
-    )!;
+    const nonindexedUpdate = required(
+      updateFlatGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: null }, previous),
+      'Expected update flat geometry.'
+    );
     expect(nonindexedUpdate.indices).toBeNull();
     const indexed = new Uint32Array([0, 1, 2]);
-    const indexedUpdate = updateFlatGeometry(
-      { positions: triangle, normals: null, uvs: new Float32Array(6), colors: new Float32Array(12), indices: indexed },
-      previous
-    )!;
+    const indexedUpdate = required(
+      updateFlatGeometry(
+        {
+          positions: triangle,
+          normals: null,
+          uvs: new Float32Array(6),
+          colors: new Float32Array(12),
+          indices: indexed
+        },
+        previous
+      ),
+      'Expected update flat geometry.'
+    );
     expect(indexedUpdate.indices).toBeNull();
     expect(indexedUpdate.vertexCount).toBe(3);
-    const indexedWithoutAttributes = updateFlatGeometry(
-      { positions: triangle, normals: null, uvs: null, colors: null, indices: indexed },
-      previous
-    )!;
+    const indexedWithoutAttributes = required(
+      updateFlatGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: indexed }, previous),
+      'Expected update flat geometry.'
+    );
     expect(indexedWithoutAttributes.uvs).toBeNull();
     expect(indexedWithoutAttributes.colors).toBeNull();
   });
@@ -173,13 +196,16 @@ describe('mesh geometry processing', () => {
   });
 
   it('prepares each flat-geometry update shape and reuses synthesized attributes', async () => {
-    const previous = processMeshGeometry({
-      colors: null,
-      indices: null,
-      normals: null,
-      positions: triangle,
-      uvs: null
-    })!;
+    const previous = required(
+      processMeshGeometry({
+        colors: null,
+        indices: null,
+        normals: null,
+        positions: triangle,
+        uvs: null
+      }),
+      'Expected process mesh geometry.'
+    );
     const suppliedNormals = new Float32Array(triangle.length).fill(1);
     const supplied = await prepareFlatGeometryUpdate(
       { colors: null, indices: null, normals: suppliedNormals, positions: triangle, uvs: null },
@@ -234,17 +260,23 @@ describe('mesh geometry processing', () => {
   });
 
   it('reallocates synthesized attributes when previous geometry cannot be reused', () => {
-    const previous = processMeshGeometry({
-      colors: new Float32Array(12).fill(0.5),
-      indices: null,
-      normals: new Float32Array(triangle.length).fill(1),
-      positions: triangle,
-      uvs: new Float32Array(6).fill(0.25)
-    })!;
-    const updated = updateFlatGeometry(
-      { colors: null, indices: null, normals: previous.normals, positions: triangle, uvs: null },
-      previous
-    )!;
+    const previous = required(
+      processMeshGeometry({
+        colors: new Float32Array(12).fill(0.5),
+        indices: null,
+        normals: new Float32Array(triangle.length).fill(1),
+        positions: triangle,
+        uvs: new Float32Array(6).fill(0.25)
+      }),
+      'Expected process mesh geometry.'
+    );
+    const updated = required(
+      updateFlatGeometry(
+        { colors: null, indices: null, normals: previous.normals, positions: triangle, uvs: null },
+        previous
+      ),
+      'Expected update flat geometry.'
+    );
     expect(updated.uploadColors).not.toBe(previous.uploadColors);
     expect(updated.uploadUvs).not.toBe(previous.uploadUvs);
   });
@@ -261,7 +293,7 @@ describe('mesh geometry processing', () => {
         yields += 1;
       }
     };
-    const prepared = (await prepareMeshGeometry(source, context))!;
+    const prepared = required(await prepareMeshGeometry(source, context), 'Expected prepare mesh geometry.');
 
     expect(prepared).toEqual(processMeshGeometry(source));
     expect(yields).toBe(6);
@@ -270,7 +302,10 @@ describe('mesh geometry processing', () => {
     expect(prepared.uploadUvs.every(value => value === 0)).toBe(true);
 
     yields = 0;
-    const updated = (await prepareFlatGeometryUpdate(source, prepared, context))!;
+    const updated = required(
+      await prepareFlatGeometryUpdate(source, prepared, context),
+      'Expected prepare flat geometry update.'
+    );
     expect(updated.uploadColors).toBe(prepared.uploadColors);
     expect(updated.uploadUvs).toBe(prepared.uploadUvs);
     expect(updated.normals).not.toBe(prepared.normals);
@@ -292,7 +327,10 @@ describe('mesh geometry processing', () => {
       positions: triangle,
       uvs: new Float32Array(2)
     };
-    const previous = processMeshGeometry({ ...source, indices: new Uint32Array([0, 1, 2]) })!;
+    const previous = required(
+      processMeshGeometry({ ...source, indices: new Uint32Array([0, 1, 2]) }),
+      'Expected process mesh geometry.'
+    );
 
     await expect(prepareMeshGeometry(source, createSequencedContext(...checks))).resolves.toBeUndefined();
     await expect(

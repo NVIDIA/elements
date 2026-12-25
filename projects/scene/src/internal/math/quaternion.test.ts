@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import {
   multiplyQuaternions,
   normalizeQuaternion,
@@ -39,11 +40,17 @@ describe('quaternion math', () => {
 
   it('agrees for opposite quaternion signs and reverses with the conjugate', () => {
     for (let index = 0; index < 128; index += 1) {
-      const q = normalizeQuaternion([(index % 7) - 3, (index % 11) - 5, (index % 5) - 2, 1]);
+      const rotation = normalizeQuaternion([(index % 7) - 3, (index % 11) - 5, (index % 5) - 2, 1]);
       const vector = [index / 8, -3, index % 9] as const;
-      const rotated = rotateVectorByQuaternion(vector, q);
-      expectQuaternionCloseTo(rotateVectorByQuaternion(vector, [-q[0], -q[1], -q[2], -q[3]]), rotated);
-      expectQuaternionCloseTo(rotateVectorByQuaternion(rotated, [-q[0], -q[1], -q[2], q[3]]), vector);
+      const rotated = rotateVectorByQuaternion(vector, rotation);
+      expectQuaternionCloseTo(
+        rotateVectorByQuaternion(vector, [-rotation[0], -rotation[1], -rotation[2], -rotation[3]]),
+        rotated
+      );
+      expectQuaternionCloseTo(
+        rotateVectorByQuaternion(rotated, [-rotation[0], -rotation[1], -rotation[2], rotation[3]]),
+        vector
+      );
     }
   });
 

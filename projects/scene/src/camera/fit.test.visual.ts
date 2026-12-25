@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test } from 'vitest';
+
 import { visualRunner } from '@internals/vite';
-import type { Scene, SceneBounds } from '../scene/scene.js';
-import type { SceneCamera } from './camera.js';
 import type { SceneFrame } from '../frame/frame.js';
 import type { Vec3 } from '../index.js';
+import type { Scene, SceneBounds } from '../scene/scene.js';
+import type { SceneCamera } from './camera.js';
 
 interface FitFixture {
   readonly scene: Scene;
@@ -15,7 +16,7 @@ interface FitFixture {
   readonly bounds: SceneBounds;
   readonly centers: readonly Vec3[];
   readonly errors: readonly string[];
-  settle(): Promise<void>;
+  settle: () => Promise<void>;
 }
 
 declare global {

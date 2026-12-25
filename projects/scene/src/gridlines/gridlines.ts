@@ -50,7 +50,7 @@ const countConverter = {
  */
 export class SceneGridlines extends LitElement {
   /**
-   * Multiplies source alpha along the resolved frame chain. Defaults to 1.
+   * Multiplies source alpha along the resolved frame chain.
    * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
@@ -179,7 +179,7 @@ export class SceneGridlines extends LitElement {
     }
   }
 
-  #sampleColors = (): void => {
+  readonly #sampleColors = (): void => {
     if (!this.hasUpdated) return;
     const computed = scenePlatform.getComputedStyle(this);
     const color = resolveGridColor(computed, '--color');

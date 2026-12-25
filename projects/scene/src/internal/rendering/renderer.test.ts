@@ -2,19 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
-import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../records/layouts/codecs.js';
-import { identityMat4 } from '../math/mat4.js';
+
+import { required } from '@internals/testing';
+import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
+import { createLabelItem } from '../../../test/rendering.js';
+import { requiredAt } from '../../../test/values.js';
+import { type SceneGPUDevice, type SceneGPUDeviceLostInfo } from '../gpu/platform.js';
+import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
 import { setLabelLayerSource, takeLabelLayerRenderData } from '../layers/labels/layer-state.js';
 import type { MarkerBounds } from '../layers/markers/bounds.js';
 import type { VertexStreamIssue } from '../layers/streaming/vertex-stream.js';
-import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
+import { identityMat4 } from '../math/mat4.js';
+import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
+import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../records/layouts/codecs.js';
 import { createPickTargetDecoder } from './picking/renderer.js';
-import { SceneRenderer, parseComputedBackgroundColor } from './renderer.js';
-import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
-import { createLabelItem } from '../../../test/rendering.js';
-import { type SceneGPUDevice, type SceneGPUDeviceLostInfo } from '../gpu/platform.js';
 import type {
   LabelRenderItem,
   LineRenderItem,
@@ -23,6 +25,7 @@ import type {
   PointRenderItem,
   TriangleRenderItem
 } from './render-items.js';
+import { SceneRenderer, parseComputedBackgroundColor } from './renderer.js';
 
 describe(parseComputedBackgroundColor.name, () => {
   it('should convert computed sRGB channels to linear values while preserving alpha', () => {
@@ -332,7 +335,7 @@ describe(SceneRenderer.name, () => {
     gpu.device.queue.writeBuffer = (buffer, offset, data) => {
       writeBufferCalls += 1;
       if (writeBufferCalls === 2) throw new Error('primitive geometry upload failure');
-      originalWriteBuffer?.(buffer, offset, data);
+      originalWriteBuffer(buffer, offset, data);
     };
 
     expect(() => renderer.render([marker])).toThrow('primitive geometry upload failure');
@@ -671,7 +674,7 @@ describe(SceneRenderer.name, () => {
     const pickIds: number[] = [];
     const writeBuffer = gpu.device.queue.writeBuffer;
     gpu.device.queue.writeBuffer = (buffer, offset, values) => {
-      if (values instanceof Uint32Array && values.length === 1) pickIds.push(values[0]!);
+      if (values instanceof Uint32Array && values.length === 1) pickIds.push(requiredAt(values, 0));
       writeBuffer(buffer, offset, values);
     };
     gpu.mappedBytes[0] = 3;
@@ -1394,7 +1397,7 @@ describe(SceneRenderer.name, () => {
     renderer.render([{ ...marker, data: { ...marker.data, uploadRanges: [] } }]);
 
     const replacement = createRenderItem({ count: 8, kind: 'cube', layer: marker.layer, transparent: false });
-    writeMarker(replacement.data.bytes!, 7, { position: [42, 0, 0] });
+    writeMarker(required(replacement.data.bytes, 'Expected bytes.'), 7, { position: [42, 0, 0] });
     renderer.render([{ ...replacement, data: { ...replacement.data, count: 2 } }]);
     renderer.render([{ ...replacement, data: { ...replacement.data, uploadRanges: [] } }]);
 
@@ -2302,7 +2305,6 @@ describe(SceneRenderer.name, () => {
     gpu.device.createCommandEncoder = () => {
       const encoder = createCommandEncoder();
       const beginComputePass = encoder.beginComputePass;
-      if (!beginComputePass) return encoder;
       return {
         ...encoder,
         beginComputePass: () => {
@@ -3268,7 +3270,7 @@ function createObservedRenderer() {
   return {
     renderer: new SceneRenderer(requestRender),
     requestRender,
-    async waitForRenderRequest() {
+    waitForRenderRequest: async () => {
       await vi.waitFor(() => expect(requestRender).toHaveBeenCalled());
       requestRender.mockClear();
     }

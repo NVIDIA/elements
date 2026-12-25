@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { required } from '@internals/testing';
 import { createPartitionUniformResources, destroyPartitionUniformResources } from './partition-resources.js';
 
 describe('partition uniform resources', () => {
@@ -46,7 +48,7 @@ describe('partition uniform resources', () => {
       release
     };
     const resources = createPartitionUniformResources({
-      device: { createBuffer: () => uniforms.shift()! },
+      device: { createBuffer: () => required(uniforms.shift(), 'Expected uniform buffer.') },
       instance: lease,
       uniformLength: 40,
       uniformUsage: 0x48

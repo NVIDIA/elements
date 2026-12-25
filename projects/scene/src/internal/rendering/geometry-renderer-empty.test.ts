@@ -2,17 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { getMock } from '../../../test/mocks.js';
 import { createGpu, createMarkerItem } from '../../../test/rendering.js';
-import type { PrimitiveKind } from '../math/primitive-geometry.js';
+import { LineVertexBuffer } from '../layers/lines/buffer.js';
+import type { LineTopology } from '../layers/lines/data.js';
 import type { MarkerBuffer } from '../layers/markers/buffer.js';
-import {
-  ArrowBuffer,
-  ConeBuffer,
-  CubeBuffer,
-  CylinderBuffer,
-  PyramidBuffer,
-  SphereBuffer
-} from '../layers/markers/semantic-buffer.js';
 import {
   getLayerInstances,
   publishLayerInstances,
@@ -21,10 +16,15 @@ import {
   setLayerInstances,
   takeMarkerLayerRenderData
 } from '../layers/markers/layer-state.js';
+import {
+  ArrowBuffer,
+  ConeBuffer,
+  CubeBuffer,
+  CylinderBuffer,
+  PyramidBuffer,
+  SphereBuffer
+} from '../layers/markers/semantic-buffer.js';
 import { PointBuffer } from '../layers/points/buffer.js';
-import { LineVertexBuffer } from '../layers/lines/buffer.js';
-import type { LineTopology } from '../layers/lines/data.js';
-import { TriangleVertexBuffer } from '../layers/triangles/buffer.js';
 import {
   getStreamingLayerSource,
   publishStreamingLayer,
@@ -33,7 +33,9 @@ import {
   setStreamingLayerSource,
   takeStreamingLayerRenderData
 } from '../layers/streaming/layer-state.js';
+import { TriangleVertexBuffer } from '../layers/triangles/buffer.js';
 import { identityMat4 } from '../math/mat4.js';
+import type { PrimitiveKind } from '../math/primitive-geometry.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
 import type { AnyPackedRecordSource, ScenePublishOptions } from '../records/packed-record-source.js';
 import { GeometryRenderer, type GeometryDevice } from './geometry-renderer.js';
@@ -87,8 +89,8 @@ describe('empty geometry sources', () => {
       expect(empty.data).toMatchObject({ count: 0, ready: true });
       expect(empty.data.bytes?.byteLength).toBe(fixture.source.capacity * fixture.stride);
       renderer.prepare([empty], identityMat4());
-      expect(gpu.device.createBuffer).not.toHaveBeenCalled();
-      expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+      expect(getMock(gpu.device, 'createBuffer')).not.toHaveBeenCalled();
+      expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
 
       const sibling = createMarkerItem();
       const peer = { ...sibling, data: { ...sibling.data, uploadRanges: [] } };
@@ -113,15 +115,15 @@ describe('empty geometry sources', () => {
 
       fixture.source.setCount(0);
       fixture.publish({ count: 0 });
-      vi.mocked(gpu.device.createBuffer).mockClear();
-      vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+      getMock(gpu.device, 'createBuffer').mockClear();
+      getMock(gpu.device.queue, 'writeBuffer').mockClear();
       gpu.pass.draw.mockClear();
       gpu.pass.drawIndexed.mockClear();
       const shrunk = [fixture.take(), peer];
       renderer.prepare(shrunk, identityMat4());
       renderer.drawItems(gpu.pass, shrunk, false);
-      expect(gpu.device.createBuffer).not.toHaveBeenCalled();
-      expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+      expect(getMock(gpu.device, 'createBuffer')).not.toHaveBeenCalled();
+      expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
       expect(instance?.destroy).toHaveBeenCalledTimes(retainsStorage ? 0 : 1);
       expect(gpu.pass.draw).not.toHaveBeenCalled();
       expect(gpu.pass.drawIndexed).toHaveBeenCalledOnce();
@@ -130,7 +132,7 @@ describe('empty geometry sources', () => {
       fixture.publish({ count: 0, start: fixture.activeCount });
       const regrown = [fixture.take(), peer];
       renderer.prepare(regrown, identityMat4());
-      if (retainsStorage) expect(gpu.device.createBuffer).not.toHaveBeenCalled();
+      if (retainsStorage) expect(getMock(gpu.device, 'createBuffer')).not.toHaveBeenCalled();
       gpu.pass.draw.mockClear();
       gpu.pass.drawIndexed.mockClear();
       renderer.drawItems(gpu.pass, regrown, false);
@@ -138,11 +140,9 @@ describe('empty geometry sources', () => {
       expect(regrown[0]?.data).toMatchObject({ count: fixture.activeCount, ready: true });
       expect(fixture.getSource()).toBe(fixture.source);
       expect(
-        vi
-          .mocked(gpu.device.queue.writeBuffer)
-          .mock.calls.some(
-            ([, , bytes]) => bytes instanceof Uint8Array && bytes.byteLength === fixture.activeCount * fixture.stride
-          )
+        getMock(gpu.device.queue, 'writeBuffer').mock.calls.some(
+          ([, , bytes]) => bytes instanceof Uint8Array && bytes.byteLength === fixture.activeCount * fixture.stride
+        )
       ).toBe(true);
       expect(gpu.buffers.every(buffer => buffer.size > 0)).toBe(true);
       renderer.disconnect();
@@ -171,11 +171,11 @@ describe('empty geometry sources', () => {
       fixture.limit(1);
       const restored = fixture.take();
       expect(restored.data.uploadRanges).toEqual([]);
-      vi.mocked(gpu.device.queue.writeBuffer).mockClear();
+      getMock(gpu.device.queue, 'writeBuffer').mockClear();
       renderer.prepare([restored], identityMat4());
-      const upload = vi
-        .mocked(gpu.device.queue.writeBuffer)
-        .mock.calls.find(([, , bytes]) => bytes instanceof Uint8Array)?.[2];
+      const upload = getMock(gpu.device.queue, 'writeBuffer').mock.calls.find(
+        ([, , bytes]) => bytes instanceof Uint8Array
+      )?.[2];
       if (!upload) throw new Error('Expected a regrown instance upload.');
       expect(new DataView(upload.buffer, upload.byteOffset, upload.byteLength).getFloat32(0, true)).toBe(0.25);
     }
@@ -193,8 +193,8 @@ describe('empty geometry sources', () => {
     const fixture = create();
     fixture.publish({ count: 0 });
     renderer.prepare([fixture.take()], identityMat4());
-    expect(gpu.device.createBuffer).not.toHaveBeenCalled();
-    expect(gpu.device.queue.writeBuffer).not.toHaveBeenCalled();
+    expect(getMock(gpu.device, 'createBuffer')).not.toHaveBeenCalled();
+    expect(getMock(gpu.device.queue, 'writeBuffer')).not.toHaveBeenCalled();
     expect(() => fixture.source.add()).toThrow(RangeError);
     expect(() => fixture.source.setCount(1)).toThrow(RangeError);
   });
@@ -239,8 +239,8 @@ describe('empty geometry sources', () => {
       const fail = () => {
         throw error;
       };
-      if (operation === 'allocation') vi.mocked(gpu.device.createBuffer).mockImplementationOnce(fail);
-      else vi.mocked(gpu.device.queue.writeBuffer).mockImplementationOnce(fail);
+      if (operation === 'allocation') getMock(gpu.device, 'createBuffer').mockImplementationOnce(fail);
+      else getMock(gpu.device.queue, 'writeBuffer').mockImplementationOnce(fail);
       fixture.source.add();
       fixture.publish();
       expect(() => renderer?.prepare([fixture.take()], identityMat4())).toThrow(error);

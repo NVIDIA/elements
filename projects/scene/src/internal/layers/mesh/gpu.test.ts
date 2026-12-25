@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+
+import { required } from '@internals/testing';
+import { getMock } from '../../../../test/mocks.js';
+import { restoreScenePlatform } from '../../../../test/platform.js';
 import { createGpu, createMeshItem } from '../../../../test/rendering.js';
+import { requiredAt } from '../../../../test/values.js';
 import type { SceneGPUCommandEncoder } from '../../gpu/platform.js';
 import { scenePlatform } from '../../gpu/platform.js';
 import { identityMat4 } from '../../math/mat4.js';
 import { MeshGPUCompiler, meshGPUIsEligible, sameMeshGPUTopology } from './gpu.js';
+import type { MeshRenderData } from './render-data.js';
 import { MeshRenderer } from './renderer.js';
 import { destroyMeshGeometryResources } from './resources.js';
-import type { MeshRenderData } from './render-data.js';
-import { restoreScenePlatform } from '../../../../test/platform.js';
 
 function createCompiler() {
   const gpu = createGpu();
@@ -21,7 +25,7 @@ function createCompiler() {
     ...device.createCommandEncoder(),
     beginComputePass: vi.fn(() => computePass)
   };
-  return { ...gpu, compiler, device, encoder, computePass, writes: vi.mocked(device.queue.writeBuffer) };
+  return { ...gpu, compiler, device, encoder, computePass, writes: getMock(device.queue, 'writeBuffer') };
 }
 
 function source(): MeshRenderData {
@@ -49,7 +53,7 @@ describe('GPU flat mesh preparation', () => {
     expect(gpu.computePass.dispatchWorkgroups).toHaveBeenCalledExactlyOnceWith(1, 1);
     expect(state.pending).toBe(0);
     gpu.compiler.encode(gpu.encoder, [state]);
-    expect(gpu.encoder.beginComputePass).toHaveBeenCalledOnce();
+    expect(getMock(gpu.encoder, 'beginComputePass')).toHaveBeenCalledOnce();
     gpu.compiler.destroy(state);
     destroyMeshGeometryResources(state.geometry);
     for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledOnce();
@@ -63,14 +67,14 @@ describe('GPU flat mesh preparation', () => {
     gpu.writes.mockClear();
     const updated = {
       ...first,
-      positions: first.positions!.slice(),
+      positions: required(first.positions, 'Expected positions.').slice(),
       geometryVersions: { ...first.geometryVersions, positions: 1 },
       geometryUploadBaseVersions: { positions: 0 },
       geometryUploadRanges: [{ attribute: 'positions' as const, offset: 12, size: 12 }]
     };
     gpu.compiler.update(state, updated);
     expect(gpu.writes.mock.calls.map(([, offset, data]) => [offset, data.byteLength])).toEqual([[12, 12]]);
-    expect(gpu.writes.mock.calls[0]![0]).toBe(state.inputs.positions);
+    expect(requiredAt(gpu.writes.mock.calls, 0)[0]).toBe(state.inputs.positions);
     expect(state.pending).toBe(1);
     expect(gpu.buffers).toHaveLength(9);
     gpu.compiler.update(state, updated);
@@ -84,7 +88,7 @@ describe('GPU flat mesh preparation', () => {
     gpu.writes.mockClear();
     gpu.compiler.update(state, {
       ...first,
-      positions: first.positions!.slice(),
+      positions: required(first.positions, 'Expected positions.').slice(),
       geometryVersions: { ...first.geometryVersions, positions: 2 },
       geometryUploadBaseVersions: { positions: 1 },
       geometryUploadRanges: [{ attribute: 'positions', offset: 12, size: 12 }]
@@ -106,7 +110,7 @@ describe('GPU flat mesh preparation', () => {
     });
     gpu.compiler.encode(gpu.encoder, [state]);
     expect(gpu.writes).not.toHaveBeenCalled();
-    expect(gpu.encoder.beginComputePass).toHaveBeenCalledOnce();
+    expect(getMock(gpu.encoder, 'beginComputePass')).toHaveBeenCalledOnce();
   });
 
   it('retains pending work if no compute pass is available', () => {
@@ -166,7 +170,7 @@ describe('GPU flat mesh preparation', () => {
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('rolls back acquired buffers when allocation %s fails', index => {
     const gpu = createCompiler();
     const allocate = vi.mocked(gpu.device.createBuffer);
-    const original = allocate.getMockImplementation()!;
+    const original = required(allocate.getMockImplementation(), 'Expected get mock implementation.');
     allocate.mockImplementation(descriptor => {
       if (gpu.buffers.length === index - 1) throw new Error('allocation');
       return original(descriptor);

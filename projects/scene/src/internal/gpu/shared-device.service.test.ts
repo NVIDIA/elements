@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { getMock } from '../../../test/mocks.js';
+import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
 import type { SceneGPUAdapter, SceneGPUDevice, SceneGPUDeviceLostInfo } from './platform.js';
 import { sharedDeviceService, type SharedDeviceListener } from './shared-device.service.js';
-import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
 
 describe('sharedDeviceService', () => {
   afterEach(() => {
@@ -24,12 +26,12 @@ describe('sharedDeviceService', () => {
 
     const first = sharedDeviceService.acquire();
     await expect(first).rejects.toThrow('request failed');
-    expect(adapter.requestDevice).toHaveBeenCalledOnce();
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledOnce();
 
     const second = sharedDeviceService.acquire();
     expect(second).not.toBe(first);
     await expect(second).resolves.toMatchObject({ device, format: 'bgra8unorm' });
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
   });
 
   it('destroys superseded devices and keeps the newer generation active', async () => {
@@ -50,12 +52,12 @@ describe('sharedDeviceService', () => {
     const staleDevice = createFakeDevice();
     firstRequest.resolve(staleDevice);
     await expect(superseded).rejects.toMatchObject({ name: 'AbortError' });
-    expect(staleDevice.destroy).toHaveBeenCalledOnce();
+    expect(getMock(staleDevice, 'destroy')).toHaveBeenCalledOnce();
 
     const currentDevice = createFakeDevice();
     secondRequest.resolve(currentDevice);
     await expect(current).resolves.toMatchObject({ device: currentDevice, format: 'bgra8unorm' });
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
   });
 
   it('ignores loss notifications from stale devices after a newer device is active', async () => {
@@ -78,11 +80,11 @@ describe('sharedDeviceService', () => {
     staleDevice.lose({ message: 'stale loss', reason: 'unknown' });
     await Promise.resolve();
 
-    expect(listener.deviceLost).not.toHaveBeenCalled();
-    expect(listener.deviceRecovered).not.toHaveBeenCalled();
-    expect(listener.recoveryFailed).not.toHaveBeenCalled();
+    expect(getMock(listener, 'deviceLost')).not.toHaveBeenCalled();
+    expect(getMock(listener, 'deviceRecovered')).not.toHaveBeenCalled();
+    expect(getMock(listener, 'recoveryFailed')).not.toHaveBeenCalled();
     await expect(sharedDeviceService.acquire()).resolves.toMatchObject({ device: currentDevice });
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
   });
 
   it('resumes blocked recovery for the listeners that were already subscribed when reconnect starts', async () => {
@@ -108,15 +110,15 @@ describe('sharedDeviceService', () => {
     await sharedDeviceService.acquire();
     now = 1_500;
     firstDevice.lose({ message: 'first loss', reason: 'unknown' });
-    await vi.waitFor(() => expect(retainedA.deviceRecovered).toHaveBeenCalledTimes(1));
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
-    expect(retainedB.deviceRecovered).toHaveBeenCalledTimes(1);
-    expect(reconnecting.deviceRecovered).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(getMock(retainedA, 'deviceRecovered')).toHaveBeenCalledTimes(1));
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
+    expect(getMock(retainedB, 'deviceRecovered')).toHaveBeenCalledTimes(1);
+    expect(getMock(reconnecting, 'deviceRecovered')).toHaveBeenCalledTimes(1);
 
     now = 2_000;
     secondDevice.lose({ message: 'second loss', reason: 'unknown' });
-    await vi.waitFor(() => expect(retainedA.deviceLost).toHaveBeenCalledTimes(2));
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(getMock(retainedA, 'deviceLost')).toHaveBeenCalledTimes(2));
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
 
     unsubscribeReconnecting();
     const lateSubscriber = createListener();
@@ -124,11 +126,11 @@ describe('sharedDeviceService', () => {
     sharedDeviceService.subscribe(lateSubscriber);
 
     await expect(recovery).resolves.toMatchObject({ device: thirdDevice, format: 'bgra8unorm' });
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(3);
-    expect(retainedA.deviceRecovered).toHaveBeenCalledTimes(2);
-    expect(retainedB.deviceRecovered).toHaveBeenCalledTimes(2);
-    expect(reconnecting.deviceRecovered).toHaveBeenCalledTimes(1);
-    expect(lateSubscriber.deviceRecovered).not.toHaveBeenCalled();
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(3);
+    expect(getMock(retainedA, 'deviceRecovered')).toHaveBeenCalledTimes(2);
+    expect(getMock(retainedB, 'deviceRecovered')).toHaveBeenCalledTimes(2);
+    expect(getMock(reconnecting, 'deviceRecovered')).toHaveBeenCalledTimes(1);
+    expect(getMock(lateSubscriber, 'deviceRecovered')).not.toHaveBeenCalled();
   });
 
   it('does not broadcast on a healthy reconnect and resets the rapid-loss window', async () => {
@@ -150,19 +152,22 @@ describe('sharedDeviceService', () => {
     await sharedDeviceService.acquire();
     now = 1_500;
     firstDevice.lose({ message: 'first loss', reason: 'unknown' });
-    await vi.waitFor(() => expect(listener.deviceRecovered).toHaveBeenCalledTimes(1));
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(getMock(listener, 'deviceRecovered')).toHaveBeenCalledTimes(1));
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
 
     const healthyReconnect = await sharedDeviceService.resumeRecoveryAfterReconnect();
     expect(healthyReconnect).toMatchObject({ device: secondDevice, format: 'bgra8unorm' });
-    expect(listener.deviceRecovered).toHaveBeenCalledTimes(1);
+    expect(getMock(listener, 'deviceRecovered')).toHaveBeenCalledTimes(1);
 
     now = 2_000;
     secondDevice.lose({ message: 'second loss', reason: 'unknown' });
-    await vi.waitFor(() => expect(adapter.requestDevice).toHaveBeenCalledTimes(3));
-    await vi.waitFor(() => expect(listener.deviceRecovered).toHaveBeenCalledTimes(2));
-    expect(listener.deviceRecovered).toHaveBeenLastCalledWith({ device: thirdDevice, format: 'bgra8unorm' });
-    expect(listener.recoveryFailed).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(getMock(listener, 'deviceRecovered')).toHaveBeenCalledTimes(2));
+    expect(getMock(listener, 'deviceRecovered')).toHaveBeenLastCalledWith({
+      device: thirdDevice,
+      format: 'bgra8unorm'
+    });
+    expect(getMock(listener, 'recoveryFailed')).not.toHaveBeenCalled();
   });
 
   it('notifies listeners when recovery fails after device loss', async () => {
@@ -181,9 +186,9 @@ describe('sharedDeviceService', () => {
     await sharedDeviceService.acquire();
     firstDevice.lose({ message: 'device lost', reason: 'unknown' });
 
-    await vi.waitFor(() => expect(listener.recoveryFailed).toHaveBeenCalledWith(recoveryError));
-    expect(listener.deviceRecovered).not.toHaveBeenCalled();
-    expect(adapter.requestDevice).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(getMock(listener, 'recoveryFailed')).toHaveBeenCalledWith(recoveryError));
+    expect(getMock(listener, 'deviceRecovered')).not.toHaveBeenCalled();
+    expect(getMock(adapter, 'requestDevice')).toHaveBeenCalledTimes(2);
   });
 });
 

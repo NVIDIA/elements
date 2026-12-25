@@ -3,20 +3,21 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { BODY_DUAL_SOURCE, SHAPE_TYPE } from '../internal/diagnostics/errors.js';
-import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
-import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
-import type { Quaternion, Vec3 } from '../internal/math/types.js';
-import type { RGBA } from '../internal/color/types.js';
-import type { SceneErrorDetail } from '../scene/scene.js';
-import { compileShapes, type BodyShape } from '../internal/layers/body/compile.js';
-import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { SceneBody } from './body.js';
-import { SceneShape } from './shape.js';
-import './define.js';
+
+import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
+import type { RGBA } from '../internal/color/types.js';
+import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
+import { BODY_DUAL_SOURCE, SHAPE_TYPE } from '../internal/diagnostics/errors.js';
+import { compileShapes, type BodyShape } from '../internal/layers/body/compile.js';
+import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
+import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
+import type { Quaternion, Vec3 } from '../internal/math/types.js';
+import type { SceneErrorDetail } from '../scene/scene.js';
+import { SceneBody } from './body.js';
+import './define.js';
+import { SceneShape } from './shape.js';
 
 describe(SceneBody.metadata.tag, () => {
   let fixture: HTMLElement | undefined;
@@ -27,7 +28,7 @@ describe(SceneBody.metadata.tag, () => {
 
   it('automatically publishes large assigned geometry after scheduled completion', async () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
-    const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+    const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
     const before = takeBodyLayerRenderData(body);
     const geometry: BodyShape[] = Array.from({ length: 128 }, () => ({ type: 'cube' }));
     let release = () => {};
@@ -50,12 +51,15 @@ describe(SceneBody.metadata.tag, () => {
 
   it('resolves published geometry when its render notification starts another assignment', async () => {
     fixture = await createFixture(html`<nve-scene><nve-scene-body></nve-scene-body></nve-scene>`);
-    const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+    const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
     const geometry: BodyShape[] = Array.from({ length: 128 }, () => ({ type: 'cube' }));
     const replacement: BodyShape[] = [{ type: 'sphere' }];
-    const unregister = registerSceneRenderNotifications(body.parentElement!, () => {
-      if (body.geometry === geometry) body.geometry = replacement;
-    });
+    const unregister = registerSceneRenderNotifications(
+      required(body.parentElement, 'Expected parent element.'),
+      () => {
+        if (body.geometry === geometry) body.geometry = replacement;
+      }
+    );
     try {
       body.geometry = geometry;
       await body.loadComplete;
@@ -69,7 +73,7 @@ describe(SceneBody.metadata.tag, () => {
     'cancels obsolete body work on %s without overwriting accepted geometry',
     async action => {
       fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
-      const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+      const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
       let release = () => {};
       configureSceneTesting({
         yieldForPreparation: () =>
@@ -97,7 +101,7 @@ describe(SceneBody.metadata.tag, () => {
 
   it('keeps accepted geometry after scheduled validation fails', async () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
-    const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+    const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
     const accepted = body.geometry;
     const before = takeBodyLayerRenderData(body);
     configureSceneTesting({ yieldForPreparation: async () => {} });
@@ -112,7 +116,7 @@ describe(SceneBody.metadata.tag, () => {
 
   it('schedules large declarative bodies and includes compilation in loadComplete', async () => {
     fixture = await createFixture(html`<nve-scene-body></nve-scene-body>`);
-    const body = fixture.querySelector<SceneBody>(SceneBody.metadata.tag)!;
+    const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
     configureSceneTesting({ yieldForPreparation: async () => {} });
     body.append(...Array.from({ length: 128 }, () => document.createElement('nve-scene-shape')));
     await elementIsStable(body);
@@ -148,7 +152,12 @@ describe(SceneBody.metadata.tag, () => {
   it('exposes the complete compiled declarative planar geometry', async () => {
     fixture = await createFixture(
       html`<nve-scene-body>
-        <nve-scene-shape type="cone" position="[1,2,3]" orientation="[0,0,1,0]" scale="[2,3,4]" color="#4080c0"></nve-scene-shape>
+        <nve-scene-shape
+          type="cone"
+          position="[1,2,3]"
+          orientation="[0,0,1,0]"
+          scale="[2,3,4]"
+          color="#4080c0"></nve-scene-shape>
       </nve-scene-body>`
     );
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
@@ -326,7 +335,9 @@ describe(SceneBody.metadata.tag, () => {
 
   it('skips invalid declarative shapes once per error episode and recovers their siblings', async () => {
     fixture = await createFixture(
-      html`<nve-scene-body><nve-scene-shape type="cube"></nve-scene-shape><nve-scene-shape type="cube"></nve-scene-shape></nve-scene-body>`
+      html`<nve-scene-body
+        ><nve-scene-shape type="cube"></nve-scene-shape><nve-scene-shape type="cube"></nve-scene-shape
+      ></nve-scene-body>`
     );
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
     const bad = body.querySelectorAll('nve-scene-shape')[1] as HTMLElement;

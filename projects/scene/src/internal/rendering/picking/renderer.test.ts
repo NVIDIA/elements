@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { getMock } from '../../../../test/mocks.js';
 import {
   createGpu,
   createLabelItem,
@@ -76,7 +78,7 @@ describe('PickRenderer', () => {
     canvas.width = canvas.height = 8;
     renderer.initialize(canvas, gpu.device);
     renderer.updateFrame({ frameGeneration: 1, items: [createMarkerItem()], projection: identityMat4() });
-    vi.mocked(gpu.device.queue.submit).mockImplementationOnce(() => renderer?.disconnect());
+    getMock(gpu.device.queue, 'submit').mockImplementationOnce(() => renderer?.disconnect());
     expect(await renderer.pick({ canvas, clientX: 0, clientY: 0, pixelX: 0, pixelY: 0 })).toBeNull();
     for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledTimes(1);
   });
