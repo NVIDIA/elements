@@ -66,7 +66,7 @@
   "dependencies": {
     "@nvidia-elements/lint": "workspace:^",
     "@nvidia-elements/themes": "workspace:^",
-    "@pnpm/catalogs.config": "0.1.2",
+    "@pnpm/catalogs.config": "1100.0.11",
     "@pnpm/exportable-manifest": "7.0.7",
     "@pnpm/read-project-manifest": "6.0.10",
     "@pnpm/workspace.read-manifest": "2.2.2",

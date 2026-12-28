@@ -1130,8 +1130,8 @@ importers:
         specifier: workspace:^
         version: link:../../lint
       '@pnpm/catalogs.config':
-        specifier: 0.1.2
-        version: 0.1.2
+        specifier: 1100.0.11
+        version: 1100.0.11
       '@pnpm/exportable-manifest':
         specifier: 7.0.7
         version: 7.0.7
@@ -1585,8 +1585,8 @@ importers:
         specifier: workspace:^
         version: link:../themes
       '@pnpm/catalogs.config':
-        specifier: 0.1.2
-        version: 0.1.2
+        specifier: 1100.0.11
+        version: 1100.0.11
       '@pnpm/exportable-manifest':
         specifier: 7.0.7
         version: 7.0.7
@@ -6221,9 +6221,9 @@ packages:
   '@paulirish/trace_engine@0.0.70':
     resolution: {integrity: sha512-SRU889JvATSt1Xd2VYFhOVUPtcsHh/0zy09MQaCJX5eHta46/vGH4uPnnlivI3dvKXOS9xy8ZRlOaXdXt8qlAA==}
 
-  '@pnpm/catalogs.config@0.1.2':
-    resolution: {integrity: sha512-J/kjJ1LPDt1QKycZhrYLDxuiSqphEVmjLAHRQBPgY4yvk7TOo0ZLSG5K1fO7gnD4J5ysWWQvCyYnaQ8NQOiDLg==}
-    engines: {node: '>=18.12'}
+  '@pnpm/catalogs.config@1100.0.11':
+    resolution: {integrity: sha512-PUR3uWgKIDV5Px2trO5RSeqHOYy5vsm+DmyXcKSOaNkmufKy2PhoAJ4tOkSs55wOZRWwquNjZrSdJJVMFwXiSA==}
+    engines: {node: '>=22.13'}
 
   '@pnpm/catalogs.protocol-parser@0.1.0':
     resolution: {integrity: sha512-T3WvT+IBHsoDwv8RBQo3b+SBnXTQMpHZ1Yo7tJWcImBzrkuc4eP7KYB/yGP240PNgyrvCTrnuImRX9MNZD5flg==}
@@ -6240,6 +6240,14 @@ packages:
   '@pnpm/constants@10.0.0':
     resolution: {integrity: sha512-dxIXcW1F1dxIGfye2JXE7Q8WVwYB0axVzdBOkvE1WKIVR4xjB8e6k/Dkjo7DpbyfW5Vu2k21p6dyM32YLSAWoQ==}
     engines: {node: '>=18.12'}
+
+  '@pnpm/constants@1102.0.1':
+    resolution: {integrity: sha512-vLulGZ3iRt6kHcwbGYckrUF2Rd18nfGtpFjyRgbKmEyxLcZmFTBOWKFZSEyS3VVnxFEI7bTPNOGmRC0lD4U1qg==}
+    engines: {node: '>=22.13'}
+
+  '@pnpm/error@1100.2.3':
+    resolution: {integrity: sha512-UNdOlAlv26PuLzlW6Dzr6MlcCzSLTAuAVSX1QlSNTlWaHdqQWm/iEpa5HuZXGZPxpfOGQajn7/GBuDDEhqCyGQ==}
+    engines: {node: '>=22.13'}
 
   '@pnpm/error@6.0.3':
     resolution: {integrity: sha512-OIYhG7HQh4zUFh2s8/6bp7glVRjNxms7bpzXVOLV7pyRa+rSYFmqJ8zDsBC64k58nuaxS85Ip+SCDjFxsFGeOg==}
@@ -18107,9 +18115,9 @@ snapshots:
     dependencies:
       third-party-web: 0.30.0
 
-  '@pnpm/catalogs.config@0.1.2':
+  '@pnpm/catalogs.config@1100.0.11':
     dependencies:
-      '@pnpm/error': 6.0.3
+      '@pnpm/error': 1100.2.3
 
   '@pnpm/catalogs.protocol-parser@0.1.0': {}
 
@@ -18121,6 +18129,12 @@ snapshots:
   '@pnpm/config.env-replace@1.1.0': {}
 
   '@pnpm/constants@10.0.0': {}
+
+  '@pnpm/constants@1102.0.1': {}
+
+  '@pnpm/error@1100.2.3':
+    dependencies:
+      '@pnpm/constants': 1102.0.1
 
   '@pnpm/error@6.0.3':
     dependencies:
