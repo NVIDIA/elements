@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { Registration } from '../../structures/registration.js';
 import type { CameraElement } from './configuration.js';
 
 /** Origin of a reactive camera-property write. */
@@ -49,47 +50,18 @@ export class CameraInputTracking<Property extends string> {
   }
 }
 
-const cameraInputs = new WeakMap<object, CameraInputTracking<string>>();
+const cameraInputs = new Registration<object, CameraInputTracking<string>>(
+  'Camera input tracking has not been registered.'
+);
 
 /** Installs private assignment tracking for one camera element. */
 export function registerCameraInput(camera: CameraElement): void {
   cameraInputs.set(camera, new CameraInputTracking());
 }
 
-/** Applies an attribute write without treating it as authored property intent. */
-export function applyCameraInputAttribute(options: {
-  readonly apply: () => void;
-  readonly camera: object;
-  readonly present: boolean;
-  readonly property: string;
-}): void {
-  getCameraInput(options.camera).applyAttribute(options.property, options.present, options.apply);
-}
-
-/** Applies an internal navigation write without changing authored intent. */
-export function applyCameraInputRuntimeWrite(camera: object, apply: () => void): void {
-  getCameraInput(camera).applyRuntimeWrite(apply);
-}
-
-/** Returns whether an author explicitly selected a camera property. */
-export function cameraInputIsExplicit(camera: object, property: string): boolean {
-  return getCameraInput(camera).isExplicit(property);
-}
-
-/** Returns the private revision used to invalidate normalized contributions. */
-export function getCameraInputRevision(camera: object): number {
-  return getCameraInput(camera).revision;
-}
-
-/** Records a public property assignment and returns whether it changed author intent. */
-export function recordCameraInputAssignment(camera: object, property: string): boolean {
-  return getCameraInput(camera).recordAssignment(property);
-}
-
-function getCameraInput(camera: object): CameraInputTracking<string> {
-  const input = cameraInputs.get(camera);
-  if (!input) throw new TypeError('Camera input tracking has not been registered.');
-  return input;
+/** Checked access to the assignment history shared by a camera and its controller. */
+export function cameraInput(camera: object): CameraInputTracking<string> {
+  return cameraInputs.require(camera);
 }
 
 /** Identifies camera elements registered by this package. */

@@ -8,7 +8,7 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
 import type { RGBA } from '../internal/color/types.js';
 import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
-import { BODY_DUAL_SOURCE, SHAPE_TYPE } from '../internal/diagnostics/errors.js';
+import { SHAPE_TYPE } from '../internal/diagnostics/errors.js';
 import { compileShapes, type BodyShape } from '../internal/layers/body/compile.js';
 import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
@@ -238,7 +238,7 @@ describe(SceneBody.metadata.tag, () => {
     body.geometry = shapes;
     body.geometry = shapes;
     await elementIsStable(body);
-    const dualSource = () => warnings.filter(event => event.detail.code === BODY_DUAL_SOURCE);
+    const dualSource = () => warnings.filter(event => event.detail.code === 'body-dual-source');
     expect(dualSource()).toHaveLength(0);
     expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(shapes).positions);
     expect(takeMarkerLayerRenderData(body)).toMatchObject({ count: 1, ready: true });

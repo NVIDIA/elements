@@ -7,6 +7,7 @@ import baseConfig from '../internals/vite/src/plugins/cem.config.mjs';
 
 // Analyze shared hosts so public layers retain inherited properties, methods, and events.
 const inheritedApiSources = new Set([
+  resolve('src/internal/layers/layer-element.ts'),
   resolve('src/internal/layers/markers/layer-element.ts'),
   resolve('src/internal/layers/streaming/layer-element.ts')
 ]);

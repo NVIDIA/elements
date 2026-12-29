@@ -26,7 +26,6 @@ export class ByteTransferIndex {
   readonly #entries: readonly IndexedSpan[];
   readonly #sorted: readonly IndexedSpan[];
   readonly #subtreeEnds: Float64Array;
-  readonly #sourceOrdered: boolean;
   readonly #maximumEnd: number;
 
   constructor(spans: readonly ByteTransferSpan[]) {
@@ -35,11 +34,10 @@ export class ByteTransferIndex {
       (entry, index) => index === 0 || entry.sourceOffset >= readInBounds(entries, index - 1).sourceOffset
     );
     this.#entries = entries;
-    this.#sourceOrdered = sourceOrdered;
     this.#maximumEnd = entries.reduce((end, entry) => Math.max(end, entry.end), 0);
     this.#sorted = sourceOrdered
       ? entries
-      : entries.slice().sort((left, right) => left.sourceOffset - right.sourceOffset || left.ordinal - right.ordinal);
+      : entries.slice().sort((left, right) => left.sourceOffset - right.sourceOffset);
     this.#subtreeEnds = new Float64Array(entries.length > LINEAR_SPAN_LIMIT ? entries.length : 0);
     if (this.#subtreeEnds.length > 0) this.#build(0, entries.length);
   }
@@ -58,7 +56,7 @@ export class ByteTransferIndex {
       for (const entry of this.#entries) visit(entry.target, entry.sourceOffset, entry.targetOffset, entry.size);
     } else if (this.#entries.length <= LINEAR_SPAN_LIMIT) {
       for (const entry of this.#entries) visitIntersection(entry, offset, end, visit);
-    } else if (this.#sourceOrdered) {
+    } else if (this.#sorted === this.#entries) {
       this.#visit(0, this.#sorted.length, offset, end, visit);
     } else {
       const matches: IndexedSpan[] = [];

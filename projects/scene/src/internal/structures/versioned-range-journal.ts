@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { assertRangeInterval, type RangeInterval } from './range-interval.js';
+import { appendRange, areRangesNormalized, type RangeInterval } from './range-interval.js';
 import { RangeSet } from './range-set.js';
 
 export interface VersionedRangeSnapshot {
@@ -20,47 +20,45 @@ const COMPACT_AFTER_RANGES = 256;
 
 /** Stores one covered version window and a conservative byte-range union. */
 export class VersionedRangeJournal {
-  readonly #ranges = new RangeSet();
-  #baseVersion?: number;
-  #version?: number;
+  #window?: { baseVersion: number; version: number; ranges: RangeSet; unmerged: number };
   #snapshot?: VersionedRangeSnapshot;
-  #unmergedRanges = 0;
 
   /** Extends continuous history or starts a new window after a gap. Invalid records leave the journal unchanged. */
   record(change: VersionedRangeSnapshot): void {
     validateWindow(change);
-    if (this.#version !== undefined && change.version < this.#version) {
+    const current = this.#window;
+    if (current && change.version < current.version)
       throw new RangeError('Range journal versions must not move backwards.');
+    const window =
+      current && change.baseVersion <= current.version
+        ? current
+        : { baseVersion: change.baseVersion, version: change.version, ranges: new RangeSet(), unmerged: 0 };
+    window.ranges.addAll(change.ranges);
+    window.baseVersion = Math.min(window.baseVersion, change.baseVersion);
+    window.version = change.version;
+    window.unmerged += change.ranges.length;
+    if (window.unmerged >= COMPACT_AFTER_RANGES) {
+      window.ranges.compact();
+      window.unmerged = 0;
     }
-    const incoming = change.ranges.map(({ offset, size }) => {
-      assertRangeInterval(offset, size);
-      return { offset, size };
-    });
-    const baseVersion = this.#baseVersion;
-    if (baseVersion === undefined || !hasVersionedRangeCoverage(change.baseVersion, change.version, this.#version)) {
-      this.clear();
-      this.#baseVersion = change.baseVersion;
-    } else {
-      this.#baseVersion = Math.min(baseVersion, change.baseVersion);
-    }
-    this.#ranges.addAll(incoming);
-    this.#version = change.version;
+    this.#window = window;
     this.#snapshot = undefined;
-    this.#unmergedRanges += change.ranges.length;
-    if (this.#unmergedRanges >= COMPACT_AFTER_RANGES) this.#compact();
   }
 
   /** Returns a stable immutable snapshot until the next record or clear. */
   snapshot(): VersionedRangeSnapshot | undefined {
-    if (this.#baseVersion === undefined || this.#version === undefined) return undefined;
-    return (this.#snapshot ??= freezeSnapshot(this.#baseVersion, this.#version, this.#ranges.snapshot()));
+    const window = this.#window;
+    if (window)
+      return (this.#snapshot ??= freezeSnapshot(window.baseVersion, window.version, window.ranges.snapshot()));
+    return undefined;
   }
 
   /** Returns known conservative changes, or an explicit missing-history result. */
   changesSince(version: number): VersionedRangeChanges {
     validateVersion(version);
-    if (!hasVersionedRangeCoverage(this.#baseVersion, this.#version, version)) return UNKNOWN_CHANGES;
-    if (version === this.#version) return NO_CHANGES;
+    const window = this.#window;
+    if (!window || !hasVersionedRangeCoverage(window.baseVersion, window.version, version)) return UNKNOWN_CHANGES;
+    if (version === window.version) return NO_CHANGES;
     const snapshot = this.snapshot();
     return snapshot ? { kind: 'ranges', ranges: snapshot.ranges } : UNKNOWN_CHANGES;
   }
@@ -72,17 +70,8 @@ export class VersionedRangeJournal {
   }
 
   clear(): void {
-    this.#ranges.clear();
-    this.#baseVersion = undefined;
-    this.#version = undefined;
+    this.#window = undefined;
     this.#snapshot = undefined;
-    this.#unmergedRanges = 0;
-  }
-
-  #compact(): void {
-    const ranges = this.#ranges.drain();
-    this.#ranges.addAll(ranges);
-    this.#unmergedRanges = 0;
   }
 }
 
@@ -131,7 +120,7 @@ function mergeRanges(
   left: readonly Readonly<RangeInterval>[],
   right: readonly Readonly<RangeInterval>[]
 ): RangeInterval[] {
-  if (!isNormalized(left) || !isNormalized(right)) {
+  if (!areRangesNormalized(left) || !areRangesNormalized(right)) {
     const ranges = new RangeSet();
     ranges.addAll(left);
     ranges.addAll(right);
@@ -152,25 +141,6 @@ function mergeRanges(
     }
   }
   return merged;
-}
-
-function isNormalized(ranges: readonly Readonly<RangeInterval>[]): boolean {
-  let previousEnd = -1;
-  for (const { offset, size } of ranges) {
-    assertRangeInterval(offset, size);
-    if (size === 0 || offset <= previousEnd) return false;
-    previousEnd = offset + size;
-  }
-  return true;
-}
-
-function appendRange(ranges: RangeInterval[], range: Readonly<RangeInterval>): void {
-  const previous = ranges[ranges.length - 1];
-  if (previous && range.offset <= previous.offset + previous.size) {
-    previous.size = Math.max(previous.offset + previous.size, range.offset + range.size) - previous.offset;
-  } else {
-    ranges.push({ offset: range.offset, size: range.size });
-  }
 }
 
 function freezeSnapshot(baseVersion: number, version: number, ranges: RangeInterval[]): VersionedRangeSnapshot {

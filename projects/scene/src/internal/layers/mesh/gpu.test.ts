@@ -123,11 +123,11 @@ describe('GPU flat mesh preparation', () => {
   it.each(['allocation', 'binding', 'upload'] as const)('releases all acquired buffers after a failed %s', failure => {
     const gpu = createCompiler();
     if (failure === 'allocation')
-      vi.mocked(gpu.device.createBuffer).mockImplementationOnce(() => {
+      getMock(gpu.device, 'createBuffer').mockImplementationOnce(() => {
         throw new Error('allocation');
       });
     if (failure === 'binding')
-      vi.mocked(gpu.device.createBindGroup).mockImplementationOnce(() => {
+      getMock(gpu.device, 'createBindGroup').mockImplementationOnce(() => {
         throw new Error('binding');
       });
     if (failure === 'upload')
@@ -169,7 +169,7 @@ describe('GPU flat mesh preparation', () => {
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('rolls back acquired buffers when allocation %s fails', index => {
     const gpu = createCompiler();
-    const allocate = vi.mocked(gpu.device.createBuffer);
+    const allocate = getMock(gpu.device, 'createBuffer');
     const original = required(allocate.getMockImplementation(), 'Expected get mock implementation.');
     allocate.mockImplementation(descriptor => {
       if (gpu.buffers.length === index - 1) throw new Error('allocation');

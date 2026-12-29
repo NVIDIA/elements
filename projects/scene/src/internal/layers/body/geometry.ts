@@ -9,18 +9,17 @@ import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '..
 import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import type { Matrix4 } from '../../math/types.js';
 import {
-  beginPreparation,
-  continuePreparation,
+  yieldPreparation,
   resumePreparation,
   runPreparationSync,
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
-import { validateMeshGeometrySteps } from '../mesh/geometry.js';
+import { MESH_GEOMETRY_ATTRIBUTES, validateMeshGeometrySteps, type MeshGeometryInput } from '../mesh/geometry.js';
 import { continueMeshGeometryPreparation, processMeshGeometry } from '../mesh/processing.js';
 import type { SceneMeshGeometry } from '../mesh/types.js';
 import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
-import { MAX_GEOMETRY_BYTES } from './limits.js';
+import { MAX_BODY_NODES, MAX_GEOMETRY_BYTES } from './limits.js';
 import { normalizeBodyTransform } from './transform.js';
 import type { SceneBodyGeometry, SceneBodyMeshNode, SceneBodyNode, SceneBodyPrimitiveNode } from './types.js';
 
@@ -32,15 +31,14 @@ export interface CompiledBodyGeometry extends ReturnType<typeof compileShapes> {
 }
 
 interface Piece {
-  readonly geometry: SceneMeshGeometry;
+  readonly geometry: MeshGeometryInput;
   readonly matrix: Matrix4;
   readonly color: RGBA;
 }
 
 /** Validates and captures a static graph into the shared mesh renderer representation. */
 export function compileBodyGeometry(geometry: SceneBodyGeometry): CompiledBodyGeometry {
-  if (!Array.isArray(geometry)) throw new TypeError('body geometry must be an array.');
-  if (geometry.length > 65_536) throw new RangeError('body geometry exceeds its node limit.');
+  validateBodyGeometry(geometry);
   if (geometry.every(isSimplePrimitive)) return compileShapes(geometry);
   const pieces = runPreparationSync(collectPieces(geometry, Number.MAX_SAFE_INTEGER));
   return concatenatePieces(pieces);
@@ -74,7 +72,7 @@ export function bodyGeometryWorkIsBounded(geometry: SceneBodyGeometry): boolean 
 
 function meshWork(geometry: SceneMeshGeometry): number {
   let work = compiledByteLength(geometry) / 4;
-  for (const name of ['positions', 'normals', 'uvs', 'colors', 'indices'] as const) {
+  for (const name of MESH_GEOMETRY_ATTRIBUTES) {
     const values = geometry[name];
     if (ArrayBuffer.isView(values)) work += values.byteLength / 4;
   }
@@ -86,9 +84,8 @@ export async function prepareBodyGeometry(
   geometry: SceneBodyGeometry,
   context: PreparationContext
 ): Promise<CompiledBodyGeometry | undefined> {
-  if (!(await beginPreparation(context))) return undefined;
-  if (!Array.isArray(geometry)) throw new TypeError('body geometry must be an array.');
-  if (geometry.length > 65_536) throw new RangeError('body geometry exceeds its node limit.');
+  if (!(await yieldPreparation(context))) return undefined;
+  validateBodyGeometry(geometry);
   const primitives = await resumePreparation(simplePrimitives(geometry), context);
   if (primitives === undefined) return undefined;
   if (primitives) return prepareBodyShapes(geometry as readonly SceneBodyPrimitiveNode[], context);
@@ -104,10 +101,10 @@ async function prepareBodyPieces(
   if (!pieces) return undefined;
   const parts: MeshAssemblyPart[] = [];
   for (const piece of pieces) {
-    const processed = await continueMeshGeometryPreparation(meshInput(piece), context);
+    const processed = await continueMeshGeometryPreparation(piece.geometry, context);
     if (!processed) return undefined;
     parts.push(piecePart(piece, processed));
-    if (parts.length % 64 === 0 && !(await continuePreparation(context))) return undefined;
+    if (parts.length % 64 === 0 && !(await yieldPreparation(context))) return undefined;
   }
   return resumePreparation(new MeshAssembly(parts, { includeUvs: true }).assembleSteps(BODY_ASSEMBLY_OPTIONS), context);
 }
@@ -153,7 +150,7 @@ function* collectPieces(roots: SceneBodyGeometry, chunkSize = PREPARATION_CHUNK_
     validateHierarchyLevel(nodes, depth);
     for (const node of nodes) {
       if (!isNode(node)) throw new TypeError('body nodes must be objects.');
-      if (++nodeCount > 65_536 || ancestors.has(node))
+      if (++nodeCount > MAX_BODY_NODES || ancestors.has(node))
         throw new RangeError('body hierarchy exceeds its node limit or contains a cycle.');
       validateNode(node);
       const matrix = multiplyPreciseMat4(parent, localMatrix(node));
@@ -171,20 +168,23 @@ function* collectPieces(roots: SceneBodyGeometry, chunkSize = PREPARATION_CHUNK_
     const source: SceneMeshGeometry = node.geometry ?? compileShapes([{ type: node.type }]);
     bytes += compiledByteLength(source);
     if (bytes > MAX_GEOMETRY_BYTES) throw new RangeError('body geometry exceeds the compiled allocation limit.');
-    yield* validateMeshGeometrySteps(
-      {
-        ...source,
-        normals: source.normals ?? null,
-        colors: source.colors ?? null,
-        indices: source.indices ?? null,
-        uvs: source.uvs ?? null
-      },
-      chunkSize
-    );
-    pieces.push({ geometry: source, matrix, color: resolveSceneColor(node.color ?? DEFAULT_COLOR) });
+    const geometry = {
+      ...source,
+      normals: source.normals ?? null,
+      colors: source.colors ?? null,
+      indices: source.indices ?? null,
+      uvs: source.uvs ?? null
+    };
+    yield* validateMeshGeometrySteps(geometry, chunkSize);
+    pieces.push({ geometry, matrix, color: resolveSceneColor(node.color ?? DEFAULT_COLOR) });
   }
   yield* visit(roots, identityPreciseMat4(), 0);
   return pieces;
+}
+
+function validateBodyGeometry(geometry: SceneBodyGeometry): void {
+  if (!Array.isArray(geometry)) throw new TypeError('body geometry must be an array.');
+  if (geometry.length > MAX_BODY_NODES) throw new RangeError('body geometry exceeds its node limit.');
 }
 
 function validateHierarchyLevel(nodes: SceneBodyGeometry, depth: number): void {
@@ -220,18 +220,8 @@ function concatenatePieces(pieces: readonly Piece[]): CompiledBodyGeometry {
   return assembly.assemble(BODY_ASSEMBLY_OPTIONS);
 }
 
-function meshInput(piece: Piece) {
-  return {
-    positions: piece.geometry.positions,
-    normals: piece.geometry.normals ?? null,
-    colors: piece.geometry.colors ?? null,
-    indices: piece.geometry.indices ?? null,
-    uvs: piece.geometry.uvs ?? null
-  };
-}
-
 function preparePiece(piece: Piece): MeshAssemblyPart {
-  const processed = processMeshGeometry(meshInput(piece));
+  const processed = processMeshGeometry(piece.geometry);
   if (!processed) throw new TypeError('Body piece must contain mesh positions.');
   return piecePart(piece, processed);
 }

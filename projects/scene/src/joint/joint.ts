@@ -7,11 +7,12 @@ import { property } from 'lit/decorators/property.js';
 import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
 import {
+  captureFramePose,
   getFramePose,
-  setFrameTransform,
-  registerFrameState,
   invalidateFrameTransform,
-  notifyFrameStateChange
+  notifyFrameStateChange,
+  registerFrameState,
+  setFrameTransform
 } from '../internal/composition/frame/state.js';
 import { captureJointAxis, composeJointMotion, type SceneJointType } from '../internal/composition/joint/motion.js';
 import {
@@ -30,23 +31,9 @@ import {
   type SceneErrorCode
 } from '../internal/diagnostics/errors.js';
 import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import { isFiniteQuaternion, isFiniteVec3 } from '../internal/math/tuples.js';
 import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
 
-interface JointInputs {
-  position: Vec3 | null;
-  orientation: Quaternion | null;
-  type: SceneJointType;
-  axis: Vec3;
-  value: number;
-  lower: number | null;
-  upper: number | null;
-  offset: number;
-  scale: number;
-  mimic: string | null;
-  mimicMultiplier: number;
-  mimicOffset: number;
-}
+let applyJointInput: (joint: SceneJoint) => void;
 
 export type { SceneJointType } from '../internal/composition/joint/motion.js';
 
@@ -74,6 +61,13 @@ export class SceneJoint extends LitElement {
 
   static readonly metadata = { tag: 'nve-scene-joint', version: '0.0.0' };
 
+  static {
+    applyJointInput = joint => {
+      joint.#inputRevision += 1;
+      joint.applyDeclarativeTransform();
+    };
+  }
+
   /** Joint identifier in this model's joint namespace. */
   @property({ type: String }) name: string | null = null;
 
@@ -97,20 +91,9 @@ export class SceneJoint extends LitElement {
     if (changes.has('name') || changes.has('parent') || changes.has('child')) notifyFrameStateChange(this);
   }
 
-  #inputs: JointInputs = {
-    position: null,
-    orientation: null,
-    type: 'revolute',
-    axis: [1, 0, 0] as Vec3,
-    value: 0,
-    lower: null as number | null,
-    upper: null as number | null,
-    offset: 0,
-    scale: 1,
-    mimic: null as string | null,
-    mimicMultiplier: 1,
-    mimicOffset: 0
-  };
+  #position: Vec3 | null = null;
+  #orientation: Quaternion | null = null;
+  #axis: Vec3 = [1, 0, 0];
   #limitEpisode = '';
   #inputRevision = 0;
 
@@ -127,19 +110,21 @@ export class SceneJoint extends LitElement {
   /** Joint origin translation in parent-body coordinates, in meters. Applies synchronously. */
   @property({ type: Array })
   get position(): Vec3 | null {
-    return this.#inputs.position;
+    return this.#position;
   }
   set position(value: Vec3 | null) {
-    this.#set('position', value ?? null);
+    this.#position = value ?? null;
+    applyJointInput(this);
   }
 
   /** Joint origin orientation as an XYZW quaternion in parent-body coordinates. Applies synchronously. */
   @property({ type: Array })
   get orientation(): Quaternion | null {
-    return this.#inputs.orientation;
+    return this.#orientation;
   }
   set orientation(value: Quaternion | null) {
-    this.#set('orientation', value ?? null);
+    this.#orientation = value ?? null;
+    applyJointInput(this);
   }
 
   /**
@@ -148,13 +133,9 @@ export class SceneJoint extends LitElement {
    * translates along axis in meters. Fixed contributes identity motion and ignores axis.
    * Unknown types report joint-type and invalidate this transform until corrected.
    */
-  @property({ type: String })
-  get type(): SceneJointType {
-    return this.#inputs.type;
-  }
-  set type(value: SceneJointType) {
-    this.#set('type', value);
-  }
+  @trackJointInput()
+  @property({ type: String, noAccessor: true })
+  accessor type: SceneJointType = 'revolute';
 
   /**
    * Joint-local axis, defaulting to [1, 0, 0], normalized on capture.
@@ -163,10 +144,13 @@ export class SceneJoint extends LitElement {
    */
   @property({ type: Array })
   get axis(): Vec3 {
-    return [...this.#inputs.axis];
+    return [...this.#axis];
   }
   set axis(value: Vec3) {
-    this.#set('axis', value);
+    const previous = this.#axis;
+    this.#axis = value;
+    applyJointInput(this);
+    this.requestUpdate('axis', previous);
   }
 
   /**
@@ -175,13 +159,9 @@ export class SceneJoint extends LitElement {
    * supplies the effective value. Non-finite numeric inputs report joint-value and invalidate
    * the transform until corrected. The application owns the current value.
    */
-  @property({ type: Number, reflect: true })
-  get value(): number {
-    return this.#inputs.value;
-  }
-  set value(value: number) {
-    this.#set('value', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, reflect: true, noAccessor: true })
+  accessor value: number = 0;
 
   /**
    * Optional lower limit on the effective value. A crossing reports joint-limit once
@@ -189,44 +169,28 @@ export class SceneJoint extends LitElement {
    * Lower greater than upper reports joint-limit and disables checking. Continuous joints
    * ignore limits. A non-finite limit reports joint-value and invalidates the transform.
    */
-  @property({ type: Number })
-  get lower(): number | null {
-    return this.#inputs.lower;
-  }
-  set lower(value: number | null) {
-    this.#set('lower', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, noAccessor: true })
+  accessor lower: number | null = null;
 
   /**
    * Optional upper limit on the effective value. Crossings report joint-limit without
    * clamping or invalidating the chain. Reversed limits disable checking; continuous
    * joints ignore limits. A non-finite limit reports joint-value and invalidates the transform.
    */
-  @property({ type: Number })
-  get upper(): number | null {
-    return this.#inputs.upper;
-  }
-  set upper(value: number | null) {
-    this.#set('upper', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, noAccessor: true })
+  accessor upper: number | null = null;
 
   /** Calibration offset in joint units, default zero: effective = scale * value + offset. Non-finite input reports joint-value. */
-  @property({ type: Number })
-  get offset(): number {
-    return this.#inputs.offset;
-  }
-  set offset(value: number) {
-    this.#set('offset', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, noAccessor: true })
+  accessor offset: number = 0;
 
   /** Calibration multiplier, default one, to reconcile recorded and model zeros or directions. Non-finite input reports joint-value. */
-  @property({ type: Number })
-  get scale(): number {
-    return this.#inputs.scale;
-  }
-  set scale(value: number) {
-    this.#set('scale', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, noAccessor: true })
+  accessor scale: number = 1;
 
   /**
    * Joint name resolved in the nearest model scope, then outward. Target must be one
@@ -234,32 +198,19 @@ export class SceneJoint extends LitElement {
    * Effective value is `mimicMultiplier * target.effectiveValue + mimicOffset`; own value,
    * scale, and offset do not drive motion. Dependents update synchronously. One level only.
    */
-  @property({ type: String })
-  get mimic(): string | null {
-    return this.#inputs.mimic;
-  }
-  set mimic(value: string | null) {
-    this.#set('mimic', value);
-    notifyFrameStateChange(this);
-  }
+  @trackJointInput()
+  @property({ type: String, noAccessor: true })
+  accessor mimic: string | null = null;
 
   /** Multiplies the target joint's effective value. */
-  @property({ type: Number, attribute: 'mimic-multiplier' })
-  get mimicMultiplier(): number {
-    return this.#inputs.mimicMultiplier;
-  }
-  set mimicMultiplier(value: number) {
-    this.#set('mimicMultiplier', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, attribute: 'mimic-multiplier', noAccessor: true })
+  accessor mimicMultiplier: number = 1;
 
   /** Offset added after multiplying the target joint's effective value. */
-  @property({ type: Number, attribute: 'mimic-offset' })
-  get mimicOffset(): number {
-    return this.#inputs.mimicOffset;
-  }
-  set mimicOffset(value: number) {
-    this.#set('mimicOffset', value);
-  }
+  @trackJointInput()
+  @property({ type: Number, attribute: 'mimic-offset', noAccessor: true })
+  accessor mimicOffset: number = 0;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -273,17 +224,18 @@ export class SceneJoint extends LitElement {
 
   protected captureDeclarativePose(): ScenePose | false {
     const revision = this.#inputRevision;
-    const origin = captureOrigin(this.position, this.orientation);
+    const origin = captureFramePose(this.position, this.orientation);
+    if (!origin) throw new TypeError('Invalid joint origin.');
     const effective = this.#captureValue();
-    const axis = this.type === 'fixed' ? ([1, 0, 0] as Vec3) : captureJointAxis(this.#inputs.axis);
-    const validAxis = this.#diagnostic(
+    const axis = this.type === 'fixed' ? ([1, 0, 0] as Vec3) : captureJointAxis(this.#axis);
+    this.#diagnostic(
       JOINT_AXIS,
       axis === null,
       'Joint axis must contain three finite components and have nonzero length.'
     );
     if (revision !== this.#inputRevision) return false;
     publishJointValue(this, effective);
-    if (effective === null || !validAxis || !axis) return false;
+    if (effective === null || !axis) return false;
     this.#checkLimits(effective);
     return composeJointMotion(origin, { type: this.type, axis, value: effective });
   }
@@ -299,14 +251,6 @@ export class SceneJoint extends LitElement {
     } catch {
       this.#diagnostic(FRAME_TRANSFORM, true, 'Joint origin must contain finite values and a nonzero quaternion.');
     }
-  }
-
-  #set<Key extends keyof JointInputs>(key: Key, value: JointInputs[Key]): void {
-    const previous = this.#inputs[key];
-    this.#inputs[key] = value;
-    this.#inputRevision += 1;
-    this.applyDeclarativeTransform();
-    this.requestUpdate(key, previous);
   }
 
   #captureValue(): number | null {
@@ -326,7 +270,7 @@ export class SceneJoint extends LitElement {
     ];
     const validNumbers = this.#diagnostic(
       JOINT_VALUE,
-      !numeric.every(value => typeof value === 'number' && Number.isFinite(value)),
+      !numeric.every(Number.isFinite),
       'Joint values, calibration, and limits must be finite numbers.'
     );
     const effective = this.#captureMimicValue();
@@ -367,9 +311,7 @@ export class SceneJoint extends LitElement {
 
   #diagnostic(code: SceneErrorCode, active: boolean, message: string): boolean {
     if (active && code !== JOINT_LIMIT) invalidateFrameTransform(this);
-    diagnosticReporterService.update({
-      element: this,
-      code,
+    diagnosticReporterService.update(this, code, {
       active,
       message,
       severity: code === JOINT_LIMIT ? 'warning' : 'error'
@@ -378,13 +320,22 @@ export class SceneJoint extends LitElement {
   }
 }
 
-function captureOrigin(position: Vec3 | null, orientation: Quaternion | null): ScenePose {
-  const origin: ScenePose = { position: position ?? [0, 0, 0], orientation: orientation ?? [0, 0, 0, 1] };
-  if (
-    !isFiniteVec3(origin.position) ||
-    !isFiniteQuaternion(origin.orientation) ||
-    Math.hypot(...origin.orientation) === 0
-  )
-    throw new TypeError('Invalid joint origin.');
-  return origin;
+/** Applies the effective pose synchronously for reactive joint input assignments. */
+function trackJointInput() {
+  return function <Value>(
+    _target: SceneJoint,
+    name: keyof SceneJoint,
+    descriptor: TypedPropertyDescriptor<Value>
+  ): void {
+    const { get, set } = descriptor;
+    if (!get || !set) throw new TypeError('Joint motion inputs require a writable accessor.');
+    descriptor.enumerable = true;
+    descriptor.set = function (this: SceneJoint, value: Value) {
+      const previous = get.call(this);
+      set.call(this, value);
+      applyJointInput(this);
+      this.requestUpdate(name, previous);
+      if (name === 'mimic') notifyFrameStateChange(this);
+    };
+  };
 }

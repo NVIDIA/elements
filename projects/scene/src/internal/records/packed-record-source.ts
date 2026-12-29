@@ -83,14 +83,10 @@ export interface VersionedPackedRecordSource<
   [PACKED_RECORD_STATE](): PackedRecordState;
 }
 
-const externalSources = new WeakMap<object, { readonly kind: PackedRecordKind; readonly state: PackedRecordState }>();
-
-export function registerExternalPackedRecordSource<Kind extends PackedRecordKind>(
-  source: ExternalPackedRecordSource<Kind>,
-  state: PackedRecordState
-): void {
-  externalSources.set(source, { kind: source.kind, state });
-}
+export const externalSources = new WeakMap<
+  object,
+  { readonly kind: PackedRecordKind; readonly state: PackedRecordState }
+>();
 
 export function getPackedRecordState(value: unknown): PackedRecordState | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
@@ -173,12 +169,10 @@ function resolveSingleRange(options: RecordPublicationOptions): ResolvedRecordPu
   const dirtyEnd = start + count;
   const ranges: RecordPublicationRange[] = count === 0 ? [] : [{ start, count }];
   if (activeCount > currentActiveCount) {
-    if (count === 0) ranges.push({ start: currentActiveCount, count: activeCount - currentActiveCount });
-    else if (dirtyEnd < currentActiveCount) {
-      ranges.push({ start: currentActiveCount, count: activeCount - currentActiveCount });
-    } else if (start > activeCount) {
-      ranges.unshift({ start: currentActiveCount, count: activeCount - currentActiveCount });
-    } else {
+    const growth = { start: currentActiveCount, count: activeCount - currentActiveCount };
+    if (count === 0 || dirtyEnd < currentActiveCount) ranges.push(growth);
+    else if (start > activeCount) ranges.unshift(growth);
+    else {
       const first = Math.min(start, currentActiveCount);
       ranges[0] = { start: first, count: Math.max(dirtyEnd, activeCount) - first };
     }

@@ -2,53 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
-import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline } from '../../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice } from '../../gpu/platform.js';
 import { ROTATE_BY_QUATERNION_WGSL } from '../../math/quaternion.js';
 import { MARKER_WGSL } from '../../records/layouts/wgsl.js';
-import { DEFAULT_LIGHTING_WGSL, type SceneShading } from '../../rendering/lighting.js';
+import { CULLED_TRIANGLES, createColorPipelines, type PipelinePair } from '../../rendering/geometry-pipelines.js';
+import { DEFAULT_LIGHTING_WGSL } from '../../rendering/lighting.js';
 import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
-import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
+import { OIT_WGSL } from '../../rendering/transparency.js';
 import { MESH_VERTEX_LAYOUTS } from '../../rendering/vertex-layouts.js';
 
 export interface MeshPipelines {
-  readonly lit: MeshPipelinePair;
-  readonly unlit: MeshPipelinePair;
-}
-
-interface MeshPipelinePair {
-  readonly opaque: SceneGPURenderPipeline;
-  readonly transparent: SceneGPURenderPipeline;
+  readonly lit: PipelinePair;
+  readonly unlit: PipelinePair;
 }
 
 /** Creates the mesh pipelines only after a scene first contains a mesh. */
 export function createMeshPipelines(device: SceneGPURenderPipelineDevice, format: string): MeshPipelines {
-  const module = device.createShaderModule({ code: MESH_SHADER });
-  const create = (transparent: boolean, shading: SceneShading) =>
-    device.createRenderPipeline({
-      layout: 'auto',
-      vertex: {
-        module,
-        entryPoint: 'vertexMain',
-        buffers: MESH_VERTEX_LAYOUTS
-      },
-      fragment: {
-        module,
-        entryPoint:
-          shading === 'unlit'
-            ? transparent
-              ? 'fragmentUnlitOit'
-              : 'fragmentUnlit'
-            : transparent
-              ? 'fragmentOit'
-              : 'fragmentMain',
-        targets: transparent ? oitTargetStates() : [{ format }]
-      },
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
-      depthStencil: { format: 'depth24plus', depthWriteEnabled: !transparent, depthCompare: 'less' }
-    });
+  const settings = {
+    module: device.createShaderModule({ code: MESH_SHADER }),
+    buffers: MESH_VERTEX_LAYOUTS,
+    primitive: CULLED_TRIANGLES
+  };
   return {
-    lit: { opaque: create(false, 'lit'), transparent: create(true, 'lit') },
-    unlit: { opaque: create(false, 'unlit'), transparent: create(true, 'unlit') }
+    lit: createColorPipelines(device, settings, { format }),
+    unlit: createColorPipelines(device, settings, {
+      format,
+      opaqueEntry: 'fragmentUnlit',
+      transparentEntry: 'fragmentUnlitOit'
+    })
   };
 }
 

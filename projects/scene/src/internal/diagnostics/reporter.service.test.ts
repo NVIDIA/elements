@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test, vi } from 'vitest';
+
 import { LAYER_CHILD, LAYER_SOURCE_INVALID } from './errors.js';
 import { diagnosticReporterService } from './reporter.service.js';
 
@@ -12,16 +13,11 @@ describe('DiagnosticReporterService', () => {
     element.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const update = (active: boolean) =>
-      diagnosticReporterService.update({
-        active,
-        code: LAYER_SOURCE_INVALID,
-        element,
-        message: 'test message',
-        severity: 'error'
-      });
+      diagnosticReporterService.update(element, LAYER_SOURCE_INVALID, { active, message: 'test message' });
 
     update(true);
     update(true);
+    expect(errors[0]?.detail).toMatchObject({ severity: 'error', code: LAYER_SOURCE_INVALID });
     expect(errors).toHaveLength(1);
     expect(error).toHaveBeenCalledTimes(1);
 
@@ -39,13 +35,13 @@ describe('DiagnosticReporterService', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const options = { active: true, code: LAYER_CHILD, message: 'warning', severity: 'warning' } as const;
+    const options = { active: true, message: 'warning', severity: 'warning' } as const;
 
-    diagnosticReporterService.update({ ...options, element: first });
-    diagnosticReporterService.update({ ...options, element: second });
-    diagnosticReporterService.update({ ...options, active: false, element: first });
-    diagnosticReporterService.update({ ...options, element: second });
-    diagnosticReporterService.update({ ...options, element: first });
+    diagnosticReporterService.update(first, LAYER_CHILD, options);
+    diagnosticReporterService.update(second, LAYER_CHILD, options);
+    diagnosticReporterService.update(first, LAYER_CHILD, { ...options, active: false });
+    diagnosticReporterService.update(second, LAYER_CHILD, options);
+    diagnosticReporterService.update(first, LAYER_CHILD, options);
 
     expect(warning).toHaveBeenCalledTimes(3);
   });
@@ -53,11 +49,11 @@ describe('DiagnosticReporterService', () => {
   test('keeps episode keys independent on one element', () => {
     const element = document.createElement('div');
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const options = { active: true, code: LAYER_CHILD, element, message: 'warning', severity: 'warning' } as const;
+    const options = { active: true, message: 'warning', severity: 'warning' } as const;
 
-    diagnosticReporterService.update({ ...options, episodeKey: 'first' });
-    diagnosticReporterService.update({ ...options, episodeKey: 'second' });
-    diagnosticReporterService.update({ ...options, episodeKey: 'first' });
+    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'first' });
+    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'second' });
+    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'first' });
 
     expect(warning).toHaveBeenCalledTimes(2);
   });

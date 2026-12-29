@@ -39,9 +39,8 @@ interface AttributeUpdate {
 export function* indexedFlatGeometry(options: {
   readonly source: IndexedFlatInput;
   readonly previous?: ProcessedMeshGeometry;
-  readonly topologyKey: string;
 }): Generator<void, Core> {
-  const { source, previous, topologyKey } = options;
+  const { source, previous } = options;
   const { indices, positions: sourcePositions } = source;
   if (!indices || !sourcePositions) throw new TypeError('Indexed flat geometry requires positions and indices.');
   const reusable =
@@ -67,9 +66,6 @@ export function* indexedFlatGeometry(options: {
     colors,
     indices: null,
     vertexCount: indices.length,
-    triangleCount: indices.length / 3,
-    topologyKey,
-    flatNormals: true,
     indexedFlat: state,
     geometryUploadRanges: uploads
   };

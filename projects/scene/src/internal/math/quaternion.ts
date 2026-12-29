@@ -55,7 +55,14 @@ export function normalizeQuaternionInto<T extends Quaternion | Float64Array>(
   quaternion: Readonly<Quaternion>,
   result: T
 ): T {
-  const squaredLength = quaternionSquaredLength(quaternion);
+  return writeNormalizedQuaternion(quaternion, quaternionSquaredLength(quaternion), result);
+}
+
+function writeNormalizedQuaternion<T extends Quaternion | Float64Array>(
+  quaternion: Readonly<Quaternion>,
+  squaredLength: number,
+  result: T
+): T {
   const source =
     squaredLength === 0 || !Number.isFinite(squaredLength) ? normalizeExtremeQuaternion(quaternion) : quaternion;
   const inverseLength = source !== quaternion || squaredLength === 1 ? 1 : 1 / Math.sqrt(squaredLength);
@@ -70,49 +77,24 @@ export function normalizeQuaternionInto<T extends Quaternion | Float64Array>(
   return result;
 }
 
-// eslint-disable-next-line max-statements -- @hotpath Scalar normalization avoids intermediate tuples in this hot path.
 export function multiplyQuaternions(left: Readonly<Quaternion>, right: Readonly<Quaternion>): Quaternion {
-  const leftSquaredLength = quaternionSquaredLength(left),
-    rightSquaredLength = quaternionSquaredLength(right);
-  let lx = left[0],
-    ly = left[1],
-    lz = left[2],
-    lw = left[3],
-    rx = right[0],
-    ry = right[1],
-    rz = right[2],
-    rw = right[3];
-
-  if (leftSquaredLength === 0 || !Number.isFinite(leftSquaredLength)) {
-    [lx, ly, lz, lw] = normalizeExtremeQuaternion(left);
-  } else if (leftSquaredLength !== 1) {
-    const inverseLength = 1 / Math.sqrt(leftSquaredLength);
-    lx *= inverseLength;
-    ly *= inverseLength;
-    lz *= inverseLength;
-    lw *= inverseLength;
-  }
-
-  if (rightSquaredLength === 0 || !Number.isFinite(rightSquaredLength)) {
-    [rx, ry, rz, rw] = normalizeExtremeQuaternion(right);
-  } else if (rightSquaredLength !== 1) {
-    const inverseLength = 1 / Math.sqrt(rightSquaredLength);
-    rx *= inverseLength;
-    ry *= inverseLength;
-    rz *= inverseLength;
-    rw *= inverseLength;
-  }
-
+  const leftSquaredLength = quaternionSquaredLength(left);
+  const rightSquaredLength = quaternionSquaredLength(right);
+  // Use the output tuple as scratch and capture each operand before overwriting it.
+  const result: Quaternion = [0, 0, 0, 0];
+  const [lx, ly, lz, lw] = writeNormalizedQuaternion(left, leftSquaredLength, result);
+  const [rx, ry, rz, rw] = writeNormalizedQuaternion(right, rightSquaredLength, result);
   const x = lw * rx + lx * rw + ly * rz - lz * ry,
     y = lw * ry - lx * rz + ly * rw + lz * rx,
     z = lw * rz + lx * ry - ly * rx + lz * rw,
     w = lw * rw - lx * rx - ly * ry - lz * rz,
     squaredLength = x * x + y * y + z * z + w * w,
     inverseLength = squaredLength === 1 ? 1 : 1 / Math.sqrt(squaredLength);
-
-  return inverseLength === 1
-    ? [x, y, z, w]
-    : [x * inverseLength, y * inverseLength, z * inverseLength, w * inverseLength];
+  result[0] = x * inverseLength;
+  result[1] = y * inverseLength;
+  result[2] = z * inverseLength;
+  result[3] = w * inverseLength;
+  return result;
 }
 
 function quaternionSquaredLength(quaternion: Readonly<Quaternion>): number {

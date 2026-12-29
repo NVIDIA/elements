@@ -10,8 +10,8 @@ import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/poin
 import { validateFrameName } from '../internal/composition/frame/registry.js';
 import {
   getFrameWorldMatrix,
-  registerFrameState,
-  notifyFrameStateChange
+  notifyFrameStateChange,
+  registerFrameState
 } from '../internal/composition/frame/state.js';
 import { normalizeTint } from '../internal/composition/model/tint.js';
 import {
@@ -23,10 +23,10 @@ import {
 import {
   connectBodyLayer,
   disconnectBodyLayer,
+  getBodyLayerGeometry,
+  getBodyLayerLoadComplete,
   registerBodyLayer,
   setBodyLayerGeometry,
-  getBodyLayerLoadComplete,
-  getBodyLayerGeometry,
   setBodyLayerTint
 } from '../internal/layers/body/layer-state.js';
 import type { SceneBodyGeometry } from '../internal/layers/body/types.js';

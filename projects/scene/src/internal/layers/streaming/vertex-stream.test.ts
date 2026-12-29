@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { required } from '@internals/testing';
-import { writeLineVertex, writePoint } from '../../records/layouts/codecs.js';
-import { LINE_VERTEX, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
-import { defineLayout } from '../../records/layouts/define-layout.js';
 import { TRIANGLES_COUNT } from '../../diagnostics/errors.js';
+import { LINE_VERTEX, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
+import { writeLineVertex, writePoint } from '../../records/layouts/codecs.js';
+import { defineLayout } from '../../records/layouts/define-layout.js';
 import { lineRecordIsValid } from '../lines/data.js';
 import { VertexStreamBuffer } from './vertex-stream.js';
 
@@ -93,7 +94,7 @@ describe('vertex stream buffer', () => {
     const prepared = stream.createPreparedSnapshot();
     if (!prepared) throw new Error('Expected a prepared snapshot.');
     const target = new VertexStreamBuffer(POINT);
-    target.replacePrepared(new Uint8Array(POINT.stride), undefined, prepared);
+    target.replacePrepared(new Uint8Array(POINT.stride), prepared);
     expect(target.capacity).toBe(1);
   });
 
@@ -196,7 +197,7 @@ describe('vertex stream buffer', () => {
     stream.commit();
     const prepared = required(stream.createPreparedSnapshot(), 'Expected a prepared vertex snapshot.');
     const sibling = new VertexStreamBuffer(layout, options);
-    sibling.replacePrepared(source, undefined, prepared);
+    sibling.replacePrepared(source, prepared);
 
     write(source, 255, { position: [255, 0, 0] });
     write(source, 256, { position: [256, 0, 0] });

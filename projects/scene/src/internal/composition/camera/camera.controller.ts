@@ -9,20 +9,19 @@ import {
   type Gesture,
   type GestureInput,
   type PointerDownInput,
-  type WheelGestureInput,
   type SpatialKeyCommand
 } from '@nvidia-elements/core/internal';
 
 import type { SceneBounds } from '../../math/bounds.js';
 import { transformPointMat4 } from '../../math/mat4.js';
 import { multiplyQuaternions } from '../../math/quaternion.js';
-import type { Mat4Components, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
+import type { Mat4Components, Quaternion, Vec3 } from '../../math/types.js';
 import { transformPointByInverseRigidMatrix } from '../frame/points.js';
-import { getFrameWorldMatrixPrecise, getNamedSceneFrame, isFrameChainValid } from '../frame/state.js';
-import { sceneCameraController, setCameraRuntimeProperty } from './behavior.js';
-import type { CameraElement } from './configuration.js';
+import { getFrameWorldMatrixPrecise, getNamedSceneFrame } from '../frame/state.js';
+import { sceneCameraController, setCameraRuntimeProperty, type CameraBehaviorContribution } from './behavior.js';
+import type { CameraElement, SceneCameraFollowMode } from './configuration.js';
 import { fitCameraToBounds, type SceneCameraFitOptions } from './fit.js';
-import { getCameraInputRevision, isCameraElement } from './input.js';
+import { cameraInput, isCameraElement } from './input.js';
 import {
   applyOrbitDrag,
   applyOrbitKey,
@@ -38,24 +37,24 @@ import {
   quaternionFromBasis,
   type SceneCameraChangeSource,
   type SceneCameraState,
-  type CameraTarget,
   type OrbitCameraState,
   type SceneCameraChangeDetail
 } from './math.js';
-import { resolveCameraState, type CameraContribution, type CameraField } from './state.js';
+import { resolveCameraState, type CameraStatePatch, type CameraField } from './state.js';
 
-type CameraBehaviorContribution = NonNullable<ReturnType<typeof sceneCameraController.getContribution>>;
+type Contribution<Kind extends CameraBehaviorContribution['kind']> = Extract<
+  CameraBehaviorContribution,
+  { kind: Kind }
+>;
 
-interface ResolvedCameraBehavior {
+interface CameraEntry<Value> {
   readonly behavior: CameraElement;
-  readonly contribution: CameraBehaviorContribution;
+  readonly contribution: Value;
 }
 
-interface CameraBehaviorSnapshot {
-  readonly behavior: CameraElement;
-  readonly contribution: CameraBehaviorContribution | null;
-  readonly revision: number;
-}
+type ResolvedCameraBehavior = CameraEntry<CameraBehaviorContribution>;
+type ResolvedBehaviorOf<Kind extends CameraBehaviorContribution['kind']> = CameraEntry<Contribution<Kind>>;
+type CameraBehaviorSnapshot = CameraEntry<CameraBehaviorContribution | null> & { readonly revision: number };
 
 type CameraHost = HTMLElement & ReactiveControllerHost;
 
@@ -64,7 +63,7 @@ export class CameraController implements ReactiveController {
   #behaviorSnapshot?: readonly CameraBehaviorSnapshot[];
   #canvas?: HTMLCanvasElement;
   readonly #host: CameraHost;
-  #pendingChange?: { readonly source: SceneCameraChangeSource; readonly state: SceneCameraState };
+  #pendingChange?: SceneCameraChangeDetail;
   readonly #requestRender: () => void;
   #orbitState = copyOrbitCameraState(DEFAULT_ORBIT_CAMERA_STATE);
   #state = copyCameraState(DEFAULT_CAMERA_STATE);
@@ -77,11 +76,11 @@ export class CameraController implements ReactiveController {
     this.#gestureController = new GestureController(options.host, {
       beginPinch: () => {
         this.resolve();
-        return this.#getInteractiveOrbit() ? { context: this.#orbitState.offset.distance } : undefined;
+        return this.#getBehavior('orbit')?.contribution ? { context: this.#orbitState.offset.distance } : undefined;
       },
       shouldPreventContextMenu: () => {
         this.resolve();
-        return Boolean(this.#getInteractiveOrbit() || this.#getInteractiveTop());
+        return Boolean(this.#getBehavior('orbit') || this.#getBehavior('top'));
       },
       suppressNativeDrag: true,
       touchAction: 'none'
@@ -150,7 +149,7 @@ export class CameraController implements ReactiveController {
     } else if (contribution.kind === 'orbit') {
       setCameraRuntimeProperty(behavior, 'maxDistance', Math.max(contribution.maxDistance, fit.distance));
       setCameraRuntimeProperty(behavior, 'distance', fit.distance);
-      if (contribution.fields.includes('target.position')) setCameraRuntimeProperty(behavior, 'target', fit.target);
+      if (!this.#hasTargetOwner()) setCameraRuntimeProperty(behavior, 'target', fit.target);
     } else if (contribution.kind === 'top') {
       setCameraRuntimeProperty(behavior, 'altitude', fit.distance);
       setCameraRuntimeProperty(behavior, 'target', fit.target);
@@ -164,9 +163,7 @@ export class CameraController implements ReactiveController {
 
   #fitPosePosition(frameName: string, position: Readonly<Vec3>, context: CameraElement): Vec3 {
     if (!frameName) return [...position];
-    const frame = this.#resolveFollowFrame(frameName, context);
-    if (!frame) throw new DOMException('The camera frame is unresolved.', 'InvalidStateError');
-    const matrix = getFrameWorldMatrixPrecise(frame);
+    const matrix = this.#requireFrameMatrix(frameName, context);
     const local = transformPointByInverseRigidMatrix(matrix, position);
     if (!local.every(Number.isFinite)) throw new RangeError('Fitted local camera position must remain finite.');
     return local;
@@ -193,26 +190,18 @@ export class CameraController implements ReactiveController {
     const snapshot = this.#captureBehaviorSnapshot();
     const contributions = this.#resolveBehaviorContributions(snapshot);
     this.#behaviors = contributions;
+    const followMode = this.#getBehavior('follow')?.contribution.followMode;
     this.#orbitState = resolveCameraState({
       prior: this.#orbitState,
-      contributions: contributions
-        .filter(entry => entry.contribution.kind !== 'pose')
-        .map(entry => this.#toCameraContribution(entry))
+      patches: contributions.map(entry => this.#toCameraPatch(entry, followMode))
     });
-    const pose = contributions.find(
-      (
-        entry
-      ): entry is ResolvedCameraBehavior & {
-        contribution: Extract<CameraBehaviorContribution, { kind: 'pose' }>;
-      } => entry.contribution.kind === 'pose'
-    );
+    const pose = this.#getBehavior('pose');
     if (pose) {
       this.#state = this.#resolvePoseCameraState(pose.contribution, pose.behavior);
     } else if (contributions.length > 0 || !this.#hasEnabledPoseBehavior()) {
       this.#state = orbitCameraStateToCameraState(this.#orbitState);
     }
-    this.#gestureController.target =
-      this.#getInteractiveOrbit() || this.#getInteractiveTop() ? this.#canvas : undefined;
+    this.#gestureController.target = this.#getBehavior('orbit') || this.#getBehavior('top') ? this.#canvas : undefined;
   }
 
   viewProjection(): Float64Array {
@@ -229,7 +218,7 @@ export class CameraController implements ReactiveController {
         bubbles: true,
         cancelable: false,
         composed: true,
-        detail: { cameraState: copyCameraState(pending.state), source: pending.source }
+        detail: { cameraState: copyCameraState(pending.cameraState), source: pending.source }
       })
     );
   }
@@ -244,7 +233,7 @@ export class CameraController implements ReactiveController {
     }
     const resolvable = resolved.filter(({ behavior }) => !behavior.disabled);
     const conflicted = getConflictedCameraBehaviors(resolvable);
-    const active = this.#assignOrbitTargetFields(resolvable.filter(entry => !conflicted.has(entry.behavior)));
+    const active = resolvable.filter(entry => !conflicted.has(entry.behavior));
     for (const { behavior } of snapshot) sceneCameraController.reportConflict(behavior, conflicted.has(behavior));
     return active;
   }
@@ -252,19 +241,15 @@ export class CameraController implements ReactiveController {
   #captureBehaviorSnapshot(): readonly CameraBehaviorSnapshot[] {
     const previous = this.#behaviorSnapshot;
     if (previous && this.#isBehaviorSnapshotCurrent(previous)) return previous;
-    const snapshot = getSceneCameras(this.#host).map(behavior => ({
-      behavior,
-      contribution: sceneCameraController.getContribution(behavior),
-      revision: getCameraInputRevision(behavior)
-    }));
-    return this.#isBehaviorSnapshotCurrent(snapshot) ? snapshot : this.#captureBehaviorSnapshotAfterSynchronousWrite();
+    const snapshot = this.#readBehaviorSnapshot();
+    return this.#isBehaviorSnapshotCurrent(snapshot) ? snapshot : this.#readBehaviorSnapshot();
   }
 
-  #captureBehaviorSnapshotAfterSynchronousWrite(): readonly CameraBehaviorSnapshot[] {
+  #readBehaviorSnapshot(): readonly CameraBehaviorSnapshot[] {
     return getSceneCameras(this.#host).map(behavior => ({
       behavior,
       contribution: sceneCameraController.getContribution(behavior),
-      revision: getCameraInputRevision(behavior)
+      revision: cameraInput(behavior).revision
     }));
   }
 
@@ -279,148 +264,74 @@ export class CameraController implements ReactiveController {
     return index === snapshot.length;
   }
 
-  #toCameraContribution(entry: ResolvedCameraBehavior): CameraContribution {
-    const { contribution } = entry;
-    if (contribution.kind === 'orbit') return this.#toOrbitCameraContribution(contribution);
-    if (contribution.kind === 'top') return this.#toTopCameraContribution(contribution);
-    if (contribution.kind === 'follow') return this.#toFollowCameraContribution(contribution, entry.behavior);
-    throw new TypeError('Pose contributions resolve directly to canonical camera state.');
-  }
-
-  #toOrbitCameraContribution(contribution: Extract<CameraBehaviorContribution, { kind: 'orbit' }>): CameraContribution {
-    const target = this.#getOrbitTargetPatch(contribution);
-    return {
-      fields: contribution.fields,
-      patch: {
-        ...(target ? { target } : {}),
-        offset: { distance: contribution.distance, polarAngle: contribution.polarAngle, azimuth: contribution.azimuth },
-        projection: contribution.projection
+  #toCameraPatch(
+    entry: ResolvedCameraBehavior,
+    followMode: SceneCameraFollowMode | undefined
+  ): CameraStatePatch | undefined {
+    const { behavior, contribution } = entry;
+    switch (contribution.kind) {
+      case 'orbit':
+        return {
+          offset: contribution.offset,
+          projection: contribution.projection,
+          target: {
+            position: followMode ? undefined : contribution.target.position,
+            heading: followMode === 'pose' ? undefined : contribution.target.heading
+          }
+        };
+      case 'top':
+        return contribution;
+      case 'follow': {
+        const frame = getNamedSceneFrame(this.#host, contribution.frame, behavior);
+        if (!frame) return undefined;
+        const matrix = getFrameWorldMatrixPrecise(frame);
+        return {
+          target: {
+            position: [matrix[12], matrix[13], matrix[14]],
+            heading: contribution.followMode === 'pose' ? Math.atan2(matrix[1], matrix[0]) : undefined
+          }
+        };
       }
-    };
+      case 'pose':
+        return undefined;
+    }
   }
 
-  #toTopCameraContribution(contribution: Extract<CameraBehaviorContribution, { kind: 'top' }>): CameraContribution {
+  #resolvePoseCameraState({ frame, pose, projection }: Contribution<'pose'>, context: CameraElement): SceneCameraState {
+    if (!frame) return { pose, projection: { ...projection } };
+    const matrix = this.#requireFrameMatrix(frame, context);
     return {
-      fields: contribution.fields,
-      patch: {
-        target: contribution.target,
-        offset: { distance: contribution.altitude, polarAngle: 0, azimuth: 0 },
-        projection: contribution.projection
-      }
-    };
-  }
-
-  #toFollowCameraContribution(
-    contribution: Extract<CameraBehaviorContribution, { kind: 'follow' }>,
-    context: CameraElement
-  ): CameraContribution {
-    const frame = this.#resolveFollowFrame(contribution.frame, context);
-    if (!frame) return { fields: contribution.fields, patch: {} };
-    const matrix = getFrameWorldMatrixPrecise(frame);
-    return {
-      fields: contribution.fields,
-      patch: {
-        target: {
-          position: [matrix[12], matrix[13], matrix[14]],
-          ...(contribution.followMode === 'pose' ? { heading: Math.atan2(matrix[1], matrix[0]) } : {})
-        }
-      }
-    };
-  }
-
-  #resolvePoseCameraState(
-    contribution: Extract<CameraBehaviorContribution, { kind: 'pose' }>,
-    context: CameraElement
-  ): SceneCameraState {
-    const pose = contribution.frame
-      ? this.#composeFramePose(contribution.frame, contribution.pose, context)
-      : contribution.pose;
-    return { pose, projection: { ...contribution.projection } };
-  }
-
-  #composeFramePose(frameName: string, localPose: ScenePose, context: CameraElement): ScenePose {
-    const frame = this.#resolveFollowFrame(frameName, context);
-    if (!frame) throw new DOMException('The camera frame is unresolved.', 'InvalidStateError');
-    const matrix = getFrameWorldMatrixPrecise(frame);
-    return {
-      position: transformPointMat4(matrix, localPose.position),
-      orientation: multiplyQuaternions(frameOrientation(matrix), localPose.orientation)
+      pose: {
+        position: transformPointMat4(matrix, pose.position),
+        orientation: multiplyQuaternions(frameOrientation(matrix), pose.orientation)
+      },
+      projection: { ...projection }
     };
   }
 
   #isCameraFrameResolved(contribution: CameraBehaviorContribution, context: CameraElement): boolean {
-    if (contribution.kind === 'follow') return this.#resolveFollowFrame(contribution.frame, context) !== undefined;
-    if (contribution.kind === 'pose' && contribution.frame) {
-      return this.#resolveFollowFrame(contribution.frame, context) !== undefined;
+    if (contribution.kind === 'follow' || (contribution.kind === 'pose' && contribution.frame)) {
+      return getNamedSceneFrame(this.#host, contribution.frame, context) !== undefined;
     }
     return true;
   }
 
-  #resolveFollowFrame(name: string, context: CameraElement): HTMLElement | undefined {
+  #requireFrameMatrix(name: string, context: CameraElement): ReturnType<typeof getFrameWorldMatrixPrecise> {
     const frame = getNamedSceneFrame(this.#host, name, context);
-    return frame && isFrameChainValid(frame) ? frame : undefined;
+    if (!frame) throw new DOMException('The camera frame is unresolved.', 'InvalidStateError');
+    return getFrameWorldMatrixPrecise(frame);
   }
 
   #hasEnabledPoseBehavior(): boolean {
     return getSceneCameras(this.#host).some(camera => camera.behavior === 'pose' && !camera.disabled);
   }
 
-  #assignOrbitTargetFields(contributions: readonly ResolvedCameraBehavior[]): ResolvedCameraBehavior[] {
-    const owned = new Set(
-      contributions.filter(entry => entry.contribution.kind !== 'orbit').flatMap(entry => entry.contribution.fields)
-    );
-    return contributions.map(entry =>
-      entry.contribution.kind === 'orbit'
-        ? {
-            behavior: entry.behavior,
-            contribution: {
-              ...entry.contribution,
-              fields: [
-                ...entry.contribution.fields,
-                ...(!owned.has('target.position') ? (['target.position'] as const) : []),
-                ...(!owned.has('target.heading') ? (['target.heading'] as const) : [])
-              ]
-            }
-          }
-        : entry
-    );
-  }
-
-  #getOrbitTargetPatch(
-    contribution: Extract<CameraBehaviorContribution, { kind: 'orbit' }>
-  ): Partial<CameraTarget> | undefined {
-    const position = contribution.fields.includes('target.position') ? contribution.target.position : undefined;
-    const heading = contribution.fields.includes('target.heading') ? contribution.target.heading : undefined;
-    return position || heading !== undefined
-      ? { ...(position ? { position } : {}), ...(heading !== undefined ? { heading } : {}) }
-      : undefined;
-  }
-
-  #getInteractiveOrbit(): Extract<CameraBehaviorContribution, { kind: 'orbit' }> | undefined {
-    if (this.#getInteractiveTop()) return undefined;
-    return this.#behaviors.find(
-      (
-        entry
-      ): entry is ResolvedCameraBehavior & {
-        contribution: Extract<CameraBehaviorContribution, { kind: 'orbit' }>;
-      } => entry.contribution.kind === 'orbit'
-    )?.contribution;
-  }
-
-  #getInteractiveTop(): Extract<CameraBehaviorContribution, { kind: 'top' }> | undefined {
-    return this.#behaviors.find(
-      (
-        entry
-      ): entry is ResolvedCameraBehavior & {
-        contribution: Extract<CameraBehaviorContribution, { kind: 'top' }>;
-      } => entry.contribution.kind === 'top'
-    )?.contribution;
+  #getBehavior<Kind extends CameraBehaviorContribution['kind']>(kind: Kind): ResolvedBehaviorOf<Kind> | undefined {
+    return this.#behaviors.find((entry): entry is ResolvedBehaviorOf<Kind> => entry.contribution.kind === kind);
   }
 
   #hasTargetOwner(): boolean {
-    return this.#behaviors.some(
-      ({ contribution }) => contribution.kind === 'follow' && contribution.fields.includes('target.position')
-    );
+    return this.#getBehavior('follow') !== undefined;
   }
 
   readonly #handleGestureInput = (event: CustomEvent<GestureInput>): void => {
@@ -430,21 +341,14 @@ export class CameraController implements ReactiveController {
       return;
     }
     this.resolve();
+    const orbit = this.#getBehavior('orbit')?.contribution;
     if (input.kind === 'wheel') {
-      this.#handleWheelInput(input);
-    } else {
-      this.#handlePointerDownInput(input);
-    }
+      if (orbit && input.claim()) this.#setUserState(applyOrbitWheel(this.#orbitState, input.deltaY, orbit), 'wheel');
+    } else this.#handlePointerDownInput(input, orbit);
   };
 
-  #handleWheelInput(input: WheelGestureInput): void {
-    const orbit = this.#getInteractiveOrbit();
-    if (orbit && input.claim()) this.#setUserState(applyOrbitWheel(this.#orbitState, input.deltaY, orbit), 'wheel');
-  }
-
-  #handlePointerDownInput(input: PointerDownInput): void {
-    const orbit = this.#getInteractiveOrbit();
-    const interactive = Boolean(orbit || this.#getInteractiveTop());
+  #handlePointerDownInput(input: PointerDownInput, orbit: Contribution<'orbit'> | undefined): void {
+    const interactive = Boolean(orbit || this.#getBehavior('top'));
     const pointer = input.event;
     if (pointer.button === 2 && interactive) {
       if (input.claim({ kind: 'pan' })) pointer.preventDefault();
@@ -454,73 +358,60 @@ export class CameraController implements ReactiveController {
   }
 
   readonly #handleGestureEvent = (event: CustomEvent<Gesture<number>>): void => {
-    this.#handleGesture(event.detail);
-  };
-
-  #handleGesture(gesture: Gesture<number>): void {
+    const gesture = event.detail;
+    const orbit = this.#getBehavior('orbit')?.contribution;
     switch (gesture.kind) {
       case 'drag':
-        return this.#handleDrag(gesture);
+        if (orbit)
+          this.#setUserState(applyOrbitDrag(this.#orbitState, gesture, orbit), pointerCameraSource(gesture.event));
+        return;
       case 'pan':
         return this.#handlePan(gesture);
       case 'pinch':
-        return this.#handlePinch(gesture);
+        if (orbit)
+          this.#setUserState(
+            applyOrbitZoom(this.#orbitState, pinchDistance(gesture.context, gesture.scale), orbit),
+            'touch'
+          );
+        return;
       default: {
         const exhaustive: never = gesture;
         throw new Error(`Unhandled camera gesture: ${String(exhaustive)}`);
       }
     }
-  }
-
-  #handleDrag(gesture: Extract<Gesture<number>, { kind: 'drag' }>): void {
-    const orbit = this.#getInteractiveOrbit();
-    if (!orbit) return;
-    this.#setUserState(applyOrbitDrag(this.#orbitState, gesture, orbit), pointerCameraSource(gesture.event));
-  }
+  };
 
   #handlePan(gesture: Extract<Gesture<number>, { kind: 'pan' }>): void {
-    const top = this.#getInteractiveTop();
-    if (top || !this.#hasTargetOwner()) {
-      const next = gesture.event.shiftKey
-        ? this.#moveVerticallyByPixels(gesture.movementY, top)
-        : this.#panByPixels(
-            top ? gesture.movementX : -gesture.movementX,
-            top ? gesture.movementY : -gesture.movementY,
-            top
-          );
-      this.#setUserState(next, pointerCameraSource(gesture.event));
-    }
-  }
-
-  #handlePinch(gesture: Extract<Gesture<number>, { kind: 'pinch' }>): void {
-    const orbit = this.#getInteractiveOrbit();
-    if (!orbit) return;
-    this.#setUserState(applyOrbitZoom(this.#orbitState, pinchDistance(gesture.context, gesture.scale), orbit), 'touch');
+    const top = this.#getBehavior('top')?.contribution;
+    if (!top && this.#hasTargetOwner()) return;
+    const direction = top ? 1 : -1;
+    const next = gesture.event.shiftKey
+      ? this.#moveVerticallyByPixels(gesture.movementY, top)
+      : this.#panByPixels(gesture.movementX * direction, gesture.movementY * direction, top);
+    this.#setUserState(next, pointerCameraSource(gesture.event));
   }
 
   readonly #handleSpatialKeyEvent = (event: CustomEvent<SpatialKeyCommand>): void => {
-    if (this.#handleSpatialKey(event.detail) === 'handled') event.detail.event.preventDefault();
-  };
-
-  #handleSpatialKey(command: SpatialKeyCommand): 'handled' | 'ignored' {
+    const command = event.detail;
     this.resolve();
-    const top = this.#getInteractiveTop();
-    const orbit = this.#getInteractiveOrbit();
-    if (!top && !orbit) return 'ignored';
+    const top = this.#getBehavior('top')?.contribution;
+    const orbit = this.#getBehavior('orbit')?.contribution;
+    if (!top && !orbit) return;
     const next =
       command.kind === 'direction'
-        ? this.#getDirectionalKeyState(command, top)
+        ? this.#getDirectionalKeyState(command, top, orbit)
         : orbit
           ? applyOrbitKey(this.#orbitState, command.key, orbit)
           : null;
-    if (!next) return 'ignored';
+    if (!next) return;
     this.#setUserState(next, 'keyboard');
-    return 'handled';
-  }
+    command.event.preventDefault();
+  };
 
   #getDirectionalKeyState(
     command: Extract<SpatialKeyCommand, { kind: 'direction' }>,
-    top: Extract<CameraBehaviorContribution, { kind: 'top' }> | undefined
+    top: Contribution<'top'> | undefined,
+    orbit: Contribution<'orbit'> | undefined
   ): OrbitCameraState | null {
     if (command.ctrlKey && command.shiftKey && command.vertical !== 0) {
       return this.#hasTargetOwner() ? null : this.#moveVerticallyByPixels(command.vertical * 20, top);
@@ -529,41 +420,30 @@ export class CameraController implements ReactiveController {
       return this.#hasTargetOwner() ? null : this.#panByPixels(command.horizontal * 20, -command.vertical * 20, top);
     }
     if (top) return this.#panByPixels(command.horizontal * 20, command.vertical * 20, top);
-    const orbit = this.#getInteractiveOrbit();
     return orbit ? applyOrbitKey(this.#orbitState, command.key, orbit) : null;
   }
 
-  #panByPixels(
-    rightPixels: number,
-    forwardPixels: number,
-    top: Extract<CameraBehaviorContribution, { kind: 'top' }> | undefined
-  ): OrbitCameraState {
+  #panByPixels(rightPixels: number, forwardPixels: number, top: Contribution<'top'> | undefined): OrbitCameraState {
     const next = copyOrbitCameraState(this.#orbitState);
     const scale = this.#worldUnitsPerPixel(next, top);
     const azimuth = next.target.heading + next.offset.azimuth;
-    const right: [number, number] = [-Math.sin(azimuth), Math.cos(azimuth)];
-    const forward: [number, number] = [Math.cos(azimuth), Math.sin(azimuth)];
-    next.target.position[0] += (right[0] * rightPixels + forward[0] * forwardPixels) * scale;
-    next.target.position[1] += (right[1] * rightPixels + forward[1] * forwardPixels) * scale;
+    const sine = Math.sin(azimuth);
+    const cosine = Math.cos(azimuth);
+    next.target.position[0] += (-sine * rightPixels + cosine * forwardPixels) * scale;
+    next.target.position[1] += (cosine * rightPixels + sine * forwardPixels) * scale;
     return next;
   }
 
-  #moveVerticallyByPixels(
-    upPixels: number,
-    top: Extract<CameraBehaviorContribution, { kind: 'top' }> | undefined
-  ): OrbitCameraState {
+  #moveVerticallyByPixels(upPixels: number, top: Contribution<'top'> | undefined): OrbitCameraState {
     const next = copyOrbitCameraState(this.#orbitState);
     next.target.position[2] += upPixels * this.#worldUnitsPerPixel(next, top);
     return next;
   }
 
-  #worldUnitsPerPixel(
-    state: OrbitCameraState,
-    top: Extract<CameraBehaviorContribution, { kind: 'top' }> | undefined
-  ): number {
+  #worldUnitsPerPixel(state: OrbitCameraState, top: Contribution<'top'> | undefined): number {
     const height = Math.max(this.#canvas?.getBoundingClientRect().height ?? 0, 1);
     return top
-      ? (state.projection.mode === 'orthographic' ? state.projection.frustumHeight : top.altitude) / height
+      ? (state.projection.mode === 'orthographic' ? state.projection.frustumHeight : top.offset.distance) / height
       : (2 *
           state.offset.distance *
           Math.tan(state.projection.mode === 'perspective' ? state.projection.verticalFieldOfView / 2 : 0.5)) /
@@ -574,11 +454,12 @@ export class CameraController implements ReactiveController {
     this.#syncUserStateToBehaviors(state);
     this.#orbitState = copyOrbitCameraState(state);
     this.#state = orbitCameraStateToCameraState(state);
-    this.#pendingChange = { source, state: copyCameraState(this.#state) };
+    this.#pendingChange = { source, cameraState: this.#state };
     this.#requestRender();
   }
 
   #syncUserStateToBehaviors(state: OrbitCameraState): void {
+    const followMode = this.#getBehavior('follow')?.contribution.followMode;
     for (const { behavior, contribution } of this.#behaviors) {
       if (contribution.kind === 'orbit') {
         setCameraRuntimeProperty(behavior, 'distance', state.offset.distance);
@@ -588,21 +469,17 @@ export class CameraController implements ReactiveController {
         if (state.projection.mode === 'perspective')
           setCameraRuntimeProperty(behavior, 'verticalFieldOfView', state.projection.verticalFieldOfView);
         else setCameraRuntimeProperty(behavior, 'frustumHeight', state.projection.frustumHeight);
-        this.#syncUserTarget(behavior, contribution.fields, state.target);
       } else if (contribution.kind === 'top') {
         setCameraRuntimeProperty(
           behavior,
           'frustumHeight',
           state.projection.mode === 'orthographic' ? state.projection.frustumHeight : behavior.frustumHeight
         );
-        this.#syncUserTarget(behavior, contribution.fields, state.target);
-      }
+      } else continue;
+      const targetOwner = contribution.kind === 'top' ? undefined : followMode;
+      if (!targetOwner) setCameraRuntimeProperty(behavior, 'target', [...state.target.position]);
+      if (targetOwner !== 'pose') setCameraRuntimeProperty(behavior, 'heading', state.target.heading);
     }
-  }
-
-  #syncUserTarget(behavior: CameraElement, fields: readonly CameraField[], target: CameraTarget): void {
-    if (fields.includes('target.position')) setCameraRuntimeProperty(behavior, 'target', [...target.position]);
-    if (fields.includes('target.heading')) setCameraRuntimeProperty(behavior, 'heading', target.heading);
   }
 }
 
@@ -617,23 +494,26 @@ function frameOrientation(matrix: Mat4Components) {
 function getConflictedCameraBehaviors(
   entries: readonly { behavior: CameraElement; contribution: CameraBehaviorContribution }[]
 ): Set<CameraElement> {
-  const owners = new Map<CameraField, CameraElement[]>();
-  for (const entry of entries) {
-    for (const field of entry.contribution.fields) owners.set(field, [...(owners.get(field) ?? []), entry.behavior]);
+  if (entries.length < 2) return new Set();
+  if (entries.some(({ contribution }) => contribution.kind === 'pose')) {
+    return new Set(entries.map(({ behavior }) => behavior));
   }
+  const owners = new Map<CameraField, CameraElement>();
   const conflicted = new Set<CameraElement>();
-  for (const elements of owners.values()) {
-    if (elements.length > 1) elements.forEach(element => conflicted.add(element));
-  }
-  const poseEntries = entries.filter(entry => entry.contribution.kind === 'pose');
-  if (poseEntries.length > 0 && entries.length > 1) {
-    entries.forEach(entry => conflicted.add(entry.behavior));
+  for (const { behavior, contribution } of entries) {
+    for (const field of contribution.fields) {
+      const previous = owners.get(field);
+      if (previous) {
+        conflicted.add(previous);
+        conflicted.add(behavior);
+      } else owners.set(field, behavior);
+    }
   }
   return conflicted;
 }
 
 function cameraSnapshotEntryMatchesCurrent(entry: CameraBehaviorSnapshot, camera: CameraElement): boolean {
-  if (entry.behavior !== camera || entry.revision !== getCameraInputRevision(camera)) return false;
+  if (entry.behavior !== camera || entry.revision !== cameraInput(camera).revision) return false;
   const contribution = entry.contribution;
   if (!contribution) return camera.disabled;
   if (camera.disabled) return false;
@@ -648,22 +528,18 @@ function cameraSnapshotEntryMatchesCurrent(entry: CameraBehaviorSnapshot, camera
 }
 
 function sameTuple(left: readonly number[], right: readonly number[]): boolean {
-  return left.length === right.length && left.every((value, index) => sameNumber(value, right[index] ?? Number.NaN));
+  return left.length === right.length && left.every((value, index) => Object.is(value, right[index] ?? Number.NaN));
 }
 
 function sameNormalizedQuaternion(left: Readonly<Quaternion>, right: Readonly<Quaternion>): boolean {
   const magnitude = Math.hypot(right[0], right[1], right[2], right[3]);
   return (
     magnitude > 0 &&
-    sameNumber(left[0], right[0] / magnitude) &&
-    sameNumber(left[1], right[1] / magnitude) &&
-    sameNumber(left[2], right[2] / magnitude) &&
-    sameNumber(left[3], right[3] / magnitude)
+    Object.is(left[0], right[0] / magnitude) &&
+    Object.is(left[1], right[1] / magnitude) &&
+    Object.is(left[2], right[2] / magnitude) &&
+    Object.is(left[3], right[3] / magnitude)
   );
-}
-
-function sameNumber(left: number, right: number): boolean {
-  return Object.is(left, right);
 }
 
 function getSceneCameras(scene: HTMLElement): CameraElement[] {

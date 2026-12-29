@@ -5,19 +5,13 @@ import {
   assertSceneFeatureId,
   getSceneFeatureIds,
   registerSceneFeatureIdSource,
+  type SceneFeatureIds,
   setSceneFeatureId,
-  setSceneFeatureIds,
-  type SceneFeatureIds
+  setSceneFeatureIds
 } from '../interaction/feature-ids.js';
 import type { Quaternion, Vec3 } from '../math/types.js';
-import {
-  PACKED_RECORD_SOURCE,
-  PACKED_RECORD_STATE,
-  type PackedRecordKind,
-  type PackedRecordState,
-  type RecordPublicationRange,
-  type VersionedPackedRecordSource
-} from './packed-record-source.js';
+import type * as sources from './packed-record-source.js';
+import { PACKED_RECORD_SOURCE, PACKED_RECORD_STATE } from './packed-record-source.js';
 
 /**
  * Fixed-capacity allocation, initial records, or both. Capacity defaults to records.length
@@ -59,14 +53,14 @@ export interface MutableQuaternion {
 export const CAN_DEFER_PACKED_RECORDS = Symbol('can-defer-packed-records');
 export const DEFER_PACKED_RECORDS = Symbol('defer-packed-records');
 export const PRESERVE_DEFERRED_RECORD_TAIL = Symbol('preserve-deferred-record-tail');
-export type WriteDeferredRecords = (bytes: Uint8Array, range: RecordPublicationRange) => void;
+export type WriteDeferredRecords = (bytes: Uint8Array, range: sources.RecordPublicationRange) => void;
 
 interface DeferredRecords {
   count: number;
   readonly write: WriteDeferredRecords;
 }
 
-interface RecordHandleOptions {
+export interface RecordHandleOptions {
   readonly featureIdSource: object;
   readonly index: number;
   readonly notifyMutation: () => void;
@@ -93,10 +87,10 @@ interface RecordHandleOptions {
  * cannot advance version. Prefer record APIs when consumers share infrequently changing data.
  */
 export class PackedRecordBuffer<
-  Kind extends PackedRecordKind,
+  Kind extends sources.PackedRecordKind,
   Init,
   RecordHandle
-> implements VersionedPackedRecordSource<Kind> {
+> implements sources.VersionedPackedRecordSource<Kind> {
   /** Fixed nonnegative record capacity, at least the initial record count. Zero is valid but cannot grow. */
   readonly capacity: number;
   readonly [PACKED_RECORD_SOURCE]: Kind;
@@ -137,7 +131,7 @@ export class PackedRecordBuffer<
     this.#writeRecord = writeRecord;
     initialize(this.#view, this.#bytes, capacity);
     registerSceneFeatureIdSource(this, capacity);
-    this.#initializeRecords(records);
+    records.forEach((record, index) => this.#write(index, record));
     this.#count = records.length;
   }
 
@@ -188,9 +182,7 @@ export class PackedRecordBuffer<
   at(index: number): RecordHandle {
     this.#assertActiveIndex(index);
     const existing = this.#handles.get(index);
-    if (existing) {
-      return existing;
-    }
+    if (existing) return existing;
     this.#materialize();
     const handle = this.#createHandle({
       view: this.#view,
@@ -207,14 +199,8 @@ export class PackedRecordBuffer<
     if (!Number.isInteger(index) || index < 0 || index > this.#count || index >= this.capacity) {
       throw new RangeError('Record index must address an active record or append at the current count.');
     }
-    const featureId = this.#readFeatureId?.(init);
-    if (featureId !== undefined) assertSceneFeatureId(featureId);
-    this.#materialize();
-    this.#writeRecord(this.#bytes, index, init);
-    if (this.#readFeatureId) setSceneFeatureId(this, index, featureId);
-    if (index === this.#count) {
-      this.#count += 1;
-    }
+    this.#write(index, init);
+    if (index === this.#count) this.#count++;
     this.#version += 1;
     return this;
   }
@@ -267,7 +253,7 @@ export class PackedRecordBuffer<
     this.#deferredRecords = undefined;
   }
 
-  [PACKED_RECORD_STATE](): PackedRecordState {
+  [PACKED_RECORD_STATE](): sources.PackedRecordState {
     this.#materialize();
     return { bytes: this.#bytes, cacheable: this.#cacheable, version: this.#version };
   }
@@ -276,13 +262,12 @@ export class PackedRecordBuffer<
     this.#version += 1;
   };
 
-  #initializeRecords(records: readonly Init[]): void {
-    records.forEach((record, index) => {
-      const featureId = this.#readFeatureId?.(record);
-      if (featureId !== undefined) assertSceneFeatureId(featureId);
-      this.#writeRecord(this.#bytes, index, record);
-      if (this.#readFeatureId) setSceneFeatureId(this, index, featureId);
-    });
+  #write(index: number, init: Init): void {
+    const featureId = this.#readFeatureId?.(init);
+    if (featureId !== undefined) assertSceneFeatureId(featureId);
+    this.#materialize();
+    this.#writeRecord(this.#bytes, index, init);
+    if (this.#readFeatureId) setSceneFeatureId(this, index, featureId);
   }
 
   #assertActiveIndex(index: number): void {
@@ -369,7 +354,7 @@ export class MutableVector3View implements MutableVector3 {
 
   set(x: number, y: number, z: number): this {
     const next: Vec3 = [x, y, z];
-    assertFiniteTuple(next);
+    next.forEach(assertFinite);
     this.#validate?.(next);
     next.forEach((value, index) => this.#view.setFloat32(this.#offset + index * 4, value, true));
     this.#notifyMutation?.();
@@ -394,8 +379,4 @@ export function assertFinite(value: number): void {
   if (!Number.isFinite(value)) {
     throw new RangeError('Record values must be finite.');
   }
-}
-
-function assertFiniteTuple(value: readonly number[]): void {
-  value.forEach(assertFinite);
 }

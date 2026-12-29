@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { MarkerInstanceBuffer } from '../markers/instance-buffer.js';
+
 import { POINT } from '../../records/layouts/built-ins.js';
 import { MarkerBuffer } from '../markers/buffer.js';
+import { MarkerInstanceBuffer } from '../markers/instance-buffer.js';
 import { PointBuffer } from '../points/buffer.js';
-import { replacePreparedMarkerSource, replacePreparedVertexSource } from './prepared-record-source.js';
 import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
+import { replacePreparedMarkerSource, replacePreparedVertexSource } from './prepared-record-source.js';
 
 describe('prepared record sources', () => {
   it('should validate a versioned marker source once across fan-out targets', () => {
@@ -91,8 +92,8 @@ describe('prepared record sources', () => {
     const owner = new VertexStreamBuffer(POINT);
     const sibling = new VertexStreamBuffer(POINT);
 
-    replacePreparedVertexSource(owner, source, source.count);
-    replacePreparedVertexSource(sibling, source, source.count);
+    replacePreparedVertexSource(owner, source);
+    replacePreparedVertexSource(sibling, source);
     const sharedBytes = owner.getUploadBytes();
     expect(sibling.getUploadBytes()).toBe(sharedBytes);
     owner.takeUploadRanges();
@@ -114,8 +115,8 @@ describe('prepared record sources', () => {
     source.set(0, { position: [1, 0, 0] });
     const first = new VertexStreamBuffer(POINT);
     const second = new VertexStreamBuffer(POINT);
-    replacePreparedVertexSource(first, source, source.count);
-    replacePreparedVertexSource(second, source, source.count);
+    replacePreparedVertexSource(first, source);
+    replacePreparedVertexSource(second, source);
     const sharedBytes = second.getUploadBytes();
     const replacement = source.mutableBytes.slice();
     new DataView(replacement.buffer).setFloat32(0, 5, true);

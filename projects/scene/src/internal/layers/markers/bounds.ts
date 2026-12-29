@@ -3,19 +3,19 @@
 
 import { scaledEnclosingRadius } from '../../math/bounds.js';
 import { classifyAabbFrustum, type AabbBounds, type FrustumRelation } from '../../math/frustum.js';
-import { multiplyMat4Into } from '../../math/mat4.js';
+import { multiplyMat4ValuesInto } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
-import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
+import { BoundsSegmentTree, readBound } from '../../structures/bounds-segment-tree.js';
 
 const BLOCK_SIZE = 256;
 const FACE_ALPHA_OFFSET = getFieldOffset(MARKER, 'color') + 3;
 const OUTLINE_ALPHA_OFFSET = getFieldOffset(MARKER, 'outline-color') + 3;
 const FLOATS_PER_RECORD = MARKER.stride / Float32Array.BYTES_PER_ELEMENT;
 
-interface MarkerBoundsSource {
+export interface MarkerBoundsSource {
   readonly bytes: Uint8Array;
   readonly floats: Float32Array | null;
   readonly view: DataView | null;
@@ -23,36 +23,27 @@ interface MarkerBoundsSource {
 
 export type MarkerBounds = AabbBounds;
 
-type MarkerFrustumRelation = FrustumRelation;
-
 /**
  * Block-indexed local bounds for prefix queries and bounded partial updates. Each visible record contributes the
  * cube around its `scaledEnclosingRadius`, which stays conservative under any orientation.
  */
 export class MarkerBoundsIndex {
-  #blocks = new BoundsSegmentTree();
-  readonly #queryBounds = new Float64Array(6);
-  #recordBounds = new Float64Array(6);
+  readonly #blocks: BoundsSegmentTree;
+  readonly #scratch = new Float64Array(6);
   readonly #unitRadius: number;
 
   /** Takes the `unitScaleEnclosingRadius` of the primitive that every record scales, rotates, and positions. */
-  constructor(unitRadius: number) {
+  constructor(unitRadius: number, blocks = new BoundsSegmentTree()) {
+    this.#blocks = blocks;
     this.#unitRadius = unitRadius;
   }
 
   clone(): MarkerBoundsIndex {
-    const clone = new MarkerBoundsIndex(this.#unitRadius);
-    clone.#blocks = this.#blocks.clone();
-    return clone;
+    return new MarkerBoundsIndex(this.#unitRadius, this.#blocks.clone());
   }
 
   reset(recordCount: number): void {
     this.#blocks.reset(Math.ceil(recordCount / BLOCK_SIZE));
-  }
-
-  includeRecord(index: number, source: MarkerBoundsSource): void {
-    if (!this.#readRecord(index, source)) return;
-    this.#includeBounds(index);
   }
 
   /** Includes a finite record position and its largest absolute scale, the inlined `scaledEnclosingRadius` input. */
@@ -65,17 +56,17 @@ export class MarkerBoundsIndex {
     largestScale: number
   ): void {
     const radius = this.#unitRadius * largestScale;
-    this.#recordBounds[0] = positionX - radius;
-    this.#recordBounds[1] = positionY - radius;
-    this.#recordBounds[2] = positionZ - radius;
-    this.#recordBounds[3] = positionX + radius;
-    this.#recordBounds[4] = positionY + radius;
-    this.#recordBounds[5] = positionZ + radius;
+    this.#scratch[0] = positionX - radius;
+    this.#scratch[1] = positionY - radius;
+    this.#scratch[2] = positionZ - radius;
+    this.#scratch[3] = positionX + radius;
+    this.#scratch[4] = positionY + radius;
+    this.#scratch[5] = positionZ + radius;
     this.#includeBounds(index);
   }
 
   #includeBounds(index: number): void {
-    this.#blocks.include(Math.floor(index / BLOCK_SIZE), this.#recordBounds);
+    this.#blocks.include(Math.floor(index / BLOCK_SIZE), this.#scratch);
   }
 
   updateBlocks(
@@ -107,42 +98,52 @@ export class MarkerBoundsIndex {
     endBlock: number
   ): void {
     this.#blocks.clear(firstBlock, endBlock);
-    const firstRecord = firstBlock * BLOCK_SIZE;
-    const lastRecord = Math.min(options.recordCount, endBlock * BLOCK_SIZE);
-    for (let index = firstRecord; index < lastRecord; index += 1) this.includeRecord(index, options);
+    for (let block = firstBlock; block < endBlock; block++) {
+      const bounds = this.#resetBounds();
+      const end = Math.min(options.recordCount, (block + 1) * BLOCK_SIZE);
+      for (let index = block * BLOCK_SIZE; index < end; index++) this.includeRecord(index, options, bounds);
+      this.#blocks.include(block, bounds);
+    }
   }
 
   getBounds(count: number, source: MarkerBoundsSource): MarkerBounds | null {
     const fullBlocks = Math.floor(count / BLOCK_SIZE);
-    resetBounds(this.#queryBounds);
-    this.#blocks.extendPrefix(fullBlocks, this.#queryBounds);
-    for (let index = fullBlocks * BLOCK_SIZE; index < count; index += 1) {
-      if (this.#readRecord(index, source)) extendBounds(this.#queryBounds, this.#recordBounds);
-    }
-    return createBounds(this.#queryBounds);
+    const bounds = this.#resetBounds();
+    this.#blocks.extendPrefix(fullBlocks, bounds);
+    for (let index = fullBlocks * BLOCK_SIZE; index < count; index++) this.includeRecord(index, source, bounds);
+    return createBounds(bounds);
   }
 
-  #readRecord(index: number, source: MarkerBoundsSource): boolean {
+  #resetBounds(): Float64Array {
+    const bounds = this.#scratch;
+    bounds[0] = bounds[1] = bounds[2] = Infinity;
+    bounds[3] = bounds[4] = bounds[5] = -Infinity;
+    return bounds;
+  }
+
+  /** Extend a block or prefix, or update the leaf for a single record. */
+  includeRecord(index: number, source: MarkerBoundsSource, target?: Float64Array): void {
     const byteOffset = index * MARKER.stride;
-    if (!recordIsVisible(source.bytes, byteOffset)) return false;
+    if (!recordIsVisible(source.bytes, byteOffset)) return;
     const floatOffset = index * FLOATS_PER_RECORD;
-    const positionX = readFloat(source, floatOffset, byteOffset);
-    const positionY = readFloat(source, floatOffset + 1, byteOffset + 4);
-    const positionZ = readFloat(source, floatOffset + 2, byteOffset + 8);
+    const positionX = readFloat(source, floatOffset, byteOffset),
+      positionY = readFloat(source, floatOffset + 1, byteOffset + 4),
+      positionZ = readFloat(source, floatOffset + 2, byteOffset + 8);
     const radius = scaledEnclosingRadius(
       this.#unitRadius,
       readFloat(source, floatOffset + 7, byteOffset + 28),
       readFloat(source, floatOffset + 8, byteOffset + 32),
       readFloat(source, floatOffset + 9, byteOffset + 36)
     );
-    if (!Number.isFinite(positionX + positionY + positionZ + radius)) return false;
-    this.#recordBounds[0] = positionX - radius;
-    this.#recordBounds[1] = positionY - radius;
-    this.#recordBounds[2] = positionZ - radius;
-    this.#recordBounds[3] = positionX + radius;
-    this.#recordBounds[4] = positionY + radius;
-    this.#recordBounds[5] = positionZ + radius;
-    return true;
+    if (!Number.isFinite(positionX + positionY + positionZ + radius)) return;
+    const bounds = target ?? this.#resetBounds();
+    bounds[0] = Math.min(readBound(bounds, 0), positionX - radius);
+    bounds[1] = Math.min(readBound(bounds, 1), positionY - radius);
+    bounds[2] = Math.min(readBound(bounds, 2), positionZ - radius);
+    bounds[3] = Math.max(readBound(bounds, 3), positionX + radius);
+    bounds[4] = Math.max(readBound(bounds, 4), positionY + radius);
+    bounds[5] = Math.max(readBound(bounds, 5), positionZ + radius);
+    if (!target) this.#includeBounds(index);
   }
 }
 
@@ -150,10 +151,10 @@ export class MarkerBoundsIndex {
 export class MarkerBoundsClassifier {
   readonly #transform = new Float64Array(16);
 
-  classify(bounds: MarkerBounds | null | undefined, viewProjection: Matrix4, frame: Matrix4): MarkerFrustumRelation {
+  classify(bounds: MarkerBounds | null | undefined, viewProjection: Matrix4, frame: Matrix4): FrustumRelation {
     if (bounds === undefined) return 'intersecting';
     if (bounds === null) return 'outside';
-    multiplyMat4Into(viewProjection, frame, this.#transform);
+    multiplyMat4ValuesInto(viewProjection, frame, this.#transform);
     return classifyAabbFrustum(bounds, this.#transform);
   }
 }
@@ -167,37 +168,15 @@ function readFloat(source: MarkerBoundsSource, floatOffset: number, byteOffset: 
   return source.view?.getFloat32(byteOffset, true) ?? Number.NaN;
 }
 
-function resetBounds(bounds: Float64Array): void {
-  bounds[0] = Number.POSITIVE_INFINITY;
-  bounds[1] = Number.POSITIVE_INFINITY;
-  bounds[2] = Number.POSITIVE_INFINITY;
-  bounds[3] = Number.NEGATIVE_INFINITY;
-  bounds[4] = Number.NEGATIVE_INFINITY;
-  bounds[5] = Number.NEGATIVE_INFINITY;
-}
-
-function extendBounds(target: Float64Array, source: Float64Array): void {
-  target[0] = Math.min(at(target, 0), at(source, 0));
-  target[1] = Math.min(at(target, 1), at(source, 1));
-  target[2] = Math.min(at(target, 2), at(source, 2));
-  target[3] = Math.max(at(target, 3), at(source, 3));
-  target[4] = Math.max(at(target, 4), at(source, 4));
-  target[5] = Math.max(at(target, 5), at(source, 5));
-}
-
 function createBounds(values: Float64Array): MarkerBounds | null {
-  return Number.isFinite(at(values, 0))
+  return Number.isFinite(readBound(values, 0))
     ? {
-        maximumX: at(values, 3),
-        maximumY: at(values, 4),
-        maximumZ: at(values, 5),
-        minimumX: at(values, 0),
-        minimumY: at(values, 1),
-        minimumZ: at(values, 2)
+        maximumX: readBound(values, 3),
+        maximumY: readBound(values, 4),
+        maximumZ: readBound(values, 5),
+        minimumX: readBound(values, 0),
+        minimumY: readBound(values, 1),
+        minimumZ: readBound(values, 2)
       }
     : null;
-}
-
-function at(values: Float64Array, index: number): number {
-  return values[index] ?? 0;
 }

@@ -155,7 +155,8 @@ const createConfig = production => ({
       project: [...PROJECT_FILES, ...SOURCE_FILES]
     },
     'projects/internals/vite': {
-      entry: [...SOURCE_INDEX],
+      // Knip discovers the root bench:compare script only in the normal pass.
+      entry: [...SOURCE_INDEX, ...(production ? ['src/bench/compare.js'] : [])],
       project: [...SOURCE_FILES]
     },
     'projects/lint': {
@@ -254,7 +255,7 @@ const createConfig = production => ({
         ...VITE_CONFIGS,
         ...VITEST_CONFIGS
       ],
-      project: [...PROJECT_FILES, ...SOURCE_FILES]
+      project: [...PROJECT_FILES, ...SOURCE_FILES, ...(!production ? ['test/*.ts'] : [])]
     },
     'projects/foundations': {
       entry: [

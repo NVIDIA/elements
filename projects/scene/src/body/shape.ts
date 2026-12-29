@@ -10,6 +10,7 @@ import type { SceneColor } from '../internal/color/types.js';
 import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
 import type { ScenePrimitiveType } from '../internal/math/primitive-geometry.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
+import { PartProperties } from './part-properties.js';
 import styles from '../internal/dom/host.css?inline';
 
 /**
@@ -27,101 +28,62 @@ export class SceneShape extends LitElement {
   /** Unit primitive type, default cube. Matches type in a body geometry node. */
   @property({ type: String, noAccessor: true })
   get type(): ScenePrimitiveType {
-    return this.#type;
+    return this.#part.values.type;
   }
 
   set type(value: ScenePrimitiveType) {
-    this.#setShapeProperty({ assign: next => (this.#type = next), name: 'type', previous: this.#type, value });
+    if (this.#part.set('type', value)) notifyOwningBodyPart(this);
   }
-
-  #type: ScenePrimitiveType = 'cube';
 
   /** body-local translation in x y z order. */
   @property({ type: Array, noAccessor: true })
   get position(): Vec3 {
-    return this.#position;
+    return this.#part.values.position;
   }
 
   set position(value: Vec3 | null) {
-    const vector = value ?? [0, 0, 0];
-    this.#setShapeProperty({
-      assign: next => (this.#position = next),
-      name: 'position',
-      previous: this.#position,
-      value: vector
-    });
+    if (this.#part.set('position', value ?? [0, 0, 0])) notifyOwningBodyPart(this);
   }
-
-  #position: Vec3 = [0, 0, 0];
 
   /** Body-local orientation as an x y z w quaternion; null uses identity. */
   @property({ type: Array, noAccessor: true })
   get orientation(): Quaternion | null {
-    return this.#orientation;
+    return this.#part.values.orientation;
   }
 
   set orientation(value: Quaternion | null) {
-    this.#setShapeProperty({
-      assign: next => (this.#orientation = next),
-      name: 'orientation',
-      previous: this.#orientation,
-      value: value ?? null
-    });
+    if (this.#part.set('orientation', value ?? null)) notifyOwningBodyPart(this);
   }
-
-  #orientation: Quaternion | null = null;
 
   /** Nonzero body-local scale in x y z order. */
   @property({ type: Array, noAccessor: true })
   get scale(): Vec3 {
-    return this.#scale;
+    return this.#part.values.scale;
   }
 
   set scale(value: Vec3 | null) {
-    const vector = value ?? [1, 1, 1];
-    this.#setShapeProperty({
-      assign: next => (this.#scale = next),
-      name: 'scale',
-      previous: this.#scale,
-      value: vector
-    });
+    if (this.#part.set('scale', value ?? [1, 1, 1])) notifyOwningBodyPart(this);
   }
-
-  #scale: Vec3 = [1, 1, 1];
 
   /** CSS shape color. */
   @property({ type: String, noAccessor: true })
   get color(): SceneColor {
-    return this.#color;
+    return this.#part.values.color;
   }
 
   set color(value: SceneColor) {
-    this.#setShapeProperty({ assign: next => (this.#color = next), name: 'color', previous: this.#color, value });
+    if (this.#part.set('color', value)) notifyOwningBodyPart(this);
   }
-
-  #color: SceneColor = '#ffffff';
 
   render() {
     return nothing;
   }
 
-  #setShapeProperty<T extends ShapePropertyValue>(options: {
-    readonly assign: (value: T) => void;
-    readonly name: 'type' | 'position' | 'orientation' | 'scale' | 'color';
-    readonly previous: T;
-    readonly value: T;
-  }): void {
-    if (shapePropertyValuesEqual(options.value, options.previous)) return;
-    options.assign(options.value);
-    this.requestUpdate(options.name, options.previous);
-    notifyOwningBodyPart(this);
-  }
-}
-
-type ShapePropertyValue = SceneColor | Vec3 | Quaternion | null;
-
-function shapePropertyValuesEqual(left: ShapePropertyValue, right: ShapePropertyValue): boolean {
-  return Array.isArray(left) && Array.isArray(right)
-    ? left.length === right.length && left.every((value, index) => value === right[index])
-    : left === right;
+  readonly #part = new PartProperties<Pick<SceneShape, 'type' | 'position' | 'orientation' | 'scale' | 'color'>>(this, {
+    type: 'cube',
+    position: [0, 0, 0],
+    orientation: null,
+    scale: [1, 1, 1],
+    color: '#ffffff'
+  });
 }

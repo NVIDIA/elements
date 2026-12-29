@@ -29,19 +29,6 @@ export function maximumStoragePartitionByteLength(device: SceneGPUDevice): numbe
   );
 }
 
-interface ResolvedStoragePartitionOptions {
-  readonly byteLength: number;
-  readonly partitionBytes: number;
-  readonly stride: number;
-}
-
-interface StoragePartitionValidationOptions {
-  readonly byteLength: number;
-  readonly device: SceneGPUDevice;
-  readonly primitiveRecordCount: number;
-  readonly stride: number;
-}
-
 /** Divides packed records into allocations that fit the device's storage limits. */
 export function planStoragePartitions(options: {
   readonly byteLength: number;
@@ -50,12 +37,6 @@ export function planStoragePartitions(options: {
   readonly stride: number;
 }): StoragePartition[] {
   const { byteLength, device, primitiveRecordCount = 1, stride } = options;
-  const partitionBytes = validateStoragePartitionOptions({ byteLength, device, primitiveRecordCount, stride });
-  return createStoragePartitions({ byteLength, partitionBytes, stride });
-}
-
-function validateStoragePartitionOptions(options: StoragePartitionValidationOptions): number {
-  const { byteLength, device, primitiveRecordCount, stride } = options;
   if (![byteLength, stride, primitiveRecordCount].every(Number.isSafeInteger) || byteLength < 0 || stride <= 0) {
     throw new RangeError('Storage partition inputs must be nonnegative safe integers with a positive stride.');
   }
@@ -68,11 +49,6 @@ function validateStoragePartitionOptions(options: StoragePartitionValidationOpti
   if (!Number.isSafeInteger(partitionBytes) || partitionBytes <= 0) {
     throw new RangeError('The device cannot bind one complete packed primitive.');
   }
-  return partitionBytes;
-}
-
-function createStoragePartitions(options: ResolvedStoragePartitionOptions): StoragePartition[] {
-  const { byteLength, partitionBytes, stride } = options;
   const result: StoragePartition[] = [];
   for (let byteOffset = 0; byteOffset < byteLength; byteOffset += partitionBytes) {
     const partitionLength = Math.min(partitionBytes, byteLength - byteOffset);

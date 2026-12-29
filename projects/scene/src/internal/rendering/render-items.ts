@@ -17,21 +17,18 @@ interface RenderItemBase {
   /** Effective frame and layer opacity. Omission preserves the original source alpha. */
   readonly opacity?: number;
   readonly featureIds?: SceneFeatureIdSnapshot;
+  readonly frameMatrix: Matrix4;
+  readonly interactive: boolean;
+  readonly layer: HTMLElement;
 }
 
 export interface MarkerRenderItem extends RenderItemBase {
   readonly data: MarkerLayerRenderData;
-  readonly frameMatrix: Matrix4;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   readonly type: 'marker';
 }
 
 export interface PointRenderItem extends RenderItemBase {
   readonly data: StreamLayerRenderData;
-  readonly frameMatrix: Matrix4;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   /** CSS pixels or world units, as selected by sizeUnit. */
   readonly size: number;
   readonly sizeUnit: PointSizeUnit;
@@ -47,9 +44,6 @@ export interface LineRenderItem extends RenderItemBase {
   /** Cell count from the origin to each edge of a procedural checkerboard. */
   readonly checkerboard?: number;
   readonly data: StreamLayerRenderData;
-  readonly frameMatrix: Matrix4;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   readonly topology: LineTopology;
   readonly type: 'line';
   readonly widthUnit: LineWidthUnit;
@@ -57,17 +51,11 @@ export interface LineRenderItem extends RenderItemBase {
 
 export interface TriangleRenderItem extends RenderItemBase {
   readonly data: StreamLayerRenderData;
-  readonly frameMatrix: Matrix4;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   readonly type: 'triangle';
 }
 
 export interface LabelRenderItem extends RenderItemBase {
   readonly data: LabelLayerRenderData;
-  readonly frameMatrix: Matrix4;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   readonly scaleUnit: LabelScaleUnit;
   readonly type: 'label';
 }
@@ -75,20 +63,17 @@ export interface LabelRenderItem extends RenderItemBase {
 /** A mesh keeps geometry planar until the lazy mesh renderer uploads it. */
 export interface MeshRenderItem extends RenderItemBase {
   readonly data: MeshRenderData;
-  readonly frameMatrix: Matrix4;
   readonly instances: MarkerLayerRenderData | undefined;
-  readonly interactive: boolean;
-  readonly layer: HTMLElement;
   readonly type: 'mesh';
 }
 
-export type SceneRenderItem =
-  | LabelRenderItem
-  | MarkerRenderItem
-  | PointRenderItem
-  | LineRenderItem
-  | TriangleRenderItem
-  | MeshRenderItem;
+export type StreamRenderItem = LineRenderItem | PointRenderItem | TriangleRenderItem;
+
+export type SceneRenderItem = LabelRenderItem | MarkerRenderItem | MeshRenderItem | StreamRenderItem;
+
+export function isStreamRenderItem(item: SceneRenderItem): item is StreamRenderItem {
+  return item.type === 'line' || item.type === 'point' || item.type === 'triangle';
+}
 
 /** Leave room for interpolation error on either side of the shader's opaque threshold. */
 export function withOpacity(item: SceneRenderItem, opacity: number): SceneRenderItem {
@@ -117,7 +102,7 @@ export function isMeshRenderItem(item: SceneRenderItem): item is MeshRenderItem 
   return item.type === 'mesh';
 }
 
-export function isPickableItem(item: SceneRenderItem): boolean {
+function isPickableItem(item: SceneRenderItem): boolean {
   return item.opacity !== 0 && (isMarkerRenderItem(item) || isMeshRenderItem(item) || item.data.pickable);
 }
 
@@ -175,7 +160,6 @@ export function isCheckerboardRenderItem(item: SceneRenderItem): item is LineRen
 export function getPickItemCount(item: SceneRenderItem): number {
   if (isMeshRenderItem(item)) return item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
   if (item.type === 'line') return lineSegmentCount(item.data.count, item.topology);
-  if (item.type === 'label') return item.data.count;
   return item.type === 'triangle' ? item.data.count / 3 : item.data.count;
 }
 

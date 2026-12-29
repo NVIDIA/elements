@@ -39,6 +39,8 @@ export default [...browserTypescriptConfig, ...performanceConfig];
 
 Plugin namespaces (`local-typescript`, `local-performance`, `local-html`, `local-css`, `local-json`) register the custom rules inside those configs.
 
+The browser and Node.js presets use `local-javascript/no-namespace-imports` and `local-typescript/no-namespace-imports` to reject runtime namespace imports such as `import * as utils from './utils.js'`. Use named imports so bundlers can identify unused exports. TypeScript removes `import type * as` from the generated JavaScript, so the rule allows it. Monaco disables the TypeScript rule in its project config.
+
 ## Authoring a new rule
 
 1. Add `src/local/<rule-name>.js` that exports a `Rule.RuleModule`. Reach for `utils.js` for walking and class-lookup helpers.

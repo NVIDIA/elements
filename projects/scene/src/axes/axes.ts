@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LitElement, type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 
-import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
+import { FramedElement } from '../internal/layers/layer-element.js';
 import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import { createAxesVertices, type SceneAxesDirection } from './utils.js';
@@ -25,32 +24,7 @@ const DEFAULT_WIDTH = 2;
  * @entrypoint \@nvidia-elements/scene/axes
  * @stable false
  */
-export class SceneAxes extends LitElement {
-  /**
-   * Multiplies source alpha along the resolved frame chain.
-   * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
-   */
-  @property({ converter: opacityConverter })
-  get opacity(): number {
-    return getLocalOpacity(this);
-  }
-
-  set opacity(value: number) {
-    setLocalOpacity(this, value);
-  }
-
-  /** Names the owning coordinate frame; an omitted value uses DOM ancestry. */
-  @property({ type: String })
-  get frame(): string | null {
-    return getFrameReference(this);
-  }
-
-  set frame(value: string | null) {
-    const previous = this.frame;
-    setFrameReference(this, value);
-    this.requestUpdate('frame', previous);
-  }
-
+export class SceneAxes extends FramedElement {
   static styles = useStyles([styles]);
 
   static readonly metadata = {

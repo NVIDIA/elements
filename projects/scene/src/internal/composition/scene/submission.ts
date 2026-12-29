@@ -19,23 +19,17 @@ export function createSceneSubmission(): SceneSubmission {
   void promise.catch(() => undefined);
 
   return {
-    get promise() {
-      return promise;
-    },
+    promise,
     get settled() {
       return settled;
     },
     resolve() {
-      if (!settled) {
-        settled = true;
-        resolvePromise();
-      }
+      settled = true;
+      resolvePromise();
     },
     reject(reason: unknown) {
-      if (!settled) {
-        settled = true;
-        rejectPromise(reason);
-      }
+      settled = true;
+      rejectPromise(reason);
     }
   };
 }

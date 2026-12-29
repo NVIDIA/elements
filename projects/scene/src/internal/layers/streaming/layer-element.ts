@@ -12,15 +12,14 @@ import type { SceneInteractionTarget } from '../../interaction/target.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
 import type { LineTopology, LineWidthUnit } from '../lines/data.js';
+import type * as layers from './layer-state.js';
 import {
   getStreamingLayerCount,
   getStreamingLayerSource,
   publishStreamingLayer,
   registerStreamingLayer,
   setStreamingLayerCount,
-  setStreamingLayerSource,
-  type StreamingLayerKind,
-  type StreamingLayerSource
+  setStreamingLayerSource
 } from './layer-state.js';
 
 /**
@@ -30,7 +29,7 @@ import {
  * @event {ScenePointerEnter} nve-scene-pointerenter - Dispatched when the pointer enters this layer.
  * @event {ScenePointerLeave} nve-scene-pointerleave - Dispatched when the pointer leaves this layer.
  */
-export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
+export abstract class StreamingLayerElement<Source extends layers.StreamingLayerSource>
   extends LitElement
   implements SceneInteractionTarget
 {
@@ -67,7 +66,7 @@ export abstract class StreamingLayerElement<Source extends StreamingLayerSource>
   }
 
   protected constructor(
-    kind: StreamingLayerKind | 'triangles',
+    kind: layers.StreamingLayerKind | 'triangles',
     layout: LayoutDescriptor,
     options: { topology?: LineTopology; widthUnit?: LineWidthUnit } = {}
   ) {

@@ -3,16 +3,17 @@
 
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
 import { getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
 import {
+  type PackedPublicationState,
   publishPackedRecords,
   publishPackedSourceGeneration,
-  type PackedPublicationState
+  reportRecordIssues
 } from '../../records/packed-source-publication.js';
 import type { RangeInterval } from '../../structures/range-set.js';
+import { Registration } from '../../structures/registration.js';
 import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
 import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
 import type { LabelSource } from './buffer.js';
@@ -22,7 +23,6 @@ import { getLabelSourceTexts } from './source.js';
 
 export interface LabelLayerRenderData {
   readonly bytes: Uint8Array | null;
-  readonly capacity: number;
   readonly count: number;
   readonly hasVisibleText: boolean;
   /** Check for superseding publications between asynchronous preparation chunks. */
@@ -35,7 +35,6 @@ export interface LabelLayerRenderData {
   readonly textVersion: number;
   readonly transparent: boolean;
   readonly uploadRanges: readonly RangeInterval[];
-  readonly version: number;
 }
 
 interface LabelLayerState extends PackedPublicationState {
@@ -44,10 +43,9 @@ interface LabelLayerState extends PackedPublicationState {
   source: LabelSource | null;
   texts: string[];
   textVersion: number;
-  version: number;
 }
 
-const states = new WeakMap<HTMLElement, LabelLayerState>();
+const states = new Registration<HTMLElement, LabelLayerState>('Element is not a registered label layer.');
 
 export function registerLabelLayer(layer: HTMLElement): void {
   const state: LabelLayerState = {
@@ -62,42 +60,39 @@ export function registerLabelLayer(layer: HTMLElement): void {
     sourceCount: 0,
     sourceVersion: -1,
     texts: [],
-    textVersion: 0,
-    version: 0
+    textVersion: 0
   };
   states.set(layer, state);
 }
 
 export function getLabelLayerSource(layer: HTMLElement): LabelSource | null {
-  return getState(layer).source;
+  return states.require(layer).source;
 }
 
 export function setLabelLayerSource(layer: HTMLElement, source: LabelSource | null): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   assertMatchingSource(source);
   state.source = source;
   state.publicationError = false;
   replaceLabelSource(state, source);
   state.textVersion += 1;
-  state.version += 1;
   updateDiagnostics(layer, state);
   notifyOwningScene(layer);
 }
 
 export function getLabelLayerCount(layer: HTMLElement): number | undefined {
-  return getState(layer).buffer.count;
+  return states.require(layer).buffer.count;
 }
 
 export function setLabelLayerCount(layer: HTMLElement, count: number | undefined): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   state.buffer.setCount(count);
-  state.version += 1;
   updateDiagnostics(layer, state);
   notifyOwningScene(layer);
 }
 
 export function publishLabelLayer(layer: HTMLElement, options?: ScenePublishOptions): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   const source = state.source;
   if (source === null) return;
   const changes = { text: false };
@@ -108,23 +103,15 @@ export function publishLabelLayer(layer: HTMLElement, options?: ScenePublishOpti
       changes.text = copyPublishedTexts({ ...range, source, state }) || changes.text;
     }
   });
-  if (!state.publicationError) state.version += 1;
   if (changes.text) state.textVersion += 1;
   updateDiagnostics(layer, state);
   notifyOwningScene(layer, visualChanged || changes.text ? 'render' : 'identity');
 }
 
 function replaceLabelSource(state: LabelLayerState, source: LabelSource | null): void {
-  if (source === null) {
-    state.buffer.replace(null);
-    state.sourceCount = 0;
-    state.texts = [];
-    state.sourceVersion = publishPackedSourceGeneration(source);
-    return;
-  }
-  replacePreparedVertexSource(state.buffer, source, source.count);
-  state.sourceCount = source.count;
-  state.texts = copySourceTexts(source);
+  replacePreparedVertexSource(state.buffer, source);
+  state.sourceCount = source?.count ?? 0;
+  state.texts = source ? copySourceTexts(source) : [];
   state.sourceVersion = publishPackedSourceGeneration(source);
 }
 
@@ -141,7 +128,7 @@ function createLabelLayerRenderData(
   layer: HTMLElement,
   options: { readonly consumeUploadRanges: boolean }
 ): LabelLayerRenderData {
-  const state = getState(layer);
+  const state = states.require(layer);
   const data = state.buffer.toRenderData({
     consumeUploadRanges: options.consumeUploadRanges && !state.publicationError
   });
@@ -150,7 +137,6 @@ function createLabelLayerRenderData(
   const hasVisibleText = activeTextsHaveVisibleContent(state.texts, count);
   return {
     bytes: ready ? data.bytes : null,
-    capacity: data.capacity,
     count,
     hasVisibleText,
     isCurrentText: state.isCurrentText,
@@ -161,8 +147,7 @@ function createLabelLayerRenderData(
     texts: state.texts,
     textVersion: state.textVersion,
     transparent: hasVisibleText,
-    uploadRanges: ready ? data.uploadRanges : [],
-    version: state.version
+    uploadRanges: ready ? data.uploadRanges : []
   };
 }
 
@@ -213,19 +198,10 @@ function copySourceTexts(source: LabelSource): string[] {
 }
 
 function updateDiagnostics(layer: HTMLElement, state: LabelLayerState): void {
-  const issues = state.buffer.getIssues();
-  for (const code of [LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID] as const) {
-    diagnosticReporterService.update({
-      active: issues.has(code) || (code === LAYOUT_VALUE_INVALID && state.publicationError),
-      code,
-      element: layer,
-      message:
-        code === LAYOUT_STRIDE_MISMATCH
-          ? 'Streamed label bytes must align to the canonical record stride.'
-          : 'Streamed label fields contain invalid values.',
-      severity: 'error'
-    });
-  }
+  reportRecordIssues(layer, state, {
+    [LAYOUT_STRIDE_MISMATCH]: 'Streamed label bytes must align to the canonical record stride.',
+    [LAYOUT_VALUE_INVALID]: 'Streamed label fields contain invalid values.'
+  });
 }
 
 function assertMatchingSource(source: LabelSource | null): void {
@@ -233,10 +209,4 @@ function assertMatchingSource(source: LabelSource | null): void {
   if (!isPackedRecordSource(source) || getPackedRecordKind(source) !== 'label' || !getLabelSourceTexts(source)) {
     throw new TypeError('Label layers require a label record source.');
   }
-}
-
-function getState(layer: HTMLElement): LabelLayerState {
-  const state = states.get(layer);
-  if (!state) throw new TypeError('Element is not a registered label layer.');
-  return state;
 }

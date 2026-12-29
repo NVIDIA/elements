@@ -21,6 +21,10 @@
       "default": "./src/webgpu/browser.js"
     },
     "./plugins/*.js": "./src/plugins/*.js",
+    "./runners/performance-snapshots.js": {
+      "types": "./src/runners/performance-snapshots.d.ts",
+      "default": "./src/runners/performance-snapshots.js"
+    },
     "./runners/*.js": "./src/runners/*.js",
     "./setup/*.js": "./src/setup/*.js",
     "./configs/*.js": "./src/configs/*.js",

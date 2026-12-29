@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../algorithms/chunk-traversal.js';
 import type { PreparedRGBAModulation } from '../color/modulation.js';
 import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../rendering/preparation.js';
 import { readInBounds } from '../structures/dense-array.js';
@@ -132,38 +133,31 @@ export class MeshAssembly {
 }
 
 function* writePartSteps(write: MeshAssemblyWrite, schedule: { chunkSize: number; work: number }): Generator<void> {
-  const { chunkSize } = schedule;
-  yield* writePartVertices(write, chunkSize);
-  yield* writePartIndices(write, chunkSize);
-  if (chunkSize === Number.MAX_SAFE_INTEGER) return;
-  schedule.work += write.part.vertexCount % chunkSize;
-  schedule.work += (write.part.indices?.length ?? write.part.vertexCount) % (Math.ceil(chunkSize / 3) * 3);
+  const { part } = write;
+  const chunkSize = Math.min(schedule.chunkSize, Number.MAX_SAFE_INTEGER);
+  const indexCount = part.indices?.length ?? part.vertexCount;
+  if (chunkSize === Number.MAX_SAFE_INTEGER) {
+    // Synchronous compilation writes whole parts without per-part chunk callbacks or generators.
+    if (part.vertexCount > 0) writePartVertices({ ...write, end: part.vertexCount });
+    if (indexCount > 0) writeIndices({ ...write, end: indexCount });
+    return;
+  }
+  const indexChunkSize = Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(chunkSize / 3) * 3);
+  yield* visitChunks(part.vertexCount, chunkSize, (start, end) => writePartVertices({ ...write, start, end }));
+  yield* visitChunks(indexCount, indexChunkSize, (start, end) => writeIndices({ ...write, start, end }));
+  schedule.work += (part.vertexCount % chunkSize) + (indexCount % indexChunkSize);
   if (schedule.work >= chunkSize) {
     schedule.work = 0;
     yield;
   }
 }
 
-function* writePartVertices(write: MeshAssemblyWrite, chunkSize: number): Generator<void> {
-  const { part, target, vertexOffset } = write;
-  for (let start = 0; start < part.vertexCount; start += chunkSize) {
-    const end = Math.min(part.vertexCount, start + chunkSize);
-    const range = { ...write, start, end };
-    writeVectors(range);
-    writeColors(range);
-    if (target.uvs && part.uvs) {
-      copyAttribute(target.uvs, part.uvs, { start, end, width: 2, offset: vertexOffset * 2 });
-    }
-    if (end - start >= chunkSize) yield;
-  }
-}
-
-function* writePartIndices(write: MeshAssemblyWrite, chunkSize: number): Generator<void> {
-  const count = write.part.indices?.length ?? write.part.vertexCount;
-  const width = Math.ceil(chunkSize / 3) * 3;
-  for (let start = 0; start < count; start += width) {
-    writeIndices({ ...write, start, end: Math.min(count, start + width) });
-    if (start + width <= count) yield;
+function writePartVertices(range: MeshAssemblyWrite): void {
+  const { part, target, vertexOffset, start, end } = range;
+  writeVectors(range);
+  writeColors(range);
+  if (target.uvs && part.uvs) {
+    copyAttribute(target.uvs, part.uvs, { start, end, width: 2, offset: vertexOffset * 2 });
   }
 }
 

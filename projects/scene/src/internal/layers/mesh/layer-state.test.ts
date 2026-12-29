@@ -244,6 +244,25 @@ describe('mesh layer state', () => {
     expect(getMeshRenderData(mesh).positions?.[0]).toBe(4);
   });
 
+  it('retains topology for array replacements that preserve the vertex layout', () => {
+    const mesh = layer();
+    replaceMeshGeometry(mesh, { positions: new Float32Array(9), indices: new Uint32Array([0, 1, 2]) });
+    const initial = getMeshRenderData(mesh).topologyVersion;
+    setMeshGeometryProperty(mesh, 'positions', new Float32Array(9).fill(1));
+    expect(getMeshRenderData(mesh).topologyVersion).toBe(initial);
+
+    setMeshGeometryProperty(mesh, 'positions', new Float32Array(12));
+    setMeshGeometryProperty(mesh, 'uvs', new Float32Array(8));
+    expect(getMeshRenderData(mesh).topologyVersion).toBe(initial + 2);
+    setMeshGeometryProperty(mesh, 'uvs', new Float32Array(8).fill(1));
+    expect(getMeshRenderData(mesh).topologyVersion).toBe(initial + 2);
+
+    setMeshGeometryProperty(mesh, 'normals', new Float32Array(12));
+    expect(getMeshRenderData(mesh).topologyVersion).toBe(initial + 3);
+    setMeshGeometryProperty(mesh, 'normals', new Float32Array(12).fill(1));
+    expect(getMeshRenderData(mesh).topologyVersion).toBe(initial + 3);
+  });
+
   it('reuses private index storage between snapshots without cloning topology history', () => {
     const mesh = layer();
     const positions = new Float32Array(12);

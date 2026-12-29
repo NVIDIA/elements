@@ -6,8 +6,10 @@ import { FRAME_UNRESOLVED } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
+import { isFiniteQuaternion, isFiniteVec3 } from '../../math/tuples.js';
 import type { Mat4, Mat4Components, PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
 import { ParentEvaluation } from '../../structures/parent-evaluation.js';
+import { Registration } from '../../structures/registration.js';
 import { captureJointConnections, reportJointConnections } from '../joint/connections.js';
 import { notifyOwningScene } from '../scene/notifications.js';
 import { bindFrameConstraints, hasFrameConstraintFailure } from './constraints.js';
@@ -29,7 +31,7 @@ interface FrameState {
 
 export const FRAME_SELECTOR = 'nve-scene-frame, nve-scene-joint, nve-scene-model, nve-scene-body';
 
-const frameStates = new WeakMap<HTMLElement, FrameState>();
+const frameStates = new Registration<HTMLElement, FrameState>('Element is not a registered scene frame.');
 
 /** Memoizes DOM ancestry for one synchronous render snapshot. Create a new instance after edits. */
 export class FrameEvaluation {
@@ -39,8 +41,7 @@ export class FrameEvaluation {
   #visibility?: ParentEvaluation<HTMLElement, boolean>;
   #domVisibility?: ParentEvaluation<HTMLElement, boolean>;
   #parents?: ReadonlyMap<HTMLElement, HTMLElement | null>;
-  #initialized = false;
-  #scene: HTMLElement | null = null;
+  #scene?: HTMLElement | null;
 
   constructor(scene?: HTMLElement) {
     if (scene) this.#initialize(scene);
@@ -49,35 +50,26 @@ export class FrameEvaluation {
   /** Returns a shared world matrix, or null for an invalid chain. Treat returned matrices as read-only. */
   getWorldMatrix(element: HTMLElement): FrameMatrix | null {
     this.#initializeFor(element);
-    this.#matrices ??= new ParentEvaluation({
-      getParent: ancestor => this.#getParent(ancestor),
-      rootValue: identityPreciseMat4(),
-      invalidValue: null,
-      reduce: (ancestor, parent) => this.#compose(ancestor, parent)
-    });
+    this.#matrices ??= this.#inherit(identityPreciseMat4(), null, (ancestor, parent) =>
+      this.#compose(ancestor, parent)
+    );
     return this.#matrices.get(element);
   }
 
   /** Opacity follows the transform parent, including named references, and stops at the scene. */
   getOpacity(element: HTMLElement): number {
     this.#initializeFor(element);
-    this.#opacity ??= new ParentEvaluation({
-      getParent: ancestor => this.#getParent(ancestor),
-      rootValue: 1,
-      invalidValue: 0,
-      reduce: (ancestor, parent) => parent * getLocalOpacity(ancestor)
-    });
+    this.#opacity ??= this.#inherit(1, 0, (ancestor, parent) => parent * getLocalOpacity(ancestor));
     return this.#opacity.get(element);
   }
 
   isValid(element: HTMLElement): boolean {
     this.#initializeFor(element);
-    this.#validity ??= new ParentEvaluation({
-      getParent: ancestor => this.#getParent(ancestor),
-      rootValue: true,
-      invalidValue: false,
-      reduce: (ancestor, valid) => valid && (ancestor.localName === 'nve-scene' || localFrameIsValid(ancestor))
-    });
+    this.#validity ??= this.#inherit(
+      true,
+      false,
+      (ancestor, valid) => valid && (ancestor.localName === 'nve-scene' || localFrameIsValid(ancestor))
+    );
     return this.#validity.get(element);
   }
 
@@ -85,12 +77,11 @@ export class FrameEvaluation {
   isVisible(element: HTMLElement): boolean {
     this.#initializeFor(element);
     if (!this.#parents) return element.closest('[hidden]') === null;
-    this.#visibility ??= new ParentEvaluation({
-      getParent: ancestor => this.#getParent(ancestor),
-      rootValue: true,
-      invalidValue: false,
-      reduce: (ancestor, visible) => visible && (ancestor.localName === 'nve-scene' || this.#isDomVisible(ancestor))
-    });
+    this.#visibility ??= this.#inherit(
+      true,
+      false,
+      (ancestor, visible) => visible && (ancestor.localName === 'nve-scene' || this.#isDomVisible(ancestor))
+    );
     return this.#visibility.get(element);
   }
 
@@ -105,34 +96,38 @@ export class FrameEvaluation {
   }
 
   #initializeFor(element: HTMLElement): void {
-    if (!this.#initialized) this.#initialize(element.closest<HTMLElement>('nve-scene'));
+    if (this.#scene === undefined) this.#initialize(element.closest<HTMLElement>('nve-scene'));
   }
 
   #initialize(scene: HTMLElement | null): void {
     this.#scene = scene;
     this.#parents = scene ? sceneReferences.get(scene)?.parents : undefined;
-    this.#initialized = true;
+  }
+
+  #inherit<Value>(
+    rootValue: Value,
+    invalidValue: Value,
+    reduce: (node: HTMLElement, value: Value) => Value
+  ): ParentEvaluation<HTMLElement, Value> {
+    return new ParentEvaluation({ getParent: node => this.#getParent(node), rootValue, invalidValue, reduce });
   }
 
   #getParent(element: HTMLElement): HTMLElement | null | undefined {
     if (element.localName === 'nve-scene') return undefined;
-    const parent = this.#parents ? resolvedFrameParent(element, this.#parents, this.#scene) : element.parentElement;
-    if (parent === false) return null;
+    const referenced = this.#parents?.get(element);
+    if (referenced === null || (referenced && referenced.closest('nve-scene') !== this.#scene)) return null;
+    const parent = referenced ?? element.parentElement;
     return parent?.localName === 'nve-scene' ? undefined : (parent ?? undefined);
   }
 
   #compose(element: HTMLElement, parent: FrameMatrix | null): FrameMatrix | null {
     if (!parent) return null;
     const state = frameStates.get(element);
-    if (state) {
-      if (!state.valid || !state.constraintValid) return null;
-      if (!state.transform) return parent;
-      const world = multiplyPreciseMat4(parent, state.transform.localMatrix);
-      return world.every(Number.isFinite) ? world : null;
-    }
-    const name = element.localName;
-    if (isFrameTag(name)) return null;
-    return parent;
+    if (!state) return isFrameTag(element.localName) ? null : parent;
+    if (!state.valid || !state.constraintValid) return null;
+    if (!state.transform) return parent;
+    const world = multiplyPreciseMat4(parent, state.transform.localMatrix);
+    return world.every(Number.isFinite) ? world : null;
   }
 }
 
@@ -161,33 +156,38 @@ export function isFrameStateRegistered(frame: HTMLElement): boolean {
 }
 
 export function notifyFrameStateChange(frame: HTMLElement): void {
-  getFrameState(frame);
+  frameStates.require(frame);
   notifyOwningScene(frame, 'composition');
 }
 
+/** Applies omitted pose defaults and checks authored components before composition. */
+export function captureFramePose(position: Vec3 | null, orientation: Quaternion | null): ScenePose | null {
+  const pose: ScenePose = { position: position ?? [0, 0, 0], orientation: orientation ?? [0, 0, 0, 1] };
+  return isFiniteVec3(pose.position) && isFiniteQuaternion(pose.orientation) && Math.hypot(...pose.orientation) !== 0
+    ? pose
+    : null;
+}
+
 export function setFrameTransform(frame: HTMLElement, transform: ScenePose): void {
-  const state = getFrameState(frame);
-  const normalized = normalizeFrameTransform(transform);
+  const state = frameStates.require(frame);
+  applyFrameTransform(frame, state, normalizeFrameTransform(transform));
+}
+
+export function clearFrameTransform(frame: HTMLElement): void {
+  const state = frameStates.require(frame);
+  if (state.transform !== null || !state.valid) applyFrameTransform(frame, state, null);
+}
+
+function applyFrameTransform(frame: HTMLElement, state: FrameState, transform: FrameTransform | null): void {
   const validityChanged = !state.valid;
-  state.transform = normalized;
+  state.transform = transform;
   state.valid = true;
   invalidatePointCache(frame);
   notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
 }
 
-export function clearFrameTransform(frame: HTMLElement): void {
-  const state = getFrameState(frame);
-  if (state.transform !== null || !state.valid) {
-    const validityChanged = !state.valid;
-    state.transform = null;
-    state.valid = true;
-    invalidatePointCache(frame);
-    notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
-  }
-}
-
 export function invalidateFrameTransform(frame: HTMLElement): void {
-  const state = getFrameState(frame);
+  const state = frameStates.require(frame);
   if (!state.valid) return;
   state.valid = false;
   invalidatePointCache(frame);
@@ -195,7 +195,7 @@ export function invalidateFrameTransform(frame: HTMLElement): void {
 }
 
 export function getFramePose(frame: HTMLElement): ScenePose {
-  const state = getFrameState(frame);
+  const state = frameStates.require(frame);
   if (!state.valid) throw new DOMException('The frame has an invalid pose.', 'InvalidStateError');
   return state.transform ? cloneFrameTransform(state.transform) : { orientation: [0, 0, 0, 1], position: [0, 0, 0] };
 }
@@ -203,16 +203,6 @@ export function getFramePose(frame: HTMLElement): ScenePose {
 /** Returns false when a frame in the owning-scene chain lacks state or has an invalid transform. */
 export function isFrameChainValid(element: HTMLElement): boolean {
   return new FrameEvaluation().isValid(element);
-}
-
-function resolvedFrameParent(
-  element: HTMLElement,
-  parents: ReadonlyMap<HTMLElement, HTMLElement | null>,
-  scene: HTMLElement | null
-): HTMLElement | null | false {
-  if (!parents.has(element)) return element.parentElement;
-  const parent = parents.get(element);
-  return parent && parent.closest('nve-scene') === scene ? parent : false;
 }
 
 export function getFrameWorldMatrix(frame: HTMLElement): Mat4 {
@@ -238,7 +228,7 @@ export function getNamedSceneFrame(
 }
 
 /** Returns a registry target even while its transform is invalid, for dependency subscriptions. */
-function getNamedFrameElement(scene: HTMLElement, name: string, context: HTMLElement = scene): HTMLElement | undefined {
+function getNamedFrameElement(scene: HTMLElement, name: string, context: HTMLElement): HTMLElement | undefined {
   const target = resolveFrameName(scene, name, context);
   return target &&
     target.localName !== 'nve-scene-joint' &&
@@ -282,14 +272,6 @@ function cloneFrameTransform(transform: ScenePose): ScenePose {
   };
 }
 
-function getFrameState(frame: HTMLElement): FrameState {
-  const state = frameStates.get(frame);
-  if (!state) {
-    throw new TypeError('Element is not a registered scene frame.');
-  }
-  return state;
-}
-
 const frameReferences = new WeakMap<HTMLElement, string | null>();
 interface SceneFrameReferences {
   readonly parents: ReadonlyMap<HTMLElement, HTMLElement | null>;
@@ -299,13 +281,14 @@ interface SceneFrameReferences {
 const sceneReferences = new WeakMap<HTMLElement, SceneFrameReferences>();
 
 export function getFrameReference(element: HTMLElement): string | null {
-  if (frameReferences.has(element)) return frameReferences.get(element) ?? null;
+  const reference = frameReferences.get(element);
+  if (reference !== undefined) return reference;
   return typeof element.getAttribute === 'function' ? element.getAttribute('frame') : null;
 }
 
 export function setFrameReference(element: HTMLElement, value: string | null): void {
   if (value !== null && typeof value !== 'string') throw new TypeError('Frame reference must be a name or null.');
-  if (frameReferences.has(element) && frameReferences.get(element) === value) return;
+  if (frameReferences.get(element) === value) return;
   frameReferences.set(element, value);
   notifyOwningScene(element, 'composition');
 }
@@ -324,19 +307,18 @@ export function resolveSceneFrameReferences(
   const references = captureReferences(elements);
   const connections = captureJointConnections(scene, frames.filter(isFrameStateRegistered));
   const previous = sceneReferences.get(scene);
-  if (references.size === 0 && connections.parents.size === 0) {
+  if (references.size > 0 || connections.parents.size > 0) {
+    const authoredParents = captureReferenceParents(scene, elements, references);
+    for (const [element, parent] of connections.parents) authoredParents.set(element, parent);
+    const parents =
+      previous && sameParents(authoredParents, previous.authoredParents)
+        ? previous.parents
+        : checkedReferenceParents(authoredParents);
+    commitSceneFrameReferences(scene, { parents, authoredParents, references });
+    reportJointConnections(connections, parents);
+  } else {
     commitSceneFrameReferences(scene);
-    updateReferenceErrors(previous?.references, references);
-    return;
   }
-  const authoredParents = captureReferenceParents(scene, elements, references);
-  for (const [element, parent] of connections.parents) authoredParents.set(element, parent);
-  const parents =
-    sameParents(authoredParents, previous?.authoredParents) && previous
-      ? previous.parents
-      : checkedReferenceParents(authoredParents);
-  commitSceneFrameReferences(scene, { parents, authoredParents, references });
-  reportJointConnections(connections, parents);
   updateReferenceErrors(previous?.references, references);
 }
 
@@ -390,13 +372,11 @@ function nearestFrameParent(element: HTMLElement, scene: HTMLElement): HTMLEleme
 
 function sameParents(
   next: ReadonlyMap<HTMLElement, HTMLElement | null>,
-  previous?: ReadonlyMap<HTMLElement, HTMLElement | null>
+  previous: ReadonlyMap<HTMLElement, HTMLElement | null>
 ): boolean {
-  return (
-    previous !== undefined &&
-    next.size === previous.size &&
-    [...next].every(([element, parent]) => previous.get(element) === parent)
-  );
+  if (previous.size !== next.size) return false;
+  for (const [element, parent] of next) if (previous.get(element) !== parent) return false;
+  return true;
 }
 
 function checkedReferenceParents(
@@ -410,11 +390,8 @@ function checkedReferenceParents(
 }
 
 function updateReferenceError(element: HTMLElement, active: boolean): void {
-  diagnosticReporterService.update({
+  diagnosticReporterService.update(element, FRAME_UNRESOLVED, {
     active,
-    code: FRAME_UNRESOLVED,
-    element,
-    message: 'The frame reference must resolve to one uniquely named valid frame in this scene without a cycle.',
-    severity: 'error'
+    message: 'The frame reference must resolve to one uniquely named valid frame in this scene without a cycle.'
   });
 }

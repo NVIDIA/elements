@@ -2,17 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { visitChunks } from '../../algorithms/chunk-traversal.js';
-import type { MeshGeometryInput } from './geometry.js';
-import { indexedFlatGeometry, type IndexedFlatInput, type IndexedFlatState } from './indexed-flat.js';
-import type { MeshGeometryUploadRange } from './render-data.js';
 import { writeTriangleNormal } from '../../math/triangle-normal.js';
 import {
-  beginPreparation,
+  yieldPreparation,
   resumePreparation,
   runPreparationSync,
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
+import { indexedFlatGeometry, type IndexedFlatInput, type IndexedFlatState } from './indexed-flat.js';
+import type { MeshGeometryUploadRange } from './render-data.js';
 
 export interface ProcessedMeshGeometry {
   readonly positions: Float32Array;
@@ -25,44 +24,36 @@ export interface ProcessedMeshGeometry {
   readonly uploadUvs: Float32Array;
   readonly indices: Uint32Array | null;
   readonly vertexCount: number;
-  readonly triangleCount: number;
-  readonly topologyKey: string;
-  readonly flatNormals: boolean;
   readonly indexedFlat?: IndexedFlatState;
   /** Expanded ranges for indexed flat geometry; an empty list means no GPU writes. */
   readonly geometryUploadRanges?: readonly MeshGeometryUploadRange[];
 }
 
 type ProcessedMeshCore = Omit<ProcessedMeshGeometry, 'uploadColors' | 'uploadUvs'>;
+type PositionedMesh = IndexedFlatInput & { readonly positions: Float32Array };
 
-export function createTopologyKey(input: Pick<MeshGeometryInput, 'indices' | 'positions' | 'uvs'>): string {
-  const positionsLength = input.positions?.length ?? 0;
-  const indicesLength = input.indices?.length ?? 0;
-  const uvPresence = input.uvs === null ? 'none' : `${input.uvs.length}`;
-  return `${indicesLength}/${positionsLength}/${uvPresence}`;
+function hasPositions(input: IndexedFlatInput): input is PositionedMesh {
+  return input.positions !== null;
 }
 
 /** Build GPU-friendly arrays, expanding indexed geometry for flat normals. */
 export function processMeshGeometry(input: IndexedFlatInput): ProcessedMeshGeometry | null {
-  if (input.positions === null || input.positions.length === 0) return null;
-  const topologyKey = createTopologyKey(input);
-  const flatNormals = input.normals === null;
-  if (flatNormals && input.indices !== null) {
-    return processIndexedFlat(input, topologyKey);
-  }
-  const positions = input.positions;
-  const normals = input.normals ?? runPreparationSync(buildFlatNormals(positions, Number.MAX_SAFE_INTEGER));
-  return completeUploadValues({
-    positions,
+  if (!hasPositions(input) || input.positions.length === 0) return null;
+  if (input.normals === null && input.indices !== null) return processIndexedFlat(input);
+  const normals = input.normals ?? runPreparationSync(buildFlatNormals(input.positions, Number.MAX_SAFE_INTEGER));
+  return completeUploadValues(createPlanarCore(input, normals));
+}
+
+function createPlanarCore(input: PositionedMesh, normals: Float32Array): ProcessedMeshCore {
+  const vertexCount = input.positions.length / 3;
+  return {
+    positions: input.positions,
     normals,
     uvs: input.uvs,
     colors: input.colors,
     indices: input.indices,
-    vertexCount: positions.length / 3,
-    triangleCount: (input.indices?.length ?? positions.length / 3) / 3,
-    topologyKey,
-    flatNormals
-  });
+    vertexCount
+  };
 }
 
 /** Builds generated mesh attributes in bounded tasks, or returns undefined after cancellation. */
@@ -70,7 +61,7 @@ export async function prepareMeshGeometry(
   input: IndexedFlatInput,
   context: PreparationContext
 ): Promise<ProcessedMeshGeometry | null | undefined> {
-  if (!(await beginPreparation(context))) return undefined;
+  if (!(await yieldPreparation(context))) return undefined;
   return continueMeshGeometryPreparation(input, context);
 }
 
@@ -82,41 +73,11 @@ export async function continueMeshGeometryPreparation(
   input: IndexedFlatInput,
   context: PreparationContext
 ): Promise<ProcessedMeshGeometry | null | undefined> {
-  if (input.positions === null || input.positions.length === 0) return null;
-  const topologyKey = createTopologyKey(input);
-  if (input.normals !== null) {
-    return prepareUploadValues(
-      {
-        colors: input.colors,
-        flatNormals: false,
-        indices: input.indices,
-        normals: input.normals,
-        positions: input.positions,
-        topologyKey,
-        triangleCount: (input.indices?.length ?? input.positions.length / 3) / 3,
-        uvs: input.uvs,
-        vertexCount: input.positions.length / 3
-      },
-      context
-    );
-  }
-  if (input.indices !== null) return prepareIndexedFlat({ input, topologyKey }, context);
-  const normals = await resumePreparation(buildFlatNormals(input.positions), context);
+  if (!hasPositions(input) || input.positions.length === 0) return null;
+  if (input.normals === null && input.indices !== null) return prepareIndexedFlat({ source: input }, context);
+  const normals = input.normals ?? (await resumePreparation(buildFlatNormals(input.positions), context));
   if (!normals) return undefined;
-  return prepareUploadValues(
-    {
-      colors: input.colors,
-      flatNormals: true,
-      indices: null,
-      normals,
-      positions: input.positions,
-      topologyKey,
-      triangleCount: input.positions.length / 9,
-      uvs: input.uvs,
-      vertexCount: input.positions.length / 3
-    },
-    context
-  );
+  return prepareUploadValues(createPlanarCore(input, normals), context);
 }
 
 /** Recompute flat normals against an already-known topology without validating it. */
@@ -124,32 +85,10 @@ export function updateFlatGeometry(
   source: IndexedFlatInput,
   previous: ProcessedMeshGeometry
 ): ProcessedMeshGeometry | null {
-  if (source.positions === null) return null;
-  if (source.normals !== null) {
-    return completeUploadValues(
-      {
-        ...previous,
-        positions: source.positions,
-        normals: source.normals,
-        colors: source.colors,
-        uvs: source.uvs
-      },
-      previous
-    );
-  }
-  if (source.indices === null) {
-    return completeUploadValues(
-      {
-        ...previous,
-        positions: source.positions,
-        normals: runPreparationSync(buildFlatNormals(source.positions, Number.MAX_SAFE_INTEGER)),
-        colors: source.colors,
-        uvs: source.uvs
-      },
-      previous
-    );
-  }
-  return processIndexedFlat(source, createTopologyKey(source), previous);
+  if (!hasPositions(source)) return null;
+  if (source.normals === null && source.indices !== null) return processIndexedFlat(source, previous);
+  const normals = source.normals ?? runPreparationSync(buildFlatNormals(source.positions, Number.MAX_SAFE_INTEGER));
+  return completeUploadValues(updatePlanarCore(previous, source, normals), previous);
 }
 
 /** Rebuilds generated attributes for a known topology without blocking a render callback. */
@@ -158,62 +97,37 @@ export async function prepareFlatGeometryUpdate(
   previous: ProcessedMeshGeometry,
   context: PreparationContext
 ): Promise<ProcessedMeshGeometry | null | undefined> {
-  if (!(await beginPreparation(context))) return undefined;
-  if (source.positions === null) return null;
-  if (source.normals !== null) {
-    return prepareUploadValues(
-      {
-        ...previous,
-        colors: source.colors,
-        normals: source.normals,
-        positions: source.positions,
-        uvs: source.uvs
-      },
-      context,
-      previous
-    );
+  if (!(await yieldPreparation(context))) return undefined;
+  if (!hasPositions(source)) return null;
+  if (source.normals === null && source.indices !== null) {
+    return prepareIndexedFlat({ source, previous }, context);
   }
-  if (source.indices === null) {
-    const normals = await resumePreparation(buildFlatNormals(source.positions), context);
-    return normals
-      ? prepareUploadValues(
-          { ...previous, colors: source.colors, normals, positions: source.positions, uvs: source.uvs },
-          context,
-          previous
-        )
-      : undefined;
-  }
-  return prepareIndexedFlat({ input: source, topologyKey: createTopologyKey(source), previous }, context);
+  const normals = source.normals ?? (await resumePreparation(buildFlatNormals(source.positions), context));
+  if (!normals) return undefined;
+  return prepareUploadValues(updatePlanarCore(previous, source, normals), context, previous);
 }
 
-function processIndexedFlat(
-  input: IndexedFlatInput,
-  topologyKey: string,
-  previous?: ProcessedMeshGeometry
-): ProcessedMeshGeometry {
+function updatePlanarCore(
+  previous: ProcessedMeshGeometry,
+  source: PositionedMesh,
+  normals: Float32Array
+): ProcessedMeshCore {
+  return { ...previous, positions: source.positions, normals, colors: source.colors, uvs: source.uvs };
+}
+
+function processIndexedFlat(input: IndexedFlatInput, previous?: ProcessedMeshGeometry): ProcessedMeshGeometry {
   // @hotpath A local drain preserves the indexed traversal's fast synchronous updates.
-  const builder = indexedFlatGeometry({ source: input, topologyKey, previous });
+  const builder = indexedFlatGeometry({ source: input, previous });
   let step = builder.next();
   while (!step.done) step = builder.next();
   return completeUploadValues(step.value, previous);
 }
 
 async function prepareIndexedFlat(
-  options: {
-    readonly input: IndexedFlatInput;
-    readonly topologyKey: string;
-    readonly previous?: ProcessedMeshGeometry;
-  },
+  options: Parameters<typeof indexedFlatGeometry>[0],
   context: PreparationContext
 ): Promise<ProcessedMeshGeometry | undefined> {
-  const core = await resumePreparation(
-    indexedFlatGeometry({
-      source: options.input,
-      topologyKey: options.topologyKey,
-      previous: options.previous
-    }),
-    context
-  );
+  const core = await resumePreparation(indexedFlatGeometry(options), context);
   return core ? prepareUploadValues(core, context, options.previous) : undefined;
 }
 

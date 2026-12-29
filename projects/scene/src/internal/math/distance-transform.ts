@@ -114,13 +114,9 @@ function transformLine(options: DistanceLineOptions): void {
     boundaries[envelopeEnd + 1] = Infinity;
   }
 
-  const hasSites = envelopeEnd >= 0;
+  if (envelopeEnd < 0) return;
   envelopeEnd = 0;
   for (let point = 0; point < length; point += 1) {
-    if (!hasSites) {
-      distances[offset + point * stride] = Infinity;
-      continue;
-    }
     while (readInBounds(boundaries, envelopeEnd + 1) < point) envelopeEnd += 1;
     const site = readInBounds(sites, envelopeEnd);
     const delta = point - site;

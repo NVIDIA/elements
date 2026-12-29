@@ -2,47 +2,39 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  LAYOUT_STRIDE_MISMATCH,
-  LAYOUT_VALUE_INVALID,
-  LINES_COUNT,
-  TRIANGLES_COUNT
-} from '../../diagnostics/errors.js';
-import {
-  CAN_DEFER_PACKED_RECORDS,
-  DEFER_PACKED_RECORDS,
-  PRESERVE_DEFERRED_RECORD_TAIL
-} from '../../records/packed-record-buffer.js';
-import type { PointBuffer } from '../points/buffer.js';
-import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
-import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { lineRecordHasTransparency, lineRecordIsOpaque, lineRecordIsValid, type LineWidthUnit } from '../lines/data.js';
-import {
   lineCountIsValid,
   lineSegmentCount,
   lineSegmentStart,
   type LineTopology
 } from '../../algorithms/line-topology.js';
-import {
-  VertexStreamBuffer,
-  type PlanarPoints,
-  type VertexStreamIssue,
-  type VertexStreamRenderData
-} from './vertex-stream.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import {
-  getPackedRecordKind,
-  isPackedRecordSource,
-  type AnyPackedRecordSource,
-  type PackedRecordKind,
-  type ScenePublishOptions
-} from '../../records/packed-record-source.js';
-import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
+  LAYOUT_STRIDE_MISMATCH,
+  LAYOUT_VALUE_INVALID,
+  LINES_COUNT,
+  TRIANGLES_COUNT
+} from '../../diagnostics/errors.js';
+import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
+import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import {
+  CAN_DEFER_PACKED_RECORDS,
+  DEFER_PACKED_RECORDS,
+  PRESERVE_DEFERRED_RECORD_TAIL
+} from '../../records/packed-record-buffer.js';
+import type * as sources from '../../records/packed-record-source.js';
+import { getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
+import {
+  type PackedPublicationState,
   publishPackedRecords,
   publishPackedSourceGeneration,
-  type PackedPublicationState
+  reportRecordIssues
 } from '../../records/packed-source-publication.js';
+import { Registration } from '../../structures/registration.js';
+import { lineRecordHasTransparency, lineRecordIsOpaque, lineRecordIsValid, type LineWidthUnit } from '../lines/data.js';
+import type { PointBuffer } from '../points/buffer.js';
+import { replacePreparedVertexSource } from '../sources/prepared-record-source.js';
+import { VertexStreamBuffer, type PlanarPoints, type VertexStreamRenderData } from './vertex-stream.js';
 
 export type StreamingLayerKind = 'point' | 'line' | 'triangle';
 
@@ -91,12 +83,12 @@ export interface PreparedPlanarPublication {
   cancel(): void;
 }
 
-export type StreamingLayerSource = AnyPackedRecordSource;
+export type StreamingLayerSource = sources.AnyPackedRecordSource;
 
-const states = new WeakMap<HTMLElement, StreamingLayerState>();
+const states = new Registration<HTMLElement, StreamingLayerState>('Element is not a registered streaming layer.');
 // Planar publication bypasses producer versions. Track publication across all consumers of the source.
 const sourcePublications = new WeakMap<StreamingLayerSource, object>();
-const RECORD_KINDS: Readonly<Record<StreamingLayerKind, PackedRecordKind>> = {
+const RECORD_KINDS: Readonly<Record<StreamingLayerKind, sources.PackedRecordKind>> = {
   line: 'line-vertex',
   point: 'point',
   triangle: 'triangle-vertex'
@@ -118,34 +110,35 @@ export function registerStreamingLayer(layer: HTMLElement, options: StreamingLay
 }
 
 export function getStreamingLayerSource(layer: HTMLElement): StreamingLayerSource | null {
-  return getState(layer).source;
+  return states.require(layer).source;
 }
 
 export function setStreamingLayerSource(layer: HTMLElement, source: StreamingLayerSource | null): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   assertMatchingSource(state.kind, source);
   state.preparedPlanar = undefined;
   state.source = source;
   state.publicationError = false;
-  replaceStreamedBuffer(state, source);
+  state.sourceCount = source?.count ?? 0;
+  replacePreparedVertexSource(state.buffer, source);
   state.sourceVersion = publishPackedSourceGeneration(source);
   updateDataDiagnostics(layer, state);
   notifyOwningScene(layer);
 }
 
 export function getStreamingLayerCount(layer: HTMLElement): number | undefined {
-  return getState(layer).buffer.count;
+  return states.require(layer).buffer.count;
 }
 
 export function setStreamingLayerCount(layer: HTMLElement, count: number | undefined): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   state.buffer.setCount(count);
   updateDataDiagnostics(layer, state);
   notifyOwningScene(layer);
 }
 
 export function publishPlanarPoints(layer: HTMLElement, source: PointBuffer, planar: PlanarPoints): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   assertSeparatePlanarStorage(state.buffer, planar);
   if (source[DEFER_PACKED_RECORDS](() => state.buffer.capturePlanes(planar, source.count))) {
     finishPlanarPublication(layer, state, source);
@@ -160,7 +153,7 @@ export function preparePlanarPoints(
   source: PointBuffer,
   planar: PlanarPoints
 ): PreparedPlanarPublication | undefined {
-  const state = getState(layer);
+  const state = states.require(layer);
   assertSeparatePlanarStorage(state.buffer, planar);
   state.preparedPlanar = undefined;
   if (!source[CAN_DEFER_PACKED_RECORDS]) return;
@@ -196,14 +189,14 @@ function createPlanarPublicationHandle(target: WeakRef<HTMLElement>, token: obje
     cancel() {
       const element = target.deref();
       if (!element) return;
-      const state = getState(element);
+      const state = states.require(element);
       if (state.preparedPlanar?.token === token) state.preparedPlanar = undefined;
     }
   };
 }
 
 function publishPreparedPlanarPoints(layer: HTMLElement, token: object): boolean {
-  const state = getState(layer);
+  const state = states.require(layer);
   const { preparedPlanar } = state;
   if (preparedPlanar?.token !== token) return false;
   state.preparedPlanar = undefined;
@@ -250,8 +243,12 @@ function finishPlanarPublication(layer: HTMLElement, state: StreamingLayerState,
   notifyOwningScene(layer);
 }
 
-export function publishStreamingLayer(layer: HTMLElement, options?: ScenePublishOptions, planar?: PlanarPoints): void {
-  const state = getState(layer);
+export function publishStreamingLayer(
+  layer: HTMLElement,
+  options?: sources.ScenePublishOptions,
+  planar?: PlanarPoints
+): void {
+  const state = states.require(layer);
   const source = state.source;
   if (source === null) return;
   markSourcePublication(state, source);
@@ -291,7 +288,7 @@ export function setStreamingLineWidthUnit(layer: HTMLElement, widthUnit: LineWid
 }
 
 export function getStreamingLayerKind(layer: HTMLElement): StreamingLayerKind {
-  return getState(layer).kind;
+  return states.require(layer).kind;
 }
 
 export function takeStreamingLayerRenderData(layer: HTMLElement): StreamingLayerRenderData {
@@ -307,21 +304,20 @@ function createStreamingLayerRenderData(
   layer: HTMLElement,
   options: { readonly consumeUploadRanges: boolean }
 ): StreamingLayerRenderData {
-  const state = getState(layer);
+  const state = states.require(layer);
   const countValid = lineCountIsValidForState(state);
   // Keep pending uploads until the layer can render the accepted snapshot.
   const data = state.buffer.toRenderData({
     consumeUploadRanges: options.consumeUploadRanges && countValid && !state.publicationError
   });
   if (options.consumeUploadRanges) updateDataDiagnostics(layer, state);
-  const issues = new Set<VertexStreamIssue>(data.issues);
   const ready = !state.publicationError && countValid && data.ready;
   const passes = getStreamPasses(state, data, ready);
   return {
     ...data,
     count: ready ? data.count : 0,
     depthBias: state.depthBias,
-    issues,
+    issues: new Set(data.issues),
     kind: state.kind,
     opaque: passes.opaque,
     pickable: state.pickable,
@@ -332,10 +328,7 @@ function createStreamingLayerRenderData(
   };
 }
 
-interface StreamPasses {
-  readonly opaque: boolean;
-  readonly transparent: boolean;
-}
+type StreamPasses = Pick<VertexStreamRenderData, 'opaque' | 'transparent'>;
 
 function createVertexStreamBuffer(options: StreamingLayerOptions): VertexStreamBuffer {
   const bufferOptions = { requireCountMultipleOf: options.countDivisor };
@@ -367,27 +360,17 @@ export function isStreamingLayerRegistered(layer: HTMLElement): boolean {
 }
 
 function updateDataDiagnostics(layer: HTMLElement, state: StreamingLayerState): void {
-  const issues = state.buffer.getIssues();
-  for (const code of [LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID, TRIANGLES_COUNT] as const) {
-    diagnosticReporterService.update({
-      active: issues.has(code) || (code === LAYOUT_VALUE_INVALID && state.publicationError),
-      code,
-      element: layer,
-      message:
-        code === TRIANGLES_COUNT
-          ? 'Triangle vertex count must be divisible by three.'
-          : code === LAYOUT_STRIDE_MISMATCH
-            ? 'Streamed vertex bytes must align to the layout stride.'
-            : 'Streamed vertex fields contain invalid values.',
-      severity: 'error'
-    });
-  }
-  diagnosticReporterService.update({
+  reportRecordIssues(layer, state, {
+    [LAYOUT_STRIDE_MISMATCH]: 'Streamed vertex bytes must align to the layout stride.',
+    [LAYOUT_VALUE_INVALID]: 'Streamed vertex fields contain invalid values.'
+  });
+  diagnosticReporterService.update(layer, TRIANGLES_COUNT, {
+    active: state.buffer.hasCountIssue(),
+    message: 'Triangle vertex count must be divisible by three.'
+  });
+  diagnosticReporterService.update(layer, LINES_COUNT, {
     active: !lineCountIsValidForState(state),
-    code: LINES_COUNT,
-    element: layer,
-    message: 'Loop lines need at least three vertices, and segment lines need complete vertex pairs.',
-    severity: 'error'
+    message: 'Loop lines need at least three vertices, and segment lines need complete vertex pairs.'
   });
 }
 
@@ -395,27 +378,9 @@ function lineCountIsValidForState(state: StreamingLayerState): boolean {
   return state.kind !== 'line' || lineCountIsValid(state.buffer.effectiveCount, state.topology);
 }
 
-function replaceStreamedBuffer(state: StreamingLayerState, source: StreamingLayerSource | null): void {
-  if (source === null) {
-    state.sourceCount = 0;
-    state.buffer.replace(source);
-    return;
-  }
-  state.sourceCount = source.count;
-  replacePreparedVertexSource(state.buffer, source, source.count);
-}
-
 function getLineState(layer: HTMLElement): StreamingLayerState {
-  const state = getState(layer);
+  const state = states.require(layer);
   if (state.kind !== 'line') throw new TypeError('Element is not a streamed line layer.');
-  return state;
-}
-
-function getState(layer: HTMLElement): StreamingLayerState {
-  const state = states.get(layer);
-  if (!state) {
-    throw new TypeError('Element is not a registered streaming layer.');
-  }
   return state;
 }
 

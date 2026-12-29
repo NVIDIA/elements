@@ -2,22 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { property } from 'lit/decorators/property.js';
+
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { StreamingLayerElement } from '../internal/layers/streaming/layer-element.js';
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import {
-  getStreamingLineTopology,
-  getStreamingLineWidthUnit,
-  setStreamingLineTopology,
-  setStreamingLineWidthUnit
-} from '../internal/layers/streaming/layer-state.js';
+
+import type { LineVertexSource } from '../internal/layers/lines/buffer.js';
 import {
   normalizeLineTopology,
   normalizeLineWidthUnit,
   type LineTopology,
   type LineWidthUnit
 } from '../internal/layers/lines/data.js';
-import type { LineVertexSource } from '../internal/layers/lines/buffer.js';
+import { StreamingLayerElement } from '../internal/layers/streaming/layer-element.js';
+import {
+  getStreamingLineTopology,
+  getStreamingLineWidthUnit,
+  setStreamingLineTopology,
+  setStreamingLineWidthUnit
+} from '../internal/layers/streaming/layer-state.js';
+import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import styles from '../internal/dom/host.css?inline';
 
 const topologyConverter = { fromAttribute: normalizeLineTopology };

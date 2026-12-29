@@ -1,15 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../diagnostics/errors.js';
+import { diagnosticReporterService } from '../diagnostics/reporter.service.js';
 import { publishSceneFeatureIds } from '../interaction/feature-ids.js';
-import type { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
-import {
-  getPackedRecordState,
-  resolvePublishOptions,
-  type AnyPackedRecordSource,
-  type RecordPublicationRange,
-  type SceneMarkerPublishOptions
-} from './packed-record-source.js';
+import type * as sources from './packed-record-source.js';
+import { getPackedRecordState, resolvePublishOptions } from './packed-record-source.js';
+import type { RecordIssue } from './storage.js';
 
 export interface PackedSourcePublication {
   readonly geometryChanged: boolean;
@@ -32,12 +29,12 @@ export interface PackedPublicationState {
 /** Validates the entire candidate before applying its ranges to this consumer. */
 export function publishPackedRecords(
   state: PackedPublicationState,
-  source: AnyPackedRecordSource,
+  source: sources.AnyPackedRecordSource,
   options: {
-    requested?: SceneMarkerPublishOptions;
+    requested?: sources.SceneMarkerPublishOptions;
     unavailableStateMessage: string;
     capture?: (bytes: Uint8Array, publication: PackedSourcePublication) => boolean;
-    commitRange?: (range: RecordPublicationRange) => void;
+    commitRange?: (range: sources.RecordPublicationRange) => void;
   }
 ): boolean {
   const previousError = state.publicationError;
@@ -66,8 +63,8 @@ export function publishPackedRecords(
 export function resolvePackedSourcePublication(options: {
   readonly currentActiveCount: number;
   readonly currentSourceVersion: number;
-  readonly requested: SceneMarkerPublishOptions | undefined;
-  readonly source: AnyPackedRecordSource;
+  readonly requested: sources.SceneMarkerPublishOptions | undefined;
+  readonly source: sources.AnyPackedRecordSource;
   readonly unavailableStateMessage: string;
 }): PackedSourcePublication & { readonly bytes: Uint8Array } {
   const { currentActiveCount, currentSourceVersion, requested, source, unavailableStateMessage } = options;
@@ -91,47 +88,6 @@ export function resolvePackedSourcePublication(options: {
   };
 }
 
-interface PackedCaptureOptions {
-  readonly commit: (ranges: readonly RecordPublicationRange[]) => void;
-  readonly capacity: number;
-  readonly invalidFlag: number;
-  readonly publication: PackedSourcePublication;
-  readonly rangeIsValid: (records: DataView, start: number, end: number) => boolean;
-  readonly source: Uint8Array;
-  readonly stride: number;
-  readonly summary: FlagPrefixIndex;
-}
-
-/** Checks every active range before committing any of the producer edits. */
-export function capturePackedPublication(options: PackedCaptureOptions): boolean {
-  const { publication } = options;
-  const ranges = publication.geometryChanged ? publication.resolved.ranges : [];
-  if (!validCaptureRanges(options, ranges)) return false;
-  if (ranges.length > 0) options.commit(ranges);
-  return true;
-}
-
-function validCaptureRanges(options: PackedCaptureOptions, ranges: readonly RecordPublicationRange[]): boolean {
-  const { capacity, invalidFlag, publication, rangeIsValid, source, stride, summary } = options;
-  const { activeCount } = publication.resolved;
-  try {
-    if (source.byteLength !== capacity * stride || activeCount > capacity) return false;
-    const records = new DataView(source.buffer, source.byteOffset, source.byteLength);
-    let retainedStart = 0;
-    for (const range of ranges) {
-      const start = Math.min(range.start, activeCount);
-      const end = Math.min(range.start + range.count, activeCount);
-      if (summary.hasInRange(invalidFlag, retainedStart, start - retainedStart)) return false;
-      if (!rangeIsValid(records, start, end)) return false;
-      retainedStart = end;
-    }
-    return !summary.hasInRange(invalidFlag, retainedStart, activeCount - retainedStart);
-  } catch {
-    // Detached producer storage rejects the candidate while preserving the capture.
-    return false;
-  }
-}
-
 /** Adapts a layout-specific record check to a contiguous record interval. */
 export function createRecordRangeValidator(stride: number, recordIsValid: (view: DataView, offset: number) => boolean) {
   return (records: DataView, start: number, end: number): boolean => {
@@ -143,8 +99,24 @@ export function createRecordRangeValidator(stride: number, recordIsValid: (view:
 }
 
 /** Publishes source identities and returns the matching packed geometry version. */
-export function publishPackedSourceGeneration(source: AnyPackedRecordSource | null, sourceVersion?: number): number {
+export function publishPackedSourceGeneration(
+  source: sources.AnyPackedRecordSource | null,
+  sourceVersion?: number
+): number {
   if (source === null) return -1;
   publishSceneFeatureIds(source);
   return sourceVersion ?? getPackedRecordState(source)?.version ?? -1;
+}
+
+/** Report stride and value failures in the same order for each packed source. */
+export function reportRecordIssues(
+  element: HTMLElement,
+  state: { readonly publicationError: boolean; readonly buffer: { getIssues(): ReadonlySet<string> } },
+  messages: Record<RecordIssue, string>
+): void {
+  const issues = state.buffer.getIssues();
+  for (const code of [LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID] as const) {
+    const active = issues.has(code) || (code === LAYOUT_VALUE_INVALID && state.publicationError);
+    diagnosticReporterService.update(element, code, { active, message: messages[code] });
+  }
 }

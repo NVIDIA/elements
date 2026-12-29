@@ -134,18 +134,13 @@ function layoutsEqual(
   stride: number,
   fields: Readonly<Record<string, Readonly<FieldSpec>>>
 ): boolean {
-  if (existing.stride !== stride) {
-    return false;
-  }
-
-  const existingNames = Object.keys(existing.fields).sort();
-  const fieldNames = Object.keys(fields).sort();
+  const entries = Object.entries(fields);
   return (
-    existingNames.length === fieldNames.length &&
-    existingNames.every(name => {
-      const existingField = existing.fields[name];
-      const field = fields[name];
-      return existingField?.type === field?.type && existingField?.offset === field?.offset;
+    existing.stride === stride &&
+    Object.keys(existing.fields).length === entries.length &&
+    entries.every(([name, field]) => {
+      const prior = existing.fields[name];
+      return prior?.type === field.type && prior.offset === field.offset;
     })
   );
 }

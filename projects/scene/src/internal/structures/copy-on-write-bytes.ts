@@ -44,17 +44,13 @@ export class CopyOnWriteBytes {
       current.set(source);
       return true;
     }
-    this.#bytes = new Uint8Array(source);
-    this.#clearViews();
-    this.#shared = false;
+    this.#setStorage(new Uint8Array(source));
     return capacityPreserved;
   }
 
   /** Adopts bytes that their provider must keep immutable. */
   adopt(bytes: Uint8Array): void {
-    this.#bytes = bytes;
-    this.#clearViews();
-    this.#shared = true;
+    this.#setStorage(bytes, 'shared');
   }
 
   /** Captures bytes that later writes through this owner preserve. */
@@ -67,21 +63,17 @@ export class CopyOnWriteBytes {
   writable(): Uint8Array | null {
     const bytes = this.#bytes;
     if (!bytes) return null;
-    if (this.#shared) {
-      this.#bytes = bytes.slice();
-      this.#clearViews();
-      this.#shared = false;
-    }
+    if (this.#shared) this.#setStorage(bytes.slice());
     return this.#bytes;
   }
 
   clear(): void {
-    this.#bytes = null;
-    this.#clearViews();
-    this.#shared = false;
+    this.#setStorage(null);
   }
 
-  #clearViews(): void {
+  #setStorage(bytes: Uint8Array | null, ownership: 'exclusive' | 'shared' = 'exclusive'): void {
+    this.#bytes = bytes;
+    this.#shared = ownership === 'shared';
     this.#floats = null;
     this.#view = null;
   }

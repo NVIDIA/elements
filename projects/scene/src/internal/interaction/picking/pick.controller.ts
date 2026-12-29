@@ -6,7 +6,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { GestureInput } from '@nvidia-elements/core/internal';
 
 import { isInteractiveLayer } from '../target.js';
-import { PickCoordinator, type PickCompletion } from './coordinator.js';
+import { PickCoordinator } from './coordinator.js';
 import {
   copyPickHit,
   requestScenePick,
@@ -14,15 +14,18 @@ import {
   type SceneClick,
   type ScenePickDriver,
   type ScenePickHit,
-  type ScenePickResult,
-  type ScenePointerEnter,
-  type ScenePointerLeave
+  type ScenePickResult
 } from './routing.js';
+import type { PickCompletion, PickRequest, PickRequestKind } from './types.js';
 
 type PickHost = HTMLElement & ReactiveControllerHost & { readonly ready: Promise<void> };
-type UnhandledPointerInput =
-  | { readonly event: PointerEvent; readonly kind: 'pointerdown' | 'pointerup' | 'click' | 'pointermove' }
-  | { readonly event: PointerEvent; readonly kind: 'pointercancel' | 'lostpointercapture' };
+type UnhandledPointerInput = {
+  readonly event: PointerEvent;
+  readonly kind: Exclude<PickRequestKind, 'hover'> | 'pointermove' | 'pointercancel' | 'lostpointercapture';
+};
+
+const CANVAS_POINTER_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'click'] as const;
+const CANVAS_EXIT_EVENTS = ['lostpointercapture', 'pointerleave', 'pointercancel'] as const;
 
 export class PickController implements ReactiveController {
   #canvas?: HTMLCanvasElement;
@@ -34,8 +37,7 @@ export class PickController implements ReactiveController {
   readonly #gesturePointerDownEvents = new WeakSet<PointerEvent>();
   #hoverHit: ScenePickHit | null = null;
   #invalidation = new DOMException('The scene is unavailable for picking.', 'AbortError');
-  #interactionGeneration = 0;
-  readonly #pendingEvents = new Map<number, PointerEvent>();
+  readonly #pendingEvents = new Map<PickRequest, PointerEvent>();
   readonly #updateClickSource: (hit: ScenePickHit | null) => HTMLElement;
 
   constructor(options: {
@@ -58,7 +60,7 @@ export class PickController implements ReactiveController {
 
   hostDisconnected(): void {
     this.#host.removeEventListener('nve-gesture-input', this.#handleGestureInput as EventListener);
-    this.#unbindCanvas();
+    this.#bindCanvas(undefined);
     this.invalidate(new DOMException('The scene disconnected while picking.', 'AbortError'));
   }
 
@@ -72,14 +74,7 @@ export class PickController implements ReactiveController {
   }
 
   bindCanvas(canvas: HTMLCanvasElement): void {
-    if (canvas === this.#canvas) return;
-    this.#unbindCanvas();
-    this.#canvas = canvas;
-    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click', 'lostpointercapture'] as const) {
-      canvas.addEventListener(type, this.#handleCanvasPointer);
-    }
-    canvas.addEventListener('pointerleave', this.#handlePointerExit);
-    canvas.addEventListener('pointercancel', this.#handlePointerExit);
+    this.#bindCanvas(canvas);
   }
 
   handleUnhandledPointer(input: UnhandledPointerInput): void {
@@ -91,13 +86,12 @@ export class PickController implements ReactiveController {
       this.#resetAutomaticInteraction();
       return;
     }
-    if (input.kind === 'pointermove') {
-      this.#requestHover(input.event);
-      return;
-    }
     const { event, kind } = input;
-    event.stopImmediatePropagation();
-    this.#queuePointer(kind, event, this.#createResolver(event.clientX, event.clientY, 'interactive'));
+    if (kind !== 'pointermove') event.stopImmediatePropagation();
+    const resolve = this.#createResolver(event.clientX, event.clientY, 'interactive');
+    const handle = this.#coordinator.request(kind === 'pointermove' ? 'hover' : kind, resolve);
+    this.#pendingEvents.set(handle.request, event);
+    void handle.result.catch(() => this.#pendingEvents.delete(handle.request));
   }
 
   /** Cancels stale hover readback and leaves the current hit when the pointer exits the canvas. */
@@ -115,18 +109,11 @@ export class PickController implements ReactiveController {
 
   invalidate(reason: DOMException): void {
     this.#epoch += 1;
-    this.#interactionGeneration += 1;
     this.#invalidation = reason;
-    this.#pendingEvents.clear();
-    this.#hoverHit = null;
-    this.#coordinator = this.#createCoordinator();
+    this.#clearAutomaticInteraction();
   }
 
   readonly #handleCanvasPointer = (event: PointerEvent): void => {
-    if (event.type === 'lostpointercapture') {
-      this.#handlePointerExit(event);
-      return;
-    }
     if (this.#gesturePointerDownEvents.has(event)) return;
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- This is the DOM getter for the stop-propagation flag.
     if (event.cancelBubble) return;
@@ -156,32 +143,14 @@ export class PickController implements ReactiveController {
     }
   };
 
-  #unbindCanvas(): void {
-    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click', 'lostpointercapture'] as const) {
-      this.#canvas?.removeEventListener(type, this.#handleCanvasPointer);
-    }
-    this.#canvas?.removeEventListener('pointerleave', this.#handlePointerExit);
-    this.#canvas?.removeEventListener('pointercancel', this.#handlePointerExit);
-    this.#canvas = undefined;
-  }
-
-  #queuePointer(
-    kind: 'pointerdown' | 'pointerup' | 'click',
-    event: PointerEvent,
-    resolver: () => Promise<ScenePickHit | null>
-  ): void {
-    const handle = this.#coordinator.request(kind, resolver);
-    this.#pendingEvents.set(handle.request.sequence, event);
-    void handle.result.catch(() => this.#pendingEvents.delete(handle.request.sequence));
-  }
-
-  #requestHover(event: PointerEvent): void {
-    const handle = this.#coordinator.request(
-      'hover',
-      this.#createResolver(event.clientX, event.clientY, 'interactive')
-    );
-    this.#pendingEvents.set(handle.request.sequence, event);
-    void handle.result.catch(() => this.#pendingEvents.delete(handle.request.sequence));
+  #bindCanvas(canvas: HTMLCanvasElement | undefined): void {
+    if (canvas === this.#canvas) return;
+    for (const type of CANVAS_POINTER_EVENTS) this.#canvas?.removeEventListener(type, this.#handleCanvasPointer);
+    for (const type of CANVAS_EXIT_EVENTS) this.#canvas?.removeEventListener(type, this.#handlePointerExit);
+    this.#canvas = canvas;
+    if (!canvas) return;
+    for (const type of CANVAS_POINTER_EVENTS) canvas.addEventListener(type, this.#handleCanvasPointer);
+    for (const type of CANVAS_EXIT_EVENTS) canvas.addEventListener(type, this.#handlePointerExit);
   }
 
   #createResolver(clientX: number, clientY: number, scope: PickScope): () => Promise<ScenePickHit | null> {
@@ -192,35 +161,18 @@ export class PickController implements ReactiveController {
         this.#assertEpoch(epoch);
         const canvas = this.#canvas;
         if (!canvas) throw new DOMException('The scene canvas is unavailable.', 'InvalidStateError');
-        return this.#resolve({ canvas, clientX, clientY, epoch, scope });
+        return requestScenePick({ canvas, clientX, clientY, driver: this.#driver, scope }).then(
+          result => {
+            this.#assertEpoch(epoch);
+            if (result && scope === 'interactive' && !this.#isCurrentInteractiveResult(result)) return null;
+            return result ? copyPickHit(result) : null;
+          },
+          (error: unknown) => {
+            if (epoch !== this.#epoch) throw this.#invalidation;
+            throw error;
+          }
+        );
       });
-  }
-
-  #resolve(options: {
-    readonly canvas: HTMLCanvasElement;
-    readonly clientX: number;
-    readonly clientY: number;
-    readonly epoch: number;
-    readonly scope: PickScope;
-  }): Promise<ScenePickHit | null> {
-    const { canvas, clientX, clientY, epoch, scope } = options;
-    return requestScenePick({
-      canvas,
-      clientX,
-      clientY,
-      driver: this.#driver,
-      scope
-    }).then(
-      result => {
-        this.#assertEpoch(epoch);
-        if (result && scope === 'interactive' && !this.#isCurrentInteractiveResult(result)) return null;
-        return result ? copyPickHit(result) : null;
-      },
-      (error: unknown) => {
-        if (epoch !== this.#epoch) throw this.#invalidation;
-        throw error;
-      }
-    );
   }
 
   #assertEpoch(epoch: number): void {
@@ -234,31 +186,26 @@ export class PickController implements ReactiveController {
   }
 
   #createCoordinator(): PickCoordinator {
-    const epoch = this.#epoch;
-    const interactionGeneration = this.#interactionGeneration;
     return new PickCoordinator({
-      onComplete: completion => {
-        if (epoch === this.#epoch && interactionGeneration === this.#interactionGeneration)
-          this.#handleCompletion(completion);
-      },
-      onStaleHover: request => {
-        if (epoch === this.#epoch && interactionGeneration === this.#interactionGeneration)
-          this.#pendingEvents.delete(request.sequence);
-      }
+      onComplete: completion => this.#handleCompletion(completion),
+      onStaleHover: request => this.#pendingEvents.delete(request)
     });
   }
 
   #resetAutomaticInteraction(): void {
     if (this.#pendingEvents.size === 0 && this.#hoverHit === null) return;
-    this.#interactionGeneration += 1;
+    this.#clearAutomaticInteraction();
+  }
+
+  #clearAutomaticInteraction(): void {
     this.#pendingEvents.clear();
     this.#hoverHit = null;
     this.#coordinator = this.#createCoordinator();
   }
 
   #handleCompletion(completion: PickCompletion): void {
-    const event = this.#pendingEvents.get(completion.request.sequence);
-    this.#pendingEvents.delete(completion.request.sequence);
+    const event = this.#pendingEvents.get(completion.request);
+    this.#pendingEvents.delete(completion.request);
     if (!event || !this.#host.isConnected) return;
     if (completion.request.kind === 'hover') this.#updateHover(completion.hit);
     else this.#dispatchResolvedPointer(event, completion.hit);
@@ -281,7 +228,8 @@ export class PickController implements ReactiveController {
     const synthetic = createSyntheticPointerEvent(event.type, event);
     target.dispatchEvent(synthetic);
     if (event.type === 'click' && hit && source) {
-      hit.element.dispatchEvent(createSceneClickEvent(hit, source));
+      const detail: SceneClick = Object.freeze({ ...hit, source });
+      hit.element.dispatchEvent(createSceneInteractionEvent('nve-scene-click', detail));
     }
   }
 
@@ -302,26 +250,17 @@ function assertFiniteCoordinate(value: number, name: string): void {
 }
 
 function isSameHoverTarget(previous: ScenePickHit | null, next: ScenePickHit | null): boolean {
-  if (!previous || !next) return false;
-  return previous.featureId !== undefined || next.featureId !== undefined
-    ? isSameFeature(previous, next)
-    : isSameDetailedTarget(previous, next);
-}
-
-function isSameFeature(previous: ScenePickHit, next: ScenePickHit): boolean {
-  return previous.layer === next.layer && previous.featureId === next.featureId;
-}
-
-function isSameDetailedTarget(previous: ScenePickHit, next: ScenePickHit): boolean {
-  return previous.layer === next.layer && isSamePickTarget(previous.target, next.target);
+  if (!previous || !next || previous.layer !== next.layer) return false;
+  if (previous.featureId !== undefined || next.featureId !== undefined) return previous.featureId === next.featureId;
+  return isSamePickTarget(previous.target, next.target);
 }
 
 function isSamePickTarget(previous: ScenePickHit['target'], next: ScenePickHit['target']): boolean {
-  return pickTargetIdentity(previous) === pickTargetIdentity(next);
-}
-
-function pickTargetIdentity(target: ScenePickHit['target']): string {
-  return target.kind === 'surface' ? 'surface' : `${target.kind}:${target.index}`;
+  if (previous.kind === 'surface' || next.kind === 'surface') return previous.kind === next.kind;
+  return (
+    previous.kind === next.kind &&
+    (previous.index === next.index || (Number.isNaN(previous.index) && Number.isNaN(next.index)))
+  );
 }
 
 function createSyntheticPointerEvent(type: string, source: PointerEvent): PointerEvent {
@@ -345,28 +284,14 @@ function createSyntheticPointerEvent(type: string, source: PointerEvent): Pointe
   });
 }
 
-interface ScenePointerEventDetailMap {
-  readonly 'nve-scene-pointerenter': ScenePointerEnter;
-  readonly 'nve-scene-pointerleave': ScenePointerLeave;
-}
-
-function createSceneInteractionEvent<Type extends keyof ScenePointerEventDetailMap>(
-  type: Type,
-  hit: ScenePickHit
-): CustomEvent<ScenePointerEventDetailMap[Type]> {
-  return new CustomEvent<ScenePointerEventDetailMap[Type]>(type, {
+function createSceneInteractionEvent<Detail extends ScenePickHit>(
+  type: 'nve-scene-click' | 'nve-scene-pointerenter' | 'nve-scene-pointerleave',
+  detail: Detail
+): CustomEvent<Detail> {
+  return new CustomEvent(type, {
     bubbles: true,
     cancelable: false,
     composed: true,
-    detail: hit
-  });
-}
-
-function createSceneClickEvent(hit: ScenePickHit, source: HTMLElement): CustomEvent<SceneClick> {
-  return new CustomEvent<SceneClick>('nve-scene-click', {
-    bubbles: true,
-    cancelable: false,
-    composed: true,
-    detail: Object.freeze({ ...hit, source })
+    detail
   });
 }

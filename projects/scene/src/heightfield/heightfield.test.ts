@@ -239,6 +239,10 @@ describe(SceneHeightfield.metadata.tag, () => {
     expect(points[2]).toBe(99);
     heightfield.grid = null;
     expect(heightfield.heightAt(0, 0)).toBeUndefined();
+    expect(heightfield.normalAt(0, 0)).toBeUndefined();
+    expect(heightfield.slopeAt(0, 0)).toBeUndefined();
+    expect(heightfield.surfaceNormalAt(0, 0)).toBeUndefined();
+    expect(heightfield.surfaceSlopeAt(0, 0)).toBeUndefined();
     expect(heightfield.drape(points)).toEqual(points);
   });
 

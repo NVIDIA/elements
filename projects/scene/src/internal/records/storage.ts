@@ -1,6 +1,175 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../diagnostics/errors.js';
+import { CopyOnWriteBytes } from '../structures/copy-on-write-bytes.js';
+import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
+import { RangeSet, type RangeInterval } from '../structures/range-set.js';
+import type { RecordPublicationRange } from './packed-record-source.js';
+import type { PackedSourcePublication } from './packed-source-publication.js';
+
+export const INVALID_RECORD = 1;
+export type RecordIssue = typeof LAYOUT_STRIDE_MISMATCH | typeof LAYOUT_VALUE_INVALID;
+
+export interface PreparedRecords {
+  readonly bytes: Uint8Array;
+  readonly summary: FlagPrefixIndex;
+}
+
+/** Owns the captured generation, its validation index, and pending upload ranges together. */
+export abstract class RecordStorage {
+  protected readonly storage = new CopyOnWriteBytes();
+  protected readonly dirtyRanges = new RangeSet();
+  protected summary: FlagPrefixIndex;
+  protected shared = false;
+  protected version = 0;
+  protected strideMismatch = false;
+  readonly #stride: number;
+  readonly #label: string;
+  #source: ArrayBufferView | null = null;
+  #sourceCount?: number;
+
+  protected constructor(stride: number, flags: number, label: string) {
+    this.#stride = stride;
+    this.summary = new FlagPrefixIndex(flags);
+    this.#label = label;
+  }
+
+  abstract get ready(): boolean;
+  protected abstract commitRange(source: ArrayBufferView, range: RecordPublicationRange): void;
+  protected abstract validateRecords(reused: boolean): void;
+
+  get source(): ArrayBufferView | null {
+    return this.#source;
+  }
+
+  get capacity(): number {
+    return (this.storage.bytes?.byteLength ?? 0) / this.#stride;
+  }
+
+  get effectiveCount(): number {
+    return this.#sourceCount ?? this.capacity;
+  }
+
+  setSourceCount(value: number | undefined): void {
+    if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > this.capacity)) {
+      throw new RangeError(`The ${this.#label} source count must be a nonnegative integer within capacity.`);
+    }
+    if (this.#sourceCount === value) return;
+    this.#sourceCount = value;
+    this.version++;
+  }
+
+  protected replaceRecords(source: ArrayBufferView | null, count?: number, prepared?: PreparedRecords): void {
+    this.#source = source;
+    this.#sourceCount = undefined;
+    this.version++;
+    this.dirtyRanges.clear();
+    this.strideMismatch = source !== null && source.byteLength % this.#stride !== 0;
+    if (!source || this.strideMismatch) {
+      this.detachIndexes();
+      this.storage.clear();
+      this.summary.reset(0);
+      return;
+    }
+    if (prepared) this.#adopt(prepared);
+    else this.#copy(source);
+    this.setSourceCount(count);
+    this.dirtyRanges.add(0, source.byteLength);
+  }
+
+  #adopt(prepared: PreparedRecords): void {
+    this.storage.adopt(prepared.bytes);
+    this.summary = prepared.summary;
+    this.shared = true;
+  }
+
+  #copy(source: ArrayBufferView): void {
+    this.detachIndexes();
+    const reused = this.storage.replace(getArrayBufferViewBytes(source));
+    if (!reused) this.summary.reset(this.capacity);
+    this.validateRecords(reused);
+  }
+
+  protected captureRecords(): PreparedRecords | null {
+    const bytes = this.storage.captureSnapshot();
+    if (!bytes) return null;
+    this.shared = true;
+    return { bytes, summary: this.summary };
+  }
+
+  protected detachIndexes(): void {
+    if (!this.shared) return;
+    this.summary = this.summary.clone();
+    this.shared = false;
+  }
+
+  protected writable(): Uint8Array | null {
+    this.detachIndexes();
+    return this.storage.writable();
+  }
+
+  /** Check all active edits and retained gaps before allowing a consumer to write anything. */
+  protected validatedRanges(
+    source: Uint8Array,
+    publication: PackedSourcePublication,
+    rangeIsValid: (records: DataView, start: number, end: number) => boolean
+  ): readonly RecordPublicationRange[] | null {
+    const { activeCount } = publication.resolved;
+    if (this.strideMismatch || source.byteLength !== this.capacity * this.#stride || activeCount > this.capacity)
+      return null;
+    const ranges = publication.geometryChanged ? publication.resolved.ranges : [];
+    try {
+      const records = new DataView(source.buffer, source.byteOffset, source.byteLength);
+      let retainedStart = 0;
+      for (const range of ranges) {
+        const start = Math.min(range.start, activeCount);
+        const end = Math.min(range.start + range.count, activeCount);
+        if (this.summary.hasInRange(INVALID_RECORD, retainedStart, start - retainedStart)) return null;
+        if (!rangeIsValid(records, start, end)) return null;
+        retainedStart = end;
+      }
+      return this.summary.hasInRange(INVALID_RECORD, retainedStart, activeCount - retainedStart) ? null : ranges;
+    } catch {
+      // Detached producer storage rejects the candidate while preserving the capture.
+      return null;
+    }
+  }
+
+  protected copyRecords(source: ArrayBufferView, target: Uint8Array, range: RecordPublicationRange): void {
+    const offset = range.start * this.#stride;
+    const size = range.count * this.#stride;
+    target.set(new Uint8Array(source.buffer, source.byteOffset + offset, size), offset);
+    this.dirtyRanges.add(offset, size);
+  }
+
+  commit(start = 0, count?: number): void {
+    if (!this.#source) return;
+    assertCommitRange(start, count, this.capacity);
+    const length = count ?? this.capacity - start;
+    if (length) this.commitRange(this.#source, { start, count: length });
+  }
+
+  protected get ownedBytes(): Uint8Array | null {
+    return this.storage.bytes;
+  }
+
+  getUploadBytes(): Uint8Array | null {
+    return this.ready ? this.ownedBytes : null;
+  }
+
+  takeUploadRanges(): RangeInterval[] {
+    return this.ready ? this.dirtyRanges.drain() : [];
+  }
+
+  protected recordIssues(): Set<RecordIssue> {
+    const issues = new Set<RecordIssue>();
+    if (this.strideMismatch) issues.add(LAYOUT_STRIDE_MISMATCH);
+    if (this.summary.has(INVALID_RECORD, this.effectiveCount)) issues.add(LAYOUT_VALUE_INVALID);
+    return issues;
+  }
+}
+
 /** Returns a byte view over an existing typed-array or data-view allocation. */
 export function getArrayBufferViewBytes(view: ArrayBufferView): Uint8Array {
   return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);

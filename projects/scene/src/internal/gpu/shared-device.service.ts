@@ -17,8 +17,7 @@ export interface SharedDeviceListener {
 const RAPID_LOSS_WINDOW_MS = 10_000;
 
 class SharedDeviceService {
-  #device?: SceneGPUDevice;
-  #format?: string;
+  #lease?: SharedDeviceLease;
   #request?: Promise<SharedDeviceLease>;
   readonly #listeners = new Set<SharedDeviceListener>();
   #lastLoss?: number;
@@ -26,9 +25,7 @@ class SharedDeviceService {
   #generation = 0;
 
   acquire(): Promise<SharedDeviceLease> {
-    if (this.#device && this.#format) {
-      return Promise.resolve({ device: this.#device, format: this.#format });
-    }
+    if (this.#lease?.format) return Promise.resolve({ ...this.#lease });
     this.#request ??= this.#requestDevice();
     return this.#request;
   }
@@ -44,19 +41,18 @@ class SharedDeviceService {
     this.#lastLoss = undefined;
     try {
       const lease = await this.acquire();
-      this.#notifyRecovered(recoveryListeners, lease);
+      this.#notify(recoveryListeners, listener => listener.deviceRecovered(lease));
       return lease;
     } catch (error) {
-      this.#notifyRecoveryFailed(recoveryListeners, error);
+      this.#notify(recoveryListeners, listener => listener.recoveryFailed(error));
       throw error;
     }
   }
 
   reset(): void {
     this.#generation += 1;
-    this.#device?.destroy();
-    this.#device = undefined;
-    this.#format = undefined;
+    this.#lease?.device.destroy();
+    this.#lease = undefined;
     this.#request = undefined;
     this.#lastLoss = undefined;
     this.#recoveryBlocked = false;
@@ -73,8 +69,9 @@ class SharedDeviceService {
 
       const device = await adapter.requestDevice();
       const format = scenePlatform.getPreferredCanvasFormat();
-      this.#storeDevice(generation, device, format);
-      return { device, format };
+      const lease = { device, format };
+      this.#storeLease(generation, lease);
+      return { ...lease };
     } catch (error) {
       if (generation === this.#generation) {
         this.#request = undefined;
@@ -83,23 +80,22 @@ class SharedDeviceService {
     }
   }
 
-  #storeDevice(generation: number, device: SceneGPUDevice, format: string): void {
+  #storeLease(generation: number, lease: SharedDeviceLease): void {
+    const { device } = lease;
     if (generation !== this.#generation) {
       device.destroy();
       throw new DOMException('The WebGPU request was superseded.', 'AbortError');
     }
-    this.#device = device;
-    this.#format = format;
+    this.#lease = lease;
     void device.lost.then(info => this.#handleLoss(device, info));
   }
 
   #handleLoss(device: SceneGPUDevice, info: SceneGPUDeviceLostInfo): void {
-    if (device !== this.#device) {
+    if (device !== this.#lease?.device) {
       return;
     }
 
-    this.#device = undefined;
-    this.#format = undefined;
+    this.#lease = undefined;
     this.#request = undefined;
     for (const listener of this.#listeners) {
       listener.deviceLost(info);
@@ -120,25 +116,15 @@ class SharedDeviceService {
     }
     try {
       const lease = await this.acquire();
-      this.#notifyRecovered(this.#listeners, lease);
+      this.#notify(this.#listeners, listener => listener.deviceRecovered(lease));
     } catch (error) {
-      this.#notifyRecoveryFailed(this.#listeners, error);
+      this.#notify(this.#listeners, listener => listener.recoveryFailed(error));
     }
   }
 
-  #notifyRecovered(listeners: Iterable<SharedDeviceListener>, lease: SharedDeviceLease): void {
+  #notify(listeners: Iterable<SharedDeviceListener>, notify: (listener: SharedDeviceListener) => void): void {
     for (const listener of listeners) {
-      if (this.#listeners.has(listener)) {
-        listener.deviceRecovered(lease);
-      }
-    }
-  }
-
-  #notifyRecoveryFailed(listeners: Iterable<SharedDeviceListener>, error: unknown): void {
-    for (const listener of listeners) {
-      if (this.#listeners.has(listener)) {
-        listener.recoveryFailed(error);
-      }
+      if (this.#listeners.has(listener)) notify(listener);
     }
   }
 }

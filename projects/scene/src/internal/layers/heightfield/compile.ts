@@ -5,7 +5,7 @@ import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import { decodeUnorm8 } from '../../color/rgba8.js';
 import { writeGridNormal, type UniformScalarGrid } from '../../math/grid-gradient.js';
 import {
-  beginPreparation,
+  yieldPreparation,
   resumePreparation,
   runPreparationSync,
   PREPARATION_CHUNK_SIZE,
@@ -81,11 +81,10 @@ function validateColors(grid: HeightfieldGrid): void {
 /** Compile a validated grid into indexed, smooth-shaded mesh arrays. */
 export function compileHeightfield(grid: HeightfieldGrid): CompiledHeightfield {
   validateHeightfieldGrid(grid);
-  const positions = createPositions(grid);
   return {
-    positions,
-    normals: createNormals(grid),
-    colors: createColors(grid.colors),
+    positions: runPreparationSync(buildPositions(grid, Number.MAX_SAFE_INTEGER)),
+    normals: runPreparationSync(buildNormals(grid, Number.MAX_SAFE_INTEGER)),
+    colors: grid.colors ? runPreparationSync(buildColors(grid.colors, Number.MAX_SAFE_INTEGER)) : null,
     indices: createHeightfieldIndices(grid.rows, grid.columns)
   };
 }
@@ -95,12 +94,12 @@ export async function prepareHeightfield(
   grid: HeightfieldGrid,
   context: PreparationContext
 ): Promise<CompiledHeightfield | undefined> {
-  if (!(await beginPreparation(context))) return undefined;
-  const positions = await preparePositions(grid, context);
+  if (!(await yieldPreparation(context))) return undefined;
+  const positions = await resumePreparation(buildPositions(grid), context);
   if (!positions) return undefined;
-  const normals = await prepareNormals(grid, context);
+  const normals = await resumePreparation(buildNormals(grid), context);
   if (!normals) return undefined;
-  const colors = await prepareColors(grid.colors, context);
+  const colors = await (grid.colors ? resumePreparation(buildColors(grid.colors), context) : Promise.resolve(null));
   if (colors === undefined) return undefined;
   const indices = await prepareHeightfieldIndices(grid.rows, grid.columns, context);
   if (!indices) return undefined;
@@ -140,14 +139,6 @@ function validateAllocationCounts(grid: HeightfieldGrid): void {
   }
 }
 
-function createPositions(grid: HeightfieldGrid): Float32Array {
-  return runPreparationSync(buildPositions(grid, Number.MAX_SAFE_INTEGER));
-}
-
-function preparePositions(grid: HeightfieldGrid, context: PreparationContext): Promise<Float32Array | undefined> {
-  return resumePreparation(buildPositions(grid), context);
-}
-
 function* buildPositions(
   grid: HeightfieldGrid,
   chunkSize = PREPARATION_CHUNK_SIZE
@@ -176,14 +167,6 @@ function writePositions(grid: HeightfieldGrid, positions: Float32Array, start: n
   }
 }
 
-function createNormals(grid: HeightfieldGrid): Float32Array {
-  return runPreparationSync(buildNormals(grid, Number.MAX_SAFE_INTEGER));
-}
-
-function prepareNormals(grid: HeightfieldGrid, context: PreparationContext): Promise<Float32Array | undefined> {
-  return resumePreparation(buildNormals(grid), context);
-}
-
 function* buildNormals(grid: HeightfieldGrid, chunkSize = PREPARATION_CHUNK_SIZE): Generator<void, Float32Array, void> {
   const count = grid.rows * grid.columns;
   const normals = new Float32Array(count * 3);
@@ -205,18 +188,6 @@ function writeNormals(samples: UniformScalarGrid, normals: Float32Array, start: 
     for (; column < lastColumn; column += 1) writeGridNormal(samples, normals, row, column);
     column = 0;
   }
-}
-
-function createColors(colors: Uint8Array | undefined): Float32Array | null {
-  if (colors === undefined) return null;
-  return runPreparationSync(buildColors(colors, Number.MAX_SAFE_INTEGER));
-}
-
-function prepareColors(
-  colors: Uint8Array | undefined,
-  context: PreparationContext
-): Promise<Float32Array | null | undefined> {
-  return colors === undefined ? Promise.resolve(null) : resumePreparation(buildColors(colors), context);
 }
 
 function* buildColors(colors: Uint8Array, chunkSize = PREPARATION_CHUNK_SIZE): Generator<void, Float32Array, void> {

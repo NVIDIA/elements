@@ -5,6 +5,8 @@ import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type Alph
 import { copySnapshot } from '../../rendering/capture.js';
 import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
 import {
+  MESH_FLOAT_ATTRIBUTES,
+  MESH_GEOMETRY_ATTRIBUTES,
   validateMeshGeometryArrayTypes,
   validateMeshGeometryRange,
   validateMeshGeometryShape,
@@ -21,17 +23,12 @@ export interface CapturedMeshGeometry {
 /** Resolves array references and checks array types before copying. */
 export function readMeshGeometry(input: unknown): MeshGeometryInput {
   if (typeof input !== 'object' || input === null) throw new TypeError('Mesh geometry must be an object.');
-  const colors: unknown = Reflect.get(input, 'colors');
-  const indices: unknown = Reflect.get(input, 'indices');
-  const normals: unknown = Reflect.get(input, 'normals');
-  const positions: unknown = Reflect.get(input, 'positions');
-  const uvs: unknown = Reflect.get(input, 'uvs');
-  const geometry = {
-    colors: colors ?? null,
-    indices: indices ?? null,
-    normals: normals ?? null,
-    positions,
-    uvs: uvs ?? null
+  const geometry: Record<keyof MeshGeometryInput, unknown> = {
+    colors: Reflect.get(input, 'colors') ?? null,
+    indices: Reflect.get(input, 'indices') ?? null,
+    normals: Reflect.get(input, 'normals') ?? null,
+    positions: Reflect.get(input, 'positions'),
+    uvs: Reflect.get(input, 'uvs') ?? null
   };
   validateMeshGeometryArrayTypes(geometry);
   return geometry;
@@ -49,8 +46,7 @@ function validateAllocation(geometry: MeshGeometryInput): void {
 
 export function meshGeometryScalarCount(geometry: MeshGeometryInput): number {
   let count = 0;
-  for (const field of ['positions', 'normals', 'uvs', 'colors', 'indices'] as const)
-    count += geometry[field]?.length ?? 0;
+  for (const field of MESH_GEOMETRY_ATTRIBUTES) count += geometry[field]?.length ?? 0;
   return count;
 }
 
@@ -68,7 +64,7 @@ function* captureGeometry(input: MeshGeometryInput): Generator<void, CapturedMes
   const vertexCount = (input.positions?.length ?? 0) / 3;
   let alphaSummary = EMPTY_ALPHA_SUMMARY;
   const captured: { -readonly [Key in keyof MeshGeometryInput]: MeshGeometryInput[Key] } = { ...input };
-  for (const field of ['positions', 'normals', 'uvs', 'colors'] as const) {
+  for (const field of MESH_FLOAT_ATTRIBUTES) {
     const source = input[field];
     if (!source) continue;
     captured[field] = yield* copySnapshot(source, new Float32Array(source.length), values => {

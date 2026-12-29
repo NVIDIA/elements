@@ -38,7 +38,6 @@ import {
 import { SceneSpheres, SphereBuffer } from '@nvidia-elements/scene/spheres';
 import { SceneTriangles, TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
 
-import * as scenePackage from './index.js';
 import type {
   SceneCameraChangeDetail,
   SceneCameraState,
@@ -73,6 +72,8 @@ import type {
   Vec3
 } from './index.js';
 import { LINE_VERTEX, LABEL, MARKER, MarkerBuffer, POINT, TRIANGLE_VERTEX, VERSION } from './index.js';
+
+const scenePackage = await import('./index.js');
 
 type RootModule = typeof scenePackage;
 type HasPublicScene = 'Scene' extends keyof RootModule ? true : false;

@@ -85,14 +85,10 @@ export function copyOrbitCameraState(state: OrbitCameraState): OrbitCameraState 
 }
 
 function copyCameraProjection(projection: SceneCameraProjection): SceneCameraProjection {
-  return projection.mode === 'perspective'
-    ? {
-        mode: 'perspective',
-        verticalFieldOfView: projection.verticalFieldOfView,
-        near: projection.near,
-        far: projection.far
-      }
-    : { mode: 'orthographic', frustumHeight: projection.frustumHeight, near: projection.near, far: projection.far };
+  const { mode, near, far } = projection;
+  return mode === 'perspective'
+    ? { mode, verticalFieldOfView: projection.verticalFieldOfView, near, far }
+    : { mode, frustumHeight: projection.frustumHeight, near, far };
 }
 
 export function assertCameraState(state: SceneCameraState): void {
@@ -181,16 +177,13 @@ export function createLookAtPose(eye: Readonly<Vec3>, target: Readonly<Vec3>, up
 }
 
 export function orbitCameraStateToCameraState(state: OrbitCameraState): SceneCameraState {
-  assertOrbitCameraState(state);
   const position = cameraEye(state);
   const azimuth = state.target.heading + state.offset.azimuth;
-  const forward: Vec3 = [
-    -Math.sin(state.offset.polarAngle) * Math.cos(azimuth),
-    -Math.sin(state.offset.polarAngle) * Math.sin(azimuth),
-    -Math.cos(state.offset.polarAngle)
-  ];
-  const referenceUp: Vec3 =
-    Math.abs(Math.sin(state.offset.polarAngle)) < 1e-4 ? [Math.cos(azimuth), Math.sin(azimuth), 0] : [0, 0, 1];
+  const sine = Math.sin(state.offset.polarAngle);
+  const cosAzimuth = Math.cos(azimuth);
+  const sinAzimuth = Math.sin(azimuth);
+  const forward: Vec3 = [-sine * cosAzimuth, -sine * sinAzimuth, -Math.cos(state.offset.polarAngle)];
+  const referenceUp: Vec3 = Math.abs(sine) < 1e-4 ? [cosAzimuth, sinAzimuth, 0] : [0, 0, 1];
   return {
     pose: { position, orientation: createCameraOrientation(forward, referenceUp) },
     projection: copyCameraProjection(state.projection)

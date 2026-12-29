@@ -1,37 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  supportsSceneGPUDrawPass,
-  type SceneGPUBindGroup,
-  type SceneGPUBindGroupDescriptor,
-  type SceneGPUDevice,
-  type SceneGPURenderPass,
-  type SceneGPURenderPassDescriptor,
-  type SceneGPURenderPipelineDevice,
-  type SceneGPURenderPipeline,
-  type SceneGPUTexture,
-  type SceneGPUTextureView,
-  type SceneGPUQuerySet
-} from '../gpu/platform.js';
+import type * as gpu from '../gpu/platform.js';
+import { supportsSceneGPUDrawPass } from '../gpu/platform.js';
+import { createColorAttachment, createDepthAttachment, createRenderPassDescriptor } from './render-pass.js';
 import { createOitCompositePipeline, OIT_ACCUMULATION_FORMAT, OIT_REVEALAGE_FORMAT } from './transparency.js';
 
 const TEXTURE_BINDING = 0x04;
 const TEXTURE_RENDER_ATTACHMENT = 0x10;
 
-export interface LinearColor {
-  readonly r: number;
-  readonly g: number;
-  readonly b: number;
-  readonly a: number;
-}
-
 export interface OitResources {
-  readonly accumulation: SceneGPUTexture;
-  readonly accumulationView: SceneGPUTextureView;
-  readonly bindGroup: SceneGPUBindGroup;
-  readonly revealage: SceneGPUTexture;
-  readonly revealageView: SceneGPUTextureView;
+  readonly accumulation: gpu.SceneGPUTexture;
+  readonly accumulationView: gpu.SceneGPUTextureView;
+  readonly bindGroup: gpu.SceneGPUBindGroup;
+  readonly revealage: gpu.SceneGPUTexture;
+  readonly revealageView: gpu.SceneGPUTextureView;
 }
 
 interface SizedTarget<T> {
@@ -40,19 +23,19 @@ interface SizedTarget<T> {
   readonly width: number;
 }
 
-interface RenderTargetDevice extends SceneGPURenderPipelineDevice {
-  createBindGroup(descriptor: SceneGPUBindGroupDescriptor): SceneGPUBindGroup;
-  createTexture(descriptor: Parameters<NonNullable<SceneGPUDevice['createTexture']>>[0]): SceneGPUTexture;
+interface RenderTargetDevice extends gpu.SceneGPURenderPipelineDevice {
+  createBindGroup(descriptor: gpu.SceneGPUBindGroupDescriptor): gpu.SceneGPUBindGroup;
+  createTexture(descriptor: Parameters<NonNullable<gpu.SceneGPUDevice['createTexture']>>[0]): gpu.SceneGPUTexture;
 }
 
 export class RenderTargets {
   #canvas?: HTMLCanvasElement;
-  #depth?: SizedTarget<{ readonly texture: SceneGPUTexture; readonly view: SceneGPUTextureView }>;
+  #depth?: SizedTarget<{ readonly texture: gpu.SceneGPUTexture; readonly view: gpu.SceneGPUTextureView }>;
   #device?: RenderTargetDevice;
   #oit?: SizedTarget<OitResources>;
-  #oitCompositePipeline?: SceneGPURenderPipeline;
+  #oitCompositePipeline?: gpu.SceneGPURenderPipeline;
 
-  initialize(canvas: HTMLCanvasElement, device: SceneGPUDevice, format: string): void {
+  initialize(canvas: HTMLCanvasElement, device: gpu.SceneGPUDevice, format: string): void {
     this.disconnect();
     if (!supportsRenderTargets(device)) return;
     this.#canvas = canvas;
@@ -72,7 +55,7 @@ export class RenderTargets {
     this.#oitCompositePipeline = undefined;
   }
 
-  getDepthView(): SceneGPUTextureView | null {
+  getDepthView(): gpu.SceneGPUTextureView | null {
     const device = this.#device;
     const canvas = this.#canvas;
     if (!device || !canvas) return null;
@@ -121,75 +104,32 @@ export class RenderTargets {
     return this.#oit.value;
   }
 
-  createOitPassDescriptor(oit: OitResources, depthView: SceneGPUTextureView | null): SceneGPURenderPassDescriptor {
-    const descriptor: {
-      colorAttachments: readonly [
-        {
-          readonly clearValue: LinearColor;
-          readonly loadOp: 'clear';
-          readonly storeOp: 'store';
-          readonly view: SceneGPUTextureView;
-        },
-        {
-          readonly clearValue: LinearColor;
-          readonly loadOp: 'clear';
-          readonly storeOp: 'store';
-          readonly view: SceneGPUTextureView;
-        }
-      ];
-      depthStencilAttachment?: SceneGPURenderPassDescriptor['depthStencilAttachment'];
-    } = {
-      colorAttachments: [
-        {
-          view: oit.accumulationView,
-          clearValue: { r: 0, g: 0, b: 0, a: 0 },
-          loadOp: 'clear',
-          storeOp: 'store'
-        },
-        {
-          view: oit.revealageView,
-          clearValue: { r: 1, g: 0, b: 0, a: 0 },
-          loadOp: 'clear',
-          storeOp: 'store'
-        }
-      ]
-    };
-    if (depthView) {
-      descriptor.depthStencilAttachment = {
-        view: depthView,
-        depthLoadOp: 'load',
-        depthStoreOp: 'store'
-      };
-    }
-    return descriptor;
+  createOitPassDescriptor(
+    oit: OitResources,
+    depthView: gpu.SceneGPUTextureView | null
+  ): gpu.SceneGPURenderPassDescriptor {
+    return createRenderPassDescriptor(
+      [
+        createColorAttachment(oit.accumulationView, { r: 0, g: 0, b: 0, a: 0 }),
+        createColorAttachment(oit.revealageView, { r: 1, g: 0, b: 0, a: 0 })
+      ],
+      createDepthAttachment(depthView, 'load')
+    );
   }
 
   createCompositePassDescriptor(options: {
-    readonly colorView: SceneGPUTextureView;
-    readonly depthView: SceneGPUTextureView | null;
-    readonly occlusionQuerySet?: SceneGPUQuerySet;
-  }): SceneGPURenderPassDescriptor {
-    const descriptor: {
-      colorAttachments: readonly [
-        { readonly loadOp: 'load'; readonly storeOp: 'store'; readonly view: SceneGPUTextureView }
-      ];
-      depthStencilAttachment?: SceneGPURenderPassDescriptor['depthStencilAttachment'];
-      occlusionQuerySet?: SceneGPUQuerySet;
-    } = {
-      colorAttachments: [{ view: options.colorView, loadOp: 'load', storeOp: 'store' }]
-    };
-    if (options.depthView) {
-      descriptor.depthStencilAttachment = {
-        view: options.depthView,
-        depthLoadOp: 'load',
-        depthStoreOp: 'store'
-      };
-    }
-    if (options.occlusionQuerySet) descriptor.occlusionQuerySet = options.occlusionQuerySet;
-    return descriptor;
+    readonly colorView: gpu.SceneGPUTextureView;
+    readonly depthView: gpu.SceneGPUTextureView | null;
+    readonly occlusionQuerySet?: gpu.SceneGPUQuerySet;
+  }): gpu.SceneGPURenderPassDescriptor {
+    return createRenderPassDescriptor(
+      [createColorAttachment(options.colorView)],
+      createDepthAttachment(options.depthView, 'load'),
+      options.occlusionQuerySet
+    );
   }
 
-  drawComposite(pass: SceneGPURenderPass, oit: OitResources): void {
+  drawComposite(pass: gpu.SceneGPURenderPass, oit: OitResources): void {
     const pipeline = this.#oitCompositePipeline;
     if (!pipeline || !supportsSceneGPUDrawPass(pass)) return;
     pass.setPipeline(pipeline);
@@ -213,7 +153,7 @@ function isSized<T>(target: SizedTarget<T> | undefined, width: number, height: n
   return target?.width === width && target.height === height;
 }
 
-function supportsRenderTargets(device: SceneGPUDevice): device is RenderTargetDevice {
+function supportsRenderTargets(device: gpu.SceneGPUDevice): device is RenderTargetDevice {
   return (
     typeof device.createBindGroup === 'function' &&
     typeof device.createRenderPipeline === 'function' &&

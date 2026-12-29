@@ -47,7 +47,7 @@ export class BoundsSegmentTree {
 
   /** Includes one checked six-component bound in a checked leaf index. */
   include(index: number, bounds: Float64Array): void {
-    union(this.#values, (this.#length + index) * WIDTH, bounds, 0);
+    extendBounds(this.#values, (this.#length + index) * WIDTH, bounds, 0);
     this.#markDirty(index, index + 1);
   }
 
@@ -65,8 +65,8 @@ export class BoundsSegmentTree {
     let left = this.#length;
     let right = left + count;
     while (left < right) {
-      if (left % 2 !== 0) union(target, 0, this.#values, left++ * WIDTH);
-      if (right % 2 !== 0) union(target, 0, this.#values, --right * WIDTH);
+      if (left % 2 !== 0) extendBounds(target, 0, this.#values, left++ * WIDTH);
+      if (right % 2 !== 0) extendBounds(target, 0, this.#values, --right * WIDTH);
       left = Math.floor(left / 2);
       right = Math.floor(right / 2);
     }
@@ -136,18 +136,19 @@ export class BoundsSegmentTree {
   }
 }
 
+// Keep the per-record union on Float64Array reads even when other layers use mixed storage.
+export function readBound(values: Float64Array, index: number): number {
+  return values[index] ?? 0;
+}
+
 // eslint-disable-next-line max-params -- @hotpath Scalar offsets avoid allocating views or wrappers for each tree node.
-function union(target: Float64Array, targetOffset: number, source: Float64Array, sourceOffset: number): void {
-  for (let axis = 0; axis < 3; axis += 1) {
-    target[targetOffset + axis] = Math.min(
-      readInBounds(target, targetOffset + axis),
-      readInBounds(source, sourceOffset + axis)
-    );
-    target[targetOffset + axis + 3] = Math.max(
-      readInBounds(target, targetOffset + axis + 3),
-      readInBounds(source, sourceOffset + axis + 3)
-    );
-  }
+function extendBounds(target: Float64Array, to: number, source: Float64Array, from: number): void {
+  target[to] = Math.min(readBound(target, to), readBound(source, from));
+  target[to + 1] = Math.min(readBound(target, to + 1), readBound(source, from + 1));
+  target[to + 2] = Math.min(readBound(target, to + 2), readBound(source, from + 2));
+  target[to + 3] = Math.max(readBound(target, to + 3), readBound(source, from + 3));
+  target[to + 4] = Math.max(readBound(target, to + 4), readBound(source, from + 4));
+  target[to + 5] = Math.max(readBound(target, to + 5), readBound(source, from + 5));
 }
 
 function rebuildNodes(values: Float64Array, first: number, last: number): void {
@@ -155,10 +156,10 @@ function rebuildNodes(values: Float64Array, first: number, last: number): void {
     const offset = node * WIDTH;
     const left = node * 2 * WIDTH;
     for (let axis = 0; axis < 3; axis += 1) {
-      values[offset + axis] = Math.min(readInBounds(values, left + axis), readInBounds(values, left + WIDTH + axis));
+      values[offset + axis] = Math.min(readBound(values, left + axis), readBound(values, left + WIDTH + axis));
       values[offset + axis + 3] = Math.max(
-        readInBounds(values, left + axis + 3),
-        readInBounds(values, left + WIDTH + axis + 3)
+        readBound(values, left + axis + 3),
+        readBound(values, left + WIDTH + axis + 3)
       );
     }
   }

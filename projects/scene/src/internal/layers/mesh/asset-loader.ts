@@ -118,7 +118,7 @@ export class MeshAssetLoader {
   }
 
   #updateError(active: boolean, message = ''): void {
-    diagnosticReporterService.update({ active, code: MESH_SRC, element: this.#host, message, severity: 'error' });
+    diagnosticReporterService.update(this.#host, MESH_SRC, { active, message });
   }
 }
 

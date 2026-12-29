@@ -44,7 +44,6 @@ export class PickReadback<T> {
   #available: SceneGPUBuffer[] = [];
   readonly #device: PickReadbackDevice;
   #disposed = false;
-  readonly #inFlight = new Set<SceneGPUBuffer>();
 
   constructor(device: PickReadbackDevice) {
     this.#device = device;
@@ -124,18 +123,13 @@ export class PickReadback<T> {
 
   #acquireBuffer(): SceneGPUBuffer {
     if (this.#disposed) throw new DOMException('The pick readback is disposed.', 'InvalidStateError');
-    const buffer = this.#available.pop();
-    if (buffer) {
-      this.#inFlight.add(buffer);
-      return buffer;
-    }
-    const created = this.#device.createBuffer({ size: READBACK_BYTES, usage: BUFFER_COPY_DST | BUFFER_MAP_READ });
-    this.#inFlight.add(created);
-    return created;
+    return (
+      this.#available.pop() ??
+      this.#device.createBuffer({ size: READBACK_BYTES, usage: BUFFER_COPY_DST | BUFFER_MAP_READ })
+    );
   }
 
   #releaseBuffer(buffer: SceneGPUBuffer, reusable: boolean): void {
-    if (!this.#inFlight.delete(buffer)) return;
     if (!reusable || this.#disposed || this.#available.length >= READBACK_POOL_CAPACITY) {
       buffer.destroy();
       return;
@@ -146,7 +140,6 @@ export class PickReadback<T> {
 
 export function decodePickPixel(bytes: Uint8Array): PickPixel {
   if (bytes.byteLength < PIXEL_ROW_BYTES + 4) return { depth: Number.NaN, id: 0 };
-  const id = (bytes[0] ?? 0) + ((bytes[1] ?? 0) << 8) + ((bytes[2] ?? 0) << 16) + (bytes[3] ?? 0) * 0x1000000;
-  const depth = new DataView(bytes.buffer, bytes.byteOffset + PIXEL_ROW_BYTES, 4).getFloat32(0, true);
-  return { depth, id };
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { depth: view.getFloat32(PIXEL_ROW_BYTES, true), id: view.getUint32(0, true) };
 }

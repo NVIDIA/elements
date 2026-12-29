@@ -4,59 +4,49 @@
 export type StreamSceneLayerKind = 'point' | 'line' | 'triangle';
 export type MeshSceneLayerKind = 'mesh' | 'body' | 'polygon';
 
-type SceneLayerSpec =
-  | { readonly family: 'label'; readonly kind: 'label'; readonly markerInstances: false; readonly tag: string }
-  | { readonly family: 'marker'; readonly kind: 'marker'; readonly markerInstances: true; readonly tag: string }
-  | {
-      readonly family: 'stream';
-      readonly kind: StreamSceneLayerKind;
-      readonly markerInstances: false;
-      readonly tag: string;
-    }
-  | {
-      readonly family: 'mesh';
-      readonly kind: MeshSceneLayerKind;
-      readonly markerInstances: true;
-      readonly tag: string;
-    }
-  | {
-      readonly family: 'heightfield';
-      readonly kind: 'heightfield';
-      readonly markerInstances: false;
-      readonly tag: string;
-    };
-
-export type SceneLayerKind = SceneLayerSpec['kind'];
+export type SceneLayerKind = StreamSceneLayerKind | MeshSceneLayerKind | 'label' | 'marker' | 'heightfield';
 
 const SCENE_BODY_TAG = 'nve-scene-body';
 export const SCENE_SHAPE_TAG = 'nve-scene-shape';
 const SCENE_MESH_TAG = 'nve-scene-mesh';
 
 const SCENE_LAYER_SPECS = [
-  { family: 'label', kind: 'label', markerInstances: false, tag: 'nve-scene-labels' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-arrows' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-cones' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-cubes' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-cylinders' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-pyramids' },
-  { family: 'marker', kind: 'marker', markerInstances: true, tag: 'nve-scene-spheres' },
-  { family: 'stream', kind: 'line', markerInstances: false, tag: 'nve-scene-axes' },
-  { family: 'stream', kind: 'line', markerInstances: false, tag: 'nve-scene-gridlines' },
-  { family: 'stream', kind: 'line', markerInstances: false, tag: 'nve-scene-lines' },
-  { family: 'stream', kind: 'point', markerInstances: false, tag: 'nve-scene-points' },
-  { family: 'stream', kind: 'triangle', markerInstances: false, tag: 'nve-scene-triangles' },
-  { family: 'mesh', kind: 'mesh', markerInstances: true, tag: SCENE_MESH_TAG },
-  { family: 'mesh', kind: 'body', markerInstances: true, tag: SCENE_BODY_TAG },
-  { family: 'mesh', kind: 'polygon', markerInstances: true, tag: 'nve-scene-polygon' },
-  { family: 'heightfield', kind: 'heightfield', markerInstances: false, tag: 'nve-scene-heightfield' }
-] as const satisfies readonly SceneLayerSpec[];
+  ['label', 'nve-scene-labels'],
+  ['marker', 'nve-scene-arrows'],
+  ['marker', 'nve-scene-cones'],
+  ['marker', 'nve-scene-cubes'],
+  ['marker', 'nve-scene-cylinders'],
+  ['marker', 'nve-scene-pyramids'],
+  ['marker', 'nve-scene-spheres'],
+  ['line', 'nve-scene-axes'],
+  ['line', 'nve-scene-gridlines'],
+  ['line', 'nve-scene-lines'],
+  ['point', 'nve-scene-points'],
+  ['triangle', 'nve-scene-triangles'],
+  ['mesh', SCENE_MESH_TAG],
+  ['body', SCENE_BODY_TAG],
+  ['polygon', 'nve-scene-polygon'],
+  ['heightfield', 'nve-scene-heightfield']
+] as const satisfies readonly (readonly [kind: SceneLayerKind, tag: string])[];
 
-const specsByTag: ReadonlyMap<string, SceneLayerSpec> = new Map(SCENE_LAYER_SPECS.map(spec => [spec.tag, spec]));
+const specsByTag = new Map<string, ReturnType<typeof createSpec>>(
+  SCENE_LAYER_SPECS.map(([kind, tag]) => [tag, createSpec(kind, tag)])
+);
 
-export const SCENE_LAYER_SELECTOR = SCENE_LAYER_SPECS.map(spec => spec.tag).join(',');
+export const SCENE_LAYER_SELECTOR = SCENE_LAYER_SPECS.map(([, tag]) => tag).join(',');
 
-export function getSceneLayerSpec(tag: string): SceneLayerSpec | undefined {
+export function getSceneLayerSpec(tag: string) {
   return specsByTag.get(tag);
+}
+
+function createSpec(kind: SceneLayerKind, tag: string) {
+  if (kind === 'body' || kind === 'polygon' || kind === 'mesh')
+    return { kind, tag, family: 'mesh', markerInstances: true } as const;
+  if (kind === 'line' || kind === 'point' || kind === 'triangle')
+    return { kind, tag, family: 'stream', markerInstances: false } as const;
+  return kind === 'marker'
+    ? ({ kind, tag, family: kind, markerInstances: true } as const)
+    : ({ kind, tag, family: kind, markerInstances: false } as const);
 }
 
 /** Direct mesh children compile into their body instead of rendering as separate layers. */

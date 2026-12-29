@@ -1,22 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type {
-  SceneGPUBindGroup,
-  SceneGPUBindGroupDescriptor,
-  SceneGPUBuffer,
-  SceneGPUBufferDescriptor,
-  SceneGPUDevice,
-  SceneGPUQueue,
-  SceneGPURenderPipelineDescriptor,
-  SceneGPURenderPipeline,
-  SceneGPUSampler,
-  SceneGPUSamplerDescriptor,
-  SceneGPUShaderModule,
-  SceneGPUShaderModuleDescriptor,
-  SceneGPUTexture,
-  SceneGPUTextureDescriptor
-} from '../../gpu/platform.js';
+import type * as gpu from '../../gpu/platform.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import type { HeightfieldRefresh } from '../heightfield/fallback.js';
 import type { HeightfieldGPUState } from '../heightfield/gpu.js';
@@ -26,27 +11,10 @@ import type { ProcessedMeshGeometry } from './processing.js';
 import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
 import type { MeshGeometryResources, MeshTextureResource } from './resources.js';
 
-export interface MeshRendererDevice extends SceneGPUDevice {
-  readonly queue: SceneGPUQueue & {
-    copyExternalImageToTexture(
-      source: { source: ImageBitmap },
-      destination: { texture: SceneGPUTexture },
-      copySize: { width: number; height: number }
-    ): void;
-    writeBuffer(buffer: SceneGPUBuffer, offset: number, data: ArrayBufferView): void;
-    writeTexture(
-      destination: { texture: SceneGPUTexture },
-      data: ArrayBufferView,
-      layout: { bytesPerRow: number },
-      size: { width: number; height: number }
-    ): void;
-  };
-  createBindGroup(descriptor: SceneGPUBindGroupDescriptor): SceneGPUBindGroup;
-  createBuffer(descriptor: SceneGPUBufferDescriptor): SceneGPUBuffer;
-  createRenderPipeline(descriptor: SceneGPURenderPipelineDescriptor): SceneGPURenderPipeline;
-  createSampler(descriptor?: SceneGPUSamplerDescriptor): SceneGPUSampler;
-  createShaderModule(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
-  createTexture(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
+export interface MeshRendererDevice extends gpu.SceneGeometryDevice {
+  readonly queue: gpu.SceneGeometryDevice['queue'] &
+    Required<Pick<gpu.SceneGPUQueue, 'copyExternalImageToTexture' | 'writeTexture'>>;
+  createSampler(descriptor?: gpu.SceneGPUSamplerDescriptor): gpu.SceneGPUSampler;
 }
 
 interface MeshLayerBase {
@@ -54,7 +22,7 @@ interface MeshLayerBase {
   heightfieldSource?: HeightfieldMeshData;
   source: MeshGeometrySource;
   texture?: MeshTextureResource;
-  readonly textureBindGroups: WeakMap<SceneGPURenderPipeline, TextureBindGroup>;
+  readonly textureBindGroups: WeakMap<gpu.SceneGPURenderPipeline, TextureBindGroup>;
 }
 
 export interface CPUMeshLayerResources extends MeshLayerBase {
@@ -72,14 +40,14 @@ export type MeshLayerResources = CPUMeshLayerResources | ComputedMeshLayerResour
 export interface HeightfieldLayerResources {
   readonly geometry: MeshGeometryResources;
   readonly state: HeightfieldGPUState;
-  readonly textureBindGroups: WeakMap<SceneGPURenderPipeline, TextureBindGroup>;
+  readonly textureBindGroups: WeakMap<gpu.SceneGPURenderPipeline, TextureBindGroup>;
 }
 
 export type RenderableMeshResources = MeshLayerResources | HeightfieldLayerResources;
 
 export interface TextureBindGroup {
-  readonly bindGroup: SceneGPUBindGroup;
-  readonly texture: SceneGPUTexture;
+  readonly bindGroup: gpu.SceneGPUBindGroup;
+  readonly texture: gpu.SceneGPUTexture;
 }
 
 export interface MeshInstanceSource {
@@ -90,7 +58,7 @@ export interface MeshInstanceSource {
 
 export interface MeshAttributeUploadOptions {
   readonly attribute: Exclude<MeshGeometryAttribute, 'indices'>;
-  readonly buffer: SceneGPUBuffer;
+  readonly buffer: gpu.SceneGPUBuffer;
   readonly changed: boolean;
   readonly historyComplete: boolean;
   readonly data: MeshRenderData;
@@ -103,10 +71,10 @@ export interface MeshPreparation {
   readonly source: MeshGeometrySource;
 }
 
-export interface PreparedMesh {
+export interface PreparedMesh<Source = MeshGeometrySource> {
   readonly geometry: MeshGeometryResources;
   readonly processed: ProcessedMeshGeometry;
-  readonly source: MeshGeometrySource;
+  readonly source: Source;
 }
 
 export type PendingGeometry = MeshPreparation | { readonly kind: 'topology' | 'fallback'; source: HeightfieldMeshData };
@@ -115,9 +83,4 @@ export type PreparedGeometry =
   | (HeightfieldRefresh & { readonly kind: 'refresh' })
   | (PreparedMesh & { readonly kind: 'mesh' })
   | (HeightfieldLayerResources & { readonly kind: 'topology' })
-  | {
-      readonly kind: 'fallback';
-      readonly geometry: MeshGeometryResources;
-      readonly processed: ProcessedMeshGeometry;
-      readonly source: HeightfieldMeshData;
-    };
+  | (PreparedMesh<HeightfieldMeshData> & { readonly kind: 'fallback' });

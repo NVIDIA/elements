@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
+import { MARKER, LINE_VERTEX, POINT } from './built-ins.js';
+import { FIELD_BYTE_WIDTHS, type FieldSpec, type LayoutDescriptor } from './define-layout.js';
 
 export const MARKER_UNIFORMS_WGSL = /* wgsl */ `
 struct SceneUniforms {
@@ -14,92 +16,40 @@ struct SceneUniforms {
 }
 `;
 
-export const MARKER_WGSL = /* wgsl */ `
-struct NveMarker {
-  position: vec3f,
-  orientation: vec4f,
-  scale: vec3f,
-  color: vec4f,
-  outlineColor: vec4f,
+export const MARKER_WGSL = storageLoader(MARKER, 'marker', 'marker');
+export const STREAM_WGSL = storageLoader(POINT, 'stream', 'stream_vertex');
+export const LINE_WGSL = storageLoader(LINE_VERTEX, 'line', 'line_vertex');
+
+/** Derive both the unpacked vertex type and byte addressing from the CPU layout. */
+function storageLoader(layout: LayoutDescriptor, storage: string, record: string): string {
+  const struct = 'Nve' + record.replace(/(^|_)([a-z])/g, (_, _separator, letter: string) => letter.toUpperCase());
+  const words = `nve_${storage}_words`;
+  const fields = Object.entries(layout.fields).map(([name, field]) => {
+    const property = name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    const { type, load } = unpackField(field, words);
+    return { declaration: `${property}: ${type},`, load };
+  });
+  return /* wgsl */ `
+struct ${struct} {
+  ${fields.map(field => field.declaration).join('\n  ')}
 }
 
-@group(1) @binding(0) var<storage, read> nve_marker_words: array<u32>;
+@group(1) @binding(0) var<storage, read> ${words}: array<u32>;
 ${UNPACK_RGBA8_WGSL}
-fn nve_load_marker(i: u32) -> NveMarker {
-  let base = i * 12u;
-  return NveMarker(
-    vec3f(
-      bitcast<f32>(nve_marker_words[base]),
-      bitcast<f32>(nve_marker_words[base + 1u]),
-      bitcast<f32>(nve_marker_words[base + 2u]),
-    ),
-    vec4f(
-      bitcast<f32>(nve_marker_words[base + 3u]),
-      bitcast<f32>(nve_marker_words[base + 4u]),
-      bitcast<f32>(nve_marker_words[base + 5u]),
-      bitcast<f32>(nve_marker_words[base + 6u]),
-    ),
-    vec3f(
-      bitcast<f32>(nve_marker_words[base + 7u]),
-      bitcast<f32>(nve_marker_words[base + 8u]),
-      bitcast<f32>(nve_marker_words[base + 9u]),
-    ),
-    nve_unpack_unorm8x4(nve_marker_words[base + 10u]),
-    nve_unpack_unorm8x4(nve_marker_words[base + 11u]),
-  );
+fn nve_load_${record}(i: u32) -> ${struct} {
+  let base = i * ${layout.stride / 4}u;
+  return ${struct}(${fields.map(field => field.load).join(', ')});
 }
 `;
-
-export const STREAM_WGSL = /* wgsl */ `
-struct NveStreamVertex {
-  position: vec3f,
-  color: vec4f,
 }
 
-@group(1) @binding(0) var<storage, read> nve_stream_words: array<u32>;
-${UNPACK_RGBA8_WGSL}
-fn nve_load_stream_vertex(i: u32) -> NveStreamVertex {
-  let base = i * 4u;
-  return NveStreamVertex(
-    vec3f(
-      bitcast<f32>(nve_stream_words[base]),
-      bitcast<f32>(nve_stream_words[base + 1u]),
-      bitcast<f32>(nve_stream_words[base + 2u]),
-    ),
-    nve_unpack_unorm8x4(nve_stream_words[base + 3u]),
-  );
+function unpackField(field: FieldSpec, words: string): { type: string; load: string } {
+  const word = (index: number) => `${words}[base${index ? ` + ${index}u` : ''}]`;
+  const start = field.offset / 4;
+  if (field.type === 'unorm8x4') return { type: 'vec4f', load: `nve_unpack_unorm8x4(${word(start)})` };
+  if (field.type === 'u32') return { type: 'u32', load: word(start) };
+  const length = FIELD_BYTE_WIDTHS[field.type] / 4;
+  const type = length === 1 ? 'f32' : `vec${length}f`;
+  const components = Array.from({ length }, (_, index) => `bitcast<f32>(${word(start + index)})`).join(', ');
+  return { type, load: length === 1 ? components : `${type}(${components})` };
 }
-`;
-
-export const LINE_WGSL = /* wgsl */ `
-struct NveLineVertex {
-  position: vec3f,
-  color: vec4f,
-  normal: vec3f,
-  width: f32,
-  dash: f32,
-  gap: f32,
-}
-
-@group(1) @binding(0) var<storage, read> nve_line_words: array<u32>;
-${UNPACK_RGBA8_WGSL}
-fn nve_load_line_vertex(i: u32) -> NveLineVertex {
-  let base = i * 10u;
-  return NveLineVertex(
-    vec3f(
-      bitcast<f32>(nve_line_words[base]),
-      bitcast<f32>(nve_line_words[base + 1u]),
-      bitcast<f32>(nve_line_words[base + 2u]),
-    ),
-    nve_unpack_unorm8x4(nve_line_words[base + 3u]),
-    vec3f(
-      bitcast<f32>(nve_line_words[base + 4u]),
-      bitcast<f32>(nve_line_words[base + 5u]),
-      bitcast<f32>(nve_line_words[base + 6u]),
-    ),
-    bitcast<f32>(nve_line_words[base + 7u]),
-    bitcast<f32>(nve_line_words[base + 8u]),
-    bitcast<f32>(nve_line_words[base + 9u]),
-  );
-}
-`;

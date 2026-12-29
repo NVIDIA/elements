@@ -8,14 +8,9 @@ import type { ScenePickHit, ScenePickTarget } from './types.js';
 export type { SceneClick, ScenePickHit, ScenePickTarget, ScenePointerEnter, ScenePointerLeave } from './types.js';
 
 /** Renderer-owned result before the scene creates an immutable public copy. */
-export interface ScenePickResult {
-  readonly clientX: number;
-  readonly clientY: number;
-  readonly featureId?: number;
+export interface ScenePickResult extends Omit<ScenePickHit, 'element'> {
   readonly layer: HTMLElement;
   readonly instanceIndex: number;
-  readonly target: ScenePickTarget;
-  readonly worldPosition: Readonly<Vec3>;
 }
 
 export interface ScenePickRequest {
@@ -39,11 +34,11 @@ export function requestScenePick(options: {
   clientY: number;
   scope?: PickScope;
 }): Promise<ScenePickResult | null> {
-  const request = createPickRequest(options.canvas, options.clientX, options.clientY);
-  if (!request) {
-    return Promise.resolve(null);
-  }
-  return options.driver(request, options.scope ?? 'all');
+  const { canvas, clientX, clientY } = options;
+  const pixel = mapClientToDevicePixel({ clientX, clientY, rect: canvas.getBoundingClientRect(), size: canvas });
+  return pixel
+    ? options.driver({ canvas, clientX, clientY, pixelX: pixel.x, pixelY: pixel.y }, options.scope ?? 'all')
+    : Promise.resolve(null);
 }
 
 export function copyPickHit(result: ScenePickResult): ScenePickHit {
@@ -72,28 +67,9 @@ function assertPickPosition(position: readonly number[]): void {
   }
 }
 
-function createPickRequest(canvas: HTMLCanvasElement, clientX: number, clientY: number): ScenePickRequest | undefined {
-  const pixel = mapClientToDevicePixel({
-    clientX,
-    clientY,
-    rect: canvas.getBoundingClientRect(),
-    size: canvas
-  });
-  return pixel ? { canvas, clientX, clientY, pixelX: pixel.x, pixelY: pixel.y } : undefined;
-}
-
 function copyPickTarget(target: ScenePickTarget): ScenePickTarget {
-  if (target.kind === 'segment') {
-    return Object.freeze({
-      ...target,
-      vertexIndices: Object.freeze<[number, number]>([...target.vertexIndices])
-    });
-  }
-  if (target.kind === 'triangle') {
-    return Object.freeze({
-      ...target,
-      vertexIndices: Object.freeze<[number, number, number]>([...target.vertexIndices])
-    });
-  }
-  return Object.freeze({ ...target });
+  const copy = { ...target };
+  if (copy.kind === 'segment') copy.vertexIndices = Object.freeze<[number, number]>([...copy.vertexIndices]);
+  if (copy.kind === 'triangle') copy.vertexIndices = Object.freeze<[number, number, number]>([...copy.vertexIndices]);
+  return Object.freeze(copy);
 }

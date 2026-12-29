@@ -37,16 +37,7 @@ export function updateFrameRegistry(
   referrers: readonly HTMLElement[]
 ): void {
   const previous = registries.get(scene);
-  const scopes = collectScopes(
-    scene,
-    elements.filter(element => element.localName !== 'nve-scene-joint')
-  );
-  const jointScopes = collectScopes(
-    scene,
-    elements.filter(element => element.localName === 'nve-scene-joint')
-  );
-  const anonymous = elements.filter(element => element.localName === 'nve-scene-model' && !getElementName(element));
-  const registry: Registry = { scopes, jointScopes, elements, anonymous, addressed: new Set() };
+  const registry = collectRegistry(scene, elements);
   registries.set(scene, registry);
   updateRegistryNames(scene, registry, previous);
   updateAnonymousNames(scene, registry, referrers);
@@ -75,46 +66,31 @@ function updateAnonymousNames(scene: HTMLElement, registry: Registry, referrers:
     }
   }
   for (const model of registry.elements.filter(element => element.localName === 'nve-scene-model')) {
-    const active = registry.addressed.has(model);
-    setFrameConstraint(model, MODEL_NAME, !active);
-    diagnosticReporterService.update({
-      element: model,
-      code: MODEL_NAME,
-      active,
-      severity: 'error',
-      message: 'A model addressed by a qualified reference must have a name.'
-    });
+    updateAnonymousModelName(model, registry.addressed.has(model));
   }
 }
 
-function collectScopes(
-  scene: HTMLElement,
-  elements: readonly HTMLElement[]
-): Map<HTMLElement, Map<string, HTMLElement | null>> {
-  const scopes = new Map<HTMLElement, Map<string, HTMLElement | null>>([[scene, new Map()]]);
+function collectRegistry(scene: HTMLElement, elements: readonly HTMLElement[]): Registry {
+  const scopes = new Map<HTMLElement, Map<string, HTMLElement | null>>();
+  const jointScopes = new Map<HTMLElement, Map<string, HTMLElement | null>>();
   for (const element of elements) {
-    if (element.localName === 'nve-scene-model') scopes.set(element, new Map());
-  }
-  for (const element of elements) {
+    const namespace = element.localName === 'nve-scene-joint' ? jointScopes : scopes;
     const scope = getNameScope(element, scene);
-    let names = scopes.get(scope);
+    let names = namespace.get(scope);
     if (!names) {
       names = new Map();
-      scopes.set(scope, names);
+      namespace.set(scope, names);
     }
     addScopedName(names, element);
   }
-  return scopes;
+  const anonymous = elements.filter(element => element.localName === 'nve-scene-model' && !getElementName(element));
+  return { scopes, jointScopes, elements, anonymous, addressed: new Set() };
 }
 
 /** Resolves lexical names first, then walks explicitly qualified model scopes. Duplicates shadow outer names. */
-export function resolveFrameName(
-  scene: HTMLElement,
-  name: string,
-  context: HTMLElement = scene
-): HTMLElement | undefined {
-  return resolveName(scene, { name, context, kind: 'frame' });
-}
+export const resolveFrameName = createNameResolver('frame');
+
+export const resolveJointName = createNameResolver('joint');
 
 /** Reads one local frame name; null distinguishes an ambiguous name from a missing name. */
 export function getScopedFrameName(
@@ -125,30 +101,19 @@ export function getScopedFrameName(
   return registries.get(scene)?.scopes.get(getNameScope(context, scene))?.get(name);
 }
 
-export function resolveJointName(
-  scene: HTMLElement,
-  name: string,
-  context: HTMLElement = scene
-): HTMLElement | undefined {
-  return resolveName(scene, { name, context, kind: 'joint' });
-}
-
-function resolveName(
-  scene: HTMLElement,
-  query: { name: string; context: HTMLElement; kind: 'frame' | 'joint' }
-): HTMLElement | undefined {
-  const { name, context, kind } = query;
-  const registry = registries.get(scene);
-  if (!registry) return undefined;
-  const [first, ...rest] = name
-    .trim()
-    .split('/')
-    .map(segment => segment.trim());
-  if (!first || rest.some(segment => !segment)) return unresolvedQualified(registry, { path: rest, kind }, context);
-  const scopes = kind === 'joint' && !rest.length ? registry.jointScopes : registry.scopes;
-  const initial = lookupLexicalName(scopes, scene, { first, context });
-  if (initial !== undefined) return descendScopes(registry, initial, { path: rest, kind });
-  return rest.length ? unresolvedQualified(registry, { path: rest, kind }, context) : undefined;
+function createNameResolver(kind: 'frame' | 'joint') {
+  return (scene: HTMLElement, name: string, context = scene): HTMLElement | undefined => {
+    const registry = registries.get(scene);
+    if (!registry) return undefined;
+    const [first, ...path] = name.split('/').map(segment => segment.trim());
+    const query = { path, kind };
+    if (!first || path.some(segment => !segment)) return unresolvedQualified(registry, query, context);
+    const scopes = kind === 'joint' && !path.length ? registry.jointScopes : registry.scopes;
+    const initial = lookupLexicalName(scopes, scene, { first, context });
+    return initial === undefined
+      ? unresolvedQualified(registry, query, context)
+      : descendScopes(registry, initial, query);
+  };
 }
 
 function lookupLexicalName(
@@ -185,23 +150,23 @@ function unresolvedQualified(
   query: { path: readonly string[]; kind: 'frame' | 'joint' },
   context: HTMLElement
 ): undefined {
-  const { path, kind } = query;
-  if (!path.length) return undefined;
+  if (!query.path.length) return undefined;
   const candidates = registry.anonymous.filter(
-    model => !model.contains(context) && descendScopes(registry, model, { path, kind })
+    model => !model.contains(context) && descendScopes(registry, model, query)
   );
   const [model] = candidates;
   if (!model || candidates.length !== 1) return undefined;
   registry.addressed.add(model);
-  setFrameConstraint(model, MODEL_NAME, false);
-  diagnosticReporterService.update({
-    element: model,
-    code: MODEL_NAME,
-    active: true,
-    severity: 'error',
+  updateAnonymousModelName(model, true);
+  return undefined;
+}
+
+function updateAnonymousModelName(model: HTMLElement, active: boolean): void {
+  setFrameConstraint(model, MODEL_NAME, !active);
+  diagnosticReporterService.update(model, MODEL_NAME, {
+    active,
     message: 'A model addressed by a qualified reference must have a name.'
   });
-  return undefined;
 }
 
 /** Bare-name validity also applies before a scene or GPU registry exists. */
@@ -211,9 +176,7 @@ export function validateFrameName(element: HTMLElement): void {
 
 function updateNameDiagnostics(element: HTMLElement, invalid: boolean, duplicate: boolean): void {
   updateBareNameDiagnostic(element, invalid);
-  diagnosticReporterService.update({
-    element,
-    code: FRAME_NAME_DUPLICATE,
+  diagnosticReporterService.update(element, FRAME_NAME_DUPLICATE, {
     active: duplicate,
     severity: 'warning',
     message: `More than one scene element in this scope uses the name "${getElementName(element)}".`
@@ -222,11 +185,8 @@ function updateNameDiagnostics(element: HTMLElement, invalid: boolean, duplicate
 
 function updateBareNameDiagnostic(element: HTMLElement, invalid: boolean): void {
   setFrameConstraint(element, FRAME_NAME, !invalid);
-  diagnosticReporterService.update({
-    element,
-    code: FRAME_NAME,
+  diagnosticReporterService.update(element, FRAME_NAME, {
     active: invalid,
-    severity: 'error',
     message: 'Bare scene names must not contain the scope separator /.'
   });
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { RangeSet, type RangeInterval } from './range-set.js';
 
 describe(RangeSet.name, () => {
@@ -25,6 +26,18 @@ describe(RangeSet.name, () => {
       { offset: 192, size: 48 }
     ]);
     expect(ranges.drain()).toEqual([]);
+  });
+
+  it('keeps previous ranges intact when a batch contains an invalid endpoint', () => {
+    const ranges = new RangeSet();
+    ranges.add(0, 4);
+    expect(() =>
+      ranges.addAll([
+        { offset: 4, size: 4 },
+        { offset: -1, size: 1 }
+      ])
+    ).toThrow(RangeError);
+    expect(ranges.drain()).toEqual([{ offset: 0, size: 4 }]);
   });
 
   it('joins existing intervals when a later addition bridges their gap', () => {

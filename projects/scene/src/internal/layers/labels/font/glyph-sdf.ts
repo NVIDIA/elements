@@ -139,8 +139,18 @@ function encodeSignedDistanceField(options: DistanceFieldOptions): void {
   const { alpha, cutoff, height, radius, width, workspace } = options;
   const length = width * height;
   initializeDistanceGrids(alpha, length, workspace);
-  squaredEuclideanDistanceTransform({ distances: workspace.outer, height, width, workspace: workspace.transform });
-  squaredEuclideanDistanceTransform({ distances: workspace.inner, height, width, workspace: workspace.transform });
+  squaredEuclideanDistanceTransform({
+    distances: workspace.outer,
+    height,
+    width,
+    workspace: workspace.transform
+  });
+  squaredEuclideanDistanceTransform({
+    distances: workspace.inner,
+    height,
+    width,
+    workspace: workspace.transform
+  });
   for (let index = 0; index < length; index += 1) {
     const signedDistance = Math.sqrt(Number(workspace.outer[index])) - Math.sqrt(Number(workspace.inner[index]));
     alpha[index] = Math.round(255 - 255 * (signedDistance / radius + cutoff));

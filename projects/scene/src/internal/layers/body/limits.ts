@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+export const MAX_BODY_NODES = 65_536;
+
 /** Byte limit for a body file or its compiled geometry. */
 export const MAX_GEOMETRY_BYTES = 256 * 1024 * 1024;
 

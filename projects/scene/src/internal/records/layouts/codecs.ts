@@ -1,24 +1,22 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeQuaternion } from '../../math/quaternion.js';
+import { encodeUnorm8 } from '../../color/rgba8.js';
+import type { RGBA } from '../../color/types.js';
 import {
   assertLineDimensions,
   assertLineNormal,
   DEFAULT_LINE_NORMAL,
   DEFAULT_LINE_WIDTH
 } from '../../layers/lines/style.js';
+import { normalizeQuaternion } from '../../math/quaternion.js';
 import type { Quaternion, Vec3 } from '../../math/types.js';
-import type { RGBA } from '../../color/types.js';
-import { encodeUnorm8 } from '../../color/rgba8.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from './built-ins.js';
 import { getFieldOffset, type LayoutDescriptor } from './define-layout.js';
 
-interface MarkerFields {
-  position: Vec3;
+interface MarkerFields extends PointFields {
   orientation?: Quaternion;
   scale?: Vec3;
-  color?: RGBA;
   outlineColor?: RGBA;
 }
 
@@ -37,8 +35,6 @@ interface LineVertexFields extends PointFields {
   /** Hidden length in each dash period. Zero renders a solid segment. */
   gap?: number;
 }
-
-type TriangleVertexFields = PointFields;
 
 const DEFAULT_COLOR: RGBA = [1, 1, 1, 1];
 const DEFAULT_OUTLINE_COLOR: RGBA = [0, 0, 0, 0];
@@ -67,7 +63,7 @@ export function writeMarker(view: ArrayBufferView, index: number, fields: Marker
 }
 
 export function writePoint(view: ArrayBufferView, index: number, fields: PointFields): void {
-  writePointRecord(view, index, { fields, layout: POINT });
+  writeVertexPrefix(getRecordView(view, index, POINT), fields);
 }
 
 export function writeLineVertex(view: ArrayBufferView, index: number, fields: LineVertexFields): void {
@@ -77,27 +73,20 @@ export function writeLineVertex(view: ArrayBufferView, index: number, fields: Li
   const gap = fields.gap ?? 0;
   const normal = fields.normal ?? DEFAULT_LINE_NORMAL;
   assertLineStyle({ dash, gap, normal, width });
-  writeFloatTuple(record, getFieldOffset(LINE_VERTEX, 'position'), fields.position);
-  writeColor(record, getFieldOffset(LINE_VERTEX, 'color'), fields.color ?? DEFAULT_COLOR);
+  writeVertexPrefix(record, fields);
   writeFloatTuple(record, getFieldOffset(LINE_VERTEX, 'normal'), normal);
   record.setFloat32(getFieldOffset(LINE_VERTEX, 'width'), width, true);
   record.setFloat32(getFieldOffset(LINE_VERTEX, 'dash'), dash, true);
   record.setFloat32(getFieldOffset(LINE_VERTEX, 'gap'), gap, true);
 }
 
-export function writeTriangleVertex(view: ArrayBufferView, index: number, fields: TriangleVertexFields): void {
-  writePointRecord(view, index, { fields, layout: TRIANGLE_VERTEX });
+export function writeTriangleVertex(view: ArrayBufferView, index: number, fields: PointFields): void {
+  writeVertexPrefix(getRecordView(view, index, TRIANGLE_VERTEX), fields);
 }
 
-function writePointRecord(
-  view: ArrayBufferView,
-  index: number,
-  options: { fields: PointFields; layout: LayoutDescriptor }
-): void {
-  const { fields, layout } = options;
-  const record = getRecordView(view, index, layout);
-  writeFloatTuple(record, getFieldOffset(layout, 'position'), fields.position);
-  writeColor(record, getFieldOffset(layout, 'color'), fields.color ?? DEFAULT_COLOR);
+function writeVertexPrefix(record: DataView, fields: PointFields): void {
+  writeFloatTuple(record, getFieldOffset(POINT, 'position'), fields.position);
+  writeColor(record, getFieldOffset(POINT, 'color'), fields.color ?? DEFAULT_COLOR);
 }
 
 function getRecordView(view: ArrayBufferView, index: number, layout: LayoutDescriptor): DataView {
@@ -121,16 +110,9 @@ function getRecordOffset(view: ArrayBufferView, index: number, layout: LayoutDes
 }
 
 function getDataView(view: ArrayBufferView): DataView {
-  if (!ArrayBuffer.isView(view)) {
-    throw new TypeError('Layout helpers require an ArrayBufferView.');
-  }
-  if (view instanceof DataView) {
-    return view;
-  }
+  if (view instanceof DataView) return view;
   const cached = dataViews.get(view);
-  if (cached) {
-    return cached;
-  }
+  if (cached) return cached;
   const records = new DataView(view.buffer, view.byteOffset, view.byteLength);
   if (!bufferCanResize(view.buffer)) {
     dataViews.set(view, records);

@@ -2,20 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
-import {
-  type SceneGPUBindGroup,
-  type SceneGPUBuffer,
-  type SceneGPUCommandEncoder,
-  type SceneGPUComputeDevice,
-  type SceneGPUComputePass,
-  type SceneGPUComputePipeline
-} from '../../gpu/platform.js';
+import type * as gpu from '../../gpu/platform.js';
 import { GRID_GRADIENT_WGSL } from '../../math/grid-gradient.js';
 import type { HeightfieldMeshData } from '../mesh/render-data.js';
 import {
   createGeneratedMeshGeometryResources,
   destroyMeshGeometryResources,
-  type MeshGeometryResources
+  type MeshGeometryResources,
+  withMeshResourceRollback
 } from '../mesh/resources.js';
 import { changedRegion, fullRegion, normalRegion, visitUploadSpans } from './publication.js';
 import { createHeightfieldIndices } from './topology.js';
@@ -29,21 +23,21 @@ const WORKGROUP_SIZE = 64;
 const PARAMETER_BYTES = 48;
 
 export interface HeightfieldGPUState {
-  readonly bindGroup: SceneGPUBindGroup;
-  readonly colors: SceneGPUBuffer;
+  readonly bindGroup: gpu.SceneGPUBindGroup;
+  readonly colors: gpu.SceneGPUBuffer;
   readonly geometry: MeshGeometryResources;
-  readonly heights: SceneGPUBuffer;
-  readonly parameters: SceneGPUBuffer;
+  readonly heights: gpu.SceneGPUBuffer;
+  readonly parameters: gpu.SceneGPUBuffer;
   source: HeightfieldMeshData;
   /** Zero once the compute pass has encoded all pending samples. */
   pendingSamples: number;
 }
 
 export class HeightfieldGPUCompiler {
-  readonly #device: SceneGPUComputeDevice;
-  readonly #pipeline: SceneGPUComputePipeline;
+  readonly #device: gpu.SceneGPUComputeDevice;
+  readonly #pipeline: gpu.SceneGPUComputePipeline;
 
-  constructor(device: SceneGPUComputeDevice) {
+  constructor(device: gpu.SceneGPUComputeDevice) {
     this.#device = device;
     this.#pipeline = device.createComputePipeline({
       layout: 'auto',
@@ -55,15 +49,28 @@ export class HeightfieldGPUCompiler {
     source: HeightfieldMeshData,
     indices: Uint32Array = createHeightfieldIndices(source.rows, source.columns)
   ): HeightfieldGPUState {
-    const vertexCount = source.rows * source.columns;
-    let geometry: MeshGeometryResources | undefined;
-    let heights: SceneGPUBuffer | undefined;
-    let colors: SceneGPUBuffer | undefined;
-    let parameters: SceneGPUBuffer | undefined;
-    try {
-      ({ colors, geometry, heights, parameters } = this.#createResources(source, vertexCount, indices));
+    return withMeshResourceRollback(track => {
+      const vertexCount = source.rows * source.columns;
+      const geometry = createGeneratedMeshGeometryResources(this.#device, vertexCount, indices);
+      track({ destroy: () => destroyMeshGeometryResources(geometry) });
+      const heights = track(
+        this.#device.createBuffer({ size: source.heights.byteLength, usage: BUFFER_COPY_DST | BUFFER_STORAGE })
+      );
+      const colors = track(
+        this.#device.createBuffer({
+          size: source.colors?.byteLength ?? Uint32Array.BYTES_PER_ELEMENT,
+          usage: BUFFER_COPY_DST | BUFFER_STORAGE
+        })
+      );
+      const parameters = track(
+        this.#device.createBuffer({ size: PARAMETER_BYTES, usage: BUFFER_COPY_DST | BUFFER_UNIFORM })
+      );
+      const buffers = [parameters, heights, colors, geometry.positions, geometry.normals, geometry.colors];
       const state = {
-        bindGroup: this.#createBindGroup({ colors, geometry, heights, parameters }),
+        bindGroup: this.#device.createBindGroup({
+          layout: this.#pipeline.getBindGroupLayout(0),
+          entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } }))
+        }),
         colors,
         geometry,
         heights,
@@ -73,66 +80,6 @@ export class HeightfieldGPUCompiler {
       };
       this.#upload(state, source);
       return state;
-    } catch (error) {
-      geometry && destroyMeshGeometryResources(geometry);
-      heights?.destroy();
-      colors?.destroy();
-      parameters?.destroy();
-      throw error;
-    }
-  }
-
-  #createResources(
-    source: HeightfieldMeshData,
-    vertexCount: number,
-    indices: Uint32Array
-  ): {
-    readonly colors: SceneGPUBuffer;
-    readonly geometry: MeshGeometryResources;
-    readonly heights: SceneGPUBuffer;
-    readonly parameters: SceneGPUBuffer;
-  } {
-    let geometry: MeshGeometryResources | undefined;
-    let heights: SceneGPUBuffer | undefined;
-    let colors: SceneGPUBuffer | undefined;
-    let parameters: SceneGPUBuffer | undefined;
-    try {
-      geometry = createGeneratedMeshGeometryResources(this.#device, vertexCount, indices);
-      heights = this.#device.createBuffer({ size: source.heights.byteLength, usage: BUFFER_COPY_DST | BUFFER_STORAGE });
-      colors = this.#device.createBuffer({
-        size: source.colors?.byteLength ?? Uint32Array.BYTES_PER_ELEMENT,
-        usage: BUFFER_COPY_DST | BUFFER_STORAGE
-      });
-      parameters = this.#device.createBuffer({ size: PARAMETER_BYTES, usage: BUFFER_COPY_DST | BUFFER_UNIFORM });
-      return { colors, geometry, heights, parameters };
-    } catch (error) {
-      geometry && destroyMeshGeometryResources(geometry);
-      heights?.destroy();
-      colors?.destroy();
-      parameters?.destroy();
-      throw error;
-    }
-  }
-
-  #createBindGroup(
-    resources: Readonly<{
-      readonly colors: SceneGPUBuffer;
-      readonly geometry: MeshGeometryResources;
-      readonly heights: SceneGPUBuffer;
-      readonly parameters: SceneGPUBuffer;
-    }>
-  ): SceneGPUBindGroup {
-    const { colors, geometry, heights, parameters } = resources;
-    return this.#device.createBindGroup({
-      layout: this.#pipeline.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: parameters } },
-        { binding: 1, resource: { buffer: heights } },
-        { binding: 2, resource: { buffer: colors } },
-        { binding: 3, resource: { buffer: geometry.positions } },
-        { binding: 4, resource: { buffer: geometry.normals } },
-        { binding: 5, resource: { buffer: geometry.colors } }
-      ]
     });
   }
 
@@ -142,9 +89,9 @@ export class HeightfieldGPUCompiler {
     state.source = source;
   }
 
-  encode(encoder: SceneGPUCommandEncoder, states: Iterable<HeightfieldGPUState>): void {
+  encode(encoder: gpu.SceneGPUCommandEncoder, states: Iterable<HeightfieldGPUState>): void {
     if (!encoder.beginComputePass) return;
-    let pass: SceneGPUComputePass | undefined;
+    let pass: gpu.SceneGPUComputePass | undefined;
     for (const state of states) {
       if (!state.pendingSamples) continue;
       pass ??= encoder.beginComputePass();

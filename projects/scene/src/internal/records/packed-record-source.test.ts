@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
+
+import { registerExternalPackedRecordSource } from '../../../test/records.js';
 import { MarkerBuffer } from '../layers/markers/buffer.js';
 import {
   getPackedRecordKind,
@@ -8,7 +10,6 @@ import {
   isExternalPackedRecordSource,
   isPackedRecordSource,
   PACKED_RECORD_STATE,
-  registerExternalPackedRecordSource,
   resolvePublishOptions
 } from './packed-record-source.js';
 

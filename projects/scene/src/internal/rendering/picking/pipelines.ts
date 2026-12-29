@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type {
-  SceneGPURenderPipelineDevice,
-  SceneGPURenderPipeline,
-  SceneGPUVertexBufferLayout
-} from '../../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice, SceneGPUVertexBufferLayout } from '../../gpu/platform.js';
 import { createMarkerShader, createOutlineShader } from '../../layers/markers/pipelines.js';
 import { createMeshShader } from '../../layers/mesh/pipelines.js';
+import {
+  createGeometryPipeline,
+  CULLED_TRIANGLES,
+  type PipelinePair,
+  TRIANGLE_PRIMITIVE
+} from '../geometry-pipelines.js';
 import { LINE_PICK_SHADER, createPointShader, createTriangleShader } from '../stream-pipelines.js';
 import {
   MARKER_VERTEX_LAYOUTS,
@@ -27,10 +29,7 @@ export interface PickPipelines {
   readonly triangle: PickPipelinePair;
 }
 
-export interface PickPipelinePair {
-  readonly opaque: SceneGPURenderPipeline;
-  readonly transparent: SceneGPURenderPipeline;
-}
+export type PickPipelinePair = PipelinePair;
 
 interface PickPipelineOptions {
   readonly buffers?: readonly SceneGPUVertexBufferLayout[];
@@ -51,7 +50,11 @@ export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickP
       code: createMarkerShader({ pass: 'pick' }),
       cullMode: 'back'
     }),
-    mesh: createMeshPair(device),
+    mesh: createPair(device, {
+      buffers: MESH_VERTEX_LAYOUTS,
+      code: createMeshShader({ pass: 'pick' }),
+      cullMode: 'back'
+    }),
     outline: createPair(device, {
       buffers: OUTLINE_VERTEX_LAYOUTS,
       code: createOutlineShader({ pass: 'pick' }),
@@ -75,30 +78,17 @@ export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickP
 }
 
 function createPair(device: SceneGPURenderPipelineDevice, options: PickPipelineOptions): PickPipelinePair {
-  const { buffers, code, cullMode = 'none', depthCompare = 'less', topology = 'triangle-list' } = options;
-  const module = device.createShaderModule({ code });
-  const pipeline = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module, entryPoint: 'vertexMain', ...(buffers ? { buffers } : {}) },
-    fragment: { module, entryPoint: 'fragmentMain', targets: [{ format: 'rgba8uint' }, { format: 'r32float' }] },
-    primitive: { topology, frontFace: 'ccw', cullMode },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare }
-  });
-  return { opaque: pipeline, transparent: pipeline };
-}
-
-function createMeshPair(device: SceneGPURenderPipelineDevice): PickPipelinePair {
-  const module = device.createShaderModule({ code: createMeshShader({ pass: 'pick' }) });
-  const pipeline = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: {
-      module,
-      entryPoint: 'vertexMain',
-      buffers: MESH_VERTEX_LAYOUTS
+  const { buffers, code, cullMode, depthCompare, topology } = options;
+  const triangles = cullMode === 'back' ? CULLED_TRIANGLES : TRIANGLE_PRIMITIVE;
+  const pipeline = createGeometryPipeline(
+    device,
+    {
+      module: device.createShaderModule({ code }),
+      buffers,
+      depthCompare,
+      primitive: topology ? { ...triangles, topology } : triangles
     },
-    fragment: { module, entryPoint: 'fragmentMain', targets: [{ format: 'rgba8uint' }, { format: 'r32float' }] },
-    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' }
-  });
+    { kind: 'pick' }
+  );
   return { opaque: pipeline, transparent: pipeline };
 }

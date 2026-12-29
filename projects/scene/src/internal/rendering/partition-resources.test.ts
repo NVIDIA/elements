@@ -20,18 +20,16 @@ describe('partition uniform resources', () => {
     let calls = 0;
 
     expect(() =>
-      createPartitionUniformResources({
-        device: {
+      createPartitionUniformResources(
+        {
           createBuffer: () => {
             calls += 1;
             if (calls === 2) throw new Error('allocation failed');
             return first;
           }
         },
-        instance: lease,
-        uniformLength: 40,
-        uniformUsage: 0x48
-      })
+        lease
+      )
     ).toThrow('allocation failed');
     expect(first.destroy).toHaveBeenCalledOnce();
     expect(release).toHaveBeenCalledOnce();
@@ -47,18 +45,16 @@ describe('partition uniform resources', () => {
       ],
       release
     };
-    const resources = createPartitionUniformResources({
-      device: { createBuffer: () => required(uniforms.shift(), 'Expected uniform buffer.') },
-      instance: lease,
-      uniformLength: 40,
-      uniformUsage: 0x48
-    });
+    const resources = createPartitionUniformResources(
+      { createBuffer: () => required(uniforms.shift(), 'Expected uniform buffer.') },
+      lease
+    );
 
     expect(resources.map(resource => [resource.firstRecord, resource.recordCount])).toEqual([
       [0, 2],
       [2, 3]
     ]);
-    destroyPartitionUniformResources(lease, resources);
+    destroyPartitionUniformResources({ instance: lease, partitions: resources });
     expect(release).toHaveBeenCalledOnce();
   });
 });

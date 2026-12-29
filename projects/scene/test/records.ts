@@ -6,7 +6,9 @@ import { registerSceneFeatureIdSource } from '../src/internal/interaction/featur
 import type { Vec3 } from '../src/internal/math/types.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../src/internal/records/layouts/built-ins.js';
 import {
-  registerExternalPackedRecordSource,
+  externalSources,
+  type PackedRecordKind,
+  type PackedRecordState,
   type ExternalPackedRecordSource
 } from '../src/internal/records/packed-record-source.js';
 
@@ -34,8 +36,7 @@ export function readMarker(bytes: ArrayBufferView, index: number) {
   };
 }
 
-export function readPoint(bytes: ArrayBufferView, index: number) {
-  const view = record(bytes, index, POINT.stride);
+function readPositionColor(view: DataView) {
   return { position: vector(view, 0), color: readRGBA8(view, 12) };
 }
 
@@ -51,7 +52,20 @@ export function readLineVertex(bytes: ArrayBufferView, index: number) {
   };
 }
 
-export const readTriangleVertex = readPoint;
+export function readPoint(bytes: ArrayBufferView, index: number) {
+  return readPositionColor(record(bytes, index, POINT.stride));
+}
+
+export function readTriangleVertex(bytes: ArrayBufferView, index: number) {
+  return readPositionColor(record(bytes, index, TRIANGLE_VERTEX.stride));
+}
+
+export function registerExternalPackedRecordSource<Kind extends PackedRecordKind>(
+  source: ExternalPackedRecordSource<Kind>,
+  state: PackedRecordState
+): void {
+  externalSources.set(source, { kind: source.kind, state });
+}
 
 export function createExternalRecordFixture<Kind extends 'marker' | 'point' | 'line-vertex' | 'triangle-vertex'>(
   kind: Kind,

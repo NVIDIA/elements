@@ -16,31 +16,24 @@ interface ProjectionRay {
   readonly direction: Vec3;
 }
 
+const AXES = [0, 1, 2] as const;
+
 /** Builds a right-handed view matrix from a world-from-optical-camera pose: right, down, forward. */
 export function createCameraViewMatrix(pose: ScenePose): PreciseMat4 {
   const worldFromCamera = composePreciseMat4(pose.position, normalizeQuaternion(pose.orientation));
   const right: Vec3 = [worldFromCamera[0], worldFromCamera[1], worldFromCamera[2]];
-  const down: Vec3 = [worldFromCamera[4], worldFromCamera[5], worldFromCamera[6]];
+  const up: Vec3 = [-worldFromCamera[4], -worldFromCamera[5], -worldFromCamera[6]];
   const forward: Vec3 = [worldFromCamera[8], worldFromCamera[9], worldFromCamera[10]];
-  const up: Vec3 = [-down[0], -down[1], -down[2]];
-  return new Float64Array([
-    right[0],
-    up[0],
-    -forward[0],
-    0,
-    right[1],
-    up[1],
-    -forward[1],
-    0,
-    right[2],
-    up[2],
-    -forward[2],
-    0,
-    -dot(right, pose.position),
-    -dot(up, pose.position),
-    dot(forward, pose.position),
-    1
-  ]);
+  for (const axis of AXES) {
+    const column = axis * 4;
+    worldFromCamera[column] = right[axis];
+    worldFromCamera[column + 1] = up[axis];
+    worldFromCamera[column + 2] = -forward[axis];
+  }
+  worldFromCamera[12] = -dot(right, pose.position);
+  worldFromCamera[13] = -dot(up, pose.position);
+  worldFromCamera[14] = dot(forward, pose.position);
+  return worldFromCamera;
 }
 
 /** Builds a right-handed perspective matrix with WebGPU depth from zero at near to one at far. */
@@ -56,24 +49,14 @@ export function createPerspectiveMatrix(
   assertAspect(aspect);
   assertClippingDistances(near, far);
   const focal = 1 / Math.tan(verticalFieldOfView / 2);
-  return new Float64Array([
-    focal / aspect,
-    0,
-    0,
-    0,
-    0,
-    focal,
-    0,
-    0,
-    0,
-    0,
-    far / (near - far),
-    -1,
-    0,
-    0,
-    (near * far) / (near - far),
-    0
-  ]);
+  const depth = near - far;
+  const matrix = new Float64Array(16);
+  matrix[0] = focal / aspect;
+  matrix[5] = focal;
+  matrix[10] = far / depth;
+  matrix[11] = -1;
+  matrix[14] = (near * far) / depth;
+  return matrix;
 }
 
 /** Builds a right-handed orthographic matrix with WebGPU depth from zero at near to one at far. */
@@ -89,24 +72,14 @@ export function createOrthographicMatrix(
   assertAspect(aspect);
   assertClippingDistances(near, far);
   const width = frustumHeight * aspect;
-  return new Float64Array([
-    2 / width,
-    0,
-    0,
-    0,
-    0,
-    2 / frustumHeight,
-    0,
-    0,
-    0,
-    0,
-    1 / (near - far),
-    0,
-    0,
-    0,
-    near / (near - far),
-    1
-  ]);
+  const depth = near - far;
+  const matrix = new Float64Array(16);
+  matrix[0] = 2 / width;
+  matrix[5] = 2 / frustumHeight;
+  matrix[10] = 1 / depth;
+  matrix[14] = near / depth;
+  matrix[15] = 1;
+  return matrix;
 }
 
 export function assertClippingDistances(near: number, far: number): void {

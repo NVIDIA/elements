@@ -9,8 +9,10 @@ import type { ScenePickTarget } from '../../interaction/picking/types.js';
 import { invertPreciseMat4 } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
+import { DeferredModuleLoad } from '../deferred-resource.js';
 import type { GeometryDevice } from '../geometry-renderer.js';
 import { forEachPickRange, isMarkerRenderItem, isMeshRenderItem, type SceneRenderItem } from '../render-items.js';
+import { createColorAttachment, createDepthAttachment, createRenderPassDescriptor } from '../render-pass.js';
 import type { PickPipelines } from './pipelines.js';
 import { PickReadback } from './readback.js';
 
@@ -63,13 +65,6 @@ interface PreparedPickFrame {
   readonly textures: PickTextures;
 }
 
-interface EncodedPickFrame {
-  readonly encoder: ReturnType<GeometryDevice['createCommandEncoder']>;
-  readonly rendered: boolean;
-  readonly renderedPixelKey: string | null | undefined;
-  readonly result: ReturnType<PickReadback<PickTarget>['copy']>;
-}
-
 type PickSnapshotStatus = 'current' | 'frame-changed' | 'unavailable';
 
 export class PickRenderer {
@@ -79,7 +74,7 @@ export class PickRenderer {
   #frameGeneration = 0;
   #idTexture?: ReturnType<GeometryDevice['createTexture']>;
   #items: readonly SceneRenderItem[] = [];
-  #load?: Promise<void>;
+  readonly #load = new DeferredModuleLoad();
   #pipelines?: PickPipelines;
   #projection?: Matrix4;
   #readback?: PickReadback<PickTarget>;
@@ -87,7 +82,6 @@ export class PickRenderer {
   #resourceGeneration = 0;
   #scope: PickScope = 'all';
   #targetRanges?: RangeMap<PickTargetMetadata>;
-  #token = 0;
   readonly #draw: {
     drawPickItems(pass: SceneGPURenderPass, items: readonly SceneRenderItem[], pipelines: PickPipelines): void;
   };
@@ -117,9 +111,8 @@ export class PickRenderer {
     this.#canvas = undefined;
     this.#device = undefined;
     this.#items = [];
-    this.#load = undefined;
+    this.#load.reset();
     this.#pipelines = undefined;
-    this.#token += 1;
   }
 
   invalidateSize(): void {
@@ -188,10 +181,7 @@ export class PickRenderer {
     if (!pipelines) return null;
     const readyStatus = this.#getSnapshotStatus(prepared.snapshot);
     if (readyStatus !== 'current') return readyStatus === 'frame-changed' ? PICK_FRAME_CHANGED : null;
-    const encoded = this.#encodePickFrame(request, prepared, pipelines);
-    prepared.snapshot.device.queue.submit([encoded.encoder.finish()]);
-    this.#commitRenderedPickFrame(encoded);
-    const hit = await encoded.result;
+    const hit = await this.#submitReadback(request, prepared, pipelines);
     // The submitted command owns a coherent target table. Only replacement of its resources invalidates the result.
     if (!this.#resourcesAreCurrent(prepared.snapshot)) return null;
     return hit === null
@@ -204,10 +194,10 @@ export class PickRenderer {
         };
   }
 
-  #encodePickFrame(request: ScenePickRequest, prepared: PreparedPickFrame, pipelines: PickPipelines): EncodedPickFrame {
-    const encoder = prepared.snapshot.device.createCommandEncoder();
-    const rendered = this.#renderPickPass({ encoder, pipelines, prepared, request });
+  #submitReadback(request: ScenePickRequest, prepared: PreparedPickFrame, pipelines: PickPipelines) {
     const { inverseViewProjection, readback, snapshot, targetRanges, textures } = prepared;
+    const encoder = snapshot.device.createCommandEncoder();
+    const renderedPixel = this.#renderPickPass({ encoder, pipelines, prepared, request });
     const result = readback.copy({
       encoder,
       frame: { decodeTarget: id => decodePickTarget(targetRanges, id), inverseViewProjection },
@@ -215,7 +205,9 @@ export class PickRenderer {
       size: { height: snapshot.height, width: snapshot.width },
       textures
     });
-    return { encoder, rendered: rendered.required, renderedPixelKey: rendered.pixelKey, result };
+    snapshot.device.queue.submit([encoder.finish()]);
+    if (renderedPixel !== undefined) this.#renderedPixelKey = renderedPixel;
+    return result;
   }
 
   #renderPickPass(options: {
@@ -223,23 +215,21 @@ export class PickRenderer {
     readonly pipelines: PickPipelines;
     readonly prepared: PreparedPickFrame;
     readonly request: ScenePickRequest;
-  }): { readonly pixelKey: string | null | undefined; readonly required: boolean } {
+  }): string | null | undefined {
     const { encoder, pipelines, prepared, request } = options;
     const { snapshot, textures } = prepared;
-    const pixelKey = geometryPixelKey(request.pixelX, request.pixelY);
-    const frameChanged = this.#renderedPixelKey === undefined;
-    const required = frameChanged || (this.#renderedPixelKey !== null && this.#renderedPixelKey !== pixelKey);
-    if (!required) return { pixelKey: undefined, required };
+    const pixelKey = `${request.pixelX}:${request.pixelY}`;
+    const lastRenderedPixel = this.#renderedPixelKey;
+    if (lastRenderedPixel === null || lastRenderedPixel === pixelKey) return undefined;
     const pass = encoder.beginRenderPass(this.#createPassDescriptor(textures));
-    const renderedPixelKey = setPickScissor({ frameChanged, pass, pixelKey, request });
+    let renderedPixel: string | null = null;
+    if (lastRenderedPixel === undefined && pass.setScissorRect) {
+      pass.setScissorRect(request.pixelX, request.pixelY, 1, 1);
+      renderedPixel = pixelKey;
+    }
     this.#draw.drawPickItems(pass, snapshot.items, pipelines);
     pass.end();
-    return { pixelKey: renderedPixelKey, required };
-  }
-
-  #commitRenderedPickFrame(encoded: EncodedPickFrame): void {
-    if (!encoded.rendered) return;
-    this.#renderedPixelKey = encoded.renderedPixelKey;
+    return renderedPixel;
   }
 
   #createSnapshot(request: ScenePickRequest): PickFrameSnapshot | undefined {
@@ -306,63 +296,25 @@ export class PickRenderer {
 
   #createPassDescriptor(textures: PickTextures): SceneGPURenderPassDescriptor {
     const depthView = this.#getDepthView();
-    if (!depthView) {
-      return {
-        colorAttachments: [
-          {
-            clearValue: { r: 0, g: 0, b: 0, a: 0 },
-            loadOp: 'clear',
-            storeOp: 'store',
-            view: textures.id.createView()
-          },
-          {
-            clearValue: { r: 1, g: 0, b: 0, a: 0 },
-            loadOp: 'clear',
-            storeOp: 'store',
-            view: textures.depth.createView()
-          }
-        ]
-      };
-    }
-    return {
-      colorAttachments: [
-        {
-          clearValue: { r: 0, g: 0, b: 0, a: 0 },
-          loadOp: 'clear',
-          storeOp: 'store',
-          view: textures.id.createView()
-        },
-        {
-          clearValue: { r: 1, g: 0, b: 0, a: 0 },
-          loadOp: 'clear',
-          storeOp: 'store',
-          view: textures.depth.createView()
-        }
+    return createRenderPassDescriptor(
+      [
+        createColorAttachment(textures.id.createView(), { r: 0, g: 0, b: 0, a: 0 }),
+        createColorAttachment(textures.depth.createView(), { r: 1, g: 0, b: 0, a: 0 })
       ],
-      depthStencilAttachment: {
-        depthClearValue: 1,
-        depthLoadOp: 'clear',
-        depthStoreOp: 'discard',
-        view: depthView
-      }
-    };
+      createDepthAttachment(depthView, 'clear', 'discard')
+    );
   }
 
   async #loadPipelines(): Promise<void> {
-    if (this.#pipelines) return;
-    if (!this.#load) {
-      const device = this.#device;
-      const token = this.#token;
-      if (!device) return;
-      this.#load = import('./pipelines.js')
-        .then(({ createPickPipelines }) => {
-          if (token === this.#token && device === this.#device) this.#pipelines = createPickPipelines(device);
-        })
-        .finally(() => {
-          if (token === this.#token) this.#load = undefined;
-        });
-    }
-    await this.#load;
+    const device = this.#device;
+    if (!device || this.#pipelines) return;
+    await (this.#load.pending ??
+      this.#load.start(
+        () => import('./pipelines.js'),
+        ({ createPickPipelines }) => {
+          this.#pipelines = createPickPipelines(device);
+        }
+      ));
   }
 }
 
@@ -397,14 +349,8 @@ function decodePickTarget(ranges: RangeMap<PickTargetMetadata>, id: number): Pic
 }
 
 export function createPickTargetDecoder(item: SceneRenderItem): (index: number) => ScenePickTarget {
-  if (isMeshRenderItem(item)) {
-    return item.data.heightfield
-      ? () => Object.freeze({ kind: 'surface' })
-      : index => Object.freeze({ index, kind: 'instance' });
-  }
-  if (isMarkerRenderItem(item)) {
-    return index => Object.freeze({ index, kind: 'instance' });
-  }
+  if (isMeshRenderItem(item) && item.data.heightfield) return () => Object.freeze({ kind: 'surface' });
+  if (isMarkerRenderItem(item) || isMeshRenderItem(item)) return index => Object.freeze({ index, kind: 'instance' });
   if (item.type === 'label') return index => Object.freeze({ index, kind: 'label' });
   if (item.type === 'point') return index => Object.freeze({ index, kind: 'point' });
   if (item.type === 'triangle') {
@@ -424,22 +370,4 @@ export function createPickTargetDecoder(item: SceneRenderItem): (index: number) 
       vertexIndices: Object.freeze([first, second] as [number, number])
     });
   };
-}
-
-function geometryPixelKey(pixelX: number, pixelY: number): string {
-  return `${pixelX}:${pixelY}`;
-}
-
-function setPickScissor(options: {
-  readonly frameChanged: boolean;
-  readonly pass: SceneGPURenderPass;
-  readonly pixelKey: string;
-  readonly request: ScenePickRequest;
-}): string | null {
-  const { frameChanged, pass, pixelKey, request } = options;
-  if (pass.setScissorRect && frameChanged) {
-    pass.setScissorRect(request.pixelX, request.pixelY, 1, 1);
-    return pixelKey;
-  }
-  return null;
 }

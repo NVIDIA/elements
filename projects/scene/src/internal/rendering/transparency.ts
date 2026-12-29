@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { OPAQUE_ALPHA_TOLERANCE } from '../color/alpha.js';
-import type {
-  SceneGPUColorTargetState,
-  SceneGPURenderPipelineDevice,
-  SceneGPURenderPipeline
-} from '../gpu/platform.js';
+import type * as gpu from '../gpu/platform.js';
 
 export const OIT_ACCUMULATION_FORMAT = 'rgba16float';
 export const OIT_REVEALAGE_FORMAT = 'r8unorm';
@@ -30,7 +26,7 @@ fn nve_oit(premultiplied: vec4f, depth: f32) -> NveOitOutput {
 }
 `;
 
-export function oitTargetStates(): readonly SceneGPUColorTargetState[] {
+export function oitTargetStates(): readonly gpu.SceneGPUColorTargetState[] {
   return [
     {
       format: OIT_ACCUMULATION_FORMAT,
@@ -51,9 +47,9 @@ export function oitTargetStates(): readonly SceneGPUColorTargetState[] {
 
 /** Creates the full-screen pass that composites weighted transparent fragments over the opaque canvas. */
 export function createOitCompositePipeline(
-  device: SceneGPURenderPipelineDevice,
+  device: gpu.SceneGPURenderPipelineDevice,
   format: string
-): SceneGPURenderPipeline {
+): gpu.SceneGPURenderPipeline {
   const module = device.createShaderModule({ code: COMPOSITE_SHADER });
   return device.createRenderPipeline({
     layout: 'auto',

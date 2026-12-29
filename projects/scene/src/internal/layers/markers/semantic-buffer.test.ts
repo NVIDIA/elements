@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { MutableVector3View } from '../../records/packed-record-buffer.js';
-import { resolveSceneColor } from '../../color/color.js';
-import { MarkerInstanceBuffer } from './instance-buffer.js';
-import { MarkerBuffer } from './buffer.js';
-import { ArrowBuffer, ConeBuffer, CubeBuffer, CylinderBuffer, PyramidBuffer, SphereBuffer } from './semantic-buffer.js';
+
 import { readMarker } from '../../../../test/records.js';
+import { resolveSceneColor } from '../../color/color.js';
+import { MutableVector3View } from '../../records/packed-record-buffer.js';
+import { MarkerBuffer } from './buffer.js';
+import { MarkerInstanceBuffer } from './instance-buffer.js';
+import { ArrowBuffer, ConeBuffer, CubeBuffer, CylinderBuffer, PyramidBuffer, SphereBuffer } from './semantic-buffer.js';
 
 describe('semantic marker buffers', () => {
   it('shares marker defaults and normalizes retained orientations before notifying a mutation', () => {
@@ -49,6 +50,14 @@ describe('semantic marker buffers', () => {
     expect(readMarker(seededCapacity.mutableBytes, 0).scale).toEqual([2, 3, 4]);
     expect(readMarker(seededCapacity.mutableBytes, 1).scale).toEqual([1, 1, 1]);
     expect(() => new CubeBuffer({ capacity: 0, records: [{}] })).toThrow(RangeError);
+  });
+
+  it('clears a previous outline when the replacement omits it', () => {
+    const cubes = new CubeBuffer({ records: [{ outlineColor: 'white' }] });
+    const cube = cubes.at(0);
+    expect(cube.outlineColor).toEqual([1, 1, 1, 1]);
+    cubes.set(0, {});
+    expect(cube.outlineColor).toEqual([0, 0, 0, 0]);
   });
 
   it('packs seeded records exactly like incremental writes', () => {

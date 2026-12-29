@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readInBounds } from '../structures/dense-array.js';
-import { invertPreciseMat4 } from './mat4.js';
+import { assertMat4, invertPreciseMat4 } from './mat4.js';
 import type { Mat4Components, Matrix4, Vec3 } from './types.js';
 
 type VectorStorage = Float32Array | Float64Array | Vec3;
@@ -111,9 +111,7 @@ export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
 
 /** Checks finite affine coefficients, including transforms with singular linear parts. */
 export function assertAffineMatrix(matrix: Matrix4): asserts matrix is Matrix4 & Mat4Components {
-  if (matrix.length !== 16 || !matrix.every(Number.isFinite)) {
-    throw new RangeError('Affine matrices must contain 16 finite values.');
-  }
+  assertMat4(matrix, 'Affine matrices must contain 16 finite values.');
   if (matrix[3] !== 0 || matrix[7] !== 0 || matrix[11] !== 0 || matrix[15] !== 1) {
     throw new RangeError('Affine matrices must have a final row of [0, 0, 0, 1].');
   }

@@ -19,7 +19,7 @@ export function lineDimensionsAreValid(width: number, dash: number, gap: number)
 }
 
 export function lineNormalIsValid(x: number, y: number, z: number): boolean {
-  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && Math.hypot(x, y, z) > 0;
+  return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) && (x !== 0 || y !== 0 || z !== 0);
 }
 
 // Boundary adapters check finiteness first to preserve their own numeric error messages.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  beginPreparation,
+  yieldPreparation,
   resumePreparation,
   runPreparationSync,
   PREPARATION_CHUNK_SIZE,
@@ -44,30 +44,15 @@ interface LabelGlyphPreparationOptions {
 
 interface LabelMetrics {
   readonly offsets: Uint32Array;
-  readonly widths: readonly number[] | Float32Array;
+  readonly widths: number[] | Float32Array;
 }
 
-interface LabelTextCursor {
-  readonly atlas: LabelFontAtlas;
-  readonly count: number;
-  readonly texts: readonly string[];
+type LabelChunk = (index: number, characters: string, finished: boolean) => void;
+
+interface LabelTextCursor extends Pick<LabelGlyphPreparationOptions, 'count' | 'texts'> {
+  readonly visit: LabelChunk;
   labelIndex: number;
   characterOffset: number;
-}
-
-interface LabelMetricCursor extends LabelTextCursor {
-  readonly offsets: Uint32Array;
-  readonly widths: number[] | Float32Array;
-  visible: number;
-  width: number;
-}
-
-interface LabelGlyphCursor extends LabelTextCursor {
-  readonly firstLabel: number;
-  readonly metrics: LabelMetrics;
-  readonly view: DataView;
-  cursor: number;
-  glyphIndex: number;
 }
 
 export function createLabelGlyphRun(texts: readonly string[], count: number, atlas: LabelFontAtlas): LabelGlyphRun {
@@ -132,7 +117,7 @@ function findChangedLabels(
 export async function prepareLabelGlyphRun(options: LabelGlyphPreparationOptions): Promise<LabelGlyphRun | undefined> {
   const { context } = options;
   validateLabelTextBudget(options.texts, options.count, options.maxGlyphBytes);
-  if (!(await beginPreparation(context))) return undefined;
+  if (!(await yieldPreparation(context))) return undefined;
   const metrics = await resumePreparation(
     buildLabelMetrics({ ...options, chunkSize: PREPARATION_CHUNK_SIZE, widthPrecision: 'float32' }),
     context
@@ -149,125 +134,90 @@ function* buildLabelMetrics(options: {
   readonly chunkSize: number;
   readonly widthPrecision: LabelWidthPrecision;
 }): Generator<void, LabelMetrics, void> {
-  const { atlas, count, texts, chunkSize } = options;
+  const { count, chunkSize, atlas } = options;
+  const offsets = new Uint32Array(count + 1);
   // Preserve the existing width rounding of each caller before packing glyph coordinates.
-  const state: LabelMetricCursor = {
-    atlas,
-    count,
-    texts,
-    labelIndex: 0,
-    characterOffset: 0,
-    visible: 0,
-    width: 0,
-    offsets: new Uint32Array(count + 1),
-    widths: options.widthPrecision === 'float32' ? new Float32Array(count) : new Array<number>(count)
-  };
-  while (state.labelIndex < count) {
-    if (writeLabelMetricChunk(state, chunkSize) >= chunkSize) yield;
-  }
-  return { offsets: state.offsets, widths: state.widths };
-}
-
-// eslint-disable-next-line max-statements -- @hotpath Character traversal runs outside the generator's scheduling loop.
-function writeLabelMetricChunk(state: LabelMetricCursor, chunkSize: number): number {
-  const { atlas, count, texts, offsets, widths } = state;
-  let { labelIndex, characterOffset, visible, width } = state;
-  let work = 0;
-  while (labelIndex < count && work < chunkSize) {
-    const text = texts[labelIndex] ?? '';
-    const characters = labelTextSpan(text, characterOffset, chunkSize - work);
-    const end = characterOffset + characters.length;
+  const widths = options.widthPrecision === 'float32' ? new Float32Array(count) : new Array<number>(count);
+  let advance = 0;
+  let glyphCount = 0;
+  yield* visitLabelChunks(options, chunkSize, (index, characters, finished) => {
+    let width = advance;
+    let visible = glyphCount;
     for (const sourceCharacter of characters) {
-      const character = normalizedCharacter(sourceCharacter, atlas);
-      const glyph = requiredGlyph(character, atlas);
-      if (character !== ' ') visible += 1;
+      const { glyph, drawable } = resolveGlyph(sourceCharacter, atlas);
+      if (drawable) visible += 1;
       width += glyph.xAdvance;
     }
-    work += Math.max(1, end - characterOffset);
-    if (end === text.length) {
-      offsets[labelIndex + 1] = (offsets[labelIndex] ?? 0) + visible;
-      widths[labelIndex] = width;
-      labelIndex += 1;
-      characterOffset = 0;
-      visible = 0;
-      width = 0;
-    } else {
-      characterOffset = end;
+    glyphCount = visible;
+    advance = finished ? 0 : width;
+    if (finished) {
+      offsets[index + 1] = visible;
+      widths[index] = width;
     }
-  }
-  state.labelIndex = labelIndex;
-  state.characterOffset = characterOffset;
-  state.visible = visible;
-  state.width = width;
-  return work;
+  });
+  return { offsets, widths };
 }
 
 function* buildGlyphBytes(
   options: Pick<LabelGlyphPreparationOptions, 'atlas' | 'count' | 'texts'>,
-  metrics: LabelMetrics,
+  { offsets, widths }: LabelMetrics,
   { chunkSize = PREPARATION_CHUNK_SIZE, firstLabel = 0 }: { chunkSize?: number; firstLabel?: number } = {}
 ): Generator<void, Uint8Array, void> {
-  const { atlas, count, texts } = options;
-  const glyphCount = metrics.offsets[count] ?? 0;
-  const bytes = new Uint8Array(glyphCount * LABEL_GLYPH_STRIDE);
-  const state: LabelGlyphCursor = {
-    atlas,
-    count,
-    firstLabel,
-    texts,
-    metrics,
-    labelIndex: 0,
-    characterOffset: 0,
-    cursor: 0,
-    glyphIndex: 0,
-    view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  };
-  while (state.labelIndex < count) {
-    if (writeGlyphChunk(state, chunkSize) >= chunkSize) yield;
-  }
+  const { atlas, count } = options;
+  const bytes = new Uint8Array((offsets[count] ?? 0) * LABEL_GLYPH_STRIDE);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let byteOffset = 0;
+  let advance = 0;
+  yield* visitLabelChunks(options, chunkSize, (index, characters, finished) => {
+    const textWidth = widths[index] ?? 0;
+    let offset = byteOffset;
+    let cursor = advance;
+    for (const sourceCharacter of characters) {
+      const { glyph, drawable } = resolveGlyph(sourceCharacter, atlas);
+      if (drawable) {
+        writeGlyph(view, offset, {
+          glyph,
+          labelIndex: firstLabel + index,
+          x: cursor - textWidth * 0.5,
+          y: glyph.yOffset - atlas.lineHeight * 0.5
+        });
+        offset += LABEL_GLYPH_STRIDE;
+      }
+      cursor += glyph.xAdvance;
+    }
+    byteOffset = offset;
+    advance = finished ? 0 : cursor;
+  });
   return bytes;
 }
 
-// eslint-disable-next-line max-statements -- @hotpath Character traversal runs outside the generator's scheduling loop.
-function writeGlyphChunk(state: LabelGlyphCursor, chunkSize: number): number {
-  const { atlas, count, firstLabel, texts, view } = state;
-  const { offsets, widths } = state.metrics;
-  let { labelIndex, characterOffset, cursor, glyphIndex } = state;
+function* visitLabelChunks(
+  { count, texts }: Pick<LabelGlyphPreparationOptions, 'count' | 'texts'>,
+  chunkSize: number,
+  visit: LabelChunk
+): Generator<void> {
+  const cursor: LabelTextCursor = { count, texts, visit, labelIndex: 0, characterOffset: 0 };
+  while (cursor.labelIndex < count) {
+    if (visitLabelChunk(cursor, chunkSize) >= chunkSize) yield;
+  }
+}
+
+function visitLabelChunk(cursor: LabelTextCursor, chunkSize: number): number {
+  const { count, texts, visit } = cursor;
+  let { labelIndex, characterOffset } = cursor;
   let work = 0;
   while (labelIndex < count && work < chunkSize) {
     const text = texts[labelIndex] ?? '';
     const characters = labelTextSpan(text, characterOffset, chunkSize - work);
-    const end = characterOffset + characters.length;
-    const start = offsets[labelIndex] ?? 0;
-    const textWidth = widths[labelIndex] ?? 0;
-    for (const sourceCharacter of characters) {
-      const character = normalizedCharacter(sourceCharacter, atlas);
-      const glyph = requiredGlyph(character, atlas);
-      if (character !== ' ') {
-        writeGlyph(view, (glyphIndex + start) * LABEL_GLYPH_STRIDE, {
-          glyph,
-          labelIndex: firstLabel + labelIndex,
-          x: cursor - textWidth * 0.5,
-          y: glyph.yOffset - atlas.lineHeight * 0.5
-        });
-        glyphIndex += 1;
-      }
-      cursor += glyph.xAdvance;
-    }
-    work += Math.max(1, end - characterOffset);
-    if (end === text.length) {
-      labelIndex += 1;
-      characterOffset = 0;
-      cursor = 0;
-      glyphIndex = 0;
-    } else {
-      characterOffset = end;
-    }
+    characterOffset += characters.length;
+    const finished = characterOffset === text.length;
+    visit(labelIndex, characters, finished);
+    if (finished) labelIndex += 1;
+    characterOffset = finished ? 0 : characterOffset;
+    work += Math.max(1, characters.length);
   }
-  state.labelIndex = labelIndex;
-  state.characterOffset = characterOffset;
-  state.cursor = cursor;
-  state.glyphIndex = glyphIndex;
+  cursor.labelIndex = labelIndex;
+  cursor.characterOffset = characterOffset;
   return work;
 }
 
@@ -298,13 +248,12 @@ function writeGlyph(
   view.setFloat32(offset + 32, glyph.v2, true);
 }
 
-function normalizedCharacter(character: string, atlas: LabelFontAtlas): string {
-  if (character === '\t' || character === '\r' || character === '\n') return ' ';
-  return atlas.glyphs.has(character) ? character : atlas.replacement;
-}
-
-function requiredGlyph(character: string, atlas: LabelFontAtlas): LabelGlyphMetric {
-  const glyph = atlas.glyphs.get(character) ?? atlas.glyphs.get(atlas.replacement);
-  if (!glyph) throw new TypeError('The SDF label atlas has no replacement glyph.');
-  return glyph;
+function resolveGlyph(character: string, atlas: LabelFontAtlas) {
+  const space = character === '\t' || character === '\r' || character === '\n';
+  const key = space ? ' ' : character;
+  const glyph = atlas.glyphs.get(key);
+  if (glyph) return { glyph, drawable: key !== ' ' };
+  const replacement = atlas.glyphs.get(atlas.replacement);
+  if (!replacement) throw new TypeError('The SDF label atlas has no replacement glyph.');
+  return { glyph: replacement, drawable: !space && atlas.replacement !== ' ' };
 }

@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  assertOrbitCameraState,
-  copyOrbitCameraState,
-  DEFAULT_ORBIT_CAMERA_STATE,
-  type SceneCameraProjection,
-  type CameraTarget,
-  type OrbitCameraState
-} from './math.js';
+import type * as cameraMath from './math.js';
+import { assertOrbitCameraState, copyOrbitCameraState, DEFAULT_ORBIT_CAMERA_STATE } from './math.js';
 
 export type CameraField =
   | 'pose'
@@ -19,34 +13,29 @@ export type CameraField =
   | 'offset.azimuth'
   | 'projection';
 
-interface CameraStatePatch {
-  readonly target?: Partial<CameraTarget>;
-  readonly offset?: Partial<OrbitCameraState['offset']>;
-  readonly projection?: SceneCameraProjection;
-}
-
-export interface CameraContribution {
-  readonly fields: readonly CameraField[];
-  readonly patch: CameraStatePatch;
+export interface CameraStatePatch {
+  readonly target?: Partial<cameraMath.CameraTarget>;
+  readonly offset?: Partial<cameraMath.OrbitCameraState['offset']>;
+  readonly projection?: cameraMath.SceneCameraProjection;
 }
 
 interface CameraResolutionInputs {
-  readonly prior?: OrbitCameraState;
-  readonly contributions?: readonly CameraContribution[];
+  readonly prior?: cameraMath.OrbitCameraState;
+  readonly patches?: readonly (CameraStatePatch | undefined)[];
 }
 
 /** Resolves camera behavior contributions over the prior state. */
-export function resolveCameraState(inputs: CameraResolutionInputs = {}): OrbitCameraState {
+export function resolveCameraState(inputs: CameraResolutionInputs = {}): cameraMath.OrbitCameraState {
   const state = copyOrbitCameraState(inputs.prior ?? DEFAULT_ORBIT_CAMERA_STATE);
-  for (const contribution of inputs.contributions ?? []) applyPatch(state, contribution.patch);
+  for (const patch of inputs.patches ?? []) applyPatch(state, patch);
   assertOrbitCameraState(state);
   return state;
 }
 
-function applyPatch(state: OrbitCameraState, patch: CameraStatePatch | undefined): void {
+function applyPatch(state: cameraMath.OrbitCameraState, patch: CameraStatePatch | undefined): void {
   if (!patch) return;
   if (patch.target) {
-    if (patch.target.position) state.target.position = [...patch.target.position] as CameraTarget['position'];
+    if (patch.target.position) state.target.position = [...patch.target.position];
     if (patch.target.heading !== undefined) state.target.heading = patch.target.heading;
   }
   if (patch.offset) {

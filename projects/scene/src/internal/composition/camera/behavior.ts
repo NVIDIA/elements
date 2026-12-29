@@ -5,28 +5,30 @@ import {
   FRAME_UNRESOLVED,
   CAMERA_PROPERTY_INACTIVE,
   CAMERA_RANGE,
-  CAMERA_SLOT_CONFLICT,
-  type SceneErrorCode
+  CAMERA_SLOT_CONFLICT
 } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import { isFiniteQuaternion, toFiniteVec3 } from '../../math/tuples.js';
 import type { ScenePose } from '../../math/types.js';
 import type { CameraElement, CameraPropertyName, SceneCameraBehavior, SceneCameraFollowMode } from './configuration.js';
-import { applyCameraInputRuntimeWrite, cameraInputIsExplicit } from './input.js';
-import type { SceneCameraProjection, CameraTarget } from './math.js';
+import { cameraInput } from './input.js';
+import type { SceneCameraProjection, CameraTarget, OrbitCameraState } from './math.js';
 import type { CameraField } from './state.js';
 
-interface OrbitCameraContribution {
+const ORBIT_FIELDS = ['offset.distance', 'offset.polarAngle', 'offset.azimuth', 'projection'] as const;
+const TOP_FIELDS = ['target.position', 'target.heading', ...ORBIT_FIELDS] as const;
+const POSE_FIELDS = ['pose', 'projection'] as const;
+const FOLLOW_FIELDS = {
+  position: ['target.position'],
+  pose: ['target.position', 'target.heading']
+} as const satisfies Record<SceneCameraFollowMode, readonly CameraField[]>;
+
+interface OrbitCameraContribution extends Readonly<OrbitCameraState> {
   readonly fields: readonly CameraField[];
   readonly kind: 'orbit';
-  readonly distance: number;
   readonly maxDistance: number;
   readonly minDistance: number;
-  readonly polarAngle: number;
-  readonly projection: SceneCameraProjection;
-  readonly target: CameraTarget;
-  readonly azimuth: number;
 }
 
 interface FollowCameraContribution {
@@ -36,30 +38,20 @@ interface FollowCameraContribution {
   readonly followMode: SceneCameraFollowMode;
 }
 
-interface TopCameraContribution {
-  readonly fields: readonly [
-    'target.position',
-    'target.heading',
-    'offset.distance',
-    'offset.polarAngle',
-    'offset.azimuth',
-    'projection'
-  ];
-  readonly altitude: number;
+interface TopCameraContribution extends Readonly<OrbitCameraState> {
+  readonly fields: typeof TOP_FIELDS;
   readonly kind: 'top';
-  readonly projection: SceneCameraProjection;
-  readonly target: CameraTarget;
 }
 
 interface PoseCameraContribution {
-  readonly fields: readonly ['pose', 'projection'];
+  readonly fields: typeof POSE_FIELDS;
   readonly frame: string;
   readonly kind: 'pose';
   readonly pose: ScenePose;
   readonly projection: SceneCameraProjection;
 }
 
-type CameraBehaviorContribution =
+export type CameraBehaviorContribution =
   | OrbitCameraContribution
   | FollowCameraContribution
   | TopCameraContribution
@@ -87,6 +79,7 @@ export const SCENE_CAMERA_PROPERTY_BEHAVIORS = freezeBehaviorTable({
   target: ['orbit', 'top'],
   azimuth: ['orbit']
 } satisfies Readonly<Record<CameraPropertyName, readonly SceneCameraBehavior[]>>);
+const cameraPropertyBehaviors = Object.entries(SCENE_CAMERA_PROPERTY_BEHAVIORS);
 
 function freezeBehaviorTable<Table extends Readonly<Record<string, readonly SceneCameraBehavior[]>>>(
   table: Table
@@ -101,7 +94,7 @@ export function setCameraRuntimeProperty<Property extends CameraPropertyName>(
   propertyName: Property,
   value: CameraElement[Property]
 ): void {
-  applyCameraInputRuntimeWrite(camera, () => {
+  cameraInput(camera).applyRuntimeWrite(() => {
     camera[propertyName] = value;
   });
 }
@@ -132,94 +125,95 @@ export const sceneCameraController = {
   },
 
   reportConflict(camera: CameraElement, active: boolean): void {
-    diagnosticReporterService.update({
-      active,
-      code: CAMERA_SLOT_CONFLICT,
-      element: camera,
-      message: 'Another camera behavior in this scene writes the same camera state field.',
-      severity: 'error'
-    });
+    reportCameraError(camera, 'conflict', active);
   },
 
   reportFrameResolution(camera: CameraElement, resolved: boolean): void {
-    diagnosticReporterService.update({
-      active: !resolved,
-      code: FRAME_UNRESOLVED,
-      element: camera,
-      message: 'The frame reference must resolve to one uniquely named valid frame in this scene.',
-      severity: 'error'
-    });
+    reportCameraError(camera, 'frame', !resolved);
   }
 };
+
+const cameraErrors = {
+  conflict: {
+    code: CAMERA_SLOT_CONFLICT,
+    message: 'Another camera behavior in this scene writes the same camera state field.'
+  },
+  frame: {
+    code: FRAME_UNRESOLVED,
+    message: 'The frame reference must resolve to one uniquely named valid frame in this scene.'
+  },
+  follow: {
+    code: FRAME_UNRESOLVED,
+    message: 'The camera follow frame must resolve to one uniquely named frame in this scene.'
+  },
+  orbit: {
+    code: CAMERA_RANGE,
+    message:
+      'Camera orbit target and angles must be finite; distance and limits must be positive with min-distance no greater than distance and distance no greater than max-distance; polarAngle must be in [0, π], and the active projection size must be valid.'
+  },
+  top: {
+    code: CAMERA_RANGE,
+    message:
+      'Camera top target must be finite; altitude and orthographic extent must be positive and finite; and clipping distances must satisfy 0 < near < far.'
+  },
+  pose: {
+    code: CAMERA_RANGE,
+    message:
+      'Camera pose position and orientation must be finite, orientation must be nonzero, and the active projection and clipping distances must be valid.'
+  }
+} as const;
+
+function reportCameraError(camera: CameraElement, error: keyof typeof cameraErrors, active: boolean): void {
+  const { code, message } = cameraErrors[error];
+  diagnosticReporterService.update(camera, code, { active, message });
+}
 
 function getOrbitContribution(camera: CameraElement): OrbitCameraContribution | null {
   sceneCameraController.reportFrameResolution(camera, true);
   const target = getCameraTarget(camera);
   const projection = getCameraProjection(camera);
-  const valid =
-    target !== null &&
-    projection !== null &&
-    isValidOrbitPose(camera) &&
-    isValidOrbitRange(camera) &&
-    camera.distance >= camera.minDistance &&
-    camera.distance <= camera.maxDistance;
-  updateCameraBehaviorDiagnostic(camera, {
-    active: !valid,
-    code: CAMERA_RANGE,
-    message:
-      'Camera orbit target and angles must be finite; distance and limits must be positive with min-distance no greater than distance and distance no greater than max-distance; polarAngle must be in [0, π], and the active projection size must be valid.'
-  });
+  const valid = target !== null && projection !== null && isValidOrbit(camera);
+  reportCameraError(camera, 'orbit', !valid);
   return valid
     ? {
-        fields: ['offset.distance', 'offset.polarAngle', 'offset.azimuth', 'projection'],
+        fields: ORBIT_FIELDS,
         kind: 'orbit',
-        distance: camera.distance,
+        offset: { distance: camera.distance, polarAngle: camera.polarAngle, azimuth: camera.azimuth },
         maxDistance: camera.maxDistance,
         minDistance: camera.minDistance,
-        polarAngle: camera.polarAngle,
         projection,
-        target,
-        azimuth: camera.azimuth
+        target
       }
     : null;
 }
 
-function isValidOrbitPose(camera: CameraElement): boolean {
+function isValidOrbit({ distance, polarAngle, azimuth, minDistance, maxDistance }: CameraElement): boolean {
   return (
-    Number.isFinite(camera.distance) &&
-    Number.isFinite(camera.polarAngle) &&
-    Number.isFinite(camera.azimuth) &&
-    camera.distance > 0 &&
-    camera.polarAngle >= 0 &&
-    camera.polarAngle <= Math.PI
-  );
-}
-
-function isValidOrbitRange(camera: CameraElement): boolean {
-  return (
-    Number.isFinite(camera.minDistance) &&
-    Number.isFinite(camera.maxDistance) &&
-    camera.minDistance > 0 &&
-    camera.maxDistance > 0 &&
-    camera.minDistance <= camera.maxDistance
+    Number.isFinite(distance) &&
+    Number.isFinite(polarAngle) &&
+    Number.isFinite(azimuth) &&
+    Number.isFinite(minDistance) &&
+    Number.isFinite(maxDistance) &&
+    minDistance > 0 &&
+    minDistance <= distance &&
+    distance <= maxDistance &&
+    polarAngle >= 0 &&
+    polarAngle <= Math.PI
   );
 }
 
 function getFollowContribution(camera: CameraElement): FollowCameraContribution | null {
-  updateCameraBehaviorDiagnostic(camera, { active: false, code: CAMERA_RANGE, message: '' });
+  reportCameraError(camera, 'orbit', false);
   const frame = camera.frame?.trim() ?? '';
+  const followMode = camera.followMode === 'pose' ? 'pose' : 'position';
   const valid = frame.length > 0;
-  updateCameraBehaviorDiagnostic(camera, {
-    active: !valid,
-    code: FRAME_UNRESOLVED,
-    message: 'The camera follow frame must resolve to one uniquely named frame in this scene.'
-  });
+  reportCameraError(camera, 'follow', !valid);
   return valid
     ? {
-        fields: camera.followMode === 'pose' ? ['target.position', 'target.heading'] : ['target.position'],
+        fields: FOLLOW_FIELDS[followMode],
         frame,
         kind: 'follow',
-        followMode: camera.followMode
+        followMode
       }
     : null;
 }
@@ -227,26 +221,14 @@ function getFollowContribution(camera: CameraElement): FollowCameraContribution 
 function getTopContribution(camera: CameraElement): TopCameraContribution | null {
   sceneCameraController.reportFrameResolution(camera, true);
   const target = getCameraTarget(camera);
-  const projection = getTopCameraProjection(camera);
-  const altitude = getTopAltitude(camera);
+  const projection = getCameraProjection(camera, 'orthographic');
+  const { altitude } = camera;
   const valid = target !== null && projection !== null && Number.isFinite(altitude) && altitude > 0;
-  updateCameraBehaviorDiagnostic(camera, {
-    active: !valid,
-    code: CAMERA_RANGE,
-    message:
-      'Camera top target must be finite; altitude and orthographic extent must be positive and finite; and clipping distances must satisfy 0 < near < far.'
-  });
+  reportCameraError(camera, 'top', !valid);
   return valid
     ? {
-        fields: [
-          'target.position',
-          'target.heading',
-          'offset.distance',
-          'offset.polarAngle',
-          'offset.azimuth',
-          'projection'
-        ],
-        altitude,
+        fields: TOP_FIELDS,
+        offset: { distance: altitude, polarAngle: 0, azimuth: 0 },
         kind: 'top',
         projection,
         target
@@ -258,15 +240,10 @@ function getPoseContribution(camera: CameraElement): PoseCameraContribution | nu
   const pose = getCameraPose(camera);
   const projection = getCameraProjection(camera);
   const valid = pose !== null && projection !== null;
-  updateCameraBehaviorDiagnostic(camera, {
-    active: !valid,
-    code: CAMERA_RANGE,
-    message:
-      'Camera pose position and orientation must be finite, orientation must be nonzero, and the active projection and clipping distances must be valid.'
-  });
+  reportCameraError(camera, 'pose', !valid);
   return valid
     ? {
-        fields: ['pose', 'projection'],
+        fields: POSE_FIELDS,
         frame: camera.frame?.trim() ?? '',
         kind: 'pose',
         pose,
@@ -280,9 +257,9 @@ function getCameraTarget(camera: CameraElement): CameraTarget | null {
   return position && Number.isFinite(camera.heading) ? { position, heading: camera.heading } : null;
 }
 
-function getCameraProjection(camera: CameraElement): SceneCameraProjection | null {
+function getCameraProjection(camera: CameraElement, mode = camera.projection): SceneCameraProjection | null {
   if (!isValidClipping(camera.near, camera.far)) return null;
-  if (camera.projection === 'orthographic') {
+  if (mode === 'orthographic') {
     return Number.isFinite(camera.frustumHeight) && camera.frustumHeight > 0
       ? { mode: 'orthographic', frustumHeight: camera.frustumHeight, near: camera.near, far: camera.far }
       : null;
@@ -294,34 +271,18 @@ function getCameraProjection(camera: CameraElement): SceneCameraProjection | nul
     : null;
 }
 
-function getTopCameraProjection(camera: CameraElement): SceneCameraProjection | null {
-  return Number.isFinite(camera.frustumHeight) && camera.frustumHeight > 0 && isValidClipping(camera.near, camera.far)
-    ? { mode: 'orthographic', frustumHeight: camera.frustumHeight, near: camera.near, far: camera.far }
-    : null;
-}
-
-function getTopAltitude(camera: CameraElement): number {
-  return camera.altitude;
-}
-
 function updateCompatibilityDiagnostics(camera: CameraElement): void {
-  for (const [name, behaviors] of Object.entries(SCENE_CAMERA_PROPERTY_BEHAVIORS)) {
+  for (const [name, behaviors] of cameraPropertyBehaviors) {
     const propertyName = name as CameraPropertyName;
     const compatibleBehaviors = behaviors as readonly SceneCameraBehavior[];
-    const active = isExplicit(camera, propertyName) && !compatibleBehaviors.includes(camera.behavior);
-    diagnosticReporterService.update({
+    const active = cameraInput(camera).isExplicit(propertyName) && !compatibleBehaviors.includes(camera.behavior);
+    diagnosticReporterService.update(camera, CAMERA_PROPERTY_INACTIVE, {
       active,
-      code: CAMERA_PROPERTY_INACTIVE,
-      element: camera,
       episodeKey: `${CAMERA_PROPERTY_INACTIVE}:${propertyName}`,
       message: `Camera ${propertyName} does not control the ${camera.behavior} behavior.`,
       severity: 'warning'
     });
   }
-}
-
-function isExplicit(camera: CameraElement, propertyName: CameraPropertyName): boolean {
-  return cameraInputIsExplicit(camera, propertyName);
 }
 
 export function cameraPropertyFromAttribute(attribute: string): CameraPropertyName | undefined {
@@ -344,24 +305,6 @@ function isValidClipping(near: number, far: number): boolean {
 }
 
 function clearBehaviorConfiguration(camera: CameraElement): void {
-  updateCameraBehaviorDiagnostic(camera, { active: false, code: CAMERA_RANGE, message: '' });
+  reportCameraError(camera, 'orbit', false);
   sceneCameraController.reportFrameResolution(camera, true);
-}
-
-function updateCameraBehaviorDiagnostic(
-  camera: CameraElement,
-  options: {
-    readonly active: boolean;
-    readonly code: SceneErrorCode;
-    readonly message: string;
-    readonly severity?: 'error' | 'warning';
-  }
-): void {
-  diagnosticReporterService.update({
-    active: options.active,
-    code: options.code,
-    element: camera,
-    message: options.message,
-    severity: options.severity ?? 'error'
-  });
 }

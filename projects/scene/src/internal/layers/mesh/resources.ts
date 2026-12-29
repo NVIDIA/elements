@@ -1,15 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type {
-  SceneGPUBuffer,
-  SceneGPUBufferDescriptor,
-  SceneGPUDevice,
-  SceneGPUQueue,
-  SceneGPUTexture,
-  SceneGPUTextureDescriptor
-} from '../../gpu/platform.js';
+import type { SceneGPUBuffer, SceneGPUBufferUploadDevice, SceneGPUTexture } from '../../gpu/platform.js';
 import { createUploadedBuffer } from '../../gpu/uploaded-buffer.js';
+import type { MeshRendererDevice } from './renderer-types.js';
 
 const BUFFER_INDEX = 0x10;
 const BUFFER_VERTEX = 0x20;
@@ -19,30 +13,7 @@ const TEXTURE_SAMPLED = 0x04;
 const TEXTURE_RENDER_ATTACHMENT = 0x10;
 const WHITE_TEXTURE_PIXEL = new Uint8Array([255, 255, 255, 255]);
 
-interface MeshBufferDevice extends SceneGPUDevice {
-  readonly queue: SceneGPUQueue & {
-    writeBuffer(buffer: SceneGPUBuffer, offset: number, data: ArrayBufferView): void;
-  };
-  createBuffer(descriptor: SceneGPUBufferDescriptor): SceneGPUBuffer;
-}
-
-interface MeshDevice extends MeshBufferDevice {
-  readonly queue: SceneGPUQueue & {
-    copyExternalImageToTexture(
-      source: { source: ImageBitmap },
-      destination: { texture: SceneGPUTexture },
-      copySize: { width: number; height: number }
-    ): void;
-    writeBuffer(buffer: SceneGPUBuffer, offset: number, data: ArrayBufferView): void;
-    writeTexture(
-      destination: { texture: SceneGPUTexture },
-      data: ArrayBufferView,
-      layout: { bytesPerRow: number },
-      size: { width: number; height: number }
-    ): void;
-  };
-  createTexture(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
-}
+type MeshTextureDevice = Pick<MeshRendererDevice, 'createTexture' | 'queue'>;
 
 /** Planar, already validated geometry. Mesh-core owns validation and normal generation. */
 export interface MeshGeometryUpload {
@@ -65,27 +36,22 @@ export interface MeshGeometryResources {
 
 interface UploadMeshGeometryBufferOptions {
   readonly buffer: SceneGPUBuffer;
-  readonly device: MeshBufferDevice;
+  readonly device: SceneGPUBufferUploadDevice;
   readonly range?: { readonly offset: number; readonly size: number };
   readonly values: Float32Array | Uint32Array;
 }
 
 /** Owns GPU buffers only; it deliberately does not validate or transform mesh arrays. */
 export function createMeshGeometryResources(
-  device: MeshBufferDevice,
+  device: SceneGPUBufferUploadDevice,
   geometry: MeshGeometryUpload
 ): MeshGeometryResources {
-  const buffers: SceneGPUBuffer[] = [];
-  const track = <Buffer extends SceneGPUBuffer | undefined>(buffer: Buffer): Buffer => {
-    if (buffer) buffers.push(buffer);
-    return buffer;
-  };
-  try {
+  return withMeshResourceRollback(track => {
     const positions = track(createUploadedBuffer(device, geometry.positions, BUFFER_VERTEX));
     const normals = track(createUploadedBuffer(device, geometry.normals, BUFFER_VERTEX));
     const uvs = track(createUploadedBuffer(device, geometry.uvs, BUFFER_VERTEX));
     const colors = track(createUploadedBuffer(device, geometry.colors, BUFFER_VERTEX));
-    const index = track(geometry.indices ? createUploadedBuffer(device, geometry.indices, BUFFER_INDEX) : undefined);
+    const index = geometry.indices ? track(createUploadedBuffer(device, geometry.indices, BUFFER_INDEX)) : undefined;
     return {
       colors,
       index,
@@ -95,24 +61,16 @@ export function createMeshGeometryResources(
       uvs,
       vertexCount: geometry.positions.length / 3
     };
-  } catch (error) {
-    buffers.forEach(buffer => buffer.destroy());
-    throw error;
-  }
+  });
 }
 
 /** Allocates mesh attributes that a compute pass will populate before drawing. */
 export function createGeneratedMeshGeometryResources(
-  device: MeshBufferDevice,
+  device: SceneGPUBufferUploadDevice,
   vertexCount: number,
   indices: Uint32Array
 ): MeshGeometryResources {
-  const buffers: SceneGPUBuffer[] = [];
-  const track = (buffer: SceneGPUBuffer): SceneGPUBuffer => {
-    buffers.push(buffer);
-    return buffer;
-  };
-  try {
+  return withMeshResourceRollback(track => {
     const colors = track(createGeneratedVertexBuffer(device, vertexCount * 4));
     const index = track(createUploadedBuffer(device, indices, BUFFER_INDEX));
     const normals = track(createGeneratedVertexBuffer(device, vertexCount * 3));
@@ -121,8 +79,25 @@ export function createGeneratedMeshGeometryResources(
       device.createBuffer({ size: vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT, usage: BUFFER_VERTEX })
     );
     return { colors, index, indexCount: indices.length, normals, positions, uvs, vertexCount };
+  });
+}
+
+interface MeshResource {
+  destroy(): void;
+}
+
+/** Releases allocated mesh resources if creation or an initial upload fails. */
+export function withMeshResourceRollback<Result>(
+  allocate: (track: <Resource extends MeshResource>(resource: Resource) => Resource) => Result
+): Result {
+  const resources: MeshResource[] = [];
+  try {
+    return allocate(resource => {
+      resources.push(resource);
+      return resource;
+    });
   } catch (error) {
-    buffers.forEach(buffer => buffer.destroy());
+    resources.forEach(resource => resource.destroy());
     throw error;
   }
 }
@@ -152,7 +127,7 @@ export interface MeshTextureResource {
 }
 
 /** Uploads an sRGB base-color image. Callers own replacement/lifetime decisions. */
-export function createMeshTextureResource(device: MeshDevice, source: ImageBitmap): MeshTextureResource {
+export function createMeshTextureResource(device: MeshTextureDevice, source: ImageBitmap): MeshTextureResource {
   const texture = device.createTexture({
     format: 'rgba8unorm-srgb',
     size: { width: source.width, height: source.height },
@@ -167,7 +142,7 @@ export function destroyMeshTextureResource(resource: MeshTextureResource | undef
 }
 
 /** Creates the fallback for untextured meshes while retaining one shader layout. */
-export function createMeshWhiteTexture(device: MeshDevice): SceneGPUTexture {
+export function createMeshWhiteTexture(device: MeshTextureDevice): SceneGPUTexture {
   const texture = device.createTexture({
     format: 'rgba8unorm-srgb',
     size: { width: 1, height: 1 },
@@ -177,7 +152,7 @@ export function createMeshWhiteTexture(device: MeshDevice): SceneGPUTexture {
   return texture;
 }
 
-function createGeneratedVertexBuffer(device: MeshBufferDevice, floatCount: number): SceneGPUBuffer {
+function createGeneratedVertexBuffer(device: SceneGPUBufferUploadDevice, floatCount: number): SceneGPUBuffer {
   return device.createBuffer({
     size: floatCount * Float32Array.BYTES_PER_ELEMENT,
     usage: BUFFER_STORAGE | BUFFER_VERTEX

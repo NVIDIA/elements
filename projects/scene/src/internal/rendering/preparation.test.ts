@@ -1,20 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
+import { GenerationTasks } from '../structures/generation-tasks.js';
 import {
-  beginPreparation,
-  continuePreparation,
+  yieldPreparation,
   createPreparationContext,
   resumePreparation,
   runPreparation,
   runPreparationSync
 } from './preparation.js';
-import { GenerationTasks } from '../structures/generation-tasks.js';
-import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
 
 afterEach(resetSceneTesting);
 describe('preparation scheduling', () => {
-  it.each([beginPreparation, continuePreparation])('checks cancellation after %s yields', async operation => {
+  it('checks cancellation after yielding', async () => {
     let current = true;
     let release = () => {};
     const context = {
@@ -24,7 +24,7 @@ describe('preparation scheduling', () => {
           release = resolve;
         })
     };
-    const result = operation(context);
+    const result = yieldPreparation(context);
     current = false;
     release();
     await expect(result).resolves.toBe(false);
@@ -34,8 +34,8 @@ describe('preparation scheduling', () => {
     const yieldForPreparation = vi.fn(async () => {});
     configureSceneTesting({ yieldForPreparation });
     const context = createPreparationContext(() => true);
-    await expect(beginPreparation(context)).resolves.toBe(true);
-    await expect(continuePreparation(context)).resolves.toBe(true);
+    await expect(yieldPreparation(context)).resolves.toBe(true);
+    await expect(yieldPreparation(context)).resolves.toBe(true);
     expect(yieldForPreparation).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,20 +1,22 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { MutableVector3View, PackedRecordBuffer, assertFinite } from '../../records/packed-record-buffer.js';
-import { resolveSceneColor, writePackedColor } from '../../color/color.js';
-import { readRGBA8 } from '../../color/rgba8.js';
-import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { writeLineVertex } from '../../records/layouts/codecs.js';
 import type { Vec3 } from '../../math/types.js';
-import type { RGBA, SceneColor } from '../../color/types.js';
-import type { MutableVector3, RecordBufferOptions } from '../../records/packed-record-buffer.js';
-
+import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
+import { writeLineVertex } from '../../records/layouts/codecs.js';
+import { getFieldOffset } from '../../records/layouts/define-layout.js';
+import {
+  PackedRecordBuffer,
+  type RecordBufferOptions,
+  type RecordHandleOptions,
+  type MutableVector3,
+  MutableVector3View,
+  assertFinite
+} from '../../records/packed-record-buffer.js';
 import type { ExternalLineVertexSource } from '../../records/packed-record-source.js';
+import { type Vertex, type VertexInit, VertexRecord, vertexFields } from '../../records/vertex-record.js';
 import { assertLineDimensions, assertLineNormal, DEFAULT_LINE_NORMAL, DEFAULT_LINE_WIDTH } from './style.js';
 
-const POSITION_OFFSET = getFieldOffset(LINE_VERTEX, 'position');
 const COLOR_OFFSET = getFieldOffset(LINE_VERTEX, 'color');
 const NORMAL_OFFSET = getFieldOffset(LINE_VERTEX, 'normal');
 const WIDTH_OFFSET = getFieldOffset(LINE_VERTEX, 'width');
@@ -28,17 +30,10 @@ export interface LineVertexStyle {
   readonly gap?: number;
 }
 
-export interface LineVertexInit extends LineVertexStyle {
-  readonly position?: Readonly<Vec3>;
-  readonly color?: SceneColor;
-}
+export interface LineVertexInit extends LineVertexStyle, VertexInit {}
 
-export interface LineVertex {
-  readonly index: number;
-  readonly position: MutableVector3;
+export interface LineVertex extends Vertex {
   readonly normal: MutableVector3;
-  get color(): RGBA;
-  set color(value: SceneColor);
   get width(): number;
   set width(value: number);
   get dash(): number;
@@ -55,7 +50,7 @@ export class LineVertexBuffer extends PackedRecordBuffer<'line-vertex', LineVert
   constructor(options: RecordBufferOptions<LineVertexInit>) {
     super({
       buffer: options,
-      createHandle: ({ index, notifyMutation, view }) => new LineVertexRecord(view, index, notifyMutation),
+      createHandle: handle => new LineVertexRecord(handle),
       defaultInit: () => ({}),
       initialize: initializeRecords,
       kind: 'line-vertex',
@@ -67,8 +62,7 @@ export class LineVertexBuffer extends PackedRecordBuffer<'line-vertex', LineVert
 
 function writeRecord(bytes: Uint8Array, index: number, init: LineVertexInit): void {
   writeLineVertex(bytes, index, {
-    position: copyVec3(init.position ?? [0, 0, 0]),
-    color: resolveSceneColor(init.color ?? [1, 1, 1, 1]),
+    ...vertexFields(init),
     normal: copyVec3(init.normal ?? DEFAULT_LINE_NORMAL),
     width: init.width,
     dash: init.dash,
@@ -76,38 +70,25 @@ function writeRecord(bytes: Uint8Array, index: number, init: LineVertexInit): vo
   });
 }
 
-class LineVertexRecord implements LineVertex {
-  readonly index: number;
-  readonly position: MutableVector3;
+class LineVertexRecord extends VertexRecord implements LineVertex {
   readonly normal: MutableVector3;
 
-  readonly #notifyMutation: () => void;
+  readonly #record: RecordHandleOptions;
   readonly #recordOffset: number;
-  readonly #view: DataView;
 
-  constructor(view: DataView, index: number, notifyMutation: () => void) {
-    this.index = index;
-    this.#notifyMutation = notifyMutation;
-    this.#view = view;
+  constructor(options: RecordHandleOptions) {
+    super(options, LINE_VERTEX.stride);
+    this.#record = options;
+    const { index, notifyMutation, view } = options;
     this.#recordOffset = index * LINE_VERTEX.stride;
-    this.position = new MutableVector3View(view, this.#recordOffset + POSITION_OFFSET, { notifyMutation });
     this.normal = new MutableVector3View(view, this.#recordOffset + NORMAL_OFFSET, {
       notifyMutation,
       validate: assertNonzeroNormal
     });
   }
 
-  get color(): RGBA {
-    return readRGBA8(this.#view, this.#recordOffset + COLOR_OFFSET);
-  }
-
-  set color(value: SceneColor) {
-    writePackedColor(this.#view, this.#recordOffset + COLOR_OFFSET, value);
-    this.#notifyMutation();
-  }
-
   get width(): number {
-    return this.#view.getFloat32(this.#recordOffset + WIDTH_OFFSET, true);
+    return this.#record.view.getFloat32(this.#recordOffset + WIDTH_OFFSET, true);
   }
 
   set width(value: number) {
@@ -115,7 +96,7 @@ class LineVertexRecord implements LineVertex {
   }
 
   get dash(): number {
-    return this.#view.getFloat32(this.#recordOffset + DASH_OFFSET, true);
+    return this.#record.view.getFloat32(this.#recordOffset + DASH_OFFSET, true);
   }
 
   set dash(value: number) {
@@ -123,7 +104,7 @@ class LineVertexRecord implements LineVertex {
   }
 
   get gap(): number {
-    return this.#view.getFloat32(this.#recordOffset + GAP_OFFSET, true);
+    return this.#record.view.getFloat32(this.#recordOffset + GAP_OFFSET, true);
   }
 
   set gap(value: number) {
@@ -138,13 +119,13 @@ class LineVertexRecord implements LineVertex {
       gap: style.gap ?? this.gap
     };
     assertLineStyle(next);
-    this.#view.setFloat32(this.#recordOffset + NORMAL_OFFSET, next.normal[0], true);
-    this.#view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 4, next.normal[1], true);
-    this.#view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 8, next.normal[2], true);
-    this.#view.setFloat32(this.#recordOffset + WIDTH_OFFSET, next.width, true);
-    this.#view.setFloat32(this.#recordOffset + DASH_OFFSET, next.dash, true);
-    this.#view.setFloat32(this.#recordOffset + GAP_OFFSET, next.gap, true);
-    this.#notifyMutation();
+    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET, next.normal[0], true);
+    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 4, next.normal[1], true);
+    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 8, next.normal[2], true);
+    this.#record.view.setFloat32(this.#recordOffset + WIDTH_OFFSET, next.width, true);
+    this.#record.view.setFloat32(this.#recordOffset + DASH_OFFSET, next.dash, true);
+    this.#record.view.setFloat32(this.#recordOffset + GAP_OFFSET, next.gap, true);
+    this.#record.notifyMutation();
     return this;
   }
 }

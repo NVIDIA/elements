@@ -4,6 +4,7 @@
 import { FEATURE_ID_MAP_INVALID } from '../diagnostics/errors.js';
 import { diagnosticReporterService } from '../diagnostics/reporter.service.js';
 import { BitArray } from '../structures/bit-array.js';
+import { Registration } from '../structures/registration.js';
 
 /** Maps logical source records to stable, application-owned uint32 identities. */
 export interface SceneFeatureIdMap {
@@ -38,11 +39,9 @@ export type SceneFeatureIdSnapshot =
       readonly validity?: BitArray;
     };
 
-interface MutableSceneFeatureIdSnapshot {
-  readonly kind: 'direct';
-  readonly values: Uint32Array;
+type MutableSceneFeatureIdSnapshot = Extract<SceneFeatureIdSnapshot, { kind: 'direct' }> & {
   readonly validity: BitArray;
-}
+};
 
 interface FeatureIdSourceState {
   readonly capacity: number;
@@ -53,7 +52,7 @@ interface FeatureIdSourceState {
   workingSnapshot?: SceneFeatureIdSnapshot;
 }
 
-const states = new WeakMap<object, FeatureIdSourceState>();
+const states = new Registration<object, FeatureIdSourceState>('Object is not a registered feature ID source.');
 
 /** Registers a record source and indexes its identities by logical record. */
 export function registerSceneFeatureIdSource(source: object, capacity: number): void {
@@ -65,13 +64,13 @@ export function registerSceneFeatureIdSource(source: object, capacity: number): 
 
 /** Returns a producer-safe copy of the source's current unpublished identity mapping. */
 export function getSceneFeatureIds(source: object): SceneFeatureIds | null {
-  const snapshot = getState(source).workingSnapshot;
+  const snapshot = states.require(source).workingSnapshot;
   return snapshot ? copySnapshotAsFeatureIds(snapshot) : null;
 }
 
 /** Captures producer-owned values into a new unpublished identity generation. */
 export function setSceneFeatureIds(source: object, featureIds: SceneFeatureIds | null): void {
-  const state = getState(source);
+  const state = states.require(source);
   state.workingSnapshot = featureIds === null ? undefined : captureFeatureIds(featureIds);
   state.mutableSnapshot = undefined;
   state.version += 1;
@@ -79,38 +78,32 @@ export function setSceneFeatureIds(source: object, featureIds: SceneFeatureIds |
 
 /** Returns one current record identity without publishing it. */
 export function getSceneFeatureId(source: object, index: number): number | undefined {
-  const state = getState(source);
+  const state = states.require(source);
   assertFeatureIndex(index, state.capacity);
   return resolveSceneFeatureId(state.workingSnapshot, index);
 }
 
 /** Sets or clears one current record identity without changing packed geometry bytes. */
 export function setSceneFeatureId(source: object, index: number, featureId: number | undefined): void {
-  const state = getState(source);
+  const state = states.require(source);
   assertFeatureIndex(index, state.capacity);
   if (featureId !== undefined) assertSceneFeatureId(featureId, 'Feature ID');
   const previous = resolveSceneFeatureId(state.workingSnapshot, index);
   if (previous === featureId) return;
   const { validity, values } = materializeDenseState(state);
-  if (featureId === undefined) {
-    validity.set(index, false);
-  } else {
-    values[index] = featureId;
-    validity.set(index, true);
-  }
+  if (featureId !== undefined) values[index] = featureId;
+  validity.set(index, featureId !== undefined);
   state.version += 1;
 }
 
 /** Publishes one immutable identity generation for all consumers of a source. */
 export function publishSceneFeatureIds(source: object): void {
-  const state = getState(source);
+  const state = states.require(source);
   if (state.publishedVersion === state.version) return;
-  state.publishedSnapshot =
-    state.workingSnapshot === undefined
-      ? undefined
-      : state.mutableSnapshot
-        ? cloneSnapshot(state.mutableSnapshot)
-        : state.workingSnapshot;
+  const mutable = state.mutableSnapshot;
+  state.publishedSnapshot = mutable
+    ? Object.freeze({ kind: 'direct', values: new Uint32Array(mutable.values), validity: mutable.validity.clone() })
+    : state.workingSnapshot;
   state.publishedVersion = state.version;
 }
 
@@ -166,18 +159,9 @@ function captureMap(source: object): SceneFeatureIdSnapshot {
   if (!(values instanceof Uint32Array)) {
     throw new TypeError('Feature ID map values must be a Uint32Array.');
   }
-  const offset = optionalIndex(Reflect.get(source, 'offset'), 'Feature ID map offset', {
-    allowZero: true,
-    fallback: 0
-  });
-  const stride = optionalIndex(Reflect.get(source, 'stride'), 'Feature ID map stride', {
-    allowZero: false,
-    fallback: 1
-  });
-  const repeat = optionalIndex(Reflect.get(source, 'repeat'), 'Feature ID map repeat', {
-    allowZero: false,
-    fallback: 1
-  });
+  const offset = optionalIndex(Reflect.get(source, 'offset'), 'Feature ID map offset', 0);
+  const stride = optionalIndex(Reflect.get(source, 'stride'), 'Feature ID map stride', 1);
+  const repeat = optionalIndex(Reflect.get(source, 'repeat'), 'Feature ID map repeat', 1);
   const validity: unknown = Reflect.get(source, 'validity');
   if (validity !== undefined) {
     if (!(validity instanceof Uint8Array)) {
@@ -229,15 +213,6 @@ function copySnapshotAsFeatureIds(snapshot: SceneFeatureIdSnapshot): SceneFeatur
   };
 }
 
-function cloneSnapshot(snapshot: SceneFeatureIdSnapshot): SceneFeatureIdSnapshot {
-  if (snapshot.kind === 'scalar') return snapshot;
-  return Object.freeze({
-    ...snapshot,
-    values: new Uint32Array(snapshot.values),
-    ...(snapshot.validity === undefined ? {} : { validity: snapshot.validity.clone() })
-  });
-}
-
 function materializeDenseState(state: FeatureIdSourceState): MutableSceneFeatureIdSnapshot {
   if (state.mutableSnapshot) return state.mutableSnapshot;
   const values = new Uint32Array(state.capacity);
@@ -254,14 +229,10 @@ function materializeDenseState(state: FeatureIdSourceState): MutableSceneFeature
   return snapshot;
 }
 
-function optionalIndex(
-  value: unknown,
-  name: string,
-  options: { readonly allowZero: boolean; readonly fallback: number }
-): number {
-  if (value === undefined) return options.fallback;
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < (options.allowZero ? 0 : 1)) {
-    throw new RangeError(`${name} must be ${options.allowZero ? 'a nonnegative' : 'a positive'} safe integer.`);
+function optionalIndex(value: unknown, name: string, minimum: 0 | 1): number {
+  if (value === undefined) return minimum;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) {
+    throw new RangeError(`${name} must be ${minimum === 0 ? 'a nonnegative' : 'a positive'} safe integer.`);
   }
   return value;
 }
@@ -279,19 +250,11 @@ function updateCoverageDiagnostic(
   element: HTMLElement | undefined
 ): void {
   if (!element) return;
-  diagnosticReporterService.update({
+  diagnosticReporterService.update(element, FEATURE_ID_MAP_INVALID, {
     active: snapshot !== undefined && !snapshotCoversTargets(snapshot, targetCount),
-    code: FEATURE_ID_MAP_INVALID,
-    element,
     message: 'Feature IDs do not cover every logical target in the source.',
     severity: 'warning'
   });
-}
-
-function getState(source: object): FeatureIdSourceState {
-  const state = states.get(source);
-  if (!state) throw new TypeError('Object is not a registered feature ID source.');
-  return state;
 }
 
 function assertFeatureIndex(index: number, capacity: number): void {

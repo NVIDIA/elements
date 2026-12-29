@@ -50,10 +50,10 @@ async function runPreparationSteps<Result>(
 ): Promise<Result | undefined> {
   let complete = false;
   try {
-    if (start === 'yield' && !(await beginPreparation(context))) return undefined;
+    if (start === 'yield' && !(await yieldPreparation(context))) return undefined;
     let step = steps.next();
     while (!step.done) {
-      if (!(await continuePreparation(context))) return undefined;
+      if (!(await yieldPreparation(context))) return undefined;
       step = steps.next();
     }
     complete = true;
@@ -63,14 +63,8 @@ async function runPreparationSteps<Result>(
   }
 }
 
-/** Starts every task outside its requesting render callback and checks cancellation afterward. */
-export async function beginPreparation(context: PreparationContext): Promise<boolean> {
-  await context.yield();
-  return context.isCurrent();
-}
-
-/** Yields between bounded chunks and reports whether the result is still wanted. */
-export async function continuePreparation(context: PreparationContext): Promise<boolean> {
+/** Yields to the browser before or between chunks, then checks for cancellation. */
+export async function yieldPreparation(context: PreparationContext): Promise<boolean> {
   await context.yield();
   return context.isCurrent();
 }

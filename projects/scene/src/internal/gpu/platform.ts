@@ -24,27 +24,16 @@ export interface SceneGPUCanvasContext {
  */
 declare const sceneGpuResourceKind: unique symbol;
 
-export interface SceneGPUShaderModule {
-  readonly [sceneGpuResourceKind]?: 'shader-module';
-}
+type SceneGPUResource<Kind extends string> = { readonly [sceneGpuResourceKind]?: Kind };
 
-export interface SceneGPUTextureView {
-  readonly [sceneGpuResourceKind]?: 'texture-view';
-  readonly [property: string]: unknown;
-}
+export type SceneGPUShaderModule = SceneGPUResource<'shader-module'>;
+export type SceneGPUTextureView = SceneGPUResource<'texture-view'> & Readonly<Record<string, unknown>>;
+export type SceneGPUBindGroupLayout = SceneGPUResource<'bind-group-layout'>;
+type SceneGPUCommandBuffer = SceneGPUResource<'command-buffer'>;
 
-export interface SceneGPUBindGroupLayout {
-  readonly [sceneGpuResourceKind]?: 'bind-group-layout';
-}
+type ExtensibleGPUDescriptor<Fields> = Readonly<Fields> & Readonly<Record<string, unknown>>;
 
-interface SceneGPUCommandBuffer {
-  readonly [sceneGpuResourceKind]?: 'command-buffer';
-}
-
-export interface SceneGPUShaderModuleDescriptor {
-  readonly code: string;
-  readonly [property: string]: unknown;
-}
+export type SceneGPUShaderModuleDescriptor = ExtensibleGPUDescriptor<Pick<GPUShaderModuleDescriptor, 'code'>>;
 
 export interface SceneGPUVertexBufferLayout {
   readonly stepMode?: 'vertex' | 'instance';
@@ -58,6 +47,11 @@ export interface SceneGPUColorTargetState {
   readonly writeMask?: number;
 }
 
+interface SceneGPUProgrammableStage {
+  readonly entryPoint: string;
+  readonly module: SceneGPUShaderModule;
+}
+
 export interface SceneGPURenderPipelineDescriptor {
   readonly depthStencil?: {
     readonly depthCompare: 'always' | 'less' | 'less-equal';
@@ -67,46 +61,26 @@ export interface SceneGPURenderPipelineDescriptor {
     readonly depthBiasClamp?: number;
     readonly depthBiasSlopeScale?: number;
   };
-  readonly fragment?: {
-    readonly entryPoint: string;
-    readonly module: SceneGPUShaderModule;
-    readonly targets: readonly SceneGPUColorTargetState[];
-  };
+  readonly fragment?: SceneGPUProgrammableStage & { readonly targets: readonly SceneGPUColorTargetState[] };
   readonly layout: 'auto';
   readonly primitive?: {
     readonly cullMode?: 'back' | 'none';
     readonly frontFace?: 'ccw';
     readonly topology: 'line-list' | 'triangle-list';
   };
-  readonly vertex: {
-    readonly buffers?: readonly SceneGPUVertexBufferLayout[];
-    readonly entryPoint: string;
-    readonly module: SceneGPUShaderModule;
-  };
+  readonly vertex: SceneGPUProgrammableStage & { readonly buffers?: readonly SceneGPUVertexBufferLayout[] };
 }
 
-export interface SceneGPUBufferDescriptor {
-  readonly size: number;
-  readonly usage: number;
-  readonly [property: string]: unknown;
-}
+export type SceneGPUBufferDescriptor = ExtensibleGPUDescriptor<Pick<GPUBufferDescriptor, 'size' | 'usage'>>;
 
-export interface SceneGPUComputePipelineDescriptor {
-  readonly compute: { readonly entryPoint: string; readonly module: SceneGPUShaderModule };
+export type SceneGPUComputePipelineDescriptor = ExtensibleGPUDescriptor<{
+  readonly compute: SceneGPUProgrammableStage;
   readonly layout: 'auto';
-  readonly [property: string]: unknown;
-}
+}>;
 
-interface SceneGPUQuerySetDescriptor {
-  readonly count: number;
-  readonly type: 'occlusion' | 'timestamp';
-}
+type SceneGPUQuerySetDescriptor = Readonly<Pick<GPUQuerySetDescriptor, 'count' | 'type'>>;
 
-export interface SceneGPUSamplerDescriptor {
-  readonly magFilter?: 'linear' | 'nearest';
-  readonly minFilter?: 'linear' | 'nearest';
-  readonly [property: string]: unknown;
-}
+export type SceneGPUSamplerDescriptor = ExtensibleGPUDescriptor<Pick<GPUSamplerDescriptor, 'magFilter' | 'minFilter'>>;
 
 export interface SceneGPUTextureDescriptor {
   readonly format?: string;
@@ -131,24 +105,19 @@ type SceneGPUBindGroupResource =
   | SceneGPUTextureView
   | { readonly buffer: SceneGPUBuffer; readonly offset?: number; readonly size?: number };
 
-interface SceneGPUColor {
-  readonly a: number;
-  readonly b: number;
-  readonly g: number;
-  readonly r: number;
-}
+type SceneGPUColor = Readonly<GPUColorDict>;
 
 interface SceneGPURenderPassColorAttachment {
   readonly clearValue?: SceneGPUColor;
-  readonly loadOp: 'clear' | 'load';
-  readonly storeOp: 'discard' | 'store';
+  readonly loadOp: GPULoadOp;
+  readonly storeOp: GPUStoreOp;
   readonly view: SceneGPUTextureView;
 }
 
 interface SceneGPURenderPassDepthStencilAttachment {
   readonly depthClearValue?: number;
-  readonly depthLoadOp: 'clear' | 'load';
-  readonly depthStoreOp: 'discard' | 'store';
+  readonly depthLoadOp: GPULoadOp;
+  readonly depthStoreOp: GPUStoreOp;
   readonly view: SceneGPUTextureView;
 }
 
@@ -183,13 +152,8 @@ export interface SceneGPUCommandEncoder {
   finish(): SceneGPUCommandBuffer;
 }
 
-export interface SceneGPUBindGroup {
-  readonly [sceneGpuResourceKind]?: 'bind-group';
-}
-
-export interface SceneGPUSampler {
-  readonly [sceneGpuResourceKind]?: 'sampler';
-}
+export type SceneGPUBindGroup = SceneGPUResource<'bind-group'>;
+export type SceneGPUSampler = SceneGPUResource<'sampler'>;
 
 export interface SceneGPUBuffer {
   destroy(): void;
@@ -202,19 +166,18 @@ export interface SceneGPUQuerySet {
   destroy?(): void;
 }
 
-export interface SceneGPUComputePipeline {
+interface SceneGPUPipeline {
   getBindGroupLayout(index: number): SceneGPUBindGroupLayout;
 }
+
+export type SceneGPUComputePipeline = SceneGPUPipeline;
+export type SceneGPURenderPipeline = SceneGPUPipeline;
 
 export interface SceneGPUComputePass {
   dispatchWorkgroups(x: number, y?: number, z?: number): void;
   end(): void;
   setBindGroup(index: number, bindGroup: SceneGPUBindGroup): void;
   setPipeline(pipeline: SceneGPUComputePipeline): void;
-}
-
-export interface SceneGPURenderPipeline {
-  getBindGroupLayout(index: number): SceneGPUBindGroupLayout;
 }
 
 export interface SceneGPUDevice {
@@ -235,12 +198,17 @@ export interface SceneGPUDevice {
   popErrorScope?(): Promise<unknown>;
 }
 
-interface SceneGPUSupportedLimits {
-  readonly maxBufferSize?: number;
-  readonly maxComputeWorkgroupsPerDimension?: number;
-  readonly maxStorageBufferBindingSize?: number;
-  readonly minStorageBufferOffsetAlignment?: number;
-}
+type SceneGPUSupportedLimits = Readonly<
+  Partial<
+    Pick<
+      GPUSupportedLimits,
+      | 'maxBufferSize'
+      | 'maxComputeWorkgroupsPerDimension'
+      | 'maxStorageBufferBindingSize'
+      | 'minStorageBufferOffsetAlignment'
+    >
+  >
+>;
 
 export interface SceneGPUDeviceLostInfo {
   readonly message?: string;
@@ -264,22 +232,21 @@ export interface SceneGPUQueue {
   ): void;
 }
 
+type DeviceMethods<Keys extends keyof SceneGPUDevice> = Required<Pick<SceneGPUDevice, Keys>>;
+
+/** Required operations for allocating and populating GPU buffers. */
+export type SceneGPUBufferUploadDevice = DeviceMethods<'createBuffer'> & {
+  readonly queue: Required<Pick<SceneGPUQueue, 'writeBuffer'>>;
+};
+
 /** Required operations for creating render pipelines. */
-export interface SceneGPURenderPipelineDevice extends SceneGPUDevice {
-  createRenderPipeline(descriptor: SceneGPURenderPipelineDescriptor): SceneGPURenderPipeline;
-  createShaderModule(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
-}
+export type SceneGPURenderPipelineDevice = SceneGPUDevice &
+  DeviceMethods<'createRenderPipeline' | 'createShaderModule'>;
 
 /** Required operations for compute-backed scene features. */
-export interface SceneGPUComputeDevice extends SceneGPUDevice {
-  readonly queue: SceneGPUQueue & {
-    writeBuffer(buffer: SceneGPUBuffer, bufferOffset: number, data: ArrayBufferView): void;
-  };
-  createBindGroup(descriptor: SceneGPUBindGroupDescriptor): SceneGPUBindGroup;
-  createBuffer(descriptor: SceneGPUBufferDescriptor): SceneGPUBuffer;
-  createComputePipeline(descriptor: SceneGPUComputePipelineDescriptor): SceneGPUComputePipeline;
-  createShaderModule(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
-}
+export type SceneGPUComputeDevice = SceneGPUDevice &
+  SceneGPUBufferUploadDevice &
+  DeviceMethods<'createBindGroup' | 'createComputePipeline' | 'createShaderModule'>;
 
 /** Narrows a device to the operations shared by Scene's compute-backed features. */
 export function supportsSceneGPUCompute(device: SceneGPUDevice): device is SceneGPUComputeDevice {
@@ -293,14 +260,9 @@ export function supportsSceneGPUCompute(device: SceneGPUDevice): device is Scene
 }
 
 /** Required base-rendering operations that Scene checks once while it initializes a device. */
-export interface SceneGeometryDevice extends SceneGPURenderPipelineDevice {
-  readonly queue: SceneGPUQueue & {
-    writeBuffer(buffer: SceneGPUBuffer, bufferOffset: number, data: ArrayBufferView): void;
-  };
-  createBindGroup(descriptor: SceneGPUBindGroupDescriptor): SceneGPUBindGroup;
-  createBuffer(descriptor: SceneGPUBufferDescriptor): SceneGPUBuffer;
-  createTexture(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
-}
+export type SceneGeometryDevice = SceneGPURenderPipelineDevice &
+  SceneGPUBufferUploadDevice &
+  DeviceMethods<'createBindGroup' | 'createTexture'>;
 
 /** Narrows a device to the operations required by Scene's lazily loaded geometry renderer. */
 export function supportsSceneGeometryRendering(device: SceneGPUDevice): device is SceneGeometryDevice {
@@ -328,12 +290,10 @@ export interface SceneGPURenderPass {
   setVertexBuffer?(slot: number, buffer: SceneGPUBuffer): void;
 }
 
+type RenderPassMethods<Keys extends keyof SceneGPURenderPass> = Required<Pick<SceneGPURenderPass, Keys>>;
+
 /** Render-pass operations shared by non-indexed Scene draw paths. */
-export interface SceneGPUDrawPass extends SceneGPURenderPass {
-  draw(vertexCount: number, instanceCount?: number): void;
-  setBindGroup(index: number, bindGroup: SceneGPUBindGroup): void;
-  setPipeline(pipeline: SceneGPURenderPipeline): void;
-}
+export type SceneGPUDrawPass = SceneGPURenderPass & RenderPassMethods<'draw' | 'setBindGroup' | 'setPipeline'>;
 
 /** Narrows a render pass to the operations required by non-indexed Scene draws. */
 export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is SceneGPUDrawPass {
@@ -342,11 +302,8 @@ export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is Scen
   );
 }
 
-export interface SceneGPUIndexedDrawPass extends SceneGPUDrawPass {
-  drawIndexed(indexCount: number, instanceCount?: number): void;
-  setIndexBuffer(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
-  setVertexBuffer(slot: number, buffer: SceneGPUBuffer): void;
-}
+export type SceneGPUIndexedDrawPass = SceneGPUDrawPass &
+  RenderPassMethods<'drawIndexed' | 'setIndexBuffer' | 'setVertexBuffer'>;
 
 export function supportsSceneGPUIndexedDrawPass(pass: SceneGPURenderPass): pass is SceneGPUIndexedDrawPass {
   return (

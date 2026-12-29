@@ -2,16 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lineJoinCount, lineSegmentCount } from '../../algorithms/line-topology.js';
-import { takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
-import { getHeightfieldLayerRenderData } from '../../layers/heightfield/layer-state.js';
 import { getLabelLayerRenderData } from '../../layers/labels/layer-state.js';
 import { getMarkerLayerRenderData, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
 import { getMeshLocalBounds } from '../../layers/mesh/bounds.js';
-import { getMeshRenderData } from '../../layers/mesh/layer-state.js';
-import type { MeshRenderData } from '../../layers/mesh/render-data.js';
 import { getPointSizes } from '../../layers/points/data.js';
-import { takePolygonLayerRenderData } from '../../layers/polygon/layer-state.js';
-import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
+import { SCENE_LAYER_SELECTOR, type MeshSceneLayerKind, type StreamSceneLayerKind } from '../../layers/registry.js';
 import { getStreamingLayerRenderData, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
 import { PreparedAffineTransform } from '../../math/affine-transform.js';
 import { BoundsAccumulator, type SceneBounds } from '../../math/bounds.js';
@@ -22,7 +17,7 @@ import type { Matrix4, PreciseMat4, Quaternion, Vec3 } from '../../math/types.js
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
 import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import { FrameEvaluation } from '../frame/state.js';
-import { resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
+import { layerNumber, layerUnit, readMeshLayerData, resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
 
 export interface SceneBoundsQueryOptions {
   /** Layers or ancestor containers whose scene-owned geometry contributes. */
@@ -61,8 +56,9 @@ export function getSceneBounds(scene: HTMLElement, options: SceneBoundsQueryOpti
   for (const layer of scene.querySelectorAll<HTMLElement>(SCENE_LAYER_SELECTOR)) {
     if (!layerMatchesSelection(layer, selection)) continue;
     const record = resolveSceneLayer(layer);
+    if (record?.status !== 'registered') continue;
     const matrix = frames.getWorldMatrix(layer);
-    if (record && record.status === 'registered' && matrix) includeLayer(bounds, record, matrix);
+    if (matrix) includeLayer(bounds, record, matrix);
   }
   return bounds.bounds;
 }
@@ -96,26 +92,26 @@ function ownedElements(scene: HTMLElement, elements: Iterable<Element>): Element
 }
 
 function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame: PreciseMat4): void {
-  if (record.status === 'pending') return;
-  if (record.kind === 'marker') {
-    const data = getMarkerLayerRenderData(record.layer);
-    includeCachedLayerBounds(bounds, record.layer, {
+  const { layer, kind } = record;
+  if (kind === 'marker') {
+    const data = getMarkerLayerRenderData(layer);
+    includeCachedLayerBounds(bounds, layer, {
       data,
       frame,
       radius: 0,
       scan: target => includeInstances(target, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] })
     });
-  } else if (record.kind === 'label') {
-    const data = getLabelLayerRenderData(record.layer);
+  } else if (kind === 'label') {
+    const data = getLabelLayerRenderData(layer);
     if (data.ready && data.bytes) includePositions(bounds, { ...data, frame, stride: LABEL.stride, radius: 0 });
-  } else if (record.kind === 'point' || record.kind === 'line' || record.kind === 'triangle') {
+  } else if (kind === 'point' || kind === 'line' || kind === 'triangle') {
     includeStream(bounds, record, frame);
   } else includeMesh(bounds, record, frame);
 }
 
 function includeStream(
   bounds: BoundsAccumulator,
-  record: Extract<SceneLayerRecord, { kind: 'point' | 'line' | 'triangle' }>,
+  record: Extract<SceneLayerRecord, { kind: StreamSceneLayerKind }>,
   frame: PreciseMat4
 ): void {
   const data = getStreamingLayerRenderData(record.layer);
@@ -181,7 +177,7 @@ function includeCachedLayerBounds(
 }
 
 function streamRadius(
-  record: Extract<SceneLayerRecord, { kind: 'point' | 'line' | 'triangle' }>,
+  record: Extract<SceneLayerRecord, { kind: StreamSceneLayerKind }>,
   data: StreamingLayerRenderData
 ): number {
   if (record.kind === 'point') return pointRadius(record.layer);
@@ -195,9 +191,7 @@ function streamRadius(
 }
 
 function pointRadius(layer: HTMLElement): number {
-  if (Reflect.get(layer, 'sizeUnit') !== 'world') return 0;
-  const size: unknown = Reflect.get(layer, 'size');
-  return (typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : 3) / pointRadiusDivisor(layer);
+  return layerUnit(layer, 'sizeUnit') === 'world' ? layerNumber(layer, 'size', 3) / pointRadiusDivisor(layer) : 0;
 }
 
 function pointRadiusDivisor(layer: HTMLElement): number {
@@ -300,19 +294,15 @@ function readFloats(view: DataView, byteOffset: number, target: number[]): void 
   for (let index = 0; index < target.length; index++) target[index] = view.getFloat32(byteOffset + index * 4, true);
 }
 
-function includeMesh(bounds: BoundsAccumulator, record: SceneLayerRecord, frame: Matrix4): void {
-  const data = meshData(record);
-  if (!data?.ready) return;
+function includeMesh(
+  bounds: BoundsAccumulator,
+  { layer, kind }: Extract<SceneLayerRecord, { kind: MeshSceneLayerKind | 'heightfield' }>,
+  frame: Matrix4
+): void {
+  const data = readMeshLayerData(layer, kind);
+  if (!data.ready) return;
   const geometry = getMeshLocalBounds(data);
   if (!geometry) return;
   if (data.identityInstance) bounds.includeBox(geometry, frame);
-  else includeInstances(bounds, { data: getMarkerLayerRenderData(record.layer), geometry, frame });
-}
-
-function meshData(record: SceneLayerRecord): MeshRenderData | undefined {
-  if (record.kind === 'mesh') return getMeshRenderData(record.layer);
-  if (record.kind === 'body') return takeBodyLayerRenderData(record.layer);
-  if (record.kind === 'polygon') return takePolygonLayerRenderData(record.layer);
-  if (record.kind === 'heightfield') return getHeightfieldLayerRenderData(record.layer);
-  return undefined;
+  else includeInstances(bounds, { data: getMarkerLayerRenderData(layer), geometry, frame });
 }

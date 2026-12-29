@@ -210,13 +210,7 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
   }
 
   #updateSourceDiagnostic(active: boolean, message: string): void {
-    diagnosticReporterService.update({
-      active,
-      code: LAYER_SOURCE_INVALID,
-      element: this,
-      message,
-      severity: 'error'
-    });
+    diagnosticReporterService.update(this, LAYER_SOURCE_INVALID, { active, message });
   }
 }
 

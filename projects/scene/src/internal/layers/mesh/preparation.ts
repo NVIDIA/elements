@@ -1,57 +1,47 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { HeightfieldGrid } from '../heightfield/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { writeMarker } from '../../records/layouts/codecs.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import { mergeVersionedRangeSnapshots, type VersionedRangeSnapshot } from '../../structures/versioned-range-journal.js';
-import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
+import type { HeightfieldGrid } from '../heightfield/types.js';
+import { MESH_GEOMETRY_ATTRIBUTES, type MeshGeometryInput } from './geometry.js';
 import type { ProcessedMeshGeometry } from './processing.js';
+import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
 import type { MeshGeometryUpload } from './resources.js';
 
-export interface MeshGeometrySource {
-  readonly colors: Float32Array | null;
-  readonly indices: Uint32Array | null;
-  readonly normals: Float32Array | null;
-  readonly positions: Float32Array | null;
+export interface MeshGeometrySource extends MeshGeometryInput {
   readonly topologyVersion: number;
-  readonly uvs: Float32Array | null;
   readonly versions: MeshRenderData['geometryVersions'];
 }
 
-const GEOMETRY_ATTRIBUTES: readonly MeshGeometryAttribute[] = ['positions', 'normals', 'uvs', 'colors', 'indices'];
-
-export function meshSource(item: MeshRenderItem): MeshGeometrySource {
+export function meshSource(item: MeshRenderItem, geometry: MeshGeometryInput = item.data): MeshGeometrySource {
   return {
-    colors: item.data.colors,
-    indices: item.data.indices,
-    normals: item.data.normals,
-    positions: item.data.positions,
+    colors: geometry.colors,
+    indices: geometry.indices,
+    normals: geometry.normals,
+    positions: geometry.positions,
     topologyVersion: item.data.topologyVersion,
-    uvs: item.data.uvs,
-    versions: { ...item.data.geometryVersions }
-  };
-}
-
-export function meshSourceFromProcessed(item: MeshRenderItem, processed: ProcessedMeshGeometry): MeshGeometrySource {
-  return {
-    colors: processed.colors,
-    indices: processed.indices,
-    normals: processed.normals,
-    positions: processed.positions,
-    topologyVersion: item.data.topologyVersion,
-    uvs: processed.uvs,
+    uvs: geometry.uvs,
     versions: { ...item.data.geometryVersions }
   };
 }
 
 export function sameMeshGeometrySource(source: MeshGeometrySource, item: MeshRenderItem): boolean {
-  return sameMeshSources(source, meshSource(item));
+  return sameGeometryVersion(source, item.data, item.data.geometryVersions);
 }
 
 export function sameMeshSources(left: MeshGeometrySource, right: MeshGeometrySource): boolean {
+  return sameGeometryVersion(left, right, right.versions);
+}
+
+function sameGeometryVersion(
+  left: MeshGeometrySource,
+  right: MeshGeometryInput & { readonly topologyVersion: number },
+  versions: MeshRenderData['geometryVersions']
+): boolean {
   return (
     left.topologyVersion === right.topologyVersion &&
     left.positions === right.positions &&
@@ -59,7 +49,7 @@ export function sameMeshSources(left: MeshGeometrySource, right: MeshGeometrySou
     left.uvs === right.uvs &&
     left.colors === right.colors &&
     left.indices === right.indices &&
-    GEOMETRY_ATTRIBUTES.every(attribute => left.versions[attribute] === right.versions[attribute])
+    MESH_GEOMETRY_ATTRIBUTES.every(attribute => left.versions[attribute] === versions[attribute])
   );
 }
 
@@ -71,16 +61,10 @@ function meshPreparationWork(data: MeshRenderData): number {
   const vertexCount = (data.positions?.length ?? 0) / 3;
   const defaultColorWork = data.colors === null ? vertexCount * 4 : 0;
   if (data.normals !== null) return vertexCount + defaultColorWork;
-  const generatedVertexCount = data.indices?.length ?? vertexCount;
-  return vertexCount + defaultColorWork + generatedVertexCount * 4 + indexedAttributeWork(data);
-}
-
-function indexedAttributeWork(data: MeshRenderData): number {
-  const indexCount = data.indices?.length ?? 0;
-  if (indexCount === 0) return 0;
-  const uvWork = data.uvs === null ? 0 : indexCount * 2;
-  const colorWork = data.colors === null ? 0 : indexCount * 4;
-  return uvWork + colorWork;
+  const indexCount = data.indices?.length;
+  const generatedVertexCount = indexCount ?? vertexCount;
+  const attributeWidth = (data.uvs === null ? 0 : 2) + (data.colors === null ? 0 : 4);
+  return vertexCount + defaultColorWork + generatedVertexCount * 4 + (indexCount ?? 0) * attributeWidth;
 }
 
 export function heightfieldTopologyWorkIsBounded(source: HeightfieldMeshData): boolean {
@@ -106,7 +90,7 @@ export function retainGeometryUploadRanges(item: MeshRenderItem, previous?: Mesh
   if (!previous || previous.data.topologyVersion !== item.data.topologyVersion) return item;
   const ranges: MeshRenderData['geometryUploadRanges'][number][] = [];
   const geometryUploadBaseVersions: Partial<Record<MeshGeometryAttribute, number>> = {};
-  for (const attribute of GEOMETRY_ATTRIBUTES) {
+  for (const attribute of MESH_GEOMETRY_ATTRIBUTES) {
     const history = mergeVersionedRangeSnapshots(
       attributeHistory(previous.data, attribute),
       attributeHistory(item.data, attribute),

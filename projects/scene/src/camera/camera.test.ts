@@ -3,10 +3,11 @@
 
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { SceneCamera } from './camera.js';
 import { SCENE_CAMERA_PROPERTY_BEHAVIORS, sceneCameraController } from '../internal/composition/camera/behavior.js';
 import type { SceneCameraBehavior } from '../internal/composition/camera/configuration.js';
+import { SceneCamera } from './camera.js';
 import './define.js';
 
 describe(SceneCamera.metadata.tag, () => {
@@ -66,8 +67,8 @@ describe(SceneCamera.metadata.tag, () => {
         'offset.azimuth',
         'projection'
       ],
-      altitude: 40,
       kind: 'top',
+      offset: { distance: 40, polarAngle: 0, azimuth: 0 },
       projection: { mode: 'orthographic', frustumHeight: 40, near: 0.01, far: 10_000 },
       target: { position: [0, 0, 0], heading: 0 }
     });
@@ -83,13 +84,11 @@ describe(SceneCamera.metadata.tag, () => {
     camera.setAttribute('max-distance', '4');
     await elementIsStable(camera);
     expect(sceneCameraController.getContribution(camera)).toMatchObject({
-      distance: 4,
       maxDistance: 4,
       minDistance: 4,
-      polarAngle: 0.5,
+      offset: { distance: 4, polarAngle: 0.5, azimuth: 1 },
       projection: { mode: 'perspective', verticalFieldOfView: Math.PI / 4, near: 0.01, far: 10_000 },
-      target: { position: [0, 0, 0], heading: 0 },
-      azimuth: 1
+      target: { position: [0, 0, 0], heading: 0 }
     });
 
     camera.setAttribute('min-distance', 'invalid');
@@ -121,13 +120,11 @@ describe(SceneCamera.metadata.tag, () => {
     camera.removeAttribute('max-distance');
     await elementIsStable(camera);
     expect(sceneCameraController.getContribution(camera)).toMatchObject({
-      distance: 12,
       maxDistance: 200,
       minDistance: 0.5,
-      polarAngle: Math.PI / 4,
+      offset: { distance: 12, polarAngle: Math.PI / 4, azimuth: -Math.PI / 2 },
       projection: { mode: 'perspective', verticalFieldOfView: Math.PI / 4, near: 0.01, far: 10_000 },
-      target: { position: [0, 0, 0], heading: 0 },
-      azimuth: -Math.PI / 2
+      target: { position: [0, 0, 0], heading: 0 }
     });
   });
 
@@ -199,7 +196,7 @@ describe(SceneCamera.metadata.tag, () => {
     expect(sceneCameraController.getContribution(camera)).toBeNull();
     camera.altitude = 12;
     await elementIsStable(camera);
-    expect(sceneCameraController.getContribution(camera)).toMatchObject({ altitude: 12, kind: 'top' });
+    expect(sceneCameraController.getContribution(camera)).toMatchObject({ offset: { distance: 12 }, kind: 'top' });
   });
 
   it('separates top altitude and orthographic extent', async () => {
@@ -207,7 +204,7 @@ describe(SceneCamera.metadata.tag, () => {
     camera.altitude = 30;
     camera.frustumHeight = 24;
     expect(sceneCameraController.getContribution(camera)).toMatchObject({
-      altitude: 30,
+      offset: { distance: 30 },
       projection: { frustumHeight: 24, mode: 'orthographic' }
     });
 
@@ -215,7 +212,7 @@ describe(SceneCamera.metadata.tag, () => {
     camera.setAttribute('frustum-height', '12');
     await elementIsStable(camera);
     expect(sceneCameraController.getContribution(camera)).toMatchObject({
-      altitude: 80,
+      offset: { distance: 80 },
       projection: { frustumHeight: 12, mode: 'orthographic' }
     });
 
@@ -223,7 +220,7 @@ describe(SceneCamera.metadata.tag, () => {
     camera.removeAttribute('frustum-height');
     await elementIsStable(camera);
     expect(sceneCameraController.getContribution(camera)).toMatchObject({
-      altitude: 40,
+      offset: { distance: 40 },
       projection: { frustumHeight: 40, mode: 'orthographic' }
     });
 

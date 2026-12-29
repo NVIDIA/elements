@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { PreparedGridSampler, type GridInterpolation } from '../../math/grid-sampling.js';
-import type { Vec3 } from '../../math/types.js';
 import type { HeightfieldGrid } from './types.js';
 
 /** Adapts one validated, layer-owned grid snapshot without copying its samples. */
@@ -18,29 +17,9 @@ export function heightAt(sampler: PreparedGridSampler | null, x: number, y: numb
   return sampler?.heightAt(x, y);
 }
 
-/** Returns the analytic unit normal of the bilinear terrain surface at frame-local xy. */
-export function normalAt(sampler: PreparedGridSampler | null, x: number, y: number): Vec3 | undefined {
-  return sampler?.normalAt(x, y);
-}
-
-/** Returns terrain inclination in radians from horizontal at frame-local xy. */
-export function slopeAt(sampler: PreparedGridSampler | null, x: number, y: number): number | undefined {
-  return sampler?.slopeAt(x, y);
-}
-
 /** Returns the rendered triangle-surface elevation at frame-local xy. */
 export function surfaceHeightAt(sampler: PreparedGridSampler | null, x: number, y: number): number | undefined {
   return sampler?.heightAt(x, y, 'triangle');
-}
-
-/** Returns the unit normal of the rendered terrain triangle at frame-local xy. */
-export function surfaceNormalAt(sampler: PreparedGridSampler | null, x: number, y: number): Vec3 | undefined {
-  return sampler?.normalAt(x, y, 'triangle');
-}
-
-/** Returns rendered triangle inclination in radians from horizontal at frame-local xy. */
-export function surfaceSlopeAt(sampler: PreparedGridSampler | null, x: number, y: number): number | undefined {
-  return sampler?.slopeAt(x, y, 'triangle');
 }
 
 /** Copies xyz points and replaces each in-bounds z with terrain height plus lift. */

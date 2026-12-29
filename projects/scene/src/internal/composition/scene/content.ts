@@ -156,30 +156,26 @@ export class SceneContent {
   }
 
   compileRenderItems(frames = new FrameEvaluation(this.#host)): SceneRenderItem[] {
-    return this.#layerRecords.flatMap<SceneRenderItem>(record => {
-      if (record.status === 'pending' || !frames.isVisible(record.layer)) return [];
+    const items: SceneRenderItem[] = [];
+    for (const record of this.#layerRecords) {
+      if (record.status === 'pending' || !frames.isVisible(record.layer)) continue;
       const frameMatrix = frames.getWorldMatrix(record.layer);
-      if (!frameMatrix) return [];
+      if (!frameMatrix) continue;
       const item = createSceneLayerRenderItem(record, frameMatrix);
-      if (!item) return [];
-      return [withOpacity(item, frames.getOpacity(record.layer))];
-    });
+      if (item) items.push(withOpacity(item, frames.getOpacity(record.layer)));
+    }
+    return items;
   }
 
   #updateNamedFrames(): void {
-    updateFrameRegistry(this.#host, this.#frames.filter(isFrameStateRegistered), [
-      ...this.#frames,
-      ...this.#layerRecords.map(record => record.layer),
-      ...(this.#scoped
-        ? [...this.#host.querySelectorAll<HTMLElement>('nve-scene-camera')].filter(
-            camera => camera.closest('nve-scene') === this.#host
-          )
-        : [])
-    ]);
-    this.#resolveDependencies();
-  }
-
-  #resolveDependencies(): void {
+    const layers = this.#layerRecords.map(record => record.layer);
+    const referrers = [...this.#frames, ...layers];
+    if (this.#scoped) {
+      for (const camera of this.#host.querySelectorAll<HTMLElement>('nve-scene-camera')) {
+        if (camera.closest('nve-scene') === this.#host) referrers.push(camera);
+      }
+    }
+    updateFrameRegistry(this.#host, this.#frames.filter(isFrameStateRegistered), referrers);
     if (this.#joints.length) refreshSceneJoints(this.#host, this.#joints);
     resolveSceneFrameReferences(
       this.#host,

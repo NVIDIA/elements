@@ -6,15 +6,12 @@ import { readInBounds } from '../structures/dense-array.js';
 import type { RangeInterval } from '../structures/range-interval.js';
 import { planBufferUploads } from './buffer-upload-plan.js';
 import { planStoragePartitions, type StoragePartition } from './partition.js';
-import type { SceneGPUBuffer, SceneGPUBufferDescriptor, SceneGPUDevice, SceneGPUQueue } from './platform.js';
+import type { SceneGPUBuffer, SceneGPUBufferUploadDevice, SceneGPUDevice } from './platform.js';
 
 const BUFFER_COPY_DST = 0x08;
 const BUFFER_STORAGE = 0x80;
 
-export interface SharedInstanceBufferDevice extends SceneGPUDevice {
-  readonly queue: SceneGPUQueue & { writeBuffer(buffer: SceneGPUBuffer, offset: number, data: ArrayBufferView): void };
-  createBuffer(descriptor: SceneGPUBufferDescriptor): SceneGPUBuffer;
-}
+export type SharedInstanceBufferDevice = SceneGPUDevice & SceneGPUBufferUploadDevice;
 
 interface SharedInstanceBufferPartition extends StoragePartition {
   readonly buffer: SceneGPUBuffer;

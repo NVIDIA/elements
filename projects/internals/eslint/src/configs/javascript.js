@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
+import noNamespaceImports from '../local/no-namespace-imports.js';
 import noStyleElementCreation from '../local/no-style-element-creation.js';
 
 const source = ['src/**/*.js'];
@@ -20,8 +21,17 @@ const ignores = [
 const config = {
   files: [...source],
   ignores,
+  plugins: {
+    'local-javascript': {
+      rules: {
+        'no-namespace-imports': noNamespaceImports,
+        'no-style-element-creation': noStyleElementCreation
+      }
+    }
+  },
   rules: {
     ...js.configs.recommended.rules,
+    'local-javascript/no-namespace-imports': 'error',
     'no-unused-vars': ['error', { varsIgnorePattern: '^_|Demo|Test|T' }]
   }
 };
@@ -33,11 +43,6 @@ export const browserJavaScriptConfig = [
   },
   {
     ...config,
-    plugins: {
-      'local-javascript': {
-        rules: { 'no-style-element-creation': noStyleElementCreation }
-      }
-    },
     rules: {
       ...config.rules,
       'local-javascript/no-style-element-creation': 'error'

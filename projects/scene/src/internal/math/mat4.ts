@@ -6,17 +6,20 @@ import { normalizeQuaternionInto } from './quaternion.js';
 import type { Mat4, Mat4Components, Matrix4, PreciseMat4, Quaternion, Vec3 } from './types.js';
 
 const unitOrientation: Quaternion = [0, 0, 0, 1];
+const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as const;
 
-export function identityMat4(): Mat4 & Mat4Components {
-  const result = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+export function identityMat4(): Mat4 & Mat4Components;
+export function identityMat4(ArrayType: Float64ArrayConstructor): PreciseMat4 & Mat4Components;
+export function identityMat4(
+  ArrayType: Float32ArrayConstructor | Float64ArrayConstructor = Float32Array
+): Matrix4 & Mat4Components {
+  const result = new ArrayType(IDENTITY);
   assertMatrixDestination(result);
   return result;
 }
 
 export function identityPreciseMat4(): PreciseMat4 & Mat4Components {
-  const result = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  assertMatrixDestination(result);
-  return result;
+  return identityMat4(Float64Array);
 }
 
 export function composePreciseMat4(
@@ -96,8 +99,8 @@ export function multiplyMat4Into<T extends Matrix4>(left: Matrix4, right: Matrix
   return multiplyMat4ValuesInto(left, right, result);
 }
 
-// Fresh wrapper results cannot alias an input; keep their backing buffers unobserved for allocation elision.
-function multiplyMat4ValuesInto<T extends Matrix4>(left: Matrix4, right: Matrix4, result: T): T {
+/** The caller guarantees a 16-value destination without partial overlap with either input. */
+export function multiplyMat4ValuesInto<T extends Matrix4>(left: Matrix4, right: Matrix4, result: T): T {
   assertMat4(left);
   assertMat4(right);
 
@@ -174,31 +177,22 @@ export function writeMat4ToFloat32(target: Float32Array, matrix: Matrix4, offset
 
 /** Inverts a column-major matrix with partial pivoting and returns a finite Float64 result. */
 export function invertPreciseMat4(matrix: Matrix4): (PreciseMat4 & Mat4Components) | null {
-  const result = new Float64Array(16);
-  assertMatrixDestination(result);
-  return invertMat4Into(matrix, result);
-}
-
-function invertMat4Into<T extends Matrix4>(matrix: Matrix4, result: T): T | null {
-  if (!matrixIsValid(matrix)) return null;
+  try {
+    assertMat4(matrix);
+  } catch {
+    return null;
+  }
   const augmented = createAugmentedMatrix(matrix);
   for (let pivot = 0; pivot < 4; pivot += 1) {
     if (!reduceMatrixPivot(augmented, pivot)) return null;
   }
+  const result = new Float64Array(16);
+  assertMatrixDestination(result);
   for (let index = 0; index < 16; index += 1) {
     result[index] = readInBounds(augmented, (index % 4) * 8 + 4 + Math.floor(index / 4));
     if (!Number.isFinite(result[index])) return null;
   }
   return result;
-}
-
-function matrixIsValid(matrix: Matrix4): boolean {
-  try {
-    assertMat4(matrix);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function createAugmentedMatrix(matrix: Matrix4): Float64Array {
@@ -271,36 +265,29 @@ export function multiplyMat4Vec4(
   matrix: Matrix4,
   vector: readonly [number, number, number, number]
 ): [number, number, number, number] {
-  return [
-    readInBounds(matrix, 0) * vector[0] +
-      readInBounds(matrix, 4) * vector[1] +
-      readInBounds(matrix, 8) * vector[2] +
-      readInBounds(matrix, 12) * vector[3],
-    readInBounds(matrix, 1) * vector[0] +
-      readInBounds(matrix, 5) * vector[1] +
-      readInBounds(matrix, 9) * vector[2] +
-      readInBounds(matrix, 13) * vector[3],
-    readInBounds(matrix, 2) * vector[0] +
-      readInBounds(matrix, 6) * vector[1] +
-      readInBounds(matrix, 10) * vector[2] +
-      readInBounds(matrix, 14) * vector[3],
-    readInBounds(matrix, 3) * vector[0] +
-      readInBounds(matrix, 7) * vector[1] +
-      readInBounds(matrix, 11) * vector[2] +
-      readInBounds(matrix, 15) * vector[3]
-  ];
+  const [x, y, z, w] = vector;
+  const product: [number, number, number, number] = [0, 0, 0, 0];
+  for (let row = 0; row < product.length; row += 1) {
+    product[row] =
+      readInBounds(matrix, row) * x +
+      readInBounds(matrix, row + 4) * y +
+      readInBounds(matrix, row + 8) * z +
+      readInBounds(matrix, row + 12) * w;
+  }
+  return product;
 }
 
 function assertMatrixDestination(matrix: Matrix4): asserts matrix is Matrix4 & Mat4Components {
   if (matrix.length !== 16) throw new RangeError('Matrix destination must contain 16 values.');
 }
 
-export function assertMat4(matrix: Matrix4): asserts matrix is Matrix4 & Mat4Components {
-  if (matrix.length !== 16) {
-    throw new RangeError('Matrix must contain 16 finite values.');
-  }
-  for (let index = 0; index < 16; index += 1) {
-    if (!Number.isFinite(matrix[index])) throw new RangeError('Matrix must contain 16 finite values.');
+export function assertMat4(
+  matrix: Matrix4,
+  message = 'Matrix must contain 16 finite values.'
+): asserts matrix is Matrix4 & Mat4Components {
+  if (matrix.length !== 16) throw new RangeError(message);
+  for (let index = 0; index < 16; index++) {
+    if (!Number.isFinite(matrix[index])) throw new RangeError(message);
   }
 }
 

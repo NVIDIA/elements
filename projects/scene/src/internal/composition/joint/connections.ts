@@ -1,28 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getElementName, getNameScope, getScopedFrameName } from '../frame/registry.js';
-import { setFrameConstraint } from '../frame/constraints.js';
 import { JOINT_CONNECTION } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-
-type ConnectionFailure =
-  | 'missing-parent'
-  | 'missing-child'
-  | 'ambiguous-parent'
-  | 'ambiguous-child'
-  | 'invalid-parent'
-  | 'invalid-child'
-  | 'same-body'
-  | 'multiple-incoming'
-  | 'child-frame-override'
-  | 'cycle';
+import { setFrameConstraint } from '../frame/constraints.js';
+import { getElementName, getNameScope, getScopedFrameName } from '../frame/registry.js';
 
 interface Connection {
   readonly joint: HTMLElement;
   readonly parent: HTMLElement | undefined;
   readonly child: HTMLElement | undefined;
-  readonly reason: ConnectionFailure | null;
+  readonly message: string | null;
 }
 
 interface Connections {
@@ -38,14 +26,13 @@ export function captureJointConnections(scene: HTMLElement, frames: readonly HTM
     .filter(frame => frame.localName === 'nve-scene-joint')
     .map(joint => {
       const connection = captureConnection(scene, joint);
-      const { parent, child, reason } = connection;
-      const valid = reason === null;
-      parents.set(joint, valid && parent ? parent : null);
+      const { parent, child, message } = connection;
+      parents.set(joint, message === null && parent ? parent : null);
       if (child) {
         const joints = incoming.get(child) ?? [];
         joints.push(joint);
         incoming.set(child, joints);
-        parents.set(child, valid ? joint : null);
+        parents.set(child, message === null ? joint : null);
       } else {
         for (const body of unresolvedChildren(scene, joint, frames)) parents.set(body, null);
       }
@@ -65,8 +52,8 @@ function captureConnection(scene: HTMLElement, joint: HTMLElement): Connection {
   const childTarget = bodyTarget(scene, joint, 'child');
   const parent = parentTarget.body;
   const child = childTarget.body;
-  const reason = parentTarget.reason ?? childTarget.reason ?? connectionFailure(parent, child);
-  return { joint, parent, child, reason };
+  const message = parentTarget.error ?? childTarget.error ?? connectionFailure(parent, child);
+  return { joint, parent, child, message };
 }
 
 /** Ambiguous child names must suppress their candidate bodies instead of placing them at the root. */
@@ -80,52 +67,39 @@ function unresolvedChildren(scene: HTMLElement, joint: HTMLElement, frames: read
   );
 }
 
-function connectionFailure(parent: HTMLElement | undefined, child: HTMLElement | undefined): ConnectionFailure | null {
-  if (parent === child) return 'same-body';
+function connectionFailure(parent: HTMLElement | undefined, child: HTMLElement | undefined): string | null {
+  if (parent === child) return 'A joint must connect two distinct bodies.';
   const frame: unknown = child ? Reflect.get(child, 'frame') : null;
-  const override = typeof frame === 'string' && frame.trim().length > 0;
-  return override ? 'child-frame-override' : null;
+  return typeof frame === 'string' && frame.trim() ? 'A joint child body cannot also declare a frame reference.' : null;
 }
 
-function bodyTarget(
-  scene: HTMLElement,
-  joint: HTMLElement,
-  property: 'parent' | 'child'
-): { readonly body?: HTMLElement; readonly reason: ConnectionFailure | null } {
-  const name: unknown = Reflect.get(joint, property);
-  if (typeof name !== 'string' || !name.trim()) return { reason: `missing-${property}` };
-  if (name.includes('/')) return { reason: `invalid-${property}` };
-  const body = getScopedFrameName(scene, name.trim(), joint);
-  if (body === null) return { reason: `ambiguous-${property}` };
-  if (!body) return { reason: `missing-${property}` };
-  return body.localName === 'nve-scene-body' && body.closest('nve-scene') === scene
-    ? { body, reason: null }
-    : { reason: `invalid-${property}` };
+type BodyTarget =
+  | { readonly body: HTMLElement; readonly error?: never }
+  | { readonly body?: never; readonly error: string };
+
+function bodyTarget(scene: HTMLElement, joint: HTMLElement, property: 'parent' | 'child'): BodyTarget {
+  const value: unknown = Reflect.get(joint, property);
+  const name = typeof value === 'string' ? value.trim() : '';
+  const qualified = name.includes('/');
+  const body = name && !qualified ? getScopedFrameName(scene, name, joint) : undefined;
+  if (body === null) return { error: `The ${property} name identifies more than one frame in this joint scope.` };
+  if (qualified || (body && (body.localName !== 'nve-scene-body' || body.closest('nve-scene') !== scene))) {
+    return { error: `The ${property} must name a body directly in this joint scope without a qualified path.` };
+  }
+  return body ? { body } : { error: `The ${property} name must identify a body in this joint scope.` };
 }
 
 function connectionMessage(
-  connection: Connection,
+  { message, joint, parent, child }: Connection,
   capturedParents: ReadonlyMap<HTMLElement, HTMLElement | null>,
   parents: ReadonlyMap<HTMLElement, HTMLElement | null>
 ): string | null {
-  if (connection.reason) return failureMessages[connection.reason];
-  const { joint, parent, child } = connection;
-  if (capturedParents.get(joint) === null) return failureMessages['multiple-incoming'];
-  return !child || parents.get(joint) !== parent || parents.get(child) !== joint ? failureMessages.cycle : null;
+  if (message) return message;
+  if (capturedParents.get(joint) === null) return 'The child body has more than one incoming joint.';
+  return !child || parents.get(joint) !== parent || parents.get(child) !== joint
+    ? 'The joint connection belongs to a frame cycle.'
+    : null;
 }
-
-const failureMessages: Record<ConnectionFailure, string> = {
-  'missing-parent': 'The parent name must identify a body in this joint scope.',
-  'missing-child': 'The child name must identify a body in this joint scope.',
-  'ambiguous-parent': 'The parent name identifies more than one frame in this joint scope.',
-  'ambiguous-child': 'The child name identifies more than one frame in this joint scope.',
-  'invalid-parent': 'The parent must name a body directly in this joint scope without a qualified path.',
-  'invalid-child': 'The child must name a body directly in this joint scope without a qualified path.',
-  'same-body': 'A joint must connect two distinct bodies.',
-  'multiple-incoming': 'The child body has more than one incoming joint.',
-  'child-frame-override': 'A joint child body cannot also declare a frame reference.',
-  cycle: 'The joint connection belongs to a frame cycle.'
-};
 
 /** Reports topology failures after cycle rejection, before any render snapshot can use the graph. */
 export function reportJointConnections(
@@ -137,12 +111,6 @@ export function reportJointConnections(
     const message = connectionMessage(connection, connections.parents, parents);
     const active = message !== null;
     setFrameConstraint(joint, JOINT_CONNECTION, !active);
-    diagnosticReporterService.update({
-      element: joint,
-      code: JOINT_CONNECTION,
-      active,
-      severity: 'error',
-      message: message ?? ''
-    });
+    diagnosticReporterService.update(joint, JOINT_CONNECTION, { active, message: message ?? '' });
   }
 }

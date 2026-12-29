@@ -15,6 +15,7 @@ import noDeepClassInheritance from '../local/no-deep-class-inheritance.js';
 import noInternalExternalImports from '../local/no-internal-external-imports.js';
 import noItEach from '../local/no-it-each.js';
 import noJsdocImplementationValues from '../local/no-jsdoc-implementation-values.js';
+import noNamespaceImports from '../local/no-namespace-imports.js';
 import noStyleElementCreation from '../local/no-style-element-creation.js';
 import requireElementStable from '../local/require-element-stable.js';
 import requireFixtureCleanup from '../local/require-fixture-cleanup.js';
@@ -68,6 +69,7 @@ const config = {
         'no-dead-code': deadCode,
         'no-deep-class-inheritance': noDeepClassInheritance,
         'no-internal-external-imports': noInternalExternalImports,
+        'no-namespace-imports': noNamespaceImports,
         'no-style-element-creation': noStyleElementCreation,
         'no-it-each': noItEach,
         'no-jsdoc-implementation-values': noJsdocImplementationValues,
@@ -90,6 +92,7 @@ const config = {
     ...Object.assign({}, ...tseslint.configs.strictTypeChecked.map(c => c.rules)),
     complexity: ['error', { max: 10 }], // https://en.wikipedia.org/wiki/Cyclomatic_complexity
     eqeqeq: 'error',
+    'local-typescript/no-namespace-imports': 'error',
     'no-restricted-syntax': [
       'error',
       {

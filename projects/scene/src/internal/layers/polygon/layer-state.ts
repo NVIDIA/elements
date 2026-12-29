@@ -7,6 +7,7 @@ import type { RGBA } from '../../color/types.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { POLYGON_GEOMETRY } from '../../diagnostics/errors.js';
 import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { Registration } from '../../structures/registration.js';
 import { getLayerCount, getLayerInstances, getLayerShading } from '../markers/layer-state.js';
 import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
 import { compilePolygon, type CompiledPolygon } from './compile.js';
@@ -19,7 +20,7 @@ interface PolygonState {
   version: number;
 }
 
-const states = new WeakMap<HTMLElement, PolygonState>();
+const states = new Registration<HTMLElement, PolygonState>('Element is not a registered scene polygon.');
 
 export function registerPolygonLayer(layer: HTMLElement, color: RGBA): void {
   states.set(layer, {
@@ -33,7 +34,7 @@ export function registerPolygonLayer(layer: HTMLElement, color: RGBA): void {
 
 /** Snapshot and compile one geometry assignment before returning to author code. */
 export function setPolygonLayerGeometry(layer: HTMLElement, value: unknown): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   const previous = state.compiled;
   state.version += 1;
   if (value === null || value === undefined) {
@@ -49,18 +50,15 @@ export function setPolygonLayerGeometry(layer: HTMLElement, value: unknown): voi
     }
   }
   if (!sameTopology(previous, state.compiled)) state.topologyVersion += 1;
-  diagnosticReporterService.update({
+  diagnosticReporterService.update(layer, POLYGON_GEOMETRY, {
     active: state.geometryError,
-    code: POLYGON_GEOMETRY,
-    element: layer,
-    message: 'Polygon geometry is invalid.',
-    severity: 'error'
+    message: 'Polygon geometry is invalid.'
   });
   notifyOwningScene(layer);
 }
 
 export function setPolygonLayerColor(layer: HTMLElement, color: RGBA): void {
-  const state = getState(layer);
+  const state = states.require(layer);
   if (sameRGBA(state.color, color)) return;
   state.color = color;
   state.version += 1;
@@ -72,7 +70,7 @@ export function isPolygonLayerRegistered(layer: HTMLElement): boolean {
 }
 
 export function takePolygonLayerRenderData(layer: HTMLElement): MeshRenderData {
-  const state = getState(layer);
+  const state = states.require(layer);
   const compiled = state.compiled;
   const markerSource = getLayerInstances(layer);
   const markerCount = getLayerCount(layer);
@@ -99,10 +97,4 @@ function sameTopology(previous: CompiledPolygon | null, next: CompiledPolygon | 
   if (previous === null || next === null || previous.positions.length !== next.positions.length) return false;
   if (previous.indices.length !== next.indices.length) return false;
   return previous.indices.every((index, offset) => index === next.indices[offset]);
-}
-
-function getState(layer: HTMLElement): PolygonState {
-  const state = states.get(layer);
-  if (!state) throw new TypeError('Element is not a registered scene polygon.');
-  return state;
 }

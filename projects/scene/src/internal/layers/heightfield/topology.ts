@@ -3,22 +3,14 @@
 
 import { assertChunkSize, visitChunks } from '../../algorithms/chunk-traversal.js';
 import {
-  runPreparation,
-  runPreparationSync,
   PREPARATION_CHUNK_SIZE,
-  type PreparationContext
+  type PreparationContext,
+  runPreparation,
+  runPreparationSync
 } from '../../rendering/preparation.js';
 import type { HeightfieldGrid } from './types.js';
 
-export interface HeightfieldTopology {
-  readonly columns: number;
-  readonly rows: number;
-  readonly spacing: number;
-}
-
-export function getHeightfieldTopology(grid: HeightfieldGrid): HeightfieldTopology {
-  return { columns: grid.columns, rows: grid.rows, spacing: grid.spacing };
-}
+type HeightfieldTopology = Pick<HeightfieldGrid, 'columns' | 'rows' | 'spacing'>;
 
 export function hasSameHeightfieldTopology(
   left: HeightfieldTopology | null | undefined,

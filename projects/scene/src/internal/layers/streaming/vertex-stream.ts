@@ -1,33 +1,30 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID, TRIANGLES_COUNT } from '../../diagnostics/errors.js';
+import { TRIANGLES_COUNT } from '../../diagnostics/errors.js';
 import { POINT } from '../../records/layouts/built-ins.js';
 import { getFieldOffset, type FieldSpec, type LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import type { WriteDeferredRecords } from '../../records/packed-record-buffer.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
+import { createRecordRangeValidator, type PackedSourcePublication } from '../../records/packed-source-publication.js';
 import {
-  capturePackedPublication,
-  createRecordRangeValidator,
-  type PackedSourcePublication
-} from '../../records/packed-source-publication.js';
-import { assertCommitRange, getArrayBufferViewBytes } from '../../records/storage.js';
-import { CopyOnWriteBytes } from '../../structures/copy-on-write-bytes.js';
-import { FlagPrefixIndex } from '../../structures/flag-prefix-index.js';
-import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
+  getArrayBufferViewBytes,
+  INVALID_RECORD,
+  RecordStorage,
+  type RecordIssue,
+  type PreparedRecords
+} from '../../records/storage.js';
+import type { RangeInterval } from '../../structures/range-set.js';
 
-export type VertexStreamIssue = typeof LAYOUT_STRIDE_MISMATCH | typeof LAYOUT_VALUE_INVALID | typeof TRIANGLES_COUNT;
+export type VertexStreamIssue = RecordIssue | typeof TRIANGLES_COUNT;
 
 export interface PlanarPoints {
   readonly xyz: Float32Array;
   readonly rgba: Uint8Array;
 }
 
-export interface PreparedVertexSnapshot {
-  readonly bytes: Uint8Array;
+export interface PreparedVertexSnapshot extends PreparedRecords {
   readonly layoutName: string;
-  readonly structuralIssues: ReadonlySet<VertexStreamIssue>;
-  readonly summary: FlagPrefixIndex;
 }
 
 export interface VertexStreamRenderData {
@@ -49,15 +46,8 @@ interface PlanarSnapshot {
   readonly count: number;
 }
 
-interface VertexStreamStatus {
-  readonly issues: ReadonlySet<VertexStreamIssue>;
-  readonly opaque: boolean;
-  readonly ready: boolean;
-  readonly transparent: boolean;
-  readonly version: number;
-}
+type VertexStreamStatus = Pick<VertexStreamRenderData, 'issues' | 'opaque' | 'ready' | 'transparent' | 'version'>;
 
-const INVALID_RECORD = 1;
 const TRANSPARENT_RECORD = 2;
 const OPAQUE_RECORD = 4;
 const PACKED_POSITION_COLOR_STRIDE = POINT.stride;
@@ -80,33 +70,13 @@ function getPositionWidth(position: Readonly<FieldSpec> | undefined): number {
   return position.type === 'f32x3' ? 3 : position.type === 'f32x2' ? 2 : 1;
 }
 
-// eslint-disable-next-line max-params -- @hotpath The default scan takes scalar layout fields and skips custom callbacks in the record loop.
-function validateDefaultRecords(
-  start: number,
-  count: number,
-  bytes: Uint8Array,
-  records: DataView,
-  summary: FlagPrefixIndex,
-  stride: number,
-  positionOffset: number,
-  positionWidth: number,
-  colorOffset: number | undefined
-): void {
-  const end = start + count;
-  for (let index = start; index < end; index += 1) {
-    const byteOffset = index * stride;
-    let invalid = false;
-    for (let component = 0; component < positionWidth; component += 1) {
-      if (!Number.isFinite(records.getFloat32(byteOffset + positionOffset + component * 4, true))) {
-        invalid = true;
-        break;
-      }
-    }
-    const alpha = readRecordAlpha(bytes, byteOffset, colorOffset);
-    const flags =
-      (invalid ? INVALID_RECORD : 0) | (alpha < 255 ? TRANSPARENT_RECORD : 0) | (alpha === 255 ? OPAQUE_RECORD : 0);
-    summary.updateFlagsBatched(index, flags);
-  }
+type RecordTest = (records: DataView, byteOffset: number) => boolean;
+
+interface VertexRules {
+  readonly opaqueRecord?: RecordTest;
+  readonly transparentRecord?: RecordTest;
+  readonly validateRecord?: RecordTest;
+  readonly requireCountMultipleOf?: number;
 }
 
 /**
@@ -116,54 +86,35 @@ function validateDefaultRecords(
  * for GPU upload always belong to this object, so producers can safely reuse
  * or mutate its source after replace/commit.
  */
-export class VertexStreamBuffer {
+export class VertexStreamBuffer extends RecordStorage {
   readonly layout: LayoutDescriptor;
-  readonly opaqueRecord: ((records: DataView, byteOffset: number) => boolean) | undefined;
-  readonly requireCountMultipleOf: number | undefined;
-  readonly transparentRecord: ((records: DataView, byteOffset: number) => boolean) | undefined;
-  readonly validateRecord: ((records: DataView, byteOffset: number) => boolean) | undefined;
-  readonly #usePackedPositionColorScan: boolean;
+  readonly #rules: VertexRules;
+  readonly #positionOffset: number;
+  readonly #positionWidth: number;
+  readonly #colorOffset?: number;
+  readonly #positionColorFloatStride: number;
 
-  readonly #dirtyRanges = new RangeSet();
-  #source: ArrayBufferView | null = null;
   #planes?: PlanarSnapshot;
   #sparePlanes?: Uint8Array;
-  #sourceCount: number | undefined;
   #status?: VertexStreamStatus;
-  readonly #structuralIssues = new Set<VertexStreamIssue>();
-  #summary = new FlagPrefixIndex(3);
-  #summaryShared = false;
-  readonly #storage = new CopyOnWriteBytes();
   #count: number | undefined;
-  #version = 0;
 
-  get #ownedBytes(): Uint8Array | null {
-    return this.#planes?.bytes ?? this.#storage.bytes;
+  protected override get ownedBytes(): Uint8Array | null {
+    return this.#planes?.bytes ?? this.storage.bytes;
   }
 
   get #ownedFloats(): Float32Array | null {
-    return this.#usePackedPositionColorScan ? this.#storage.float32 : null;
+    return this.#positionColorFloatStride ? this.storage.float32 : null;
   }
 
-  get #ownedView(): DataView | null {
-    return this.#storage.dataView;
-  }
-
-  constructor(
-    layout: LayoutDescriptor,
-    options: {
-      requireCountMultipleOf?: number;
-      opaqueRecord?: (records: DataView, byteOffset: number) => boolean;
-      transparentRecord?: (records: DataView, byteOffset: number) => boolean;
-      validateRecord?: (records: DataView, byteOffset: number) => boolean;
-    } = {}
-  ) {
+  constructor(layout: LayoutDescriptor, options: VertexRules = {}) {
+    super(layout.stride, 3, 'streamed');
     this.layout = layout;
-    this.opaqueRecord = options.opaqueRecord;
-    this.requireCountMultipleOf = options.requireCountMultipleOf;
-    this.transparentRecord = options.transparentRecord;
-    this.validateRecord = options.validateRecord;
-    this.#usePackedPositionColorScan = usesPackedPositionColorScan(layout, options);
+    this.#rules = { ...options };
+    this.#positionOffset = layout.fields.position?.offset ?? 0;
+    this.#positionWidth = getPositionWidth(layout.fields.position);
+    this.#colorOffset = layout.fields.color?.offset;
+    this.#positionColorFloatStride = getPositionColorFloatStride(layout, options);
     if (
       options.requireCountMultipleOf !== undefined &&
       (!Number.isInteger(options.requireCountMultipleOf) || options.requireCountMultipleOf < 1)
@@ -172,20 +123,12 @@ export class VertexStreamBuffer {
     }
   }
 
-  get source(): ArrayBufferView | null {
-    return this.#source;
-  }
-
   get count(): number | undefined {
     return this.#count;
   }
 
-  get capacity(): number {
-    return (this.#ownedBytes?.byteLength ?? 0) / this.layout.stride;
-  }
-
-  get effectiveCount(): number {
-    const sourceCount = this.#sourceCount ?? this.capacity;
+  override get effectiveCount(): number {
+    const sourceCount = super.effectiveCount;
     return Math.min(this.#count ?? sourceCount, sourceCount);
   }
 
@@ -203,73 +146,29 @@ export class VertexStreamBuffer {
 
   replace(source: ArrayBufferView | null, sourceCount?: number): void {
     assertSource(source);
-    this.#source = source;
-    this.#sourceCount = undefined;
-    this.#resetValidation();
-    this.#version += 1;
-    if (source === null) {
-      this.#clearOwnedSource(0);
-      return;
-    }
-    if (!this.#hasValidStride(source)) {
-      return;
-    }
-    this.#replaceValidSource(source, sourceCount);
+    this.#replace(source, sourceCount);
   }
 
-  /** Shares validated immutable bytes and indexes until this buffer changes. */
-  replacePrepared(source: ArrayBufferView, sourceCount: number | undefined, prepared: PreparedVertexSnapshot): void {
+  replacePrepared(source: ArrayBufferView, prepared: PreparedVertexSnapshot, sourceCount?: number): void {
     if (source.byteLength !== prepared.bytes.byteLength || this.layout.name !== prepared.layoutName) {
       this.replace(source, sourceCount);
       return;
     }
-    this.#source = source;
-    this.#sourceCount = undefined;
-    this.#resetValidation();
-    this.#version += 1;
-    this.#copyPreparedData(prepared);
-    this.setSourceCount(sourceCount);
-    this.#resetCountIfOutOfBounds(this.capacity);
-    this.#dirtyRanges.add(0, prepared.bytes.byteLength);
+    this.#replace(source, sourceCount, prepared);
   }
 
-  /** Captures immutable validated bytes for reuse by compatible layer buffers. */
+  #replace(source: ArrayBufferView | null, sourceCount?: number, prepared?: PreparedVertexSnapshot): void {
+    // A detached producer can still request its last generation through a packed view.
+    this.#planes = undefined;
+    this.#sparePlanes = undefined;
+    this.replaceRecords(source, sourceCount, prepared);
+    if (this.#count !== undefined && this.#count > this.capacity) this.setCount(undefined);
+  }
+
   createPreparedSnapshot(): PreparedVertexSnapshot | null {
     if (this.#planes) return null;
-    const bytes = this.#storage.captureSnapshot();
-    if (!bytes) return null;
-    this.#summaryShared = true;
-    return {
-      bytes,
-      layoutName: this.layout.name,
-      structuralIssues: new Set(this.#structuralIssues),
-      summary: this.#summary
-    };
-  }
-
-  #copyPreparedData(prepared: PreparedVertexSnapshot): void {
-    this.#storage.adopt(prepared.bytes);
-    this.#summary = prepared.summary;
-    this.#summaryShared = true;
-    for (const issue of prepared.structuralIssues) this.#structuralIssues.add(issue);
-  }
-
-  #replaceValidSource(source: ArrayBufferView, sourceCount: number | undefined): void {
-    const reusedStorage = this.#copySourceBytes(getArrayBufferViewBytes(source));
-    if (reusedStorage && !this.#usePackedPositionColorScan) {
-      this.#validateRecordRange(0, this.capacity);
-    } else {
-      this.#summary.reset(this.capacity);
-      this.#validateAllRecords();
-    }
-    this.setSourceCount(sourceCount);
-    this.#resetCountIfOutOfBounds(this.capacity);
-    this.#dirtyRanges.add(0, this.#ownedBytes?.byteLength ?? 0);
-  }
-
-  #copySourceBytes(sourceBytes: Uint8Array): boolean {
-    this.#replaceSharedSummary();
-    return this.#storage.replace(sourceBytes);
+    const records = this.captureRecords();
+    return records && { ...records, layoutName: this.layout.name };
   }
 
   setCount(value: number | undefined): void {
@@ -278,72 +177,49 @@ export class VertexStreamBuffer {
     }
     if (this.#count !== value) {
       this.#count = value;
-      this.#version += 1;
+      this.version += 1;
     }
   }
 
-  setSourceCount(value: number | undefined): void {
-    if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > this.capacity)) {
-      throw new RangeError('The streamed source count must be a nonnegative integer within capacity.');
-    }
-    if (this.#sourceCount !== value) {
-      this.#sourceCount = value;
-      this.#version += 1;
-    }
-  }
-
-  /** Commit a range after the producer mutates its source in place. */
-  commit(start = 0, count?: number): void {
-    if (this.#source === null) {
-      return;
-    }
-    assertCommitRange(start, count, this.capacity);
-    const resolvedCount = count ?? this.capacity - start;
-    if (resolvedCount > 0) this.#commitRange(this.#source, { start, count: resolvedCount });
-  }
-
-  #commitRange(
+  protected commitRange(
     source: ArrayBufferView,
     range: RecordPublicationRange,
     options: { validatedPasses?: number; replacesActivePrefix?: boolean } = {}
   ): void {
-    const { start, count } = range;
+    const { count } = range;
     const { validatedPasses, replacesActivePrefix } = options;
-    const ownedBytes = this.#ensureMutableState();
+    const ownedBytes = this.writable();
     if (!ownedBytes) return;
     if (this.#planes) {
       const retainedCount = count === this.capacity || replacesActivePrefix ? 0 : this.#planes.count;
       this.#leavePlanarLayout(ownedBytes, retainedCount);
     }
-    const offset = start * this.layout.stride;
-    const size = count * this.layout.stride;
-    ownedBytes.set(new Uint8Array(source.buffer, source.byteOffset + offset, size), offset);
-    if (validatedPasses === undefined) this.#validateRecordRange(start, count);
+    this.copyRecords(source, ownedBytes, range);
+    if (validatedPasses === undefined) this.#validateRecordRange(range);
     else this.#commitPackedPasses(ownedBytes, range, validatedPasses);
-    this.#dirtyRanges.add(offset, size);
-    this.#version += 1;
+    this.version += 1;
   }
 
   #leavePlanarLayout(ownedBytes: Uint8Array, retainedCount: number): void {
     const snapshot = this.#planes;
     if (!snapshot) return;
     this.#planes = undefined;
-    this.#dirtyRanges.clear();
+    this.dirtyRanges.clear();
     // Count growth always recaptures the newly exposed records from the producer.
     if (retainedCount === 0) return;
     packSnapshot(ownedBytes, snapshot.bytes, { start: 0, count: retainedCount });
-    this.#dirtyRanges.add(0, retainedCount * POINT.stride);
+    this.dirtyRanges.add(0, retainedCount * POINT.stride);
   }
 
   #commitPackedPasses(bytes: Uint8Array, { start, count }: RecordPublicationRange, passes: number): void {
     if (count === this.capacity && passes !== (OPAQUE_RECORD | TRANSPARENT_RECORD)) {
-      this.#summary.finishInitialFlags(passes);
+      this.summary.finishInitialFlags(passes);
       return;
     }
     const end = start + count;
     for (let index = start; index < end; index += 1) {
       const alpha = bytes[index * PACKED_POSITION_COLOR_STRIDE + PACKED_COLOR_ALPHA_OFFSET];
-      this.#summary.updateFlagsBatched(index, alpha === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD);
+      this.summary.updateFlagsBatched(index, alpha === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD);
     }
   }
 
@@ -381,17 +257,17 @@ export class VertexStreamBuffer {
   #commitPlanes(snapshot: PlanarSnapshot, flags: number): WriteDeferredRecords {
     const { bytes, count } = snapshot;
     this.#planes = snapshot;
-    this.#replaceSharedSummary();
+    this.detachIndexes();
     // Growth validates newly exposed records before their flags affect rendering.
-    this.#summary.finishInitialFlags(flags);
-    this.#dirtyRanges.clear();
+    this.summary.finishInitialFlags(flags);
+    this.dirtyRanges.clear();
     if (count * POINT.stride === bytes.byteLength) {
-      this.#dirtyRanges.add(0, bytes.byteLength);
+      this.dirtyRanges.add(0, bytes.byteLength);
     } else {
-      this.#dirtyRanges.add(0, count * 12);
-      this.#dirtyRanges.add(getPlanarColorOffset(bytes), count * 4);
+      this.dirtyRanges.add(0, count * 12);
+      this.dirtyRanges.add(getPlanarColorOffset(bytes), count * 4);
     }
-    this.#version += 1;
+    this.version += 1;
     return (target, range) => packSnapshot(target, bytes, range);
   }
 
@@ -409,321 +285,189 @@ export class VertexStreamBuffer {
   }
 
   capturePlanar(source: Uint8Array, planar: PlanarPoints, count: number): boolean {
-    if (source.byteLength !== this.capacity * POINT.stride || source !== this.#source) return false;
+    if (source.byteLength !== this.capacity * POINT.stride || source !== this.source) return false;
     const passes = packPlanarPoints(source, planar, count);
     if (passes & INVALID_RECORD) return false;
     if (count > 0)
-      this.#commitRange(source, { start: 0, count }, { validatedPasses: passes, replacesActivePrefix: true });
+      this.commitRange(source, { start: 0, count }, { validatedPasses: passes, replacesActivePrefix: true });
     return true;
   }
 
   /** Validates only published records and uses retained flags for the rest of the candidate. */
   capturePublication(source: Uint8Array, publication: PackedSourcePublication): boolean {
     const { activeCount } = publication.resolved;
-    if (this.#structuralIssues.size !== 0) return false;
-    if (this.requireCountMultipleOf !== undefined && activeCount % this.requireCountMultipleOf !== 0) return false;
+    if (this.#rules.requireCountMultipleOf !== undefined && activeCount % this.#rules.requireCountMultipleOf !== 0)
+      return false;
     // Reuse validation only when the producer cannot change the bytes between scan and copy.
-    const packed = this.#usePackedPositionColorScan && source === this.#source && source.buffer instanceof ArrayBuffer;
+    const packed =
+      this.#positionColorFloatStride === PACKED_POSITION_COLOR_STRIDE / Float32Array.BYTES_PER_ELEMENT &&
+      source === this.source &&
+      source.buffer instanceof ArrayBuffer;
     let passes = 0;
-    return capturePackedPublication({
-      capacity: this.capacity,
-      commit: ranges => {
-        for (const range of ranges) {
-          if (packed && range.start + range.count <= activeCount)
-            this.#commitRange(source, range, { validatedPasses: passes });
-          else this.commit(range.start, range.count);
-        }
-      },
-      invalidFlag: INVALID_RECORD,
+    const ranges = this.validatedRanges(
+      source,
       publication,
-      rangeIsValid: packed
+      packed
         ? (view, start, end) => {
             passes |= scanPackedPasses(view, start, end);
             return (passes & INVALID_RECORD) === 0;
           }
-        : createRecordRangeValidator(this.layout.stride, (view, offset) => !this.#recordIsInvalidIn(view, offset)),
-      source,
-      stride: this.layout.stride,
-      summary: this.#summary
-    });
-  }
-
-  getUploadBytes(): Uint8Array | null {
-    return this.ready ? this.#ownedBytes : null;
-  }
-
-  takeUploadRanges(): RangeInterval[] {
-    if (!this.ready) {
-      return [];
+        : createRecordRangeValidator(this.layout.stride, (view, offset) => !this.#recordIsInvalidIn(view, offset))
+    );
+    if (!ranges) return false;
+    for (const range of ranges) {
+      if (packed && range.start + range.count <= activeCount)
+        this.commitRange(source, range, { validatedPasses: passes });
+      else this.commit(range.start, range.count);
     }
-    return this.#dirtyRanges.drain();
+    return true;
   }
 
   getVersion(): number {
-    return this.#version;
+    return this.version;
   }
 
   hasTransparency(count: number, evenOnly = false): boolean {
-    return this.#summary.has(TRANSPARENT_RECORD, count, evenOnly);
+    return this.summary.has(TRANSPARENT_RECORD, count, evenOnly);
   }
 
   hasOpacity(count: number, evenOnly = false): boolean {
-    return this.#summary.has(OPAQUE_RECORD, count, evenOnly);
+    return this.summary.has(OPAQUE_RECORD, count, evenOnly);
   }
 
   toRenderData(options: { consumeUploadRanges?: boolean } = {}): VertexStreamRenderData {
     const consumeUploadRanges = options.consumeUploadRanges ?? true;
     const status = this.#getStatus();
     return {
-      bytes: status.ready ? this.#ownedBytes : null,
+      ...status,
+      bytes: status.ready ? this.ownedBytes : null,
       planar: this.#planes !== undefined,
       capacity: this.capacity,
       count: status.ready ? this.effectiveCount : 0,
       countLimit: this.#count,
-      issues: status.issues,
-      opaque: status.opaque,
-      ready: status.ready,
-      transparent: status.transparent,
-      uploadRanges: consumeUploadRanges ? this.takeUploadRanges() : [],
-      version: this.#version
+      uploadRanges: consumeUploadRanges ? this.takeUploadRanges() : []
     };
   }
 
-  #validateRecordRange(start: number, count: number): void {
-    const bytes = this.#ownedBytes;
+  #validateRecordRange(range: RecordPublicationRange): void {
+    const bytes = this.ownedBytes;
     if (!bytes) return;
     const floats = this.#ownedFloats;
-    if (!floats) {
-      this.#validateLayoutRange(start, count, bytes);
-      return;
-    }
-    if (count === 1) {
-      this.#summary.updateFlags(start, packedPositionColorFlags(bytes, floats, start));
-      return;
-    }
-    const end = start + count;
-    for (let index = start; index < end; index += 1) {
-      this.#summary.updateFlagsBatched(index, packedPositionColorFlags(bytes, floats, index));
-    }
-  }
-
-  #validateLayoutRange(start: number, count: number, bytes: Uint8Array): void {
-    const records = this.#ownedView;
+    if (floats) return this.#validatePositionColorRange(bytes, floats, range);
+    const records = this.storage.dataView;
     if (!records) return;
+    const { start, count } = range;
+    const summary = this.summary;
     if (count === 1) {
-      this.#summary.updateFlags(start, this.#scanRecordFlagsIn(start, bytes, records));
+      summary.updateFlags(start, this.#scanRecordFlagsIn(start, bytes, records));
       return;
     }
-    const { fields, stride } = this.layout;
-    const offset = fields.position?.offset ?? 0;
-    const width = getPositionWidth(fields.position);
-    const colorOffset = fields.color?.offset;
-    if (usesDefaultRecordRules(this)) {
-      validateDefaultRecords(start, count, bytes, records, this.#summary, stride, offset, width, colorOffset);
-      return;
+    const end = start + count;
+    for (let index = start; index < end; index++) {
+      summary.updateFlagsBatched(index, this.#scanRecordFlagsIn(index, bytes, records));
     }
-    this.#validateCustomRecords(bytes, records, { start, count, stride, offset, width, colorOffset });
   }
 
-  #validateCustomRecords(
-    bytes: Uint8Array,
-    records: DataView,
-    range: { start: number; count: number; stride: number; offset: number; width: number; colorOffset?: number }
-  ): void {
-    const { start, count, stride, offset, width, colorOffset } = range;
-    const { opaqueRecord, transparentRecord, validateRecord } = this;
-    const end = start + count;
-    for (let index = start; index < end; index += 1) {
-      const byteOffset = index * stride;
-      const invalid =
-        hasInvalidPosition(records, byteOffset + offset, width) ||
-        (validateRecord !== undefined && !validateRecord(records, byteOffset));
-      const alpha = readRecordAlpha(bytes, byteOffset, colorOffset);
-      const opaque = opaqueRecord ? opaqueRecord(records, byteOffset) : alpha === 255;
-      const transparent = transparentRecord ? transparentRecord(records, byteOffset) : alpha < 255;
-      this.#summary.updateFlagsBatched(
-        index,
-        (invalid ? INVALID_RECORD : 0) | (transparent ? TRANSPARENT_RECORD : 0) | (opaque ? OPAQUE_RECORD : 0)
-      );
+  #validatePositionColorRange(bytes: Uint8Array, floats: Float32Array, { start, count }: RecordPublicationRange): void {
+    const summary = this.summary;
+    const stride = this.#positionColorFloatStride;
+    if (count === 1) {
+      summary.updateFlags(start, positionColorFlags(bytes, floats, start * stride));
+      return;
     }
+    const end = start + count;
+    for (let index = start; index < end; index++) {
+      summary.updateFlagsBatched(index, positionColorFlags(bytes, floats, index * stride));
+    }
+  }
+
+  #recordIsInvalidIn(records: DataView, offset: number): boolean {
+    return (
+      hasInvalidPosition(records, offset + this.#positionOffset, this.#positionWidth) ||
+      (this.#rules.validateRecord !== undefined && !this.#rules.validateRecord(records, offset))
+    );
   }
 
   #scanRecordFlagsIn(index: number, bytes: Uint8Array, records: DataView): number {
-    const byteOffset = index * this.layout.stride;
-    return (
-      (this.#recordIsInvalidIn(records, byteOffset) ? INVALID_RECORD : 0) |
-      this.#renderFlags(bytes, records, byteOffset)
-    );
-  }
-
-  #recordIsInvalidIn(records: DataView, byteOffset: number): boolean {
-    const position = this.layout.fields.position;
-    if (position) {
-      const width = getPositionWidth(position);
-      if (hasInvalidPosition(records, byteOffset + position.offset, width)) return true;
-    }
-    return this.validateRecord !== undefined && !this.validateRecord(records, byteOffset);
-  }
-
-  #renderFlags(bytes: Uint8Array, records: DataView, byteOffset: number): number {
-    const alpha = readRecordAlpha(bytes, byteOffset, this.layout.fields.color?.offset);
-    const opaque = this.#recordIsOpaque(records, byteOffset, alpha);
-    const transparent = this.#recordIsTransparent(records, byteOffset, alpha);
-    return (transparent ? TRANSPARENT_RECORD : 0) | (opaque ? OPAQUE_RECORD : 0);
-  }
-
-  #recordIsOpaque(records: DataView, byteOffset: number, alpha: number): boolean {
-    if (this.opaqueRecord) return this.opaqueRecord(records, byteOffset);
-    return alpha === 255;
-  }
-
-  #recordIsTransparent(records: DataView, byteOffset: number, alpha: number): boolean {
-    if (this.transparentRecord) return this.transparentRecord(records, byteOffset);
-    // Zero-alpha vertices can interpolate with opaque triangle vertices into visible translucent fragments.
-    return alpha < 255;
-  }
-
-  #ensureMutableState(): Uint8Array | null {
-    const bytes = this.#storage.writable();
-    if (this.#summaryShared) {
-      this.#summary = this.#summary.clone();
-      this.#summaryShared = false;
-    }
-    return bytes;
-  }
-
-  #replaceSharedSummary(): void {
-    if (this.#summaryShared) this.#summary = this.#summary.clone();
-    this.#summaryShared = false;
-  }
-
-  #resetValidation(): void {
-    // A detached producer can still request its last generation through a packed view.
-    this.#planes = undefined;
-    this.#sparePlanes = undefined;
-    this.#dirtyRanges.clear();
-    this.#status = undefined;
-    this.#structuralIssues.clear();
+    const offset = index * this.layout.stride;
+    const invalid = this.#recordIsInvalidIn(records, offset);
+    const alpha = readRecordAlpha(bytes, offset, this.#colorOffset);
+    const { opaqueRecord, transparentRecord } = this.#rules;
+    const opaque = opaqueRecord ? opaqueRecord(records, offset) : alpha === 255;
+    // Transparent vertices can interpolate with opaque ones into visible fragments.
+    const transparent = transparentRecord ? transparentRecord(records, offset) : alpha < 255;
+    return (invalid ? INVALID_RECORD : 0) | (transparent ? TRANSPARENT_RECORD : 0) | (opaque ? OPAQUE_RECORD : 0);
   }
 
   hasCountIssue(): boolean {
-    return (
-      this.requireCountMultipleOf !== undefined &&
-      this.#structuralIssues.size === 0 &&
-      !this.#summary.has(INVALID_RECORD, this.effectiveCount) &&
-      this.effectiveCount % this.requireCountMultipleOf !== 0
-    );
+    return this.getIssues().has(TRIANGLES_COUNT);
   }
 
-  #resetCountIfOutOfBounds(capacity: number): void {
-    if (this.#count !== undefined && this.#count > capacity) {
-      this.#count = undefined;
-      this.#version += 1;
-    }
-  }
-
-  #clearOwnedSource(capacity: number): void {
-    this.#replaceSharedSummary();
-    this.#storage.clear();
-    this.#summary.reset(0);
-    this.#resetCountIfOutOfBounds(capacity);
-  }
-
-  #hasValidStride(source: ArrayBufferView): boolean {
-    if (source.byteLength % this.layout.stride === 0) {
-      return true;
-    }
-    this.#structuralIssues.add(LAYOUT_STRIDE_MISMATCH);
-    this.#clearOwnedSource(0);
-    return false;
-  }
-
-  #validateAllRecords(): void {
-    const bytes = this.#ownedBytes;
-    const floats = this.#ownedFloats;
-    if (this.#usePackedPositionColorScan && bytes && floats) {
-      const uniformFlags = this.#initializePackedPositionColorRecords(bytes, floats);
-      this.#summary.finishInitialFlags(uniformFlags ?? undefined);
+  protected validateRecords(reused: boolean): void {
+    if (reused && this.#positionColorFloatStride !== PACKED_POSITION_COLOR_STRIDE / Float32Array.BYTES_PER_ELEMENT) {
+      this.#validateRecordRange({ start: 0, count: this.capacity });
       return;
     }
-    const records = this.#ownedView;
+    if (reused) this.summary.reset(this.capacity);
+    const bytes = this.ownedBytes;
+    const floats = this.#ownedFloats;
+    if (bytes && floats) return this.summary.finishInitialFlags(this.#initializePositionColorRecords(bytes, floats));
+    const records = this.storage.dataView;
     if (!bytes || !records) return;
     const count = bytes.byteLength / this.layout.stride;
     for (let index = 0; index < count; index += 1) {
-      this.#summary.setInitialFlags(index, this.#scanRecordFlagsIn(index, bytes, records));
+      this.summary.setInitialFlags(index, this.#scanRecordFlagsIn(index, bytes, records));
     }
-    this.#summary.finishInitialFlags();
+    this.summary.finishInitialFlags();
   }
 
-  #initializePackedPositionColorRecords(bytes: Uint8Array, floats: Float32Array): number | null {
-    let uniformFlags: number | undefined;
-    let uniform = true;
+  #initializePositionColorRecords(bytes: Uint8Array, floats: Float32Array): number | undefined {
+    const summary = this.summary;
+    const stride = this.#positionColorFloatStride;
     const count = bytes.byteLength / this.layout.stride;
-    for (let index = 0; index < count; index += 1) {
-      const flags = packedPositionColorFlags(bytes, floats, index);
-      this.#summary.setInitialFlags(index, flags);
-      if (uniformFlags === undefined) uniformFlags = flags;
-      else if (uniformFlags !== flags) uniform = false;
+    if (!count) return 0;
+    const first = positionColorFlags(bytes, floats, 0);
+    let different = 0;
+    for (let index = 0, offset = 0; index < count; index++, offset += stride) {
+      const flags = positionColorFlags(bytes, floats, offset);
+      summary.setInitialFlags(index, flags);
+      different |= flags ^ first;
     }
-    return uniform ? (uniformFlags ?? 0) : null;
+    return different ? undefined : first;
   }
 
   #getStatus(): VertexStreamStatus {
-    if (this.#status?.version === this.#version) return this.#status;
+    if (this.#status?.version === this.version) return this.#status;
     const count = this.effectiveCount;
-    const invalid = this.#summary.has(INVALID_RECORD, count);
-    const readyWithoutCountIssue = this.#structuralIssues.size === 0 && !invalid;
-    const countIssue =
-      this.requireCountMultipleOf !== undefined && readyWithoutCountIssue && count % this.requireCountMultipleOf !== 0;
-    const issues = new Set<VertexStreamIssue>(this.#structuralIssues);
-    if (invalid) issues.add(LAYOUT_VALUE_INVALID);
-    if (countIssue) issues.add(TRIANGLES_COUNT);
-    const ready = readyWithoutCountIssue && !countIssue;
-    const passes = this.#getPassStatus(count, ready);
+    const issues: Set<VertexStreamIssue> = this.recordIssues();
+    const divisor = this.#rules.requireCountMultipleOf;
+    if (divisor !== undefined && !issues.size && count % divisor !== 0) issues.add(TRIANGLES_COUNT);
+    const ready = !issues.size;
     this.#status = {
       issues,
-      opaque: passes.opaque,
+      opaque: ready && this.hasOpacity(count),
       ready,
-      transparent: passes.transparent,
-      version: this.#version
+      transparent: ready && this.hasTransparency(count),
+      version: this.version
     };
     return this.#status;
   }
-
-  #getPassStatus(count: number, ready: boolean): { readonly opaque: boolean; readonly transparent: boolean } {
-    if (!ready) return { opaque: false, transparent: false };
-    return {
-      opaque: this.#summary.has(OPAQUE_RECORD, count),
-      transparent: this.#summary.has(TRANSPARENT_RECORD, count)
-    };
-  }
 }
 
-function usesPackedPositionColorScan(
-  layout: LayoutDescriptor,
-  options: {
-    readonly opaqueRecord?: (records: DataView, byteOffset: number) => boolean;
-    readonly transparentRecord?: (records: DataView, byteOffset: number) => boolean;
-    readonly validateRecord?: (records: DataView, byteOffset: number) => boolean;
-  }
-): boolean {
+function getPositionColorFloatStride(layout: LayoutDescriptor, options: VertexRules): number {
   const position = layout.fields.position;
   const color = layout.fields.color;
   const canonicalLayout =
     PLATFORM_IS_LITTLE_ENDIAN &&
-    layout.stride === PACKED_POSITION_COLOR_STRIDE &&
+    layout.stride % Float32Array.BYTES_PER_ELEMENT === 0 &&
     position?.type === 'f32x3' &&
     position.offset === 0 &&
     color?.type === 'unorm8x4' &&
     color.offset === 12;
-  return canonicalLayout && usesDefaultRecordRules(options);
+  return canonicalLayout && usesDefaultRecordRules(options) ? layout.stride / Float32Array.BYTES_PER_ELEMENT : 0;
 }
 
-function usesDefaultRecordRules(options: {
-  readonly opaqueRecord?: (records: DataView, byteOffset: number) => boolean;
-  readonly transparentRecord?: (records: DataView, byteOffset: number) => boolean;
-  readonly validateRecord?: (records: DataView, byteOffset: number) => boolean;
-}): boolean {
+function usesDefaultRecordRules(options: VertexRules): boolean {
   return (
     options.opaqueRecord === undefined &&
     options.transparentRecord === undefined &&
@@ -816,14 +560,13 @@ function scanPackedPasses(view: DataView, start: number, end: number): number {
   return passes;
 }
 
-function packedPositionColorFlags(bytes: Uint8Array, floats: Float32Array, index: number): number {
-  const floatOffset = index * (PACKED_POSITION_COLOR_STRIDE / Float32Array.BYTES_PER_ELEMENT);
+function positionColorFlags(bytes: Uint8Array, floats: Float32Array, floatOffset: number): number {
   const invalid =
     !Number.isFinite(floats[floatOffset]) ||
     !Number.isFinite(floats[floatOffset + 1]) ||
     !Number.isFinite(floats[floatOffset + 2]);
-  const alpha = bytes[index * PACKED_POSITION_COLOR_STRIDE + PACKED_COLOR_ALPHA_OFFSET] ?? 0;
-  return (invalid ? INVALID_RECORD : 0) | (alpha < 255 ? TRANSPARENT_RECORD : 0) | (alpha === 255 ? OPAQUE_RECORD : 0);
+  const alpha = bytes[floatOffset * Float32Array.BYTES_PER_ELEMENT + PACKED_COLOR_ALPHA_OFFSET];
+  return (invalid ? INVALID_RECORD : 0) | (alpha === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD);
 }
 
 function assertSource(source: ArrayBufferView | null): void {

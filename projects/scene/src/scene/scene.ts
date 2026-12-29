@@ -338,7 +338,13 @@ export class Scene extends LitElement {
     attachInternals(this);
     this._internals.role = 'region';
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
-    const resumedLease = this.#prepareConnection();
+    const resumedLease = this.#hasConnected ? sharedDeviceService.resumeRecoveryAfterReconnect() : undefined;
+    if (this.#hasConnected) this.#readyCycle = createSceneSubmission();
+    this.#hasConnected = true;
+    this.#state = 'initializing';
+    this.#requestRender();
+    this.#unsubscribeDevice = sharedDeviceService.subscribe(this.#deviceListener);
+    this.requestUpdate();
     void resumedLease?.catch(() => undefined);
     void this.#initialize(resumedLease);
   }
@@ -356,17 +362,6 @@ export class Scene extends LitElement {
     this.#readyCycle.reject(new DOMException('The scene disconnected before it became ready.', 'AbortError'));
     this.#abortRenderWaits(new DOMException('The scene disconnected during rendering.', 'AbortError'));
     this.#state = 'disconnected';
-  }
-
-  #prepareConnection(): Promise<SharedDeviceLease> | undefined {
-    const resumedLease = this.#hasConnected ? sharedDeviceService.resumeRecoveryAfterReconnect() : undefined;
-    if (this.#hasConnected) this.#readyCycle = createSceneSubmission();
-    this.#hasConnected = true;
-    this.#state = 'initializing';
-    this.#requestRender();
-    this.#unsubscribeDevice = sharedDeviceService.subscribe(this.#deviceListener);
-    this.requestUpdate();
-    return resumedLease;
   }
 
   async #initialize(resumedLease?: Promise<SharedDeviceLease>): Promise<void> {
@@ -390,9 +385,7 @@ export class Scene extends LitElement {
       throw new DOMException('The scene interaction source is unavailable.', 'NotSupportedError');
     }
     this.#interactionSource.bind(source);
-    this.#content.refresh();
-    this.#content.resolveReferences();
-    this.#picking.reconcileInteractionAvailability();
+    this.#refreshContent();
     this.#startObservers();
     this.#sampleBackground();
     this.#scheduleTick();
@@ -454,7 +447,8 @@ export class Scene extends LitElement {
     const owned = records.filter(record => this.#content.ownsNode(record.target));
     if (owned.length === 0) return;
     if (owned.some(record => record.type === 'childList')) {
-      this.#syncStructuralMutations();
+      this.#refreshContent();
+      this.#requestRender();
       return;
     }
     if (owned.every(record => record.type === 'attributes' && record.attributeName === 'feature-id')) return;
@@ -463,11 +457,10 @@ export class Scene extends LitElement {
     this.#requestRender();
   }
 
-  #syncStructuralMutations(): void {
+  #refreshContent(): void {
     this.#content.refresh();
     this.#content.resolveReferences();
     this.#picking.reconcileInteractionAvailability();
-    this.#requestRender();
   }
 
   #handleResize(entries: ResizeObserverEntry[]): void {
@@ -482,14 +475,12 @@ export class Scene extends LitElement {
   #resizeFromRect(): void {
     const rect = this.getBoundingClientRect();
     const ratio = scenePlatform.getDevicePixelRatio();
-    const changed = this.#renderer.resize(rect.width * ratio, rect.height * ratio);
-    this.#needsRender = this.#needsRender || changed;
+    if (this.#renderer.resize(rect.width * ratio, rect.height * ratio)) this.#needsRender = true;
   }
 
   #sampleBackground(): void {
     const background = scenePlatform.getComputedStyle(this).backgroundColor;
-    const changed = this.#renderer.setBackgroundColor(background);
-    this.#needsRender = this.#needsRender || changed;
+    if (this.#renderer.setBackgroundColor(background)) this.#needsRender = true;
   }
 
   #scheduleTick(): void {
@@ -517,8 +508,7 @@ export class Scene extends LitElement {
 
   #trackRuntimeChanges(): void {
     this.#content.sampleStyles();
-    const cameraChanged = this.#camera.trackChanges();
-    this.#needsRender = this.#needsRender || cameraChanged;
+    if (this.#camera.trackChanges()) this.#needsRender = true;
   }
 
   #renderIfNeeded(): void {
@@ -559,8 +549,8 @@ export class Scene extends LitElement {
   #completeReadyCycle(): void {
     if (this.#readyCycle.settled) return;
     this.#state = 'ready';
-    this.#clearError(WEBGPU_UNAVAILABLE);
-    this.#clearError(DEVICE_LOST);
+    this.#reportError(WEBGPU_UNAVAILABLE);
+    this.#reportError(DEVICE_LOST);
     this.#readyCycle.resolve();
     this.dispatchEvent(new CustomEvent('nve-scene-ready', { bubbles: true, composed: true, cancelable: false }));
     this.requestUpdate();
@@ -575,7 +565,7 @@ export class Scene extends LitElement {
     this.#readyCycle = createSceneSubmission();
     this.#state = 'failed';
     this.#requestRender();
-    this.#dispatchError(DEVICE_LOST, info.message ?? 'The WebGPU device was lost.');
+    this.#reportError(DEVICE_LOST, info.message ?? 'The WebGPU device was lost.');
     this.requestUpdate();
   }
 
@@ -595,28 +585,25 @@ export class Scene extends LitElement {
   #handleRecoveryFailure(error: unknown): void {
     if (!this.isConnected) return;
     this.#state = 'failed';
-    const failure = toNotSupportedError(error);
-    this.#abortRenderWaits(failure);
-    this.#readyCycle.reject(failure);
-    this.requestUpdate();
+    this.#rejectWebGPUWaits(error);
   }
 
   #failWebGPU(error: unknown): void {
     this.#renderer.disconnect();
     this.#state = 'failed';
-    this.#dispatchError(WEBGPU_UNAVAILABLE, getErrorMessage(error));
+    this.#reportError(WEBGPU_UNAVAILABLE, getErrorMessage(error));
+    this.#rejectWebGPUWaits(error);
+  }
+
+  #rejectWebGPUWaits(error: unknown): void {
     const failure = toNotSupportedError(error);
     this.#abortRenderWaits(failure);
     this.#readyCycle.reject(failure);
     this.requestUpdate();
   }
 
-  #dispatchError(code: SceneErrorCode, message: string): void {
-    diagnosticReporterService.update({ active: true, code, element: this, message, severity: 'error' });
-  }
-
-  #clearError(code: SceneErrorCode): void {
-    diagnosticReporterService.update({ active: false, code, element: this, message: '', severity: 'error' });
+  #reportError(code: SceneErrorCode, message?: string): void {
+    diagnosticReporterService.update(this, code, { active: message !== undefined, message: message ?? '' });
   }
 
   #isCurrentConnection(token: number): boolean {

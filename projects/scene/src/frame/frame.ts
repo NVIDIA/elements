@@ -9,19 +9,20 @@ import { useStyles } from '@nvidia-elements/foundations/internal/styles';
 import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
 import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
-import { getFrameReference, setFrameReference } from '../internal/composition/frame/state.js';
 import {
+  captureFramePose,
   clearFrameTransform,
   getFramePose,
+  getFrameReference,
   getFrameWorldMatrix,
   invalidateFrameTransform,
+  notifyFrameStateChange,
   registerFrameState,
-  setFrameTransform,
-  notifyFrameStateChange
+  setFrameReference,
+  setFrameTransform
 } from '../internal/composition/frame/state.js';
 import { FRAME_TRANSFORM } from '../internal/diagnostics/errors.js';
 import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import { isFiniteQuaternion, toFiniteVec3 } from '../internal/math/tuples.js';
 import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
 import styles from '../internal/dom/host.css?inline';
 
@@ -169,22 +170,13 @@ export class SceneFrame extends LitElement {
 
   #applyTransform(): void {
     const unauthored = this.#position === null && this.#orientation === null;
-    const position = this.#position === null ? ([0, 0, 0] as Vec3) : toFiniteVec3(this.#position);
-    const orientation = this.#orientation === null ? ([0, 0, 0, 1] as Quaternion) : toQuaternion(this.#orientation);
-    const valid = position !== null && orientation !== null;
+    const pose = captureFramePose(this.#position, this.#orientation);
     if (unauthored) clearFrameTransform(this);
-    else if (valid) setFrameTransform(this, { position, orientation });
+    else if (pose) setFrameTransform(this, pose);
     else invalidateFrameTransform(this);
-    diagnosticReporterService.update({
-      active: !valid,
-      code: FRAME_TRANSFORM,
-      element: this,
-      message: 'Scene frame position and orientation must contain finite values and a nonzero quaternion.',
-      severity: 'error'
+    diagnosticReporterService.update(this, FRAME_TRANSFORM, {
+      active: !pose,
+      message: 'Scene frame position and orientation must contain finite values and a nonzero quaternion.'
     });
   }
-}
-
-function toQuaternion(value: unknown): Quaternion | null {
-  return !isFiniteQuaternion(value) || Math.hypot(...value) === 0 ? null : [value[0], value[1], value[2], value[3]];
 }

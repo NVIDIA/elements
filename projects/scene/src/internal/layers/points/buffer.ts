@@ -1,33 +1,28 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { MutableVector3View, PackedRecordBuffer } from '../../records/packed-record-buffer.js';
-import { resolveSceneColor, writePackedColor } from '../../color/color.js';
-import { readRGBA8 } from '../../color/rgba8.js';
-import { POINT } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { writePoint } from '../../records/layouts/codecs.js';
-import type { Vec3 } from '../../math/types.js';
-import type { RGBA, SceneColor } from '../../color/types.js';
-import type { MutableVector3, RecordBufferOptions } from '../../records/packed-record-buffer.js';
-
-import type { ExternalPointSource } from '../../records/packed-record-source.js';
 import { getSceneFeatureId, setSceneFeatureId } from '../../interaction/feature-ids.js';
+import { POINT } from '../../records/layouts/built-ins.js';
+import { writePoint } from '../../records/layouts/codecs.js';
+import {
+  PackedRecordBuffer,
+  type RecordBufferOptions,
+  type RecordHandleOptions
+} from '../../records/packed-record-buffer.js';
+import type { ExternalPointSource } from '../../records/packed-record-source.js';
+import {
+  type Vertex,
+  type VertexInit,
+  VertexRecord,
+  vertexFields,
+  initializeVertices
+} from '../../records/vertex-record.js';
 
-const POSITION_OFFSET = getFieldOffset(POINT, 'position');
-const COLOR_OFFSET = getFieldOffset(POINT, 'color');
-
-export interface PointInit {
+export interface PointInit extends VertexInit {
   readonly featureId?: number;
-  readonly position?: Readonly<Vec3>;
-  readonly color?: SceneColor;
 }
 
-export interface Point {
-  readonly index: number;
-  readonly position: MutableVector3;
-  get color(): RGBA;
-  set color(value: SceneColor);
+export interface Point extends Vertex {
   get featureId(): number | undefined;
   set featureId(value: number | undefined);
 }
@@ -41,7 +36,7 @@ export class PointBuffer extends PackedRecordBuffer<'point', PointInit, Point> {
       buffer: options,
       createHandle: handleOptions => new PointRecord(handleOptions),
       defaultInit: () => ({}),
-      initialize: initializeRecords,
+      initialize: initializeVertices,
       kind: 'point',
       readFeatureId: init => init.featureId,
       stride: POINT.stride,
@@ -51,36 +46,14 @@ export class PointBuffer extends PackedRecordBuffer<'point', PointInit, Point> {
 }
 
 function writeRecord(bytes: Uint8Array, index: number, init: PointInit): void {
-  writePoint(bytes, index, {
-    position: copyVec3(init.position ?? [0, 0, 0]),
-    color: resolveSceneColor(init.color ?? [1, 1, 1, 1])
-  });
+  writePoint(bytes, index, vertexFields(init));
 }
 
-class PointRecord implements Point {
-  readonly index: number;
-  readonly position: MutableVector3;
-
-  readonly #notifyMutation: () => void;
+class PointRecord extends VertexRecord implements Point {
   readonly #featureIdSource: object;
-  readonly #view: DataView;
-
-  constructor(options: { featureIdSource: object; index: number; notifyMutation: () => void; view: DataView }) {
-    const { featureIdSource, index, notifyMutation, view } = options;
-    this.index = index;
-    this.#featureIdSource = featureIdSource;
-    this.#notifyMutation = notifyMutation;
-    this.#view = view;
-    this.position = new MutableVector3View(view, index * POINT.stride + POSITION_OFFSET, { notifyMutation });
-  }
-
-  get color(): RGBA {
-    return readRGBA8(this.#view, this.index * POINT.stride + COLOR_OFFSET);
-  }
-
-  set color(value: SceneColor) {
-    writePackedColor(this.#view, this.index * POINT.stride + COLOR_OFFSET, value);
-    this.#notifyMutation();
+  constructor(options: RecordHandleOptions) {
+    super(options);
+    this.#featureIdSource = options.featureIdSource;
   }
 
   get featureId(): number | undefined {
@@ -90,15 +63,4 @@ class PointRecord implements Point {
   set featureId(value: number | undefined) {
     setSceneFeatureId(this.#featureIdSource, this.index, value);
   }
-}
-
-function initializeRecords(_view: DataView, bytes: Uint8Array, capacity: number): void {
-  for (let index = 0; index < capacity; index += 1) {
-    const offset = index * POINT.stride + COLOR_OFFSET;
-    bytes.fill(255, offset, offset + 4);
-  }
-}
-
-function copyVec3(value: Readonly<Vec3>): Vec3 {
-  return [value[0], value[1], value[2]];
 }

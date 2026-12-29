@@ -6,8 +6,9 @@ import type { RGBA } from '../../color/types.js';
 import type { SceneShading } from '../../rendering/lighting.js';
 import type { RangeInterval } from '../../structures/range-set.js';
 import type { HeightfieldChange } from '../heightfield/publication.js';
+import type { MeshGeometryInput } from './geometry.js';
 
-export type MeshGeometryAttribute = 'positions' | 'normals' | 'uvs' | 'colors' | 'indices';
+export type MeshGeometryAttribute = keyof MeshGeometryInput;
 
 export interface MeshGeometryUploadRange extends Readonly<RangeInterval> {
   readonly attribute: MeshGeometryAttribute;
@@ -26,16 +27,11 @@ export interface HeightfieldMeshData {
   readonly spacing: number;
 }
 
-export interface MeshRenderData {
+export interface MeshRenderData extends MeshGeometryInput {
   readonly bytes: Uint8Array | null;
   readonly uploadRanges: readonly Readonly<RangeInterval>[];
   readonly transparent: boolean;
   readonly ready: boolean;
-  readonly positions: Float32Array | null;
-  readonly normals: Float32Array | null;
-  readonly uvs: Float32Array | null;
-  readonly colors: Float32Array | null;
-  readonly indices: Uint32Array | null;
   readonly texture: ImageBitmap | null;
   readonly color: RGBA;
   readonly version: number;
@@ -51,26 +47,14 @@ export interface MeshRenderData {
 }
 
 /** Renderer-boundary input shared by authored meshes and geometry constructors. */
-interface ConstructedMeshRenderDataOptions {
-  /** Alpha counts captured with vertex or heightfield colors. */
-  readonly alphaSummary: AlphaSummary;
-  readonly color: RGBA;
-  readonly colors: Float32Array | null;
-  readonly geometryError: boolean;
-  readonly geometryUploadRanges?: readonly MeshGeometryUploadRange[];
-  readonly geometryUploadBaseVersions?: Partial<MeshGeometryAttributeVersions>;
-  readonly geometryVersions?: MeshGeometryAttributeVersions;
-  readonly identityInstance: boolean;
-  readonly heightfield?: HeightfieldMeshData;
-  readonly indices: Uint32Array | null;
-  readonly normals: Float32Array | null;
-  readonly positions: Float32Array | null;
-  readonly texture: ImageBitmap | null;
-  readonly topologyVersion: number;
-  readonly uvs: Float32Array | null;
-  readonly version: number;
-  readonly shading?: SceneShading;
-}
+type ConstructedMeshRenderDataOptions = Omit<
+  MeshRenderData,
+  'bytes' | 'uploadRanges' | 'transparent' | 'ready' | 'geometryUploadRanges' | 'geometryVersions'
+> &
+  Partial<Pick<MeshRenderData, 'geometryUploadRanges' | 'geometryVersions'>> & {
+    /** Alpha counts captured with vertex or heightfield colors. */
+    readonly alphaSummary: AlphaSummary;
+  };
 
 /** Produces one normalized renderer snapshot for mesh-like geometry. */
 export function createConstructedMeshRenderData(options: ConstructedMeshRenderDataOptions): MeshRenderData {
@@ -87,7 +71,7 @@ export function createConstructedMeshRenderData(options: ConstructedMeshRenderDa
     colors: options.colors,
     indices: options.indices,
     texture,
-    color: [...options.color] as RGBA,
+    color: [...options.color],
     version: options.version,
     topologyVersion: options.topologyVersion,
     geometryError: options.geometryError,

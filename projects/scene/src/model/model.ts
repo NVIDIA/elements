@@ -149,16 +149,14 @@ export class SceneModel extends SceneFrame {
 
   /** Bodies share the frame namespace with frames and nested model names. */
   #bodyMap(): Map<string, SceneBody> {
-    const names = this.#scopeNames<HTMLElement>('nve-scene-frame, nve-scene-body, nve-scene-model');
-    return new Map(
-      [...names].flatMap(([name, element]) =>
-        element.localName === 'nve-scene-body' ? [[name, element as SceneBody] as const] : []
-      )
+    return this.#scopeNames<SceneBody>(
+      'nve-scene-frame, nve-scene-body, nve-scene-model',
+      element => element.localName === 'nve-scene-body'
     );
   }
 
   /** Maps unique valid names owned directly by this scope; duplicate names map to nothing. */
-  #scopeNames<T extends HTMLElement>(selector: string): Map<string, T> {
+  #scopeNames<T extends HTMLElement>(selector: string, include?: (element: T) => boolean): Map<string, T> {
     const scene = this.closest('nve-scene');
     const names = new Map<string, T | null>();
     for (const element of this.querySelectorAll<T>(selector)) {
@@ -166,16 +164,15 @@ export class SceneModel extends SceneFrame {
         continue;
       addScopedName(names, element);
     }
-    return new Map([...names].flatMap(([name, element]) => (element ? [[name, element] as const] : [])));
+    const members = new Map<string, T>();
+    for (const [name, element] of names) if (element && (!include || include(element))) members.set(name, element);
+    return members;
   }
 
   #jointDiagnostic(active: boolean): void {
     setFrameConstraint(this, MODEL_JOINT, !active);
-    diagnosticReporterService.update({
-      element: this,
-      code: MODEL_JOINT,
+    diagnosticReporterService.update(this, MODEL_JOINT, {
       active,
-      severity: 'error',
       message: 'The joint name must identify one joint in this model scope.'
     });
   }

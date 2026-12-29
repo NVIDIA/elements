@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { DEFAULT_ORBIT_CAMERA_STATE, copyOrbitCameraState } from './math.js';
 import { resolveCameraState } from './state.js';
 
@@ -9,14 +10,11 @@ describe('camera state resolution', () => {
   it('applies behavior contributions over prior state', () => {
     const resolved = resolveCameraState({
       prior: DEFAULT_ORBIT_CAMERA_STATE,
-      contributions: [
+      patches: [
         {
-          fields: ['target.position', 'offset.distance', 'projection'],
-          patch: {
-            target: { position: [2, 3, 4] },
-            offset: { distance: 8 },
-            projection: { mode: 'orthographic', frustumHeight: 10, near: 0.01, far: 10_000 }
-          }
+          target: { position: [2, 3, 4] },
+          offset: { distance: 8 },
+          projection: { mode: 'orthographic', frustumHeight: 10, near: 0.01, far: 10_000 }
         }
       ]
     });
@@ -37,21 +35,11 @@ describe('camera state resolution', () => {
     expect(prior).toEqual(DEFAULT_ORBIT_CAMERA_STATE);
     const resolved = resolveCameraState({
       prior,
-      contributions: [
+      patches: [
         {
-          fields: [
-            'target.position',
-            'target.heading',
-            'offset.distance',
-            'offset.polarAngle',
-            'offset.azimuth',
-            'projection'
-          ],
-          patch: {
-            target: { position: [1, 2, 3], heading: 0.25 },
-            offset: { distance: 6, polarAngle: 0.75, azimuth: 0.5 },
-            projection: { mode: 'orthographic', frustumHeight: 20, near: 0.1, far: 200 }
-          }
+          target: { position: [1, 2, 3], heading: 0.25 },
+          offset: { distance: 6, polarAngle: 0.75, azimuth: 0.5 },
+          projection: { mode: 'orthographic', frustumHeight: 20, near: 0.1, far: 200 }
         }
       ]
     });
@@ -61,23 +49,18 @@ describe('camera state resolution', () => {
       projection: { mode: 'orthographic', frustumHeight: 20, near: 0.1, far: 200 }
     });
     expect(resolveCameraState({ prior: resolved })).toEqual(resolved);
-    expect(
-      resolveCameraState({ prior: resolved, contributions: [{ fields: [], patch: { target: {}, offset: {} } }] })
-    ).toEqual(resolved);
+    expect(resolveCameraState({ prior: resolved, patches: [undefined, { target: {}, offset: {} }] })).toEqual(resolved);
   });
 
   it('applies multiple contribution patches in order', () => {
     const resolved = resolveCameraState({
-      contributions: [
-        { fields: ['target.position'], patch: { target: { position: [1, 0, 0] } } },
-        { fields: ['target.heading'], patch: { target: { heading: 1 } } },
-        { fields: ['offset.distance'], patch: { offset: { distance: 9 } } },
-        { fields: ['offset.polarAngle'], patch: { offset: { polarAngle: 1 } } },
-        { fields: ['offset.azimuth'], patch: { offset: { azimuth: 2 } } },
-        {
-          fields: ['projection'],
-          patch: { projection: { mode: 'orthographic', frustumHeight: 30, near: 0.01, far: 10_000 } }
-        }
+      patches: [
+        { target: { position: [1, 0, 0] } },
+        { target: { heading: 1 } },
+        { offset: { distance: 9 } },
+        { offset: { polarAngle: 1 } },
+        { offset: { azimuth: 2 } },
+        { projection: { mode: 'orthographic', frustumHeight: 30, near: 0.01, far: 10_000 } }
       ]
     });
     expect(resolved).toEqual({

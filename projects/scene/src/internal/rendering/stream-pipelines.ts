@@ -3,12 +3,13 @@
 
 import { LINE_TOPOLOGY_WGSL } from '../algorithms/line-topology.js';
 import { SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
-import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline } from '../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice } from '../gpu/platform.js';
 import { POLYLINE_JOIN_VERTEX_COUNT, POLYLINE_WGSL } from '../math/polyline.js';
 import { LINE_WGSL, STREAM_WGSL } from '../records/layouts/wgsl.js';
 import { CHECKERBOARD_SHADER } from './checkerboard-shader.js';
+import { createColorPipelines, type PipelinePair } from './geometry-pipelines.js';
 import { PICK_OUTPUT_WGSL } from './picking/wgsl.js';
-import { OIT_WGSL, oitTargetStates } from './transparency.js';
+import { OIT_WGSL } from './transparency.js';
 import { POINT_SIZE_LAYOUTS } from './vertex-layouts.js';
 
 export interface StreamPipelines {
@@ -21,79 +22,35 @@ export interface StreamPipelines {
   readonly triangle: PipelinePair;
 }
 
-interface PipelinePair {
-  readonly opaque: SceneGPURenderPipeline;
-  readonly transparent: SceneGPURenderPipeline;
-}
-
 /** Positive depth bias keeps co-planar reference grids behind scene geometry. */
 export const GRID_DEPTH_BIAS = 3000;
-
-interface PairOptions {
-  readonly code: string;
-  readonly device: SceneGPURenderPipelineDevice;
-  readonly format: string;
-  readonly depthBias?: number;
-  readonly buffers?: typeof POINT_SIZE_LAYOUTS;
-}
 
 export function createStreamPipelines(device: SceneGPURenderPipelineDevice, format: string): StreamPipelines {
   let checkerboard: PipelinePair | undefined;
   let styledPoint: PipelinePair | undefined;
   let sizedPoint: PipelinePair | undefined;
+  const create = (
+    code: string,
+    options?: { readonly buffers?: typeof POINT_SIZE_LAYOUTS; readonly depthBias?: number }
+  ): PipelinePair =>
+    createColorPipelines(device, { module: device.createShaderModule({ code }), ...options }, { format });
   return {
     get checkerboard() {
-      return (checkerboard ??= createPair({ code: CHECKERBOARD_SHADER, depthBias: GRID_DEPTH_BIAS, device, format }));
+      return (checkerboard ??= create(CHECKERBOARD_SHADER, { depthBias: GRID_DEPTH_BIAS }));
     },
-    line: createPair({ code: LINE_SHADER, device, format }),
-    point: createPair({ code: POINT_SHADER, device, format }),
+    line: create(LINE_SHADER),
+    point: create(POINT_SHADER),
     get styledPoint() {
-      return (styledPoint ??= createPair({
-        code: createPointShader({ pass: 'color', variant: 'styledPoint' }),
-        device,
-        format
-      }));
+      return (styledPoint ??= create(createPointShader({ pass: 'color', variant: 'styledPoint' })));
     },
     get sizedPoint() {
-      return (sizedPoint ??= createPair({
-        code: createPointShader({ pass: 'color', variant: 'sizedPoint' }),
-        device,
-        format,
+      return (sizedPoint ??= create(createPointShader({ pass: 'color', variant: 'sizedPoint' }), {
         buffers: POINT_SIZE_LAYOUTS
       }));
     },
-    triangle: createPair({ code: TRIANGLE_SHADER, device, format }),
-    biasedLine: createPair({
-      code: LINE_SHADER,
-      depthBias: GRID_DEPTH_BIAS,
-      device,
-      format
-    })
+    triangle: create(TRIANGLE_SHADER),
+    biasedLine: create(LINE_SHADER, { depthBias: GRID_DEPTH_BIAS })
   };
-}
-
-function createPair(options: PairOptions): PipelinePair {
-  const module = options.device.createShaderModule({ code: options.code });
-  const create = (transparent: boolean) =>
-    options.device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module, entryPoint: 'vertexMain', ...(options.buffers ? { buffers: options.buffers } : {}) },
-      fragment: {
-        module,
-        entryPoint: transparent ? 'fragmentOit' : 'fragmentMain',
-        targets: transparent ? oitTargetStates() : [{ format: options.format }]
-      },
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'none' },
-      depthStencil: {
-        depthCompare: 'less',
-        depthWriteEnabled: !transparent,
-        format: 'depth24plus',
-        ...(options.depthBias === undefined
-          ? {}
-          : { depthBias: options.depthBias, depthBiasClamp: 0, depthBiasSlopeScale: 0 })
-      }
-    });
-  return { opaque: create(false), transparent: create(true) };
 }
 
 const VIEWPORT_FIELDS = 'pixelRatio: f32, viewportWidth: f32, viewportHeight: f32, size: f32, count: f32';

@@ -15,14 +15,11 @@ export const MARKER = defineLayout(
   { stride: 48 }
 );
 
-export const POINT = defineLayout(
-  'nve.point',
-  {
-    position: { type: 'f32x3', offset: 0 },
-    color: { type: 'unorm8x4', offset: 12 }
-  },
-  { stride: 16 }
-);
+const vertexFields = {
+  position: { type: 'f32x3', offset: 0 },
+  color: { type: 'unorm8x4', offset: 12 }
+} as const;
+export const POINT = defineLayout('nve.point', vertexFields, { stride: 16 });
 
 export const LABEL = defineLayout(
   'nve.label',
@@ -38,8 +35,7 @@ export const LABEL = defineLayout(
 export const LINE_VERTEX = defineLayout(
   'nve.line-vertex',
   {
-    position: { type: 'f32x3', offset: 0 },
-    color: { type: 'unorm8x4', offset: 12 },
+    ...vertexFields,
     normal: { type: 'f32x3', offset: 16 },
     width: { type: 'f32', offset: 28 },
     dash: { type: 'f32', offset: 32 },
@@ -48,11 +44,4 @@ export const LINE_VERTEX = defineLayout(
   { stride: 40 }
 );
 
-export const TRIANGLE_VERTEX = defineLayout(
-  'nve.triangle-vertex',
-  {
-    position: { type: 'f32x3', offset: 0 },
-    color: { type: 'unorm8x4', offset: 12 }
-  },
-  { stride: 16 }
-);
+export const TRIANGLE_VERTEX = defineLayout('nve.triangle-vertex', vertexFields, { stride: POINT.stride });

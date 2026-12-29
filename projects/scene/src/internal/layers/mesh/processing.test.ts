@@ -8,7 +8,6 @@ import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering
 import { MeshGeometryValidationError, validateMeshGeometry } from './geometry.js';
 import {
   continueMeshGeometryPreparation,
-  createTopologyKey,
   prepareFlatGeometryUpdate,
   prepareMeshGeometry,
   processMeshGeometry,
@@ -59,7 +58,7 @@ describe('mesh geometry processing', () => {
     expect([...indexed.normals]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     const nonindexed = required(processMeshGeometry({ ...input, indices: null }), 'Expected process mesh geometry.');
     expect(nonindexed.indices).toBeNull();
-    expect(nonindexed.triangleCount).toBe(1);
+    expect(nonindexed.positions).toBe(triangle);
     const zero = processMeshGeometry({ ...input, positions: new Float32Array(9) });
     expect([...required(zero, 'Expected zero.').normals]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
   });
@@ -78,13 +77,12 @@ describe('mesh geometry processing', () => {
     );
     expect(indexed.indices).toEqual(new Uint32Array([0, 1, 2]));
     expect(indexed.normals).toBe(normals);
-    expect(indexed.flatNormals).toBe(false);
     const nonindexed = required(
       processMeshGeometry({ positions: triangle, normals, uvs: null, colors: null, indices: null }),
       'Expected process mesh geometry.'
     );
     expect(nonindexed.normals).toBe(normals);
-    expect(nonindexed.triangleCount).toBe(1);
+    expect(nonindexed.positions).toBe(triangle);
   });
 
   it('de-indexes UVs and colors alongside indexed flat geometry', () => {
@@ -98,13 +96,6 @@ describe('mesh geometry processing', () => {
     expect([...required(result.uvs, 'Expected uvs.')]).toEqual([1, 1, 0.5, 0.5, 0, 0]);
     expect([...required(result.colors, 'Expected colors.')]).toEqual([0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1]);
     expect(result.vertexCount).toBe(3);
-  });
-
-  it('keys topology by index/position lengths and UV presence/length', () => {
-    expect(createTopologyKey({ positions: triangle, indices: null, uvs: null })).toBe('0/9/none');
-    expect(
-      createTopologyKey({ positions: triangle, indices: new Uint32Array([0, 1, 2]), uvs: new Float32Array(6) })
-    ).toBe('3/9/6');
   });
 
   it('updates flat geometry for supplied, nonindexed, and indexed sources', () => {
@@ -229,7 +220,7 @@ describe('mesh geometry processing', () => {
         previous,
         createSequencedContext(true)
       )
-    ).resolves.toMatchObject({ flatNormals: true, indices: null });
+    ).resolves.toMatchObject({ indices: null, normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]) });
     await expect(
       prepareFlatGeometryUpdate(
         {
@@ -242,7 +233,7 @@ describe('mesh geometry processing', () => {
         previous,
         createSequencedContext(true)
       )
-    ).resolves.toMatchObject({ flatNormals: true, indices: null });
+    ).resolves.toMatchObject({ indices: null, normals: new Float32Array([0, 0, -1, 0, 0, -1, 0, 0, -1]) });
     await expect(
       prepareFlatGeometryUpdate(
         { colors: null, indices: new Uint32Array([2, 1, 0]), normals: null, positions: triangle, uvs: null },

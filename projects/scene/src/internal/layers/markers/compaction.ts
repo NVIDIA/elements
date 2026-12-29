@@ -1,13 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  type SceneGPUBindGroup,
-  type SceneGPUBuffer,
-  type SceneGPUCommandEncoder,
-  type SceneGPUComputeDevice,
-  type SceneGPUComputePipeline
-} from '../../gpu/platform.js';
+import type * as gpu from '../../gpu/platform.js';
 import { SCALED_ENCLOSING_RADIUS_WGSL } from '../../math/bounds.js';
 import { FRUSTUM_WGSL } from '../../math/frustum.js';
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
@@ -30,19 +24,19 @@ export function markerCompactionIsEligible(partitionCount: number, count: number
 }
 
 export interface MarkerCompactionResources {
-  readonly arguments: SceneGPUBuffer;
-  readonly opaque: SceneGPUBuffer;
-  readonly transparent: SceneGPUBuffer;
-  readonly bindGroup: SceneGPUBindGroup;
-  readonly sceneBindGroup: SceneGPUBindGroup;
+  readonly arguments: gpu.SceneGPUBuffer;
+  readonly opaque: gpu.SceneGPUBuffer;
+  readonly transparent: gpu.SceneGPUBuffer;
+  readonly bindGroup: gpu.SceneGPUBindGroup;
+  readonly sceneBindGroup: gpu.SceneGPUBindGroup;
 }
 
 export class MarkerCompactor {
-  readonly #device: SceneGPUComputeDevice;
-  readonly #pipeline: SceneGPUComputePipeline;
+  readonly #device: gpu.SceneGPUComputeDevice;
+  readonly #pipeline: gpu.SceneGPUComputePipeline;
   readonly #argumentsScratch = new Uint32Array(10);
 
-  constructor(device: SceneGPUComputeDevice) {
+  constructor(device: gpu.SceneGPUComputeDevice) {
     this.#device = device;
     this.#pipeline = device.createComputePipeline({
       layout: 'auto',
@@ -50,11 +44,15 @@ export class MarkerCompactor {
     });
   }
 
-  createResources(source: SceneGPUBuffer, uniform: SceneGPUBuffer, byteLength: number): MarkerCompactionResources {
+  createResources(
+    source: gpu.SceneGPUBuffer,
+    uniform: gpu.SceneGPUBuffer,
+    byteLength: number
+  ): MarkerCompactionResources {
     const indexByteLength = (byteLength / MARKER_BYTES) * Uint32Array.BYTES_PER_ELEMENT;
-    let opaque: SceneGPUBuffer | undefined;
-    let transparent: SceneGPUBuffer | undefined;
-    let argumentsBuffer: SceneGPUBuffer | undefined;
+    let opaque: gpu.SceneGPUBuffer | undefined;
+    let transparent: gpu.SceneGPUBuffer | undefined;
+    let argumentsBuffer: gpu.SceneGPUBuffer | undefined;
     try {
       opaque = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_STORAGE });
       transparent = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_STORAGE });
@@ -86,7 +84,7 @@ export class MarkerCompactor {
 
   encode(options: {
     readonly count: number;
-    readonly encoder: SceneGPUCommandEncoder;
+    readonly encoder: gpu.SceneGPUCommandEncoder;
     readonly indexCount: number;
     readonly resources: MarkerCompactionResources;
   }): boolean {

@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, test, vi } from 'vitest';
-import { createDeferredResource, DeferredResourceTask, type DeferredResource } from './deferred-resource.js';
+
+import {
+  createDeferredResource,
+  DeferredModuleLoad,
+  DeferredResourceTask,
+  type DeferredResource
+} from './deferred-resource.js';
 
 function deferred<T>(): { promise: Promise<T>; reject(error: unknown): void; resolve(value: T): void } {
   let reject!: (error: unknown) => void;
@@ -18,19 +24,51 @@ function resource() {
   return { activate: vi.fn<() => void>(), dispose: vi.fn<() => void>() } satisfies DeferredResource;
 }
 
+describe(DeferredModuleLoad.name, () => {
+  test('ignores an obsolete import without disturbing its replacement', async () => {
+    const loader = new DeferredModuleLoad<number>();
+    const first = deferred<number>();
+    const second = deferred<number>();
+    const activate = vi.fn((value: number) => value);
+    const obsolete = loader.start(() => first.promise, activate);
+    loader.reset();
+    const current = loader.start(() => second.promise, activate);
+    expect(loader.start(() => second.promise, activate)).toBe(current);
+    first.resolve(1);
+    await expect(obsolete).resolves.toBeUndefined();
+    expect(loader.pending).toBe(current);
+    second.resolve(2);
+    await expect(current).resolves.toBe(2);
+    expect(activate).toHaveBeenCalledExactlyOnceWith(2);
+  });
+
+  test('retries after either a reported or a propagated activation failure', async () => {
+    const loader = new DeferredModuleLoad<number>();
+    const load = async () => 3;
+    const error = new Error('activation failed');
+    const fail = () => {
+      throw error;
+    };
+    const onFailure = vi.fn();
+    await expect(loader.start(load, fail)).rejects.toBe(error);
+    await expect(loader.start(load, fail, onFailure)).resolves.toBeUndefined();
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith(error);
+    await expect(loader.start(load, value => value)).resolves.toBe(3);
+  });
+});
+
 describe('DeferredResourceTask', () => {
   test('allocates only on activation and releases an allocated value', () => {
     const create = vi.fn(() => ({ id: 1 }));
-    const install = vi.fn();
     const release = vi.fn();
-    const resourceTask = createDeferredResource(create, install, release);
+    const resourceTask = createDeferredResource(create, release);
 
     resourceTask.dispose();
     expect(create).not.toHaveBeenCalled();
     expect(release).not.toHaveBeenCalled();
     resourceTask.activate();
     resourceTask.dispose();
-    expect(install).toHaveBeenCalledWith({ id: 1 });
+    expect(resourceTask.value).toEqual({ id: 1 });
     expect(release).toHaveBeenCalledWith({ id: 1 });
   });
 

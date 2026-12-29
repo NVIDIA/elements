@@ -13,6 +13,10 @@ export interface MeshGeometryInput {
   readonly indices: Uint32Array | null;
 }
 
+export const MESH_FLOAT_ATTRIBUTES = ['positions', 'normals', 'uvs', 'colors'] as const;
+export const MESH_GEOMETRY_ATTRIBUTES = [...MESH_FLOAT_ATTRIBUTES, 'indices'] as const;
+export const MESH_GEOMETRY_WIDTHS = { positions: 3, normals: 3, uvs: 2, colors: 4, indices: 1 } as const;
+
 type MeshGeometryField = keyof MeshGeometryInput;
 
 export class MeshGeometryValidationError extends RangeError {
@@ -41,7 +45,7 @@ export function* validateMeshGeometrySteps(
   chunkSize = PREPARATION_CHUNK_SIZE
 ): Generator<void> {
   const vertexCount = validateMeshGeometryShape(input);
-  for (const field of ['positions', 'normals', 'uvs', 'colors', 'indices'] as const) {
+  for (const field of MESH_GEOMETRY_ATTRIBUTES) {
     const values = input[field];
     if (!values) continue;
     yield* visitChunks(values.length, chunkSize, (start, end) => {
@@ -56,9 +60,7 @@ export function validateMeshGeometryShape(input: MeshGeometryInput): number {
   const positions = requirePositions(input);
   if (positions === null) return 0;
   const vertexCount = validatePositions(positions, input.indices !== null);
-  validateNormals(input.normals, positions);
-  validateUvs(input.uvs, vertexCount);
-  validateColors(input.colors, vertexCount);
+  validateAttributeLengths(input, vertexCount);
   validateIndices(input.indices);
   return vertexCount;
 }
@@ -99,10 +101,7 @@ function assertFinite(values: ArrayLike<number>, field: MeshGeometryField): void
 export function validateMeshGeometryArrayTypes(
   input: Readonly<Record<MeshGeometryField, unknown>>
 ): asserts input is MeshGeometryInput {
-  validateArrayType(input.positions, 'positions', Float32Array);
-  validateArrayType(input.normals, 'normals', Float32Array);
-  validateArrayType(input.uvs, 'uvs', Float32Array);
-  validateArrayType(input.colors, 'colors', Float32Array);
+  for (const field of MESH_FLOAT_ATTRIBUTES) validateArrayType(input[field], field, Float32Array);
   validateArrayType(input.indices, 'indices', Uint32Array);
 }
 
@@ -130,24 +129,18 @@ function validatePositions(positions: Float32Array, indexed: boolean): number {
   return vertexCount;
 }
 
-function validateNormals(normals: Float32Array | null, positions: Float32Array): void {
-  if (normals === null) return;
-  if (normals.length !== positions.length) {
-    throw new MeshGeometryValidationError('normals', 'Normals must have three values per position.');
-  }
-}
+const ATTRIBUTE_LENGTH_ERRORS = {
+  normals: 'Normals must have three values per position.',
+  uvs: 'UVs must have two values per position.',
+  colors: 'Colors must have four values per position.'
+} as const;
 
-function validateUvs(uvs: Float32Array | null, vertexCount: number): void {
-  if (uvs === null) return;
-  if (uvs.length !== vertexCount * 2) {
-    throw new MeshGeometryValidationError('uvs', 'UVs must have two values per position.');
-  }
-}
-
-function validateColors(colors: Float32Array | null, vertexCount: number): void {
-  if (colors === null) return;
-  if (colors.length !== vertexCount * 4) {
-    throw new MeshGeometryValidationError('colors', 'Colors must have four values per position.');
+function validateAttributeLengths(input: MeshGeometryInput, vertexCount: number): void {
+  for (const field of ['normals', 'uvs', 'colors'] as const) {
+    const values = input[field];
+    if (values !== null && values.length !== vertexCount * MESH_GEOMETRY_WIDTHS[field]) {
+      throw new MeshGeometryValidationError(field, ATTRIBUTE_LENGTH_ERRORS[field]);
+    }
   }
 }
 

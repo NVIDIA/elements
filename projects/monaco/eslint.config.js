@@ -10,6 +10,11 @@ export default [
   ...litConfig,
   ...jsonConfig,
   {
+    rules: {
+      'local-typescript/no-namespace-imports': 'off'
+    }
+  },
+  {
     files: ['src/workers/**/*.ts'],
     rules: {
       'local-typescript/require-unit-test': 'off'

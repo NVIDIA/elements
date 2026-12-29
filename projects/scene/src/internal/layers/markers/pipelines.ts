@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
-import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline, SceneGPUShaderModule } from '../../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice, SceneGPURenderPipeline } from '../../gpu/platform.js';
 import { createPrimitiveGeometry, type PrimitiveGeometry, type PrimitiveKind } from '../../math/primitive-geometry.js';
 import { ROTATE_BY_QUATERNION_WGSL } from '../../math/quaternion.js';
 import { MARKER_UNIFORMS_WGSL, MARKER_WGSL } from '../../records/layouts/wgsl.js';
+import { CULLED_TRIANGLES, createGeometryPipeline, type PipelinePair } from '../../rendering/geometry-pipelines.js';
 import { DEFAULT_LIGHTING_WGSL } from '../../rendering/lighting.js';
 import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
-import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
+import { OIT_WGSL } from '../../rendering/transparency.js';
 import { MARKER_VERTEX_LAYOUTS, OUTLINE_VERTEX_LAYOUTS } from '../../rendering/vertex-layouts.js';
 
 export interface MarkerPipelines extends MarkerFacePipelines {
@@ -17,11 +18,9 @@ export interface MarkerPipelines extends MarkerFacePipelines {
   readonly unlit: MarkerFacePipelines;
 }
 
-interface MarkerFacePipelines {
+interface MarkerFacePipelines extends PipelinePair {
   readonly compactOpaque: SceneGPURenderPipeline;
   readonly compactTransparent: SceneGPURenderPipeline;
-  readonly opaque: SceneGPURenderPipeline;
-  readonly transparent: SceneGPURenderPipeline;
 }
 
 type ShaderPass = 'color' | 'pick';
@@ -41,29 +40,22 @@ export function createMarkerGeometry(kind: PrimitiveKind): MarkerGeometry {
 export function createMarkerPipelines(device: SceneGPURenderPipelineDevice, format: string): MarkerPipelines {
   const module = device.createShaderModule({ code: createMarkerShader({ pass: 'color' }) });
   const compactModule = device.createShaderModule({ code: createMarkerShader({ compact: true, pass: 'color' }) });
-  const create = (transparent: boolean, shaderModule = module) =>
-    device.createRenderPipeline({
-      layout: 'auto',
-      vertex: {
-        module: shaderModule,
-        entryPoint: 'vertexMain',
-        buffers: MARKER_VERTEX_LAYOUTS
-      },
-      fragment: {
-        module: shaderModule,
-        entryPoint: transparent ? 'fragmentOit' : 'fragmentMain',
-        targets: transparent ? oitTargetStates() : [{ format }]
-      },
-      primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'back' },
-      depthStencil: { format: 'depth24plus', depthWriteEnabled: !transparent, depthCompare: 'less' }
-    });
-  const outlineModule = device.createShaderModule({ code: createOutlineShader({ pass: 'color' }) });
-  const createOutline = (transparent: boolean) =>
-    createMarkerOutlinePipeline({ device, format, module: outlineModule, transparent });
-  const opaque = create(false);
-  const outlineOpaque = createOutline(false);
-  const outlineTransparent = createOutline(true);
-  const transparent = create(true);
+  const create = (kind: 'opaque' | 'transparent', shaderModule = module) =>
+    createGeometryPipeline(
+      device,
+      { module: shaderModule, buffers: MARKER_VERTEX_LAYOUTS, primitive: CULLED_TRIANGLES },
+      { kind, format }
+    );
+  const outline = {
+    module: device.createShaderModule({ code: OUTLINE_SHADER }),
+    buffers: OUTLINE_VERTEX_LAYOUTS,
+    primitive: { topology: 'line-list' },
+    depthCompare: 'less-equal'
+  } as const;
+  const opaque = create('opaque');
+  const outlineOpaque = createGeometryPipeline(device, outline, { kind: 'opaque', format });
+  const outlineTransparent = createGeometryPipeline(device, outline, { kind: 'transparent', format });
+  const transparent = create('transparent');
   let unlit: MarkerFacePipelines | undefined;
   return {
     // Keep default scenes on the original lighting pipelines and cache the optional variants per device.
@@ -72,43 +64,20 @@ export function createMarkerPipelines(device: SceneGPURenderPipelineDevice, form
       const direct = device.createShaderModule({ code: createMarkerShader({ pass: 'unlit' }) });
       const compact = device.createShaderModule({ code: createMarkerShader({ compact: true, pass: 'unlit' }) });
       unlit = {
-        opaque: create(false, direct),
-        transparent: create(true, direct),
-        compactOpaque: create(false, compact),
-        compactTransparent: create(true, compact)
+        opaque: create('opaque', direct),
+        transparent: create('transparent', direct),
+        compactOpaque: create('opaque', compact),
+        compactTransparent: create('transparent', compact)
       };
       return unlit;
     },
-    compactOpaque: create(false, compactModule),
-    compactTransparent: create(true, compactModule),
+    compactOpaque: create('opaque', compactModule),
+    compactTransparent: create('transparent', compactModule),
     opaque,
     outlineOpaque,
     outlineTransparent,
     transparent
   };
-}
-
-function createMarkerOutlinePipeline(options: {
-  readonly device: SceneGPURenderPipelineDevice;
-  readonly format: string;
-  readonly module: SceneGPUShaderModule;
-  readonly transparent: boolean;
-}): SceneGPURenderPipeline {
-  return options.device.createRenderPipeline({
-    layout: 'auto',
-    vertex: {
-      module: options.module,
-      entryPoint: 'vertexMain',
-      buffers: OUTLINE_VERTEX_LAYOUTS
-    },
-    fragment: {
-      module: options.module,
-      entryPoint: options.transparent ? 'fragmentOit' : 'fragmentMain',
-      targets: options.transparent ? oitTargetStates() : [{ format: options.format }]
-    },
-    primitive: { topology: 'line-list' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: !options.transparent, depthCompare: 'less-equal' }
-  });
 }
 
 /** Composes direct and compacted marker shaders without rewriting completed WGSL. */
@@ -119,11 +88,8 @@ export function createMarkerShader(options: {
   const compact = options.compact === true;
   const markerIndex = compact ? 'nve_compact_indices[input.instanceIndex]' : 'input.instanceIndex';
   const compactBinding = compact ? '@group(2) @binding(0) var<storage, read> nve_compact_indices: array<u32>;' : '';
-  const outputId = options.pass === 'pick' ? '@interpolate(flat) @location(3) id: u32, ' : '';
-  const fragment =
-    options.pass === 'pick'
-      ? '@fragment fn fragmentMain(input: VertexOutput) -> NvePickOutput { if (input.color.a <= 0.0) { discard; } return nve_pick_output(input.id, input.position.z); }'
-      : createMarkerColorFragment(options.pass);
+  const outputId = options.pass === 'pick' ? PICK_ID_FIELD : '';
+  const fragment = options.pass === 'pick' ? PICK_FRAGMENT : createMarkerColorFragment(options.pass);
   return /* wgsl */ `
 ${MARKER_UNIFORMS_WGSL}
 @group(0) @binding(0) var<uniform> scene: SceneUniforms;
@@ -169,11 +135,8 @@ function createMarkerColorFragment(pass: 'color' | 'unlit'): string {
 
 /** Composes the marker-outline color and ID/depth passes from shared vertex work. */
 export function createOutlineShader(options: { readonly pass: ShaderPass }): string {
-  const outputId = options.pass === 'pick' ? '@interpolate(flat) @location(3) id: u32, ' : '';
-  const fragment =
-    options.pass === 'pick'
-      ? '@fragment fn fragmentMain(input: VertexOutput) -> NvePickOutput { if (input.color.a <= 0.0) { discard; } return nve_pick_output(input.id, input.position.z); }'
-      : '@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f { if (!nve_alpha_is_opaque(input.color.a)) { discard; } return vec4f(input.color.rgb * input.color.a, input.color.a); } @fragment fn fragmentOit(input: VertexOutput) -> NveOitOutput { if (input.color.a <= 0.0 || nve_alpha_is_opaque(input.color.a)) { discard; } return nve_oit(vec4f(input.color.rgb * input.color.a, input.color.a), input.position.z); }';
+  const outputId = options.pass === 'pick' ? PICK_ID_FIELD : '';
+  const fragment = options.pass === 'pick' ? PICK_FRAGMENT : createMarkerColorFragment('unlit');
   return /* wgsl */ `
 ${MARKER_UNIFORMS_WGSL}
 @group(0) @binding(0) var<uniform> scene: SceneUniforms;
@@ -196,6 +159,9 @@ ${ROTATE_BY_QUATERNION_WGSL}
 ${fragment}`;
 }
 
+const PICK_ID_FIELD = '@interpolate(flat) @location(3) id: u32, ';
+const PICK_FRAGMENT =
+  '@fragment fn fragmentMain(input: VertexOutput) -> NvePickOutput { if (input.color.a <= 0.0) { discard; } return nve_pick_output(input.id, input.position.z); }';
 const OUTLINE_SHADER = createOutlineShader({ pass: 'color' });
 
 const CUBE_CORNERS = new Float32Array([
