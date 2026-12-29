@@ -66,10 +66,17 @@ describe(MediaPipButton.metadata.tag, () => {
     expect(button.pressed).toBe(false);
   });
 
-  it.each(['Enter', 'Space'])('should activate with the %s key', async key => {
+  it('should activate with the Enter key', () => {
     const command = vi.fn();
     target.addEventListener('command', command);
-    button.dispatchEvent(new KeyboardEvent('keyup', { code: key, bubbles: true }));
+    button.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', bubbles: true }));
+    expect(command).toHaveBeenCalledOnce();
+  });
+
+  it('should activate with the Space key', () => {
+    const command = vi.fn();
+    target.addEventListener('command', command);
+    button.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }));
     expect(command).toHaveBeenCalledOnce();
   });
 

@@ -18,7 +18,7 @@ class MediaStateControllerTestElement extends LitElement {
 
   mediaState: MediaState | null = null;
 
-  #mediaStateController = new MediaStateController(this, state => (this.mediaState = state));
+  readonly #mediaStateController = new MediaStateController(this, state => (this.mediaState = state));
 }
 
 describe(MediaStateController.name, () => {

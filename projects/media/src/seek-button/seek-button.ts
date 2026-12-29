@@ -84,7 +84,7 @@ export class MediaSeekButton extends ButtonFormControlMixin(LitElement) {
 
   override type: ButtonType = 'button';
 
-  #i18nController: I18nController<this> = new I18nController<this>(this, i18nDefaults);
+  readonly #i18nController: I18nController<this> = new I18nController<this>(this, i18nDefaults);
 
   /** Enables updating internal string values for internationalization. */
   @property({ type: Object }) i18n = this.#i18nController.i18n;

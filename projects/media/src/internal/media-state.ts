@@ -117,7 +117,5 @@ function freezeMediaTimeSpans(spans: readonly MediaTimeSpan[]): readonly MediaTi
 }
 
 function mediaTimeSpansEqual(a: readonly MediaTimeSpan[], b: readonly MediaTimeSpan[]) {
-  return (
-    a.length === b.length && a.every((span, index) => span.start === b[index]?.start && span.end === b[index]?.end)
-  );
+  return a.length === b.length && a.every((span, index) => span.start === b[index]?.start && span.end === b[index].end);
 }
