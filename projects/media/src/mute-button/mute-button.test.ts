@@ -38,7 +38,7 @@ describe(MediaMuteButton.metadata.tag, () => {
 
   it('should dispatch the muted command to the target', async () => {
     const event = untilEvent<Event & { command: string }>(target, 'command');
-    await emulateClick(button);
+    emulateClick(button);
     expect((await event).command).toBe(mediaCommands.toggleMuted);
   });
 

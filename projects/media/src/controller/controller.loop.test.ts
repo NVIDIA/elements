@@ -77,11 +77,11 @@ describe.each(['video', 'audio'] as const)(`${MediaController.metadata.tag} %s l
   });
 
   it('should toggle native looping through the button', async () => {
-    await emulateClick(button);
+    emulateClick(button);
     await elementIsStable(button);
     expect(media.loop).toBe(false);
     expect(button.pressed).toBe(false);
-    await emulateClick(button);
+    emulateClick(button);
     await elementIsStable(button);
     expect(media.loop).toBe(true);
     expect(button.pressed).toBe(true);

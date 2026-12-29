@@ -119,7 +119,8 @@ describe(MediaController.metadata.tag, () => {
 
     expect(event.detail.buffered).toEqual(state.buffered);
     expect(Object.isFrozen(event.detail.buffered)).toBe(true);
-    expect(event.detail.buffered.every(Object.isFrozen)).toBe(true);
+    const buffered: unknown = event.detail.buffered;
+    expect(Array.isArray(buffered) && buffered.every(Object.isFrozen)).toBe(true);
 
     const listener = vi.fn();
     controller.addEventListener(mediaStateChange, listener);

@@ -59,14 +59,15 @@ describe(MediaController.metadata.tag + ' picture-in-picture', () => {
   it('should toggle video PiP through the button and mirror confirmed state', async () => {
     expect(controller.mediaState.pipAvailable).toBe(true);
     expect(controller.hasAttribute('pip-available')).toBe(true);
-    await emulateClick(button);
+    emulateClick(button);
     await vi.waitFor(() => expect(button.pressed).toBe(true));
     expect(request).toHaveBeenCalledOnce();
     expect(controller.mediaState.pip).toBe(true);
     expect(controller.hasAttribute('pip')).toBe(true);
     expect(Object.isFrozen(controller.mediaState)).toBe(true);
 
-    await emulateClick(button);
+    await elementIsStable(button);
+    emulateClick(button);
     await vi.waitFor(() => expect(button.pressed).toBe(false));
     expect(exit).toHaveBeenCalledOnce();
     expect(controller.hasAttribute('pip')).toBe(false);
