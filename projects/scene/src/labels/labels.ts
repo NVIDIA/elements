@@ -3,29 +3,19 @@
 
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import { notifyOwningScene } from '../internal/composition/scene/notifications.js';
-import {
-  getLayerInteractive,
-  registerInteractiveLayer,
-  setLayerInteractive
-} from '../internal/interaction/layer-state.js';
+import { bindCountLimit, bindSceneAccessor } from '../internal/dom/bind-accessor.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
+import { sceneInteractive, registerInteractiveLayer } from '../internal/interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../internal/interaction/target.js';
 import type { LabelSource } from '../internal/layers/labels/buffer.js';
 import { normalizeLabelScaleUnit, type LabelScaleUnit } from '../internal/layers/labels/data.js';
-import {
-  getLabelLayerCount,
-  getLabelLayerSource,
-  publishLabelLayer,
-  registerLabelLayer,
-  setLabelLayerCount,
-  setLabelLayerSource
-} from '../internal/layers/labels/layer-state.js';
+import { labelLayers, publishLabelLayer, registerLabelLayer } from '../internal/layers/labels/layer-state.js';
 import { FramedElement } from '../internal/layers/layer-element.js';
 import { LABEL } from '../internal/records/layouts/built-ins.js';
 import type { ScenePublishOptions } from '../internal/records/packed-record-source.js';
-import styles from '../internal/dom/host.css?inline';
+
+const labelSource = bindSceneAccessor<'source', LabelSource | null>(labelLayers.getSource, labelLayers.setSource);
 
 const scaleUnitConverter = { fromAttribute: normalizeLabelScaleUnit };
 
@@ -41,7 +31,7 @@ const scaleUnitConverter = { fromAttribute: normalizeLabelScaleUnit };
  * @stable false
  */
 export class SceneLabels extends FramedElement implements SceneInteractionTarget {
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
 
   static readonly layout = LABEL;
 
@@ -62,13 +52,8 @@ export class SceneLabels extends FramedElement implements SceneInteractionTarget
    * identities through source.featureIds on the LabelBuffer, then publish() to capture changes.
    */
   @property({ type: Boolean })
-  get interactive(): boolean {
-    return getLayerInteractive(this);
-  }
-
-  set interactive(value: boolean) {
-    setLayerInteractive(this, value);
-  }
+  @sceneInteractive()
+  accessor interactive!: boolean;
 
   /**
    * LabelBuffer containing text, position, scale, and color, or a compatible external
@@ -76,22 +61,12 @@ export class SceneLabels extends FramedElement implements SceneInteractionTarget
    * capture changed numeric records. Each consumer owns its published snapshot.
    * Text uses a printable ASCII atlas with a replacement glyph for unsupported characters.
    */
-  get source(): LabelSource | null {
-    return getLabelLayerSource(this);
-  }
-
-  set source(value: LabelSource | null) {
-    setLabelLayerSource(this, value);
-  }
+  @labelSource()
+  accessor source!: LabelSource | null;
 
   /** Record count limit. Set to undefined to render the complete source. */
-  get countLimit(): number | undefined {
-    return getLabelLayerCount(this);
-  }
-
-  set countLimit(value: number | undefined) {
-    setLabelLayerCount(this, value);
-  }
+  @bindCountLimit(labelLayers)
+  accessor countLimit!: number | undefined;
 
   /**
    * Unit used by every record's scale. Default pixel keeps stable CSS-pixel height as

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { captureGeometryBytes, fetchGeometryBytes } from './fetch.js';
+
 import { MAX_GEOMETRY_BYTES } from './limits.js';
+import { captureGeometryBytes, fetchGeometryBytes } from './load.js';
 
 afterEach(() => vi.unstubAllGlobals());
 

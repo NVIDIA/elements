@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type * as gpu from '../gpu/platform.js';
+import { BUFFER_USAGE } from '../gpu/platform.js';
 import type * as instances from '../gpu/shared-instance-buffer.js';
 import { acquireSharedInstanceBuffer } from '../gpu/shared-instance-buffer.js';
+import { withResourceRollback } from '../gpu/uploaded-buffer.js';
 
-const UNIFORM_USAGE = 0x08 | 0x40;
+const UNIFORM_USAGE = BUFFER_USAGE.COPY_DST | BUFFER_USAGE.UNIFORM;
 
 /** Float count for the aligned layer uniform shared by markers, meshes, and streams other than lines. */
 export const DEFAULT_LAYER_UNIFORM_LENGTH = 40;
@@ -26,11 +28,7 @@ export interface LayerPartitionResources extends StorageBindings {
 }
 
 interface PartitionLease {
-  readonly partitions: readonly {
-    readonly buffer: gpu.SceneGPUBuffer;
-    readonly firstRecord: number;
-    readonly recordCount: number;
-  }[];
+  readonly partitions: readonly Pick<LayerPartitionResources, 'buffer' | 'firstRecord' | 'recordCount'>[];
   release(): void;
 }
 
@@ -57,21 +55,19 @@ export function createPartitionUniformResources(
   instance: PartitionLease,
   uniformLength = DEFAULT_LAYER_UNIFORM_LENGTH
 ): readonly LayerPartitionResources[] {
-  const resources: LayerPartitionResources[] = [];
+  const size = uniformLength * Float32Array.BYTES_PER_ELEMENT;
   try {
-    for (const partition of instance.partitions) {
-      resources.push({
+    return withResourceRollback(track =>
+      instance.partitions.map(({ buffer, firstRecord, recordCount }) => ({
+        buffer,
+        firstRecord,
+        recordCount,
         bindGroups: new WeakMap(),
-        buffer: partition.buffer,
-        firstRecord: partition.firstRecord,
-        recordCount: partition.recordCount,
-        uniform: device.createBuffer({ size: uniformLength * Float32Array.BYTES_PER_ELEMENT, usage: UNIFORM_USAGE }),
+        uniform: track(device.createBuffer({ size, usage: UNIFORM_USAGE })),
         uniformValues: new Float32Array(uniformLength).fill(Number.NaN)
-      });
-    }
-    return resources;
+      }))
+    );
   } catch (error) {
-    resources.forEach(resource => resource.uniform.destroy());
     instance.release();
     throw error;
   }
@@ -99,7 +95,7 @@ export function writeChangedPartitionUniforms(
 
 /** Reuses pipeline-specific bindings for each partition and optional compacted index buffer. */
 export function getStorageBindGroups(
-  device: { createBindGroup(descriptor: gpu.SceneGPUBindGroupDescriptor): gpu.SceneGPUBindGroup },
+  device: Pick<gpu.SceneGeometryDevice, 'createBindGroup'>,
   pipeline: gpu.SceneGPURenderPipeline,
   bindings: StorageBindings
 ): LayerBindGroups {
@@ -116,4 +112,11 @@ export function getStorageBindGroups(
     : directGroups;
   bindings.bindGroups.set(pipeline, groups);
   return groups;
+}
+
+/** Binds the uniform and instance buffers shared by geometry draws. */
+export function bindStorageGroups(pass: gpu.SceneGPUIndexedDrawPass, groups: LayerBindGroups): void {
+  pass.setBindGroup(0, groups[0]);
+  pass.setBindGroup(1, groups[1]);
+  if (groups[2]) pass.setBindGroup(2, groups[2]);
 }

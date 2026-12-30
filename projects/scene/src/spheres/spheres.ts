@@ -1,16 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
-import {
-  SphereBuffer,
-  type Sphere,
-  type SphereInit,
-  type SphereSource
-} from '../internal/layers/markers/semantic-buffer.js';
-import styles from '../internal/dom/host.css?inline';
+import { SphereBuffer, type SphereInit, type SphereSource } from '../internal/layers/markers/semantic-buffer.js';
 
 /**
  * @element nve-scene-spheres
@@ -22,9 +15,7 @@ import styles from '../internal/dom/host.css?inline';
  * @stable false
  */
 export class SceneSpheres extends MarkerLayerElement<SphereSource, SphereInit> {
-  static styles = useStyles([styles]);
-
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-spheres',
@@ -37,4 +28,4 @@ export class SceneSpheres extends MarkerLayerElement<SphereSource, SphereInit> {
 }
 
 export { SphereBuffer };
-export type { Sphere, SphereInit, SphereSource };
+export type { Sphere, SphereInit, SphereSource } from '../internal/layers/markers/semantic-buffer.js';

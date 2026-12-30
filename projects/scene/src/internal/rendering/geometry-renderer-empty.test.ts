@@ -8,14 +8,7 @@ import { createGpu, createMarkerItem } from '../../../test/rendering.js';
 import { LineVertexBuffer } from '../layers/lines/buffer.js';
 import type { LineTopology } from '../layers/lines/data.js';
 import type { MarkerBuffer } from '../layers/markers/buffer.js';
-import {
-  getLayerInstances,
-  publishLayerInstances,
-  registerMarkerLayer,
-  setLayerCount,
-  setLayerInstances,
-  takeMarkerLayerRenderData
-} from '../layers/markers/layer-state.js';
+import { markerLayers } from '../layers/markers/layer-state.js';
 import {
   ArrowBuffer,
   ConeBuffer,
@@ -25,14 +18,7 @@ import {
   SphereBuffer
 } from '../layers/markers/semantic-buffer.js';
 import { PointBuffer } from '../layers/points/buffer.js';
-import {
-  getStreamingLayerSource,
-  publishStreamingLayer,
-  registerStreamingLayer,
-  setStreamingLayerCount,
-  setStreamingLayerSource,
-  takeStreamingLayerRenderData
-} from '../layers/streaming/layer-state.js';
+import { streamingLayers, publishStreamingLayer, registerStreamingLayer } from '../layers/streaming/layer-state.js';
 import { TriangleVertexBuffer } from '../layers/triangles/buffer.js';
 import { identityMat4 } from '../math/mat4.js';
 import type { PrimitiveKind } from '../math/primitive-geometry.js';
@@ -272,17 +258,17 @@ function markerFixture(
   source: MarkerBuffer | ArrowBuffer | ConeBuffer | CubeBuffer | CylinderBuffer | PyramidBuffer | SphereBuffer
 ): EmptyLayerFixture {
   const layer = document.createElement('div');
-  registerMarkerLayer(layer, kind);
-  setLayerInstances(layer, source);
+  markerLayers.register(layer, kind);
+  markerLayers.setSource(layer, source);
   return {
     activeCount: 1,
     source,
     stride: MARKER.stride,
-    getSource: () => getLayerInstances(layer),
-    limit: count => setLayerCount(layer, count),
-    publish: options => publishLayerInstances(layer, options),
+    getSource: () => markerLayers.getAppearance(layer).source,
+    limit: count => markerLayers.setCount(layer, count),
+    publish: options => markerLayers.publish(layer, options),
     take: () => ({
-      data: takeMarkerLayerRenderData(layer),
+      data: markerLayers.take(layer),
       frameMatrix: identityMat4(),
       interactive: true,
       layer,
@@ -299,17 +285,17 @@ function streamFixture(
   const layer = document.createElement('div');
   const layout = kind === 'point' ? POINT : kind === 'line' ? LINE_VERTEX : TRIANGLE_VERTEX;
   registerStreamingLayer(layer, { kind, layout, topology, countDivisor: kind === 'triangle' ? 3 : undefined });
-  setStreamingLayerSource(layer, source);
+  streamingLayers.setSource(layer, source);
   return {
     activeCount: kind === 'point' ? 1 : kind === 'triangle' || topology === 'loop' ? 3 : 2,
     source,
     stride: layout.stride,
-    getSource: () => getStreamingLayerSource(layer),
-    limit: count => setStreamingLayerCount(layer, count),
+    getSource: () => streamingLayers.getSource(layer),
+    limit: count => streamingLayers.setCount(layer, count),
     publish: options => publishStreamingLayer(layer, options),
     take: () => {
       const common = {
-        data: takeStreamingLayerRenderData(layer),
+        data: streamingLayers.take(layer),
         frameMatrix: identityMat4(),
         interactive: true,
         layer

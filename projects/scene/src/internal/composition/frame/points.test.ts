@@ -6,15 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFixture, removeFixture, required } from '@internals/testing';
 import { requiredAt } from '../../../../test/values.js';
-import { setFrameConstraint } from './constraints.js';
+import { setFrameConstraint } from './local-state.js';
+import { invalidateFrameTransform, registerFrameState, setFrameTransform } from './local-state.js';
 import { getLocalPoint, getWorldPoint } from './points.js';
 import { updateFrameRegistry } from './registry.js';
-import {
-  invalidateFrameTransform,
-  registerFrameState,
-  resolveSceneFrameReferences,
-  setFrameTransform
-} from './state.js';
+import { resolveSceneFrameReferences } from './state.js';
 
 describe('frame point conversion', () => {
   let fixture: HTMLElement | undefined;

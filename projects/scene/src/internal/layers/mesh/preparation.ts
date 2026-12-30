@@ -6,15 +6,14 @@ import { writeMarker } from '../../records/layouts/codecs.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import { mergeVersionedRangeSnapshots, type VersionedRangeSnapshot } from '../../structures/versioned-range-journal.js';
-import type { HeightfieldGrid } from '../heightfield/types.js';
 import { MESH_GEOMETRY_ATTRIBUTES, type MeshGeometryInput } from './geometry.js';
 import type { ProcessedMeshGeometry } from './processing.js';
-import type { HeightfieldMeshData, MeshGeometryAttribute, MeshRenderData } from './render-data.js';
+import type { MeshGeometryAttribute, MeshRenderData } from './render-data.js';
 import type { MeshGeometryUpload } from './resources.js';
 
 export interface MeshGeometrySource extends MeshGeometryInput {
   readonly topologyVersion: number;
-  readonly versions: MeshRenderData['geometryVersions'];
+  readonly geometryVersions: MeshRenderData['geometryVersions'];
 }
 
 export function meshSource(item: MeshRenderItem, geometry: MeshGeometryInput = item.data): MeshGeometrySource {
@@ -25,31 +24,17 @@ export function meshSource(item: MeshRenderItem, geometry: MeshGeometryInput = i
     positions: geometry.positions,
     topologyVersion: item.data.topologyVersion,
     uvs: geometry.uvs,
-    versions: { ...item.data.geometryVersions }
+    geometryVersions: { ...item.data.geometryVersions }
   };
 }
 
-export function sameMeshGeometrySource(source: MeshGeometrySource, item: MeshRenderItem): boolean {
-  return sameGeometryVersion(source, item.data, item.data.geometryVersions);
-}
-
 export function sameMeshSources(left: MeshGeometrySource, right: MeshGeometrySource): boolean {
-  return sameGeometryVersion(left, right, right.versions);
-}
-
-function sameGeometryVersion(
-  left: MeshGeometrySource,
-  right: MeshGeometryInput & { readonly topologyVersion: number },
-  versions: MeshRenderData['geometryVersions']
-): boolean {
   return (
     left.topologyVersion === right.topologyVersion &&
-    left.positions === right.positions &&
-    left.normals === right.normals &&
-    left.uvs === right.uvs &&
-    left.colors === right.colors &&
-    left.indices === right.indices &&
-    MESH_GEOMETRY_ATTRIBUTES.every(attribute => left.versions[attribute] === versions[attribute])
+    MESH_GEOMETRY_ATTRIBUTES.every(
+      attribute =>
+        left[attribute] === right[attribute] && left.geometryVersions[attribute] === right.geometryVersions[attribute]
+    )
   );
 }
 
@@ -67,25 +52,6 @@ function meshPreparationWork(data: MeshRenderData): number {
   return vertexCount + defaultColorWork + generatedVertexCount * 4 + (indexCount ?? 0) * attributeWidth;
 }
 
-export function heightfieldTopologyWorkIsBounded(source: HeightfieldMeshData): boolean {
-  return (source.rows - 1) * (source.columns - 1) <= PREPARATION_CHUNK_SIZE;
-}
-
-export function heightfieldPreparationWorkIsBounded(source: HeightfieldMeshData): boolean {
-  return source.rows * source.columns <= PREPARATION_CHUNK_SIZE && heightfieldTopologyWorkIsBounded(source);
-}
-
-export function heightfieldGrid(source: HeightfieldMeshData): HeightfieldGrid {
-  return {
-    columns: source.columns,
-    heights: source.heights,
-    origin: source.origin,
-    rows: source.rows,
-    spacing: source.spacing,
-    ...(source.colors ? { colors: source.colors } : {})
-  };
-}
-
 export function retainGeometryUploadRanges(item: MeshRenderItem, previous?: MeshRenderItem): MeshRenderItem {
   if (!previous || previous.data.topologyVersion !== item.data.topologyVersion) return item;
   const ranges: MeshRenderData['geometryUploadRanges'][number][] = [];
@@ -98,7 +64,7 @@ export function retainGeometryUploadRanges(item: MeshRenderItem, previous?: Mesh
     );
     if (!history) continue;
     geometryUploadBaseVersions[attribute] = history.baseVersion;
-    for (const range of history.ranges) ranges.push({ ...range, attribute });
+    for (const { offset, size } of history.ranges) ranges.push({ offset, size, attribute });
   }
   return { ...item, data: { ...item.data, geometryUploadRanges: ranges, geometryUploadBaseVersions } };
 }

@@ -16,18 +16,16 @@ export interface AabbBounds {
 
 export type FrustumRelation = 'inside' | 'intersecting' | 'outside';
 
-type FrustumPlaneRows =
-  | { readonly firstRow: 2; readonly secondRow?: never; readonly secondScale?: never }
-  | { readonly firstRow: 3; readonly secondRow: 0 | 1 | 2; readonly secondScale: 1 | -1 };
-
 const FRUSTUM_PLANES = [
-  { firstRow: 3, secondRow: 0, secondScale: 1 },
-  { firstRow: 3, secondRow: 0, secondScale: -1 },
-  { firstRow: 3, secondRow: 1, secondScale: 1 },
-  { firstRow: 3, secondRow: 1, secondScale: -1 },
-  { firstRow: 2 },
-  { firstRow: 3, secondRow: 2, secondScale: -1 }
-] as const satisfies readonly FrustumPlaneRows[];
+  { row: 0, sign: 1 },
+  { row: 0, sign: -1 },
+  { row: 1, sign: 1 },
+  { row: 1, sign: -1 },
+  { row: 2, sign: 0 },
+  { row: 2, sign: -1 }
+] as const;
+
+type FrustumPlane = (typeof FRUSTUM_PLANES)[number];
 
 /** Rejects a support interval wholly below zero in an inward-facing half-space. Touching remains a candidate. */
 export function isOutsideHalfSpace(centerDistance: number, supportRadius: number): boolean {
@@ -60,9 +58,8 @@ fn nve_frustum_intersects_sphere(transform: mat4x4f, center: vec3f, radius: f32)
 }
 `;
 
-function planeExpression(rows: FrustumPlaneRows): string {
-  if (rows.secondRow === undefined) return `row${rows.firstRow}`;
-  return `row${rows.firstRow} ${rows.secondScale === 1 ? '+' : '-'} row${rows.secondRow}`;
+function planeExpression(plane: FrustumPlane): string {
+  return plane.sign === 0 ? 'row2' : `row3 ${plane.sign === 1 ? '+' : '-'} row${plane.row}`;
 }
 
 /**
@@ -93,9 +90,8 @@ export function classifyAabbFrustum(bounds: AabbBounds, localToClip: Matrix4): F
   return relation;
 }
 
-function planeCoefficient(transform: Matrix4, column: number, rows: FrustumPlaneRows): number {
+function planeCoefficient(transform: Matrix4, column: number, plane: FrustumPlane): number {
   const offset = column * 4;
-  const first = readInBounds(transform, offset + rows.firstRow);
-  if (rows.secondRow === undefined) return first;
-  return first + readInBounds(transform, offset + rows.secondRow) * rows.secondScale;
+  if (plane.sign === 0) return readInBounds(transform, offset + 2);
+  return readInBounds(transform, offset + 3) + readInBounds(transform, offset + plane.row) * plane.sign;
 }

@@ -1,47 +1,31 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineLayout } from './define-layout.js';
+import { packed } from './define-layout.js';
 
-export const MARKER = defineLayout(
-  'nve.marker',
-  {
-    position: { type: 'f32x3', offset: 0 },
-    orientation: { type: 'f32x4', offset: 12 },
-    scale: { type: 'f32x3', offset: 28 },
-    color: { type: 'unorm8x4', offset: 40 },
-    'outline-color': { type: 'unorm8x4', offset: 44 }
-  },
-  { stride: 48 }
-);
+export const { layout: MARKER, offsets: markerOffset } = packed('nve.marker', {
+  position: 'f32x3',
+  orientation: 'f32x4',
+  scale: 'f32x3',
+  color: 'unorm8x4',
+  'outline-color': 'unorm8x4'
+});
 
-const vertexFields = {
-  position: { type: 'f32x3', offset: 0 },
-  color: { type: 'unorm8x4', offset: 12 }
-} as const;
-export const POINT = defineLayout('nve.point', vertexFields, { stride: 16 });
+const vertexFields = { position: 'f32x3', color: 'unorm8x4' } as const;
+export const { layout: POINT, offsets: vertexOffset } = packed('nve.point', vertexFields);
+export const { layout: TRIANGLE_VERTEX } = packed('nve.triangle-vertex', vertexFields);
 
-export const LABEL = defineLayout(
-  'nve.label',
-  {
-    position: { type: 'f32x3', offset: 0 },
-    scale: { type: 'f32', offset: 12 },
-    color: { type: 'unorm8x4', offset: 16 },
-    'use-current-color': { type: 'u32', offset: 20 }
-  },
-  { stride: 24 }
-);
+export const { layout: LABEL, offsets: labelOffset } = packed('nve.label', {
+  position: 'f32x3',
+  scale: 'f32',
+  color: 'unorm8x4',
+  'use-current-color': 'u32'
+});
 
-export const LINE_VERTEX = defineLayout(
-  'nve.line-vertex',
-  {
-    ...vertexFields,
-    normal: { type: 'f32x3', offset: 16 },
-    width: { type: 'f32', offset: 28 },
-    dash: { type: 'f32', offset: 32 },
-    gap: { type: 'f32', offset: 36 }
-  },
-  { stride: 40 }
-);
-
-export const TRIANGLE_VERTEX = defineLayout('nve.triangle-vertex', vertexFields, { stride: POINT.stride });
+export const { layout: LINE_VERTEX, offsets: lineOffset } = packed('nve.line-vertex', {
+  ...vertexFields,
+  normal: 'f32x3',
+  width: 'f32',
+  dash: 'f32',
+  gap: 'f32'
+});

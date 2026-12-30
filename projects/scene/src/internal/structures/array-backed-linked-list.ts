@@ -9,7 +9,7 @@
 export class ArrayBackedLinkedList {
   readonly #next: Int32Array;
   readonly #previous: Int32Array;
-  #first: number;
+  #first = 0;
   #size: number;
 
   constructor(length: number) {
@@ -18,7 +18,6 @@ export class ArrayBackedLinkedList {
     }
     this.#next = new Int32Array(length);
     this.#previous = new Int32Array(length);
-    this.#first = length === 0 ? -1 : 0;
     this.#size = length;
     for (let index = 0; index < length; index += 1) {
       this.#next[index] = index === length - 1 ? 0 : index + 1;
@@ -27,7 +26,7 @@ export class ArrayBackedLinkedList {
   }
 
   get first(): number {
-    return this.#first;
+    return this.#size === 0 ? -1 : this.#first;
   }
 
   get size(): number {
@@ -52,7 +51,7 @@ export class ArrayBackedLinkedList {
     this.#next[index] = -1;
     this.#previous[index] = -1;
     this.#size -= 1;
-    if (this.#first === index) this.#first = this.#size === 0 ? -1 : next;
+    if (this.#first === index) this.#first = next;
     return true;
   }
 }

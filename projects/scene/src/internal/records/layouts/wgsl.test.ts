@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { LINE_WGSL, MARKER_WGSL, STREAM_WGSL } from './wgsl.js';
+
+import { getFieldOffset } from '../../../../test/fixtures/playback/scene-fixture.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from './built-ins.js';
-import { getFieldOffset } from './define-layout.js';
+import { LINE_WGSL, MARKER_WGSL, STREAM_WGSL } from './wgsl.js';
 
 describe('packed storage shader layouts', () => {
   it.each([

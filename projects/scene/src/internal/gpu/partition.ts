@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { ByteTransferSpan } from '../structures/byte-transfer-index.js';
 import type { SceneGPUDevice } from './platform.js';
 
 const DEFAULT_MAX_BUFFER_SIZE = 256 * 1024 * 1024;
@@ -15,11 +16,7 @@ export interface StoragePartition {
   readonly sourceRanges?: readonly StoragePartitionSourceRange[];
 }
 
-export interface StoragePartitionSourceRange {
-  readonly byteLength: number;
-  readonly sourceByteOffset: number;
-  readonly targetByteOffset: number;
-}
+export type StoragePartitionSourceRange = Omit<ByteTransferSpan, 'target'>;
 
 /** Returns the largest storage allocation the device can bind. */
 export function maximumStoragePartitionByteLength(device: SceneGPUDevice): number {

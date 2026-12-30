@@ -123,6 +123,37 @@ describe('instance partition planning', () => {
     }
   );
 
+  for (const topology of ['strip', 'loop'] as const) {
+    it(`fills nonfinal ${topology} windows and splits only wrapped transfers, including offsets beyond 32 bits`, () => {
+      const gpu = createGpu();
+      for (const [count, capacity] of [
+        [10, 4],
+        [41, 5],
+        [2 ** 32 + 7, 2 ** 30]
+      ] as const) {
+        const item = createLineItem(3, topology);
+        const limit = capacity * LINE_VERTEX.stride;
+        const device = { ...gpu.device, limits: { maxStorageBufferBindingSize: limit, maxBufferSize: limit } };
+        const plan = getInstanceAllocation({ ...item, data: { ...item.data, count, capacity: count } }, device);
+        const partitions = required(plan.partitions, 'Expected partitions.');
+        let next = 0;
+        for (const [index, partition] of partitions.entries()) {
+          const draw = requiredAt(required(plan.linePartitions, 'Expected line draws.'), index);
+          expect(draw.segmentBase).toBe(next);
+          next += draw.segmentCount;
+          if (index < partitions.length - 1) expect(partition.recordCount).toBe(capacity);
+          const ranges = required(partition.sourceRanges, 'Expected window transfers.');
+          const wraps = topology === 'loop' && (index === 0 || index === partitions.length - 1);
+          expect(ranges).toHaveLength(wraps ? 2 : 1);
+          expect(ranges.reduce((total, range) => total + range.size, 0)).toBe(partition.byteLength);
+          for (const range of ranges)
+            expect(range.sourceOffset + range.size).toBeLessThanOrEqual(count * LINE_VERTEX.stride);
+        }
+        expect(next).toBe(topology === 'loop' ? count : count - 1);
+      }
+    });
+  }
+
   it('rejects insufficient connected-line capacity and excludes empty geometry', () => {
     const gpu = createGpu();
     const device = { ...gpu.device, limits: { maxStorageBufferBindingSize: 80, maxBufferSize: 4096 } };
@@ -142,11 +173,11 @@ function mappedRecordIndices(partition: StoragePartition): number[] {
     );
   const records: number[] = [];
   for (const range of partition.sourceRanges) {
-    expect(range.targetByteOffset).toBe(records.length * LINE_VERTEX.stride);
+    expect(range.targetOffset).toBe(records.length * LINE_VERTEX.stride);
     records.push(
       ...Array.from(
-        { length: range.byteLength / LINE_VERTEX.stride },
-        (_, index) => range.sourceByteOffset / LINE_VERTEX.stride + index
+        { length: range.size / LINE_VERTEX.stride },
+        (_, index) => range.sourceOffset / LINE_VERTEX.stride + index
       )
     );
   }

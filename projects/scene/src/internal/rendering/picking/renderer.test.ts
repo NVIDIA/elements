@@ -11,7 +11,7 @@ import {
   createMeshItem
 } from '../../../../test/rendering.js';
 import { identityMat4 } from '../../math/mat4.js';
-import { PickRenderer, createPickTargetDecoder } from './renderer.js';
+import { PickRenderer, decodePickItem } from './renderer.js';
 
 let renderer: PickRenderer | undefined;
 afterEach(() => {
@@ -21,18 +21,18 @@ afterEach(() => {
 
 describe('PickRenderer', () => {
   it('decodes immutable targets with the correct connected and independent line indices', () => {
-    expect(createPickTargetDecoder(createLineItem(4, 'loop'))(3)).toEqual({
+    expect(decodePickItem(createLineItem(4, 'loop'), 3)).toEqual({
       index: 3,
       kind: 'segment',
       vertexIndices: [3, 0]
     });
-    const segment = createPickTargetDecoder(createLineItem(4, 'segments'))(1);
+    const segment = decodePickItem(createLineItem(4, 'segments'), 1);
     expect(segment).toEqual({ index: 1, kind: 'segment', vertexIndices: [2, 3] });
     expect(Object.isFrozen(segment)).toBe(true);
     if (segment.kind === 'segment') expect(Object.isFrozen(segment.vertexIndices)).toBe(true);
-    expect(createPickTargetDecoder(createMarkerItem(2))(1)).toEqual({ index: 1, kind: 'instance' });
-    expect(createPickTargetDecoder(createMeshItem())(0)).toEqual({ index: 0, kind: 'instance' });
-    expect(createPickTargetDecoder(createLabelItem())(0)).toEqual({ index: 0, kind: 'label' });
+    expect(decodePickItem(createMarkerItem(2), 1)).toEqual({ index: 1, kind: 'instance' });
+    expect(decodePickItem(createMeshItem(), 0)).toEqual({ index: 0, kind: 'instance' });
+    expect(decodePickItem(createLabelItem(), 0)).toEqual({ index: 0, kind: 'label' });
   });
 
   it('reuses a pick pass for the same frame and pixel, then invalidates it on resize', async () => {
@@ -40,7 +40,7 @@ describe('PickRenderer', () => {
     gpu.mapped[0] = 2;
     new DataView(gpu.mapped.buffer).setFloat32(256, 0.5, true);
     const drawPickItems = vi.fn();
-    renderer = new PickRenderer({ draw: { drawPickItems }, getDepthView: () => null });
+    renderer = new PickRenderer({ drawPickItems, getDepthView: () => null });
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 64;
     renderer.initialize(canvas, gpu.device);
@@ -69,11 +69,38 @@ describe('PickRenderer', () => {
     for (const buffer of gpu.buffers) expect(buffer.destroy).toHaveBeenCalledTimes(1);
   });
 
+  it('renders separate target tables for overlapping picks from the same scene generation', async () => {
+    const gpu = createGpu();
+    gpu.mapped[0] = 1;
+    new DataView(gpu.mapped.buffer).setFloat32(256, 0.5, true);
+    const drawPickItems = vi.fn();
+    renderer = new PickRenderer({ drawPickItems, getDepthView: () => null });
+    const canvas = document.createElement('canvas');
+    renderer.initialize(canvas, gpu.device);
+    const projection = identityMat4();
+    const request = { canvas, clientX: 0, clientY: 0, pixelX: 0, pixelY: 0 };
+    const first = createMarkerItem();
+    const second = createMarkerItem();
+
+    renderer.updateFrame({ frameGeneration: 1, items: [first], projection });
+    const firstPick = renderer.pick(request);
+    renderer.updateFrame({ frameGeneration: 1, items: [second], projection });
+    const secondPick = renderer.pick(request);
+
+    await expect(Promise.all([firstPick, secondPick])).resolves.toMatchObject([
+      { layer: first.layer },
+      { layer: second.layer }
+    ]);
+    expect(drawPickItems).toHaveBeenCalledTimes(2);
+    expect(drawPickItems).toHaveBeenNthCalledWith(1, expect.anything(), [first], expect.anything());
+    expect(drawPickItems).toHaveBeenNthCalledWith(2, expect.anything(), [second], expect.anything());
+  });
+
   it('does not return a hit when submitted readback resources are disconnected', async () => {
     const gpu = createGpu();
     gpu.mapped[0] = 1;
     new DataView(gpu.mapped.buffer).setFloat32(256, 0.5, true);
-    renderer = new PickRenderer({ draw: { drawPickItems: vi.fn() }, getDepthView: () => null });
+    renderer = new PickRenderer({ drawPickItems: vi.fn(), getDepthView: () => null });
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 8;
     renderer.initialize(canvas, gpu.device);

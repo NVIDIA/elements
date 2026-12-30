@@ -8,7 +8,8 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { requiredAt } from '../../../../test/values.js';
 import '../../../cubes/define.js';
 import '../../../frame/define.js';
-import { invalidateFrameTransform, setFrameReference, setFrameTransform } from '../frame/state.js';
+import { invalidateFrameTransform, setFrameTransform } from '../frame/local-state.js';
+import { setFrameReference } from '../frame/state.js';
 import { SceneContent } from './content.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;

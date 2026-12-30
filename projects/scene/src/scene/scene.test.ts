@@ -21,11 +21,11 @@ import {
   type SceneGPUDeviceLostInfo,
   type ScenePlatform
 } from '../internal/gpu/platform.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
-import { takeHeightfieldLayerRenderData } from '../internal/layers/heightfield/layer-state.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
+import { heightfieldLayers } from '../internal/layers/heightfield/layer-state.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
-import { takePolygonLayerRenderData } from '../internal/layers/polygon/layer-state.js';
+import { markerLayers } from '../internal/layers/markers/layer-state.js';
+import { polygonLayers } from '../internal/layers/polygon/layer-state.js';
 import type { Vec3 } from '../internal/math/types.js';
 import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../internal/records/layouts/built-ins.js';
 import '../cubes/define.js';
@@ -170,7 +170,7 @@ describe(Scene.metadata.tag, () => {
       [first, 10],
       [second, 0]
     ] as const) {
-      const captured = takeMarkerLayerRenderData(layer);
+      const captured = markerLayers.take(layer);
       expect(captured).toMatchObject({ ready: true, count: 2 });
       if (!captured.bytes) throw new Error('Expected captured cube bytes.');
       expect(readMarker(captured.bytes, 0).position[0]).toBe(expectedX);
@@ -208,7 +208,7 @@ describe(Scene.metadata.tag, () => {
       await elementIsStable(element);
       await element.ready;
       expect(layer.source).toBe(source);
-      expect(takeMarkerLayerRenderData(layer).count).toBe(populated ? 1 : 0);
+      expect(markerLayers.take(layer).count).toBe(populated ? 1 : 0);
 
       consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       gpu.devices[0]?.lose({ message: 'empty source recovery', reason: 'unknown' });
@@ -216,7 +216,7 @@ describe(Scene.metadata.tag, () => {
       const recovery = element.ready;
       gpu.resolveNextDevice();
       await recovery;
-      const capture = takeMarkerLayerRenderData(layer);
+      const capture = markerLayers.take(layer);
       expect(capture).toMatchObject({ count: populated ? 1 : 0, ready: true });
       if (!capture.bytes) throw new Error('Expected a retained published snapshot.');
       expect(readMarker(capture.bytes, 0).position[0]).toBe(0);
@@ -232,7 +232,7 @@ describe(Scene.metadata.tag, () => {
       source.setCount(1);
       layer.publish({ count: 0, start: 1 });
       await vi.waitFor(() => expect(gpu.devices[1]?.draws.length).toBeGreaterThan(draws));
-      expect(takeMarkerLayerRenderData(layer)).toMatchObject({ count: 1, ready: true });
+      expect(markerLayers.take(layer)).toMatchObject({ count: 1, ready: true });
       expect(layer.source).toBe(source);
       expect(errors).toEqual(['device-lost']);
     }
@@ -656,7 +656,7 @@ describe(Scene.metadata.tag, () => {
     layer.publish({ count: 0 });
     await drainSceneTicks(animation, element);
     expect(device.submissions).toHaveLength(submissions + 2);
-    expect(takeMarkerLayerRenderData(layer)).toMatchObject({ count: 1, ready: true, uploadRanges: [] });
+    expect(markerLayers.take(layer)).toMatchObject({ count: 1, ready: true, uploadRanges: [] });
     expect(renderedItems(render).at(-1)).toMatchObject({ data: { count: 1, ready: true } });
     expect(animation.pendingCount).toBe(0);
   });
@@ -1066,7 +1066,7 @@ describe(Scene.metadata.tag, () => {
       instances: { count: 1 },
       type: 'mesh'
     });
-    expect(takePolygonLayerRenderData(identity).positions).toHaveLength(12);
+    expect(polygonLayers.take(identity).positions).toHaveLength(12);
 
     identity.hidden = true;
     Reflect.set(identity, 'data', {
@@ -1113,7 +1113,7 @@ describe(Scene.metadata.tag, () => {
     await Promise.all([outer.ready, inner.ready]);
     await waitForAnimationFrames(4);
 
-    const initialData = takeHeightfieldLayerRenderData(terrain);
+    const initialData = heightfieldLayers.take(terrain);
     const terrainItem = renderedItems(render)
       .filter(item => item.layer === terrain)
       .at(-1);
@@ -1135,14 +1135,14 @@ describe(Scene.metadata.tag, () => {
     let callCount = render.mock.calls.length;
     terrain.hidden = true;
     await waitForAnimationFrames(2);
-    expect(takeHeightfieldLayerRenderData(terrain).heightfield?.heights).toBe(initialData.heightfield?.heights);
+    expect(heightfieldLayers.take(terrain).heightfield?.heights).toBe(initialData.heightfield?.heights);
     expect(renderedItems(render, callCount).some(item => item.layer === terrain)).toBe(false);
 
     callCount = render.mock.calls.length;
     terrain.hidden = false;
     frame.hidden = true;
     await waitForAnimationFrames(2);
-    expect(takeHeightfieldLayerRenderData(terrain).heightfield?.heights).toBe(initialData.heightfield?.heights);
+    expect(heightfieldLayers.take(terrain).heightfield?.heights).toBe(initialData.heightfield?.heights);
     expect(renderedItems(render, callCount).some(item => item.layer === terrain)).toBe(false);
 
     frame.hidden = false;
@@ -1197,7 +1197,7 @@ describe(Scene.metadata.tag, () => {
       layer: instanced,
       type: 'mesh'
     });
-    expect(takeBodyLayerRenderData(identity).positions?.length).toBeGreaterThan(0);
+    expect(bodyLayers.take(identity).positions?.length).toBeGreaterThan(0);
 
     const identityPart = identity.querySelector<HTMLElement>(SceneShape.metadata.tag);
     if (!identityPart) throw new Error('Expected a declarative body shape.');
@@ -1433,6 +1433,31 @@ describe(Scene.metadata.tag, () => {
     await Promise.all([reconnectReady, secondBlockedReady]);
 
     expect(gpu.requestDeviceCount).toBe(3);
+  });
+
+  it('discards renderer recovery scheduled by an earlier connection', async () => {
+    const gpu = configureFakeWebGPU();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { fixture, element } = await createScene(html`<nve-scene aria-label="Scene"></nve-scene>`);
+    gpu.resolveNextDevice();
+    await element.ready;
+
+    gpu.devices[0]?.lose({ message: 'first loss', reason: 'unknown' });
+    await vi.waitFor(() => expect(gpu.requestDeviceCount).toBe(2));
+    const recoveryUpdate = createSceneSubmission();
+    const update = vi
+      .spyOn(element, 'updateComplete', 'get')
+      .mockReturnValueOnce(recoveryUpdate.promise.then(() => true));
+    gpu.resolveNextDevice();
+    await vi.waitFor(() => expect(update).toHaveBeenCalledOnce());
+
+    element.remove();
+    fixture.append(element);
+    await element.ready;
+    recoveryUpdate.resolve();
+    await waitForAnimationFrames(2);
+
+    expect(gpu.contexts).toHaveLength(2);
   });
 
   it('should fail the new readiness cycle and show fallback when renderer recovery initialization throws', async () => {

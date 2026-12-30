@@ -5,11 +5,10 @@ import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
 import { requiredAt } from '../../../test/values.js';
-import { GenerationTasks, type GenerationTask, type GenerationTaskState } from './generation-tasks.js';
+import { GenerationTasks, type GenerationTask } from './generation-tasks.js';
 
 interface Attempt {
   readonly key: number;
-  state: GenerationTaskState;
   readonly task: GenerationTask<number>;
 }
 
@@ -21,17 +20,17 @@ describe(GenerationTasks.name, () => {
     const isCurrent = task.isCurrent;
     expect(tasks.get('mesh')).toBe(value);
     expect(task.value).toBe(value);
-    expect(task.state).toBe('pending');
+
     expect(isCurrent()).toBe(true);
     expect(task[settle]()).toBe(true);
-    expect(task.state).toBe(settle === 'complete' ? 'completed' : 'failed');
+    expect(task.isCurrent()).toBe(false);
     expect(isCurrent()).toBe(false);
     expect(tasks.get('mesh')).toBeUndefined();
     expect(task.complete()).toBe(false);
     expect(task.fail()).toBe(false);
     tasks.cancel('mesh');
     tasks.clear();
-    expect(task.state).toBe(settle === 'complete' ? 'completed' : 'failed');
+    expect(task.isCurrent()).toBe(false);
   });
 
   it('supersedes reused inputs without allowing an old success or failure to remove its replacement', () => {
@@ -39,7 +38,6 @@ describe(GenerationTasks.name, () => {
     const value = {};
     const first = tasks.start('mesh', value);
     const second = tasks.start('mesh', value);
-    expect(first.state).toBe('superseded');
     expect(first.isCurrent()).toBe(false);
     expect(first.complete()).toBe(false);
     expect(first.fail()).toBe(false);
@@ -56,8 +54,8 @@ describe(GenerationTasks.name, () => {
     const first = tasks.start(firstKey, { source: 1 });
     const second = tasks.start(secondKey, { source: 2 });
     required(tasks.get(secondKey), 'Expected task for the second key.').source = 3;
-    tasks.retain(new Set([secondKey]));
-    expect(first.state).toBe('cancelled');
+    tasks.cancel(firstKey);
+    expect(first.isCurrent()).toBe(false);
     expect(first.complete()).toBe(false);
     expect(first.fail()).toBe(false);
     expect(tasks.get(firstKey)).toBeUndefined();
@@ -67,7 +65,7 @@ describe(GenerationTasks.name, () => {
     tasks.cancel(firstKey);
     expect(second.isCurrent()).toBe(true);
     tasks.cancel(secondKey);
-    expect(second.state).toBe('cancelled');
+    expect(second.isCurrent()).toBe(false);
     expect(tasks.get(secondKey)).toBeUndefined();
   });
 
@@ -79,17 +77,17 @@ describe(GenerationTasks.name, () => {
     const second = tasks.start('second', 2);
     tasks.clear();
     tasks.clear();
-    expect(first.state).toBe('cancelled');
-    expect(second.state).toBe('cancelled');
-    expect(settled.state).toBe('completed');
+    expect(first.isCurrent()).toBe(false);
+    expect(second.isCurrent()).toBe(false);
+    expect(settled.isCurrent()).toBe(false);
     const next = tasks.start('first', 1);
     expect(first.complete()).toBe(false);
     expect(second.fail()).toBe(false);
     expect(next.isCurrent()).toBe(true);
     expect(tasks.get('first')).toBe(1);
     expect(tasks.get('second')).toBeUndefined();
-    tasks.retain(new Set());
-    expect(next.state).toBe('cancelled');
+    tasks.cancel('first');
+    expect(next.isCurrent()).toBe(false);
   });
 
   it('preserves generation ownership through a deterministic mixed sequence of late settlements', () => {
@@ -102,17 +100,12 @@ describe(GenerationTasks.name, () => {
       const key = seed % 5;
       const operation = (seed >>> 8) % 5;
       if (operation === 0 || attempts.length === 0) {
-        const previous = owners.get(key);
-        if (previous !== undefined) requiredAt(attempts, previous).state = 'superseded';
         owners.set(key, attempts.length);
-        attempts.push({ key, state: 'pending', task: tasks.start(key, step) });
+        attempts.push({ key, task: tasks.start(key, step) });
       } else if (operation === 1) {
-        const previous = owners.get(key);
-        if (previous !== undefined) requiredAt(attempts, previous).state = 'cancelled';
         owners.delete(key);
         tasks.cancel(key);
       } else if (operation === 2) {
-        for (const previous of owners.values()) requiredAt(attempts, previous).state = 'cancelled';
         owners.clear();
         tasks.clear();
       } else {
@@ -133,7 +126,6 @@ function settleAttempt(
   const current = owners.get(attempt.key) === options.index;
   expect(options.operation === 3 ? attempt.task.complete() : attempt.task.fail()).toBe(current);
   if (current) {
-    attempt.state = options.operation === 3 ? 'completed' : 'failed';
     owners.delete(attempt.key);
   }
 }
@@ -144,7 +136,6 @@ function expectOwnership(
   attempts: Attempt[]
 ): void {
   for (const [index, attempt] of attempts.entries()) {
-    expect(attempt.task.state).toBe(attempt.state);
     expect(attempt.task.isCurrent()).toBe(owners.get(attempt.key) === index);
   }
   for (let ownerKey = 0; ownerKey < 5; ownerKey += 1) {

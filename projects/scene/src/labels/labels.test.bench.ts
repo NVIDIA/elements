@@ -5,7 +5,7 @@ import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { LabelBuffer, SceneLabels } from '@nvidia-elements/scene/labels';
 
-import { takeLabelLayerRenderData } from '../internal/layers/labels/layer-state.js';
+import { labelLayers } from '../internal/layers/labels/layer-state.js';
 import './define.js';
 
 const labelCount = 10_000;
@@ -35,7 +35,7 @@ describe(SceneLabels.metadata.tag, () => {
       layer.source = source;
       const range = { start: 0, count };
       const records = Array.from({ length: count }, (_, index) => source.at(index));
-      let { textVersion } = takeLabelLayerRenderData(layer);
+      let { textVersion } = labelLayers.take(layer);
       let text = initialText;
 
       await bench(
@@ -44,7 +44,7 @@ describe(SceneLabels.metadata.tag, () => {
           async: false,
           afterEach() {
             // Consume pending uploads as the renderer would between native samples.
-            const published = takeLabelLayerRenderData(layer);
+            const published = labelLayers.take(layer);
             if (
               published.count !== labelCount ||
               published.textVersion !== textVersion + 1 ||

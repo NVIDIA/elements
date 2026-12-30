@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { composePreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternionInto } from '../../math/quaternion.js';
 import type { Quaternion, Vec3 } from '../../math/types.js';
 import type { SceneBodyTransform } from './types.js';
@@ -10,6 +11,10 @@ type BodyTransformInput = { readonly [Field in keyof SceneBodyTransform]?: unkno
 const DEFAULT_POSITION = [0, 0, 0] as const;
 const DEFAULT_ORIENTATION = [0, 0, 0, 1] as const;
 const DEFAULT_SCALE = [1, 1, 1] as const;
+
+export function bodyTransformMatrix({ position, orientation, scale }: Required<SceneBodyTransform>) {
+  return composePreciseMat4(position, orientation, scale);
+}
 
 /** Captures a body-local transform with owned tuples, including the identity defaults. */
 export function normalizeBodyTransform(input: BodyTransformInput, path: string): Required<SceneBodyTransform> {

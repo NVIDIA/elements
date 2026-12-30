@@ -5,9 +5,7 @@ export type PointShape = 'square' | 'circle';
 
 const sizes = new WeakMap<HTMLElement, Float32Array>();
 
-export function getPointSizes(layer: HTMLElement): Float32Array | undefined {
-  return sizes.get(layer);
-}
+export const getPointSizes = sizes.get.bind(sizes);
 
 export function setPointSizes(layer: HTMLElement, values: Float32Array | null): void {
   if (values === null) {

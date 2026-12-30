@@ -8,12 +8,12 @@ import { boxCount as RECORD_COUNT, selectChangedBoxes } from '../../../../test/f
 import '../../../arrows/define.js';
 import '../../../cubes/define.js';
 import '../../../mesh/define.js';
+import { getFieldOffset } from '../../../../test/fixtures/playback/scene-fixture.js';
 import type { Vec3 } from '../../math/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
 import { RangeSet } from '../../structures/range-set.js';
 import { MarkerBuffer } from './buffer.js';
-import { takeMarkerLayerRenderData } from './layer-state.js';
+import { markerLayers } from './layer-state.js';
 import { ArrowBuffer, CubeBuffer } from './semantic-buffer.js';
 
 const MUTATION_BATCH = 32;
@@ -45,7 +45,7 @@ function registerEdits(kind: Kind, field: Field, count: number): void {
       for (const index of indices) expected.add(index * MARKER.stride, MARKER.stride);
       const expectedRanges = expected.drain();
       const afterEach = () => {
-        const capture = takeMarkerLayerRenderData(layer);
+        const capture = markerLayers.take(layer);
         if (capture.count !== RECORD_COUNT || capture.uploadRanges.length !== expectedRanges.length) {
           throw new Error('Marker publication produced an unexpected record or upload range count.');
         }
@@ -56,14 +56,14 @@ function registerEdits(kind: Kind, field: Field, count: number): void {
         }
       };
 
-      const initial = takeMarkerLayerRenderData(layer);
+      const initial = markerLayers.take(layer);
       expect(initial.count).toBe(RECORD_COUNT);
       const firstOffset = required(indices[0], 'Expected at least one changed marker.') * MARKER.stride;
       const firstRecord = bytes.slice(firstOffset, firstOffset + MARKER.stride);
       edit();
       expect(bytes.subarray(firstOffset, firstOffset + MARKER.stride)).not.toEqual(firstRecord);
       layer.publish(batch);
-      const captured = takeMarkerLayerRenderData(layer).bytes;
+      const captured = markerLayers.take(layer).bytes;
       expect(bytes.every((byte, index) => byte === captured?.[index])).toBe(true);
 
       // Batch short edits to reduce the effect of timer rounding on the mean.

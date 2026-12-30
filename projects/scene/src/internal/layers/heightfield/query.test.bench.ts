@@ -4,7 +4,7 @@
 import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { readInBounds } from '../../structures/dense-array.js';
-import { drape, drapeToSurface, heightAt, prepareHeightfieldSampler, surfaceHeightAt } from './query.js';
+import { drape, prepareHeightfieldSampler } from './query.js';
 import type { HeightfieldGrid } from './types.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
@@ -28,14 +28,13 @@ describe('heightfield sampling', () => {
       return 99;
     });
     for (const interpolation of ['bilinear', 'triangle'] as const) {
-      const sample = interpolation === 'bilinear' ? heightAt : surfaceHeightAt;
-      const project = interpolation === 'bilinear' ? drape : drapeToSurface;
       test(`samples ${count} ${interpolation} points, batch ${batch}`, async ({ bench }) => {
         await bench('scalar queries', () => {
           let sum = 0;
           for (let iteration = 0; iteration < batch; iteration += 1) {
             for (let offset = 0; offset < points.length; offset += 3) {
-              sum += sample(sampler, readInBounds(points, offset), readInBounds(points, offset + 1)) ?? 0;
+              sum +=
+                sampler.heightAt(readInBounds(points, offset), readInBounds(points, offset + 1), interpolation) ?? 0;
             }
           }
           return sum;
@@ -44,7 +43,8 @@ describe('heightfield sampling', () => {
       test(`drapes ${count} ${interpolation} points, batch ${batch}`, async ({ bench }) => {
         await bench('copy and drape', () => {
           let result: Float32Array = points;
-          for (let iteration = 0; iteration < batch; iteration += 1) result = project(sampler, points, 0.25);
+          for (let iteration = 0; iteration < batch; iteration += 1)
+            result = drape(sampler, points, { lift: 0.25, interpolation });
           return result;
         }).run(options);
       });

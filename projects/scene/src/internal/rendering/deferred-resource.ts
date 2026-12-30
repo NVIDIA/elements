@@ -5,10 +5,6 @@
 export class DeferredModuleLoad<Value = void> {
   #pending?: Promise<Value | undefined>;
 
-  get pending(): Promise<Value | undefined> | undefined {
-    return this.#pending;
-  }
-
   start<Module>(
     load: () => Promise<Module>,
     activate: (module: Module) => Value,
@@ -67,95 +63,56 @@ export function createDeferredResource<Value>(
   };
 }
 
-type DeferredResourceStatus = 'idle' | 'loading' | 'ready' | 'failed';
+interface ResourceAttempt<Value> {
+  resource?: DeferredResource<Value>;
+  pending?: Promise<void>;
+}
 
-/**
- * Serializes lazy resource loading without allowing an obsolete completion to
- * mutate a newer renderer generation. The resource, rather than the caller,
- * owns cleanup for both activated and never-activated results.
- */
+/** Owns a single pending or settled resource until the renderer changes generation. */
 export class DeferredResourceTask<Value = never> {
-  #attempt = 0;
-  readonly #disposed = new WeakSet<DeferredResource<Value>>();
-  #installed?: DeferredResource<Value>;
-  #pending?: Promise<void>;
-  #status: DeferredResourceStatus = 'idle';
+  #attempt?: ResourceAttempt<Value>;
 
   get value(): Value | undefined {
-    return this.#installed?.value;
+    return this.#attempt?.resource?.value;
   }
 
   get needsLoad(): boolean {
-    return this.#status === 'idle' || (this.#status === 'loading' && this.#pending === undefined);
+    return !this.#attempt;
   }
 
   start(options: DeferredResourceOptions<Value>): Promise<void> {
-    if (this.#status === 'loading' && this.#pending) return this.#pending;
-    if (this.#status === 'ready' || this.#status === 'failed') return Promise.resolve();
-
-    const attempt = ++this.#attempt;
-    this.#status = 'loading';
-    const pending = this.#startAttempt(attempt, options);
-    this.#pending = pending;
-    return pending;
+    if (this.#attempt) return this.#attempt.pending ?? Promise.resolve();
+    const attempt: ResourceAttempt<Value> = {};
+    this.#attempt = attempt;
+    return (attempt.pending = this.#load(attempt, options));
   }
 
-  /** Invalidates every outstanding completion before releasing its resource. */
   reset(): void {
-    this.#attempt += 1;
-    this.#pending = undefined;
-    this.#status = 'idle';
-    this.#releaseInstalled();
+    const attempt = this.#attempt;
+    this.#attempt = undefined;
+    attempt?.resource?.dispose();
   }
 
-  async #startAttempt(attempt: number, options: DeferredResourceOptions<Value>): Promise<void> {
-    let resource: DeferredResource<Value> | undefined;
+  async #load(
+    attempt: ResourceAttempt<Value>,
+    { load, isCurrent, onReady, onFailure }: DeferredResourceOptions<Value>
+  ): Promise<void> {
+    const current = () => this.#attempt === attempt && isCurrent();
     try {
-      resource = await options.load();
-      this.#activateCurrent(attempt, options, resource);
+      const resource = await load();
+      if (!current()) return resource.dispose();
+      attempt.resource = resource;
+      resource.activate();
+      if (current()) onReady();
     } catch (error) {
-      if (resource && this.#installed !== resource) this.#dispose(resource);
-      if (this.#isCurrent(attempt, options)) this.#failCurrent(options, error);
+      if (this.#attempt !== attempt) return;
+      const resource = attempt.resource;
+      attempt.resource = undefined;
+      resource?.dispose();
+      if (current()) onFailure(error);
     } finally {
-      if (attempt === this.#attempt) this.#pending = undefined;
+      attempt.pending = undefined;
+      if (this.#attempt === attempt && !isCurrent()) this.reset();
     }
-  }
-
-  #activateCurrent(attempt: number, options: DeferredResourceOptions<Value>, resource: DeferredResource<Value>): void {
-    if (!this.#isCurrent(attempt, options)) {
-      this.#dispose(resource);
-      return;
-    }
-    this.#installed = resource;
-    resource.activate();
-    if (!this.#isCurrent(attempt, options) || this.#installed !== resource) {
-      if (this.#installed === resource) this.#installed = undefined;
-      this.#dispose(resource);
-      return;
-    }
-    this.#status = 'ready';
-    options.onReady();
-  }
-
-  #failCurrent(options: DeferredResourceOptions<Value>, error: unknown): void {
-    this.#releaseInstalled();
-    this.#status = 'failed';
-    options.onFailure(error);
-  }
-
-  #releaseInstalled(): void {
-    const installed = this.#installed;
-    this.#installed = undefined;
-    if (installed) this.#dispose(installed);
-  }
-
-  #isCurrent(attempt: number, options: DeferredResourceOptions<Value>): boolean {
-    return attempt === this.#attempt && options.isCurrent();
-  }
-
-  #dispose(resource: DeferredResource<Value>): void {
-    if (this.#disposed.has(resource)) return;
-    this.#disposed.add(resource);
-    resource.dispose();
   }
 }

@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { visitChunks } from '../../algorithms/chunk-traversal.js';
-import { decodeUnorm8 } from '../../color/rgba8.js';
 import { writeGridNormal } from '../../math/grid-gradient.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
+import { readInBounds } from '../../structures/dense-array.js';
 import type { ProcessedMeshGeometry } from '../mesh/processing.js';
 import type { HeightfieldMeshData } from '../mesh/render-data.js';
-import type { CPUMeshLayerResources, MeshRendererDevice } from '../mesh/renderer-types.js';
+import type { CPUMeshLayerResources, MeshRendererDevice } from '../mesh/renderer.js';
+import { heightfieldSamples, writeHeightfieldColors } from './compile.js';
 import { visitUploadSpans } from './publication.js';
+import { visitGridRows, type GridRowWriter } from './topology.js';
 import type { HeightfieldRegion } from './types.js';
 
 /** Update CPU staging arrays only. The GPU keeps the last complete surface until publication. */
@@ -17,24 +19,30 @@ export function* refreshHeightfield(
   target: ProcessedMeshGeometry,
   work: HeightfieldRegion
 ): Generator<void, HeightfieldRegion> {
-  const grid = { values: source.heights, columns: source.columns, rows: source.rows, spacing: source.spacing };
-  yield* visitChunks(work.width * work.height, PREPARATION_CHUNK_SIZE, (start, end) => {
-    for (let sample = start; sample < end; sample += 1) {
-      const row = work.row + Math.floor(sample / work.width);
-      const column = work.column + (sample % work.width);
-      const index = row * source.columns + column;
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- The region fits the validated grid.
-      target.positions[index * 3 + 2] = source.heights[index]!;
-      writeGridNormal(grid, target.normals, row, column);
-      if (source.colors) {
-        for (let channel = index * 4; channel < index * 4 + 4; channel += 1) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Each sample has four channels.
-          target.uploadColors[channel] = decodeUnorm8(source.colors[channel]!);
-        }
-      }
-    }
-  });
+  const write = refreshRow(source, target, work);
+  yield* visitChunks(work.width * work.height, PREPARATION_CHUNK_SIZE, (start, end) =>
+    visitGridRows(work.width, { start, end }, write)
+  );
   return work;
+}
+
+function refreshRow(
+  source: HeightfieldMeshData,
+  target: ProcessedMeshGeometry,
+  region: HeightfieldRegion
+): GridRowWriter {
+  const samples = heightfieldSamples(source);
+  return (row, first, end) => {
+    const gridRow = region.row + row;
+    const start = gridRow * samples.columns + region.column + first;
+    let index = start;
+    for (let column = region.column + first; column < region.column + end; column += 1) {
+      target.positions[index * 3 + 2] = readInBounds(samples.values, index);
+      writeGridNormal(samples, target.normals, gridRow, column);
+      index += 1;
+    }
+    if (source.colors) writeHeightfieldColors(source.colors, target.uploadColors, { start: start * 4, end: index * 4 });
+  };
 }
 
 export interface HeightfieldRefresh {

@@ -142,11 +142,12 @@ export class PreparedGridSampler {
   }
 }
 
-function assertPointStorage(points: Float32Array, lift: number, values: Float32Array): void {
+export function assertPointStorage(points: Float32Array, lift: number, values?: Float32Array): void {
   if (!(points instanceof Float32Array)) throw new TypeError('points must be a Float32Array.');
   if (points.length % 3 !== 0) throw new RangeError('points must contain xyz triples.');
   if (!Number.isFinite(lift)) throw new RangeError('lift must be finite.');
   if (
+    values &&
     points.byteLength > 0 &&
     points.buffer === values.buffer &&
     points.byteOffset < values.byteOffset + values.byteLength &&

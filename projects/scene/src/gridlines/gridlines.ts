@@ -12,10 +12,10 @@ import { sameRGBA } from '../internal/color/rgba.js';
 import type { RGBA } from '../internal/color/types.js';
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
-import { registerGridlinesStyleSampler, setGridlinesCheckerboard } from '../internal/layers/gridlines.js';
+import { gridlineSamplers, setGridlinesCheckerboard } from '../internal/layers/gridlines.js';
 import { FramedElement } from '../internal/layers/layer-element.js';
-import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { REFERENCE_LINES } from '../internal/layers/lines/data.js';
+import { registerStreamingLayer, streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { createCheckerboardVertices, createGridVertices, MAX_GRID_COUNT } from './utils.js';
 import hostStyles from '../internal/dom/host.css?inline';
 import styles from './gridlines.css?inline';
@@ -26,11 +26,7 @@ const DEFAULT_COLOR: RGBA = [162 / 255, 162 / 255, 162 / 255, 1];
 const DEFAULT_WIDTH = 1;
 const DEFAULT_ALTERNATE_COLOR: RGBA = [240 / 255, 240 / 255, 240 / 255, 1];
 
-const patternConverter = {
-  fromAttribute(value: string | null): 'lines' | 'checkerboard' {
-    return value === 'checkerboard' ? value : 'lines';
-  }
-};
+const patternConverter = { fromAttribute: normalizePattern };
 
 const countConverter = {
   fromAttribute(value: string | null): number {
@@ -55,86 +51,35 @@ export class SceneGridlines extends FramedElement {
     version: '0.0.0'
   };
 
-  #spacing = DEFAULT_SPACING;
-  #count = DEFAULT_COUNT;
   #rgba = DEFAULT_COLOR;
-  #width = DEFAULT_WIDTH;
-  #pattern: 'lines' | 'checkerboard' = 'lines';
   #alternateRGBA = DEFAULT_ALTERNATE_COLOR;
   #colorSource?: string;
   #alternateColorSource?: string;
 
   /** Reference-grid pattern. Checkerboards contain filled squares without line borders. */
+  @normalizeInput<'lines' | 'checkerboard'>(normalizePattern)
   @property({ converter: patternConverter })
-  get pattern(): 'lines' | 'checkerboard' {
-    return this.#pattern;
-  }
-
-  set pattern(value: 'lines' | 'checkerboard') {
-    const next = value === 'checkerboard' ? value : 'lines';
-    const previous = this.#pattern;
-    if (next !== previous) {
-      this.#pattern = next;
-      this.requestUpdate('pattern', previous);
-    }
-  }
+  accessor pattern: 'lines' | 'checkerboard' = 'lines';
 
   /** World-unit distance between grid lines or side length of one checkerboard square. */
+  @normalizeInput(normalizeSpacing)
   @property({ converter: createPositiveFiniteNumberConverter(DEFAULT_SPACING) })
-  get spacing(): number {
-    return this.#spacing;
-  }
-
-  set spacing(value: number) {
-    const next = normalizeSpacing(value);
-    const previous = this.#spacing;
-    if (next !== previous) {
-      this.#spacing = next;
-      this.requestUpdate('spacing', previous);
-    }
-  }
+  accessor spacing: number = DEFAULT_SPACING;
 
   /** Number of cells from the origin to each grid edge. */
+  @normalizeInput(normalizeCount)
   @property({ converter: countConverter })
-  get count(): number {
-    return this.#count;
-  }
-
-  set count(value: number) {
-    const next = normalizeCount(value);
-    const previous = this.#count;
-    if (next !== previous) {
-      this.#count = next;
-      this.requestUpdate('count', previous);
-    }
-  }
+  accessor count: number = DEFAULT_COUNT;
 
   /** Screen-space line width in CSS pixels. Inactive for the checkerboard pattern. */
+  @normalizeInput((value: number) => positiveFiniteOr(value, DEFAULT_WIDTH))
   @property({ converter: createPositiveFiniteNumberConverter(DEFAULT_WIDTH) })
-  get width(): number {
-    return this.#width;
-  }
-
-  set width(value: number) {
-    const next = positiveFiniteOr(value, DEFAULT_WIDTH);
-    const previous = this.#width;
-    if (next !== previous) {
-      this.#width = next;
-      this.requestUpdate('width', previous);
-    }
-  }
+  accessor width: number = DEFAULT_WIDTH;
 
   constructor() {
     super();
-    registerStreamingLayer(this, {
-      depthBias: true,
-      kind: 'line',
-      layout: LINE_VERTEX,
-      pickable: false,
-      topology: 'segments',
-      widthUnit: 'pixel'
-    });
-    registerGridlinesStyleSampler(this, this.#sampleColors);
+    registerStreamingLayer(this, { ...REFERENCE_LINES, depthBias: true });
+    gridlineSamplers.set(this, this.#sampleColors);
     this.#replaceVertices();
   }
 
@@ -181,8 +126,23 @@ export class SceneGridlines extends FramedElement {
     };
     const source = checkerboard ? createCheckerboardVertices(options) : createGridVertices(options);
     setGridlinesCheckerboard(this, checkerboard ? options : undefined);
-    setStreamingLayerSource(this, source);
+    streamingLayers.setSource(this, source);
   }
+}
+
+/** Normalizes writes before Lit compares the published grid settings. */
+function normalizeInput<Value>(normalize: (value: Value) => Value) {
+  return (_prototype: SceneGridlines, _name: string, descriptor: TypedPropertyDescriptor<Value>): void => {
+    const { set } = descriptor;
+    if (!set) throw new TypeError('A grid setting requires a writable accessor.');
+    descriptor.set = function (this: SceneGridlines, value: Value) {
+      set.call(this, normalize(value));
+    };
+  };
+}
+
+function normalizePattern(value: unknown): 'lines' | 'checkerboard' {
+  return value === 'checkerboard' ? value : 'lines';
 }
 
 function normalizeSpacing(value: number): number {

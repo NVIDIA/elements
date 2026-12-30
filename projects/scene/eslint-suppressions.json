@@ -296,7 +296,7 @@
   },
   "src/internal/records/layouts/define-layout.test.ts": {
     "local-typescript/no-it-each": {
-      "count": 7
+      "count": 5
     }
   },
   "src/internal/records/layouts/wgsl.test.ts": {

@@ -63,6 +63,12 @@ describe(planBufferUploads.name, () => {
     expect(ranges[0]).toEqual({ offset: 0, size: 4 });
   });
 
+  it('uses the changed extent of a borrowed normalized plan for a single write', () => {
+    const ranges = Object.freeze([Object.freeze({ offset: 4, size: 4 }), Object.freeze({ offset: 24, size: 8 })]);
+    expect(planBufferUploads({ byteLength: 64, ranges, maxWrites: 1 })).toEqual([{ offset: 4, size: 28 }]);
+    expect(planBufferUploads({ byteLength: 64, ranges, maxWrites: 2 })).toBe(ranges);
+  });
+
   it('retains alignment, clipping, and changed extents when the budget requires one write', () => {
     expect(
       planBufferUploads({

@@ -4,7 +4,6 @@
 import { classifyAlpha, type AlphaSummary } from '../../color/alpha.js';
 import { resolveSceneColor } from '../../color/color.js';
 import type { SceneColor, RGBA } from '../../color/types.js';
-import { composePreciseMat4 } from '../../math/mat4.js';
 import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import {
   createPrimitiveGeometry,
@@ -13,7 +12,7 @@ import {
 } from '../../math/primitive-geometry.js';
 import { resumePreparation, type PreparationContext } from '../../rendering/preparation.js';
 import { MAX_GEOMETRY_BYTES as MAX_COMPILED_BYTES } from './limits.js';
-import { normalizeBodyTransform } from './transform.js';
+import { bodyTransformMatrix, normalizeBodyTransform } from './transform.js';
 import type { SceneBodyTransform } from './types.js';
 
 /** One unit primitive and its body-local transform and vertex tint. */
@@ -22,35 +21,23 @@ export interface BodyShape extends SceneBodyTransform {
   readonly type: ScenePrimitiveType;
 }
 
-/** The unit shapes that may compose a scene body. */
-type BodyPrimitive = ScenePrimitiveType;
-type BodyPrimitiveGeometry = PrimitiveGeometry;
-
 /** Checked body input shared by direct, bulk, and declarative compilation. */
 export interface NormalizedBodyShape extends Required<SceneBodyTransform> {
   readonly color: Readonly<RGBA>;
   readonly type: BodyShape['type'];
 }
 
-const MAX_UINT32 = 0xffff_ffff;
 const MIN_SHAPE_BYTES = 24 * (3 + 3 + 4) * Float32Array.BYTES_PER_ELEMENT + 36 * Uint32Array.BYTES_PER_ELEMENT;
 const MAX_SHAPE_COUNT = Math.floor(MAX_COMPILED_BYTES / MIN_SHAPE_BYTES);
 const DEFAULT_COLOR = [1, 1, 1, 1] as const;
 // Only the compiler reads these lazy templates; compiled arrays have separate ownership.
-const primitiveGeometries = new Map<BodyPrimitive, BodyPrimitiveGeometry>();
+const primitiveGeometries = new Map<ScenePrimitiveType, PrimitiveGeometry>();
 
-/**
- * Returns the exact unit tessellation used by the corresponding marker layer.
- * The geometry stores interleaved xyz position and xyz normal vertex data.
- */
-export function createBodyPrimitiveGeometry(type: BodyPrimitive): BodyPrimitiveGeometry {
-  return createPrimitiveGeometry(type);
-}
-
-export function getBodyPrimitiveGeometry(type: BodyPrimitive): BodyPrimitiveGeometry {
+/** Reuses the exact unit tessellation used by the corresponding marker layer. */
+export function getBodyPrimitiveGeometry(type: ScenePrimitiveType): PrimitiveGeometry {
   let geometry = primitiveGeometries.get(type);
   if (!geometry) {
-    geometry = createBodyPrimitiveGeometry(type);
+    geometry = createPrimitiveGeometry(type);
     primitiveGeometries.set(type, geometry);
   }
   return geometry;
@@ -66,21 +53,16 @@ export function compileShapes(shapes: readonly BodyShape[]): {
   colors: Float32Array;
   indices: Uint32Array;
 } {
-  return compileNormalizedShapes(normalizeBodyShapes(shapes));
-}
-
-/** Validates raw producer input once, before geometry preparation or state publication. */
-function normalizeBodyShapes(shapes: readonly BodyShape[]): NormalizedBodyShape[] {
   if (!Array.isArray(shapes)) throw new TypeError('shapes must be an array.');
   if (shapes.length > MAX_SHAPE_COUNT) throw new RangeError('body shapes exceed the compiled allocation limit.');
-  return Array.from(shapes, (shape, index) => normalizeBodyShape(shape, `shapes[${index}]`));
+  return compileNormalizedShapes(Array.from(shapes, (shape, index) => normalizeBodyShape(shape, `shapes[${index}]`)));
 }
 
 /** Compiles already-normalized shapes without revisiting producer values. */
 export function compileNormalizedShapes(shapes: readonly NormalizedBodyShape[]): ReturnType<typeof compileShapes> {
-  if (shapes.length > MAX_SHAPE_COUNT) throw new RangeError('body shapes exceed the compiled allocation limit.');
   const assembly = new MeshAssembly(Array.from(shapes, prepareShape));
-  validateAllocation(assembly);
+  if (assembly.byteLength > MAX_COMPILED_BYTES)
+    throw new RangeError('body shapes exceed the compiled allocation limit.');
   return assembly.assemble();
 }
 
@@ -93,7 +75,6 @@ export async function prepareBodyShapes(
   const plan = await resumePreparation(prepareShapeParts(shapes), context);
   if (!plan) return undefined;
   const assembly = new MeshAssembly(plan.parts);
-  validateAllocation(assembly);
   const geometry = await resumePreparation(assembly.assembleSteps(), context);
   return geometry ? { ...geometry, alphaSummary: plan.alphaSummary } : undefined;
 }
@@ -124,7 +105,7 @@ function prepareShape(shape: NormalizedBodyShape): MeshAssemblyPart {
     colors: { values: shape.color, offset: 0, stride: 0 },
     indices: source.indices,
     vertexCount: source.vertices.length / 6,
-    matrix: composePreciseMat4(shape.position, shape.orientation, shape.scale)
+    matrix: bodyTransformMatrix(shape)
   };
 }
 
@@ -152,18 +133,5 @@ function checkColor(value: unknown, name: string): Readonly<RGBA> {
   } catch (error) {
     if (error instanceof TypeError) throw new TypeError(`${name} must be a supported Scene color.`, { cause: error });
     throw new RangeError(`${name} values must be finite and in the range 0..1.`, { cause: error });
-  }
-}
-
-function validateAllocation(allocation: MeshAssembly): void {
-  if (
-    !Number.isSafeInteger(allocation.vertexCount) ||
-    !Number.isSafeInteger(allocation.indexCount) ||
-    allocation.vertexCount > MAX_UINT32
-  ) {
-    throw new RangeError('body shapes exceed the indexed-geometry limit.');
-  }
-  if (!Number.isSafeInteger(allocation.byteLength) || allocation.byteLength > MAX_COMPILED_BYTES) {
-    throw new RangeError('body shapes exceed the compiled allocation limit.');
   }
 }

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureJointConnections, reportJointConnections } from './connections.js';
+
+import { localFrameIsValid } from '../frame/local-state.js';
 import { updateFrameRegistry } from '../frame/registry.js';
-import { hasFrameConstraintFailure } from '../frame/constraints.js';
+import { captureJointConnections, reportJointConnections } from './connections.js';
 
 function graph() {
   const scene = document.createElement('nve-scene');
@@ -36,14 +37,14 @@ describe('joint connection capture', () => {
     expect(connections.parents.get(joint)).toBe(base);
     expect(connections.parents.get(tip)).toBe(joint);
     reportJointConnections(connections, connections.parents);
-    expect(hasFrameConstraintFailure(joint)).toBe(false);
+    expect(localFrameIsValid(joint)).toBeUndefined();
     const rejected = new Map(connections.parents);
     rejected.set(tip, null);
     reportJointConnections(connections, rejected);
-    expect(hasFrameConstraintFailure(joint)).toBe(true);
+    expect(localFrameIsValid(joint)).toBe(false);
     expect(messages).toEqual(['The joint connection belongs to a frame cycle.']);
     reportJointConnections(connections, connections.parents);
-    expect(hasFrameConstraintFailure(joint)).toBe(false);
+    expect(localFrameIsValid(joint)).toBeUndefined();
   });
 
   it.each(['missing', 'tip', 'other/base', ''])('keeps children unresolved for invalid parent %j', parent => {

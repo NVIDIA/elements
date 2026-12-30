@@ -3,10 +3,9 @@
 
 import { replaceAlphaSummary, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
 import type { HeightfieldMeshData } from '../mesh/render-data.js';
-import { readHeightfieldGrid, type CapturedHeightfieldGrid } from './capture.js';
-import { validateHeightfieldHeights } from './compile.js';
+import { readHeightfieldGrid, validateHeightfieldHeights, type CapturedHeightfieldGrid } from './compile.js';
 import { hasSameHeightfieldTopology } from './topology.js';
-import type { HeightfieldGrid, HeightfieldRegion } from './types.js';
+import type { HeightfieldGrid, HeightfieldGridSnapshot, HeightfieldRegion } from './types.js';
 
 export interface HeightfieldChange {
   readonly baseVersion: number;
@@ -30,7 +29,7 @@ export function mergeRegions(first: HeightfieldRegion | undefined, next: Heightf
   };
 }
 
-function checkedRegion(grid: HeightfieldGrid, region: HeightfieldRegion): HeightfieldRegion {
+function checkedRegion(grid: HeightfieldGridSnapshot, region: HeightfieldRegion): HeightfieldRegion {
   const { column, row, width, height } = region;
   if (
     ![column, row, width, height].every(Number.isSafeInteger) ||
@@ -46,14 +45,12 @@ function checkedRegion(grid: HeightfieldGrid, region: HeightfieldRegion): Height
   return { column, row, width, height };
 }
 
-function checkLayout(grid: HeightfieldGrid, source: HeightfieldGrid): void {
-  const [originX, originY] = grid.origin ?? [0, 0];
-  const [sourceX, sourceY] = source.origin ?? [0, 0];
+function checkLayout(grid: HeightfieldGridSnapshot, source: HeightfieldGridSnapshot): void {
   if (
     !hasSameHeightfieldTopology(grid, source) ||
-    originX !== sourceX ||
-    originY !== sourceY ||
-    (grid.colors === undefined) !== (source.colors === undefined)
+    grid.origin[0] !== source.origin[0] ||
+    grid.origin[1] !== source.origin[1] ||
+    (grid.colors === null) !== (source.colors === null)
   ) {
     throw new RangeError('Assign grid again to change dimensions, spacing, origin, or color layout.');
   }
@@ -75,7 +72,7 @@ export function publishSamples(
 
 function copySamples(
   target: CapturedHeightfieldGrid,
-  source: HeightfieldGrid,
+  source: HeightfieldGridSnapshot,
   region: HeightfieldRegion
 ): AlphaSummary {
   const { grid } = target;

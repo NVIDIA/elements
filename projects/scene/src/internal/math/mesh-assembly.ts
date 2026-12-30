@@ -41,8 +41,6 @@ interface MeshAssemblyWrite {
   readonly transform: PreparedAffineGeometryTransform;
   readonly vertexOffset: number;
   readonly indexOffset: number;
-  readonly start: number;
-  readonly end: number;
   readonly onPositionOverflow?: () => never;
 }
 
@@ -87,13 +85,14 @@ export class MeshAssembly {
   /** Assembles vertex and index ranges with bounded work between yields. */
   *assembleSteps(
     options: { readonly onPositionOverflow?: () => never } = {},
-    chunkSize = PREPARATION_CHUNK_SIZE
+    requestedChunkSize = PREPARATION_CHUNK_SIZE
   ): Generator<void, AssembledMesh> {
-    this.#validateAllocation();
-    const target = this.#allocate();
-    const schedule = { chunkSize, work: 0 };
-    let vertexOffset = 0;
-    let indexOffset = 0;
+    const target = this.#allocate(),
+      chunkSize = Math.min(requestedChunkSize, Number.MAX_SAFE_INTEGER),
+      indexChunkSize = Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(chunkSize / 3) * 3),
+      schedule = { chunkSize, indexChunkSize, work: 0 };
+    let vertexOffset = 0,
+      indexOffset = 0;
     for (const part of this.#parts) {
       const write = {
         part,
@@ -101,27 +100,26 @@ export class MeshAssembly {
         transform: new PreparedAffineGeometryTransform(part.matrix),
         vertexOffset,
         indexOffset,
-        start: 0,
-        end: 0,
         onPositionOverflow: options.onPositionOverflow
       };
-      yield* writePartSteps(write, schedule);
+      const indexCount = part.indices?.length ?? part.vertexCount;
+      if (chunkSize === Number.MAX_SAFE_INTEGER) {
+        if (part.vertexCount > 0) writePartVertices(write, 0, part.vertexCount);
+        if (indexCount > 0) writeIndices(write, 0, indexCount);
+      } else yield* writePartChunks(write, indexCount, schedule);
       vertexOffset += part.vertexCount;
-      indexOffset += part.indices?.length ?? part.vertexCount;
+      indexOffset += indexCount;
     }
     return target;
   }
 
-  #validateAllocation(): void {
+  #allocate(): AssembledMesh {
     if (
       ![this.vertexCount, this.indexCount, this.byteLength].every(Number.isSafeInteger) ||
       this.vertexCount > 0xffff_ffff
     ) {
       throw new RangeError('Mesh assembly counts exceed the indexed allocation limit.');
     }
-  }
-
-  #allocate(): AssembledMesh {
     return {
       positions: new Float32Array(this.vertexCount * 3),
       normals: new Float32Array(this.vertexCount * 3),
@@ -132,30 +130,26 @@ export class MeshAssembly {
   }
 }
 
-function* writePartSteps(write: MeshAssemblyWrite, schedule: { chunkSize: number; work: number }): Generator<void> {
-  const { part } = write;
-  const chunkSize = Math.min(schedule.chunkSize, Number.MAX_SAFE_INTEGER);
-  const indexCount = part.indices?.length ?? part.vertexCount;
-  if (chunkSize === Number.MAX_SAFE_INTEGER) {
-    // Synchronous compilation writes whole parts without per-part chunk callbacks or generators.
-    if (part.vertexCount > 0) writePartVertices({ ...write, end: part.vertexCount });
-    if (indexCount > 0) writeIndices({ ...write, end: indexCount });
-    return;
-  }
-  const indexChunkSize = Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(chunkSize / 3) * 3);
-  yield* visitChunks(part.vertexCount, chunkSize, (start, end) => writePartVertices({ ...write, start, end }));
-  yield* visitChunks(indexCount, indexChunkSize, (start, end) => writeIndices({ ...write, start, end }));
-  schedule.work += (part.vertexCount % chunkSize) + (indexCount % indexChunkSize);
+function* writePartChunks(
+  write: MeshAssemblyWrite,
+  indexCount: number,
+  schedule: { chunkSize: number; indexChunkSize: number; work: number }
+): Generator<void> {
+  const { chunkSize, indexChunkSize } = schedule;
+  const { vertexCount } = write.part;
+  yield* visitChunks(vertexCount, chunkSize, (start, end) => writePartVertices(write, start, end));
+  yield* visitChunks(indexCount, indexChunkSize, (start, end) => writeIndices(write, start, end));
+  schedule.work += (vertexCount % chunkSize) + (indexCount % indexChunkSize);
   if (schedule.work >= chunkSize) {
     schedule.work = 0;
     yield;
   }
 }
 
-function writePartVertices(range: MeshAssemblyWrite): void {
-  const { part, target, vertexOffset, start, end } = range;
-  writeVectors(range);
-  writeColors(range);
+function writePartVertices(write: MeshAssemblyWrite, start: number, end: number): void {
+  const { part, target, vertexOffset } = write;
+  writeVectors(write, start, end);
+  writeColors(write, start, end);
   if (target.uvs && part.uvs) {
     copyAttribute(target.uvs, part.uvs, { start, end, width: 2, offset: vertexOffset * 2 });
   }
@@ -189,10 +183,10 @@ function validateSpan(span: MeshAttributeSpan, width: number, count: number): vo
   }
 }
 
-function writeVectors(write: MeshAssemblyWrite): void {
+function writeVectors(write: MeshAssemblyWrite, start: number, end: number): void {
   const { part, target, transform, vertexOffset, onPositionOverflow } = write;
   const { positions, normals } = part;
-  for (let vertex = write.start; vertex < write.end; vertex += 1) {
+  for (let vertex = start; vertex < end; vertex += 1) {
     const offset = (vertexOffset + vertex) * 3;
     transform.writePosition(positions.values, positions.offset + vertex * positions.stride, target.positions, offset);
     if (
@@ -207,7 +201,7 @@ function writeVectors(write: MeshAssemblyWrite): void {
   }
 }
 
-function writeColors({ part, target, vertexOffset, start, end }: MeshAssemblyWrite): void {
+function writeColors({ part, target, vertexOffset }: MeshAssemblyWrite, start: number, end: number): void {
   const { colors, modulation } = part;
   if (!modulation) {
     copyAttribute(target.colors, colors, { start, end, width: 4, offset: vertexOffset * 4 });
@@ -239,15 +233,19 @@ function copyAttribute(
   }
 }
 
-function writeIndices({ part, target, transform, vertexOffset, indexOffset, start, end }: MeshAssemblyWrite): void {
+function writeIndices(
+  { part, target, transform, vertexOffset, indexOffset }: MeshAssemblyWrite,
+  start: number,
+  end: number
+): void {
   const indices = part.indices;
   const second = transform.mirrored ? 2 : 1;
   const third = transform.mirrored ? 1 : 2;
   if (indices) {
     for (let index = start; index < end; index += 3) {
-      target.indices[indexOffset + index] = vertexOffset + readInBounds(indices, index);
-      target.indices[indexOffset + index + 1] = vertexOffset + readInBounds(indices, index + second);
-      target.indices[indexOffset + index + 2] = vertexOffset + readInBounds(indices, index + third);
+      target.indices[indexOffset + index] = vertexOffset + (indices[index] ?? 0);
+      target.indices[indexOffset + index + 1] = vertexOffset + (indices[index + second] ?? 0);
+      target.indices[indexOffset + index + 2] = vertexOffset + (indices[index + third] ?? 0);
     }
   } else {
     for (let index = start; index < end; index += 3) {

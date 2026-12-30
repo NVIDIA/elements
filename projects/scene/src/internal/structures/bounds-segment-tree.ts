@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from './dense-array.js';
-import { RangeSet } from './range-set.js';
+import { readFloat64 as readBound } from './dense-array.js';
 
 const WIDTH = 6;
 
@@ -17,8 +16,6 @@ export class BoundsSegmentTree {
   #values = new Float64Array();
   #dirtyStart = Number.POSITIVE_INFINITY;
   #dirtyEnd = 0;
-  // Writes outside the active span move the previous span here.
-  #dirtyRanges?: RangeSet;
 
   clone(): BoundsSegmentTree {
     const clone = new BoundsSegmentTree();
@@ -26,10 +23,6 @@ export class BoundsSegmentTree {
     clone.#values = this.#values.slice();
     clone.#dirtyStart = this.#dirtyStart;
     clone.#dirtyEnd = this.#dirtyEnd;
-    if (this.#dirtyRanges) {
-      clone.#dirtyRanges = new RangeSet();
-      clone.#dirtyRanges.addAll(this.#dirtyRanges.snapshot());
-    }
     return clone;
   }
 
@@ -42,7 +35,6 @@ export class BoundsSegmentTree {
     this.#clearNodes(0, length * 2);
     this.#dirtyStart = Number.POSITIVE_INFINITY;
     this.#dirtyEnd = 0;
-    this.#dirtyRanges = undefined;
   }
 
   /** Includes one checked six-component bound in a checked leaf index. */
@@ -79,10 +71,8 @@ export class BoundsSegmentTree {
       this.#dirtyEnd = Math.max(this.#dirtyEnd, end);
       return;
     }
-    if (this.#dirtyEnd !== 0) {
-      this.#dirtyRanges ??= new RangeSet();
-      this.#dirtyRanges.add(this.#dirtyStart, this.#dirtyEnd - this.#dirtyStart);
-    }
+    // Finish distant writes immediately. Consecutive edits still share one ancestor walk.
+    this.#rebuild();
     this.#dirtyStart = start;
     this.#dirtyEnd = end;
   }
@@ -97,14 +87,6 @@ export class BoundsSegmentTree {
 
   #rebuild(): void {
     if (this.#dirtyEnd === 0) return;
-    if (this.#dirtyRanges) this.#rebuildDisjoint(this.#dirtyRanges);
-    else this.#rebuildSpan();
-    this.#dirtyStart = Number.POSITIVE_INFINITY;
-    this.#dirtyEnd = 0;
-    this.#dirtyRanges = undefined;
-  }
-
-  #rebuildSpan(): void {
     let first = Math.floor((this.#length + this.#dirtyStart) / 2);
     let last = Math.floor((this.#length + this.#dirtyEnd - 1) / 2);
     while (first > 0) {
@@ -112,33 +94,9 @@ export class BoundsSegmentTree {
       first = Math.floor(first / 2);
       last = Math.floor(last / 2);
     }
+    this.#dirtyStart = Number.POSITIVE_INFINITY;
+    this.#dirtyEnd = 0;
   }
-
-  #rebuildDisjoint(ranges: RangeSet): void {
-    ranges.add(this.#dirtyStart, this.#dirtyEnd - this.#dirtyStart);
-    let frontier = ranges.drain();
-    let leafOffset = this.#length;
-    while (frontier.length > 0) {
-      for (const { offset, size } of frontier) {
-        const first = Math.max(1, Math.floor((leafOffset + offset) / 2));
-        const last = Math.floor((leafOffset + offset + size - 1) / 2);
-        if (last >= first) ranges.add(first, last - first + 1);
-      }
-      frontier = ranges.drain();
-      // Descending node order handles leaves at different depths in trees whose
-      // length isn't a power of two. Shared ancestors merge before each pass.
-      for (let index = frontier.length - 1; index >= 0; index -= 1) {
-        const { offset, size } = readInBounds(frontier, index);
-        rebuildNodes(this.#values, offset, offset + size - 1);
-      }
-      leafOffset = 0;
-    }
-  }
-}
-
-// Keep the per-record union on Float64Array reads even when other layers use mixed storage.
-export function readBound(values: Float64Array, index: number): number {
-  return values[index] ?? 0;
 }
 
 // eslint-disable-next-line max-params -- @hotpath Scalar offsets avoid allocating views or wrappers for each tree node.

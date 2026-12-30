@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { SceneColor } from '../color/types.js';
 import {
   assertSceneFeatureId,
+  getSceneFeatureId,
   getSceneFeatureIds,
   registerSceneFeatureIdSource,
   type SceneFeatureIds,
@@ -11,7 +13,7 @@ import {
 } from '../interaction/feature-ids.js';
 import type { Quaternion, Vec3 } from '../math/types.js';
 import type * as sources from './packed-record-source.js';
-import { PACKED_RECORD_SOURCE, PACKED_RECORD_STATE } from './packed-record-source.js';
+import { isRecordCount, PACKED_RECORD_SOURCE, PACKED_RECORD_STATE } from './packed-record-source.js';
 
 /**
  * Fixed-capacity allocation, initial records, or both. Capacity defaults to records.length
@@ -27,6 +29,53 @@ export type RecordBufferOptions<Init> =
       readonly capacity?: undefined;
       readonly records: readonly Init[];
     };
+
+export class ColorRecord<Color extends SceneColor> {
+  readonly index: number;
+  readonly #record: RecordHandleOptions;
+  readonly #color: ColorField<Color>;
+  readonly #offset: number;
+
+  constructor(record: RecordHandleOptions, color: ColorField<Color>) {
+    this.index = record.index;
+    this.#record = record;
+    this.#color = color;
+    this.#offset = record.offset + color.offset;
+  }
+
+  get color(): Color {
+    return this.#color.read(this.#record.view, this.#offset);
+  }
+
+  set color(value: SceneColor) {
+    this.#color.write(this.#record.view, this.#offset, value);
+    this.#record.notifyMutation();
+  }
+}
+
+/** Slot identity shared by point, label, and marker handles. */
+export class FeatureRecord<Color extends SceneColor> extends ColorRecord<Color> {
+  readonly #source: object;
+
+  constructor(record: RecordHandleOptions, color: ColorField<Color>) {
+    super(record, color);
+    this.#source = record.featureIdSource;
+  }
+
+  get featureId(): number | undefined {
+    return getSceneFeatureId(this.#source, this.index);
+  }
+
+  set featureId(value: number | undefined) {
+    setSceneFeatureId(this.#source, this.index, value);
+  }
+}
+
+interface ColorField<Color> {
+  readonly offset: number;
+  read(view: DataView, offset: number): Color;
+  write(view: DataView, offset: number, value: SceneColor): void;
+}
 
 interface ResolvedRecordBufferOptions<Init> {
   readonly capacity: number;
@@ -62,9 +111,20 @@ interface DeferredRecords {
 
 export interface RecordHandleOptions {
   readonly featureIdSource: object;
+  readonly offset: number;
   readonly index: number;
   readonly notifyMutation: () => void;
   readonly view: DataView;
+}
+
+export interface RecordFormat<Kind, Init, Handle> {
+  readonly kind: Kind;
+  readonly stride: number;
+  readonly createHandle: (options: RecordHandleOptions) => Handle;
+  readonly defaultInit: () => Init;
+  readonly initialize?: (view: DataView, bytes: Uint8Array, capacity: number) => void;
+  readonly readFeatureId?: (init: Init) => number | undefined;
+  readonly writeRecord: (view: DataView, offset: number, init: Init) => void;
 }
 
 /**
@@ -100,36 +160,24 @@ export class PackedRecordBuffer<
   #cacheable = true;
   #deferredRecords?: DeferredRecords;
   #count = 0;
-  readonly #createHandle: (options: RecordHandleOptions) => RecordHandle;
-  readonly #defaultInit: () => Init;
+  readonly #format: RecordFormat<Kind, Init, RecordHandle>;
   readonly #handles = new Map<number, RecordHandle>();
-  readonly #readFeatureId: ((init: Init) => number | undefined) | undefined;
   readonly #view: DataView;
   #version = 0;
-  readonly #writeRecord: (bytes: Uint8Array, index: number, init: Init) => void;
 
-  protected constructor(options: {
-    buffer: RecordBufferOptions<Init>;
-    createHandle: (options: RecordHandleOptions) => RecordHandle;
-    defaultInit: () => Init;
-    initialize: (view: DataView, bytes: Uint8Array, capacity: number) => void;
-    kind: Kind;
-    readFeatureId?: (init: Init) => number | undefined;
-    stride: number;
-    writeRecord: (bytes: Uint8Array, index: number, init: Init) => void;
-  }) {
-    const { capacity, records } = resolveRecordBufferOptions(options.buffer, options.stride);
-    const { createHandle, defaultInit, initialize, kind, readFeatureId, stride, writeRecord } = options;
-    const byteLength = capacity * stride;
+  protected constructor(options: RecordBufferOptions<Init>, format: RecordFormat<Kind, Init, RecordHandle>) {
+    const { capacity, records } = resolveRecordBufferOptions(options, format.stride);
     this.capacity = capacity;
-    this.#bytes = new Uint8Array(byteLength);
-    this.#createHandle = createHandle;
-    this.#defaultInit = defaultInit;
-    this.#readFeatureId = readFeatureId;
-    this.#view = new DataView(this.#bytes.buffer, this.#bytes.byteOffset, this.#bytes.byteLength);
-    this[PACKED_RECORD_SOURCE] = kind;
-    this.#writeRecord = writeRecord;
-    initialize(this.#view, this.#bytes, capacity);
+    this.#format = format;
+    this.#bytes = new Uint8Array(capacity * format.stride);
+    this.#view = new DataView(this.#bytes.buffer);
+    this[PACKED_RECORD_SOURCE] = format.kind;
+    if (capacity) {
+      // Encode the canonical default once, then double the initialized prefix on each copy.
+      if (format.initialize) format.initialize(this.#view, this.#bytes, capacity);
+      else format.writeRecord(this.#view, 0, format.defaultInit());
+      for (let size = format.stride; size < this.#bytes.length; size *= 2) this.#bytes.copyWithin(size, 0, size);
+    }
     registerSceneFeatureIdSource(this, capacity);
     records.forEach((record, index) => this.#write(index, record));
     this.#count = records.length;
@@ -168,7 +216,7 @@ export class PackedRecordBuffer<
   }
 
   /** Appends a record and returns its stable mutable handle. */
-  add(init: Init = this.#defaultInit()): RecordHandle {
+  add(init: Init = this.#format.defaultInit()): RecordHandle {
     const index = this.#count;
     this.set(index, init);
     return this.at(index);
@@ -184,9 +232,10 @@ export class PackedRecordBuffer<
     const existing = this.#handles.get(index);
     if (existing) return existing;
     this.#materialize();
-    const handle = this.#createHandle({
+    const handle = this.#format.createHandle({
       view: this.#view,
       index,
+      offset: index * this.#format.stride,
       notifyMutation: this.#notifyMutation,
       featureIdSource: this
     });
@@ -196,7 +245,7 @@ export class PackedRecordBuffer<
 
   /** Writes an active record or appends at count without allocating a handle. */
   set(index: number, init: Init): this {
-    if (!Number.isInteger(index) || index < 0 || index > this.#count || index >= this.capacity) {
+    if (!isRecordCount(index, this.#count) || index >= this.capacity) {
       throw new RangeError('Record index must address an active record or append at the current count.');
     }
     this.#write(index, init);
@@ -211,7 +260,7 @@ export class PackedRecordBuffer<
    * a count-only reduction can publish with count: 0 to avoid uploading unchanged bytes.
    */
   setCount(count: number): this {
-    if (!Number.isInteger(count) || count < 0 || count > this.capacity) {
+    if (!isRecordCount(count, this.capacity)) {
       throw new RangeError('Record count must be a nonnegative integer within capacity.');
     }
     if (count !== this.#count) {
@@ -263,15 +312,15 @@ export class PackedRecordBuffer<
   };
 
   #write(index: number, init: Init): void {
-    const featureId = this.#readFeatureId?.(init);
+    const featureId = this.#format.readFeatureId?.(init);
     if (featureId !== undefined) assertSceneFeatureId(featureId);
     this.#materialize();
-    this.#writeRecord(this.#bytes, index, init);
-    if (this.#readFeatureId) setSceneFeatureId(this, index, featureId);
+    this.#format.writeRecord(this.#view, index * this.#format.stride, init);
+    if (this.#format.readFeatureId) setSceneFeatureId(this, index, featureId);
   }
 
   #assertActiveIndex(index: number): void {
-    if (!Number.isInteger(index) || index < 0 || index >= this.#count) {
+    if (!isRecordCount(index, this.#count - 1)) {
       throw new RangeError('Record index must identify an active record.');
     }
   }
@@ -285,9 +334,9 @@ export function resolveRecordBufferOptions<Init>(
   if (typeof input !== 'object' || input === null) {
     throw new TypeError('Record buffer options must be an object.');
   }
-  const initialRecords = readInitialRecords<Init>(options);
-  const requestedCapacity: unknown = Reflect.get(options, 'capacity');
-  const capacity = requestedCapacity === undefined ? initialRecords.length : requestedCapacity;
+  const { records: initialRecords = [] } = options;
+  if (!Array.isArray(initialRecords)) throw new TypeError('Record buffer records must be an array.');
+  const { capacity = initialRecords.length } = options;
   if (!validRecordCapacity(capacity, stride)) {
     throw new RangeError('Record capacity must be a nonnegative integer with a safe byte length.');
   }
@@ -297,39 +346,29 @@ export function resolveRecordBufferOptions<Init>(
   return { capacity, records: initialRecords };
 }
 
-function readInitialRecords<Init>(options: RecordBufferOptions<Init>): readonly Init[] {
-  const records: unknown = Reflect.get(options, 'records');
-  if (records === undefined) return [];
-  if (!Array.isArray(records)) throw new TypeError('Record buffer records must be an array.');
-  return records as readonly Init[];
+function validRecordCapacity(value: unknown, stride: number): value is number {
+  return isRecordCount(value) && Number.isSafeInteger(value * stride);
 }
 
-function validRecordCapacity(value: unknown, stride: number): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && Number.isSafeInteger(value * stride);
+export function copyVec3(value: Readonly<Vec3>): Vec3 {
+  return [value[0], value[1], value[2]];
 }
+
+export type RecordView = Pick<RecordHandleOptions, 'view' | 'offset' | 'notifyMutation'>;
 
 export class MutableVector3View implements MutableVector3 {
-  readonly #notifyMutation: (() => void) | undefined;
+  readonly #record: RecordView;
   readonly #offset: number;
-  readonly #validate: ((value: Readonly<Vec3>) => void) | undefined;
-  readonly #view: DataView;
+  readonly #validate?: (value: Readonly<Vec3>) => void;
 
-  constructor(
-    view: DataView,
-    offset: number,
-    options: {
-      readonly notifyMutation?: () => void;
-      readonly validate?: (value: Readonly<Vec3>) => void;
-    } = {}
-  ) {
-    this.#view = view;
-    this.#offset = offset;
-    this.#validate = options.validate;
-    this.#notifyMutation = options.notifyMutation;
+  constructor(record: RecordView, field: number, validate?: (value: Readonly<Vec3>) => void) {
+    this.#record = record;
+    this.#offset = record.offset + field;
+    this.#validate = validate;
   }
 
   get x(): number {
-    return this.#view.getFloat32(this.#offset, true);
+    return this.#record.view.getFloat32(this.#offset, true);
   }
 
   set x(value: number) {
@@ -337,7 +376,7 @@ export class MutableVector3View implements MutableVector3 {
   }
 
   get y(): number {
-    return this.#view.getFloat32(this.#offset + 4, true);
+    return this.#record.view.getFloat32(this.#offset + 4, true);
   }
 
   set y(value: number) {
@@ -345,7 +384,7 @@ export class MutableVector3View implements MutableVector3 {
   }
 
   get z(): number {
-    return this.#view.getFloat32(this.#offset + 8, true);
+    return this.#record.view.getFloat32(this.#offset + 8, true);
   }
 
   set z(value: number) {
@@ -356,8 +395,8 @@ export class MutableVector3View implements MutableVector3 {
     const next: Vec3 = [x, y, z];
     next.forEach(assertFinite);
     this.#validate?.(next);
-    next.forEach((value, index) => this.#view.setFloat32(this.#offset + index * 4, value, true));
-    this.#notifyMutation?.();
+    next.forEach((value, index) => this.#record.view.setFloat32(this.#offset + index * 4, value, true));
+    this.#record.notifyMutation();
     return this;
   }
 
@@ -367,11 +406,13 @@ export class MutableVector3View implements MutableVector3 {
 
   #setComponent(component: number, value: number): void {
     assertFinite(value);
-    const next = this.toArray();
-    next[component] = value;
-    this.#validate?.(next);
-    this.#view.setFloat32(this.#offset + component * 4, value, true);
-    this.#notifyMutation?.();
+    if (this.#validate) {
+      const next = this.toArray();
+      next[component] = value;
+      this.#validate(next);
+    }
+    this.#record.view.setFloat32(this.#offset + component * 4, value, true);
+    this.#record.notifyMutation();
   }
 }
 

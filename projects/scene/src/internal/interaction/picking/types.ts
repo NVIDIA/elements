@@ -47,17 +47,3 @@ export interface ScenePointerEnter extends ScenePickHit {}
 /** Detail for a routed scene pointer-leave interaction. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Keep a distinct public payload for event-specific expansion.
 export interface ScenePointerLeave extends ScenePickHit {}
-
-/** Kinds of requests that the scene input router can issue. */
-export type PickRequestKind = 'pointerdown' | 'pointerup' | 'click' | 'hover';
-
-export interface PickRequest {
-  readonly kind: PickRequestKind;
-  /** Monotonically increasing across every request, including hover. */
-  readonly sequence: number;
-}
-
-export interface PickCompletion<T = ScenePickHit> {
-  readonly request: PickRequest;
-  readonly hit: T | null;
-}

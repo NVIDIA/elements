@@ -7,8 +7,7 @@ import { TRIANGLE_VERTEX } from '@nvidia-elements/scene';
 import { TriangleVertexBuffer } from '@nvidia-elements/scene/triangles';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import { TRIANGLES_COUNT } from '../internal/diagnostics/errors.js';
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneTriangles } from './triangles.js';
 import './define.js';
@@ -54,9 +53,9 @@ describe(SceneTriangles.metadata.tag, () => {
     vertices.add({ position: [0, 1, 0] });
     layer.source = vertices;
     layer.countLimit = 1;
-    expect(errors.at(-1)).toMatchObject({ code: TRIANGLES_COUNT, severity: 'error', element: layer });
+    expect(errors.at(-1)).toMatchObject({ code: 'triangles-count', severity: 'error', element: layer });
     layer.countLimit = 3;
-    expect(errors.filter(error => error.code === TRIANGLES_COUNT)).toHaveLength(1);
-    expect(takeStreamingLayerRenderData(layer).ready).toBe(true);
+    expect(errors.filter(error => error.code === 'triangles-count')).toHaveLength(1);
+    expect(streamingLayers.take(layer).ready).toBe(true);
   });
 });

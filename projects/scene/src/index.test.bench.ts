@@ -4,6 +4,7 @@
 import type { BenchRunOptions } from 'vitest';
 import { afterAll, describe, test } from 'vitest';
 
+import { getFieldOffset } from '../test/fixtures/playback/scene-fixture.js';
 import { requiredAt } from '../test/values.js';
 import { SceneBody } from './body/body.js';
 import { SceneShape } from './body/shape.js';
@@ -40,7 +41,6 @@ import { VertexStreamBuffer } from './internal/layers/streaming/vertex-stream.js
 import { TriangleVertexBuffer } from './internal/layers/triangles/buffer.js';
 import { LINE_VERTEX, MARKER, POINT } from './internal/records/layouts/built-ins.js';
 import { writeLineVertex, writeMarker, writePoint } from './internal/records/layouts/codecs.js';
-import { getFieldOffset } from './internal/records/layouts/define-layout.js';
 import type { PreparationContext } from './internal/rendering/preparation.js';
 import { readInBounds } from './internal/structures/dense-array.js';
 import type { Scene } from './scene/scene.js';
@@ -130,9 +130,9 @@ describe('marker instance buffer', () => {
   buffer.takeUploadRanges();
   test('cached transparency classification', async ({ bench }) => {
     await bench('cached transparency classification', () => {
-      void buffer.hasPartialFaceAlpha(MARKER_COUNT);
-      void buffer.hasPartialOutlineAlpha(MARKER_COUNT);
-      void buffer.hasVisibleOutlineAlpha(MARKER_COUNT);
+      void buffer.getAlphaStatus(MARKER_COUNT);
+      void buffer.getAlphaStatus(MARKER_COUNT);
+      void buffer.getAlphaStatus(MARKER_COUNT);
     }).run(runOptions);
   });
 });

@@ -4,22 +4,24 @@ import { describe, expect, it } from 'vitest';
 
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { registerSceneRenderNotifications } from '../scene/notifications.js';
-import { updateFrameRegistry } from './registry.js';
 import {
   clearFrameTransform,
-  FrameEvaluation,
   getFramePose,
+  invalidateFrameTransform,
+  isFrameStateRegistered,
+  registerFrameState,
+  setFrameTransform
+} from './local-state.js';
+import { updateFrameRegistry } from './registry.js';
+import {
+  FrameEvaluation,
   getFrameReference,
   getFrameWorldMatrix,
   getFrameWorldMatrixPrecise,
   getNamedSceneFrame,
-  invalidateFrameTransform,
   isFrameChainValid,
-  isFrameStateRegistered,
-  registerFrameState,
   resolveSceneFrameReferences,
-  setFrameReference,
-  setFrameTransform
+  setFrameReference
 } from './state.js';
 
 describe('frame reference state', () => {

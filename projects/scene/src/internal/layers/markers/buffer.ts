@@ -4,23 +4,12 @@
 import { resolveSceneColor } from '../../color/color.js';
 import type { SceneColor, RGBA } from '../../color/types.js';
 import type { Quaternion, Vec3 } from '../../math/types.js';
-import { writeMarker } from '../../records/layouts/codecs.js';
-import type {
-  MutableQuaternion,
-  MutableVector3,
-  RecordBufferOptions,
-  RecordHandleOptions
-} from '../../records/packed-record-buffer.js';
+import { markerOffset } from '../../records/layouts/built-ins.js';
+import { encodeMarker } from '../../records/layouts/codecs.js';
+import type * as records from '../../records/packed-record-buffer.js';
+import { copyVec3, MutableVector3View } from '../../records/packed-record-buffer.js';
 import type { ExternalMarkerSource } from '../../records/packed-record-source.js';
-import {
-  createMarkerOrientationView,
-  createMarkerVectorView,
-  MARKER_POSITION_OFFSET,
-  MARKER_SCALE_OFFSET,
-  type MarkerIdentity,
-  OutlinedMarkerRecord,
-  PackedMarkerBuffer
-} from './record-format.js';
+import { markerPose, type MarkerIdentity, OutlinedMarkerRecord, PackedMarkerBuffer } from './record-format.js';
 
 export interface MarkerInit {
   readonly featureId?: number;
@@ -32,9 +21,9 @@ export interface MarkerInit {
 }
 
 export interface Marker extends MarkerIdentity {
-  readonly position: MutableVector3;
-  readonly orientation: MutableQuaternion;
-  readonly scale: MutableVector3;
+  readonly position: records.MutableVector3;
+  readonly orientation: records.MutableQuaternion;
+  readonly scale: records.MutableVector3;
   get outlineColor(): RGBA;
   set outlineColor(value: SceneColor);
 }
@@ -43,13 +32,13 @@ export type MarkerSource = MarkerBuffer | ExternalMarkerSource;
 
 /** Fixed-capacity, mutable storage for packed marker records. */
 export class MarkerBuffer extends PackedMarkerBuffer<MarkerInit, Marker> {
-  constructor(options: RecordBufferOptions<MarkerInit>) {
-    super(options, { defaultInit: () => ({}), handle: MarkerHandle, kind: 'marker', writeRecord });
+  constructor(options: records.RecordBufferOptions<MarkerInit>) {
+    super(options, { defaultInit: () => ({}), createHandle, kind: 'marker', writeRecord });
   }
 }
 
-function writeRecord(bytes: Uint8Array, index: number, init: MarkerInit): void {
-  writeMarker(bytes, index, {
+function writeRecord(view: DataView, offset: number, init: MarkerInit): void {
+  encodeMarker(view, offset, {
     position: copyVec3(init.position ?? [0, 0, 0]),
     orientation: copyQuaternion(init.orientation ?? [0, 0, 0, 1]),
     scale: copyVec3(init.scale ?? [1, 1, 1]),
@@ -58,21 +47,10 @@ function writeRecord(bytes: Uint8Array, index: number, init: MarkerInit): void {
   });
 }
 
-class MarkerHandle extends OutlinedMarkerRecord implements Marker {
-  readonly position: MutableVector3;
-  readonly orientation: MutableQuaternion;
-  readonly scale: MutableVector3;
-
-  constructor(options: RecordHandleOptions) {
-    super(options);
-    this.position = createMarkerVectorView(options, MARKER_POSITION_OFFSET);
-    this.orientation = createMarkerOrientationView(options);
-    this.scale = createMarkerVectorView(options, MARKER_SCALE_OFFSET);
-  }
-}
-
-function copyVec3(value: Readonly<Vec3>): Vec3 {
-  return [value[0], value[1], value[2]];
+function createHandle(record: records.RecordHandleOptions): Marker {
+  return Object.assign(new OutlinedMarkerRecord(record), markerPose(record), {
+    scale: new MutableVector3View(record, markerOffset.scale)
+  });
 }
 
 function copyQuaternion(value: Readonly<Quaternion>): Quaternion {

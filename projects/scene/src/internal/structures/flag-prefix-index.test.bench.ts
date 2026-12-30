@@ -34,26 +34,15 @@ describe('flag prefix updates', () => {
         summary.finishInitialFlags(4);
         let iteration = 0;
 
-        const run =
-          workload === 'one record'
-            ? () => {
-                let checksum = 0;
-                for (let item = 0; item < batch; item += 1) {
-                  const flags = iteration++ % 2 === 0 ? 2 : 4;
-                  for (const index of indices) summary.updateFlags(index, flags);
-                  checksum += Number(summary.has(2, length)) + Number(summary.has(4, length, true));
-                }
-                return checksum;
-              }
-            : () => {
-                let checksum = 0;
-                for (let item = 0; item < batch; item += 1) {
-                  const flags = workload === 'unchanged' ? 4 : iteration++ % 2 === 0 ? 2 : 4;
-                  for (const index of indices) summary.updateFlagsBatched(index, flags);
-                  checksum += Number(summary.has(2, length)) + Number(summary.has(4, length, true));
-                }
-                return checksum;
-              };
+        const run = () => {
+          let checksum = 0;
+          for (let item = 0; item < batch; item += 1) {
+            const flags = workload === 'unchanged' ? 4 : iteration++ % 2 === 0 ? 2 : 4;
+            for (const index of indices) summary.updateFlags(index, flags);
+            checksum += Number(summary.has(2, length)) + Number(summary.has(4, length, true));
+          }
+          return checksum;
+        };
         await bench('mutate and query', run).run(options);
       });
     }

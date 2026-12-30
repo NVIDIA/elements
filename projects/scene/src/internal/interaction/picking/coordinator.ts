@@ -1,83 +1,50 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { PickCompletion, PickRequest, PickRequestKind, ScenePickHit } from './types.js';
-
-interface PickCoordinatorOptions<T = ScenePickHit> {
-  readonly onComplete?: (completion: PickCompletion<T>) => void;
-  readonly onStaleHover?: (request: PickRequest) => void;
-}
-
-interface PickRequestHandle<T = ScenePickHit> {
-  readonly request: PickRequest;
-  /** Resolves in dispatch order for pointer requests; stale hovers resolve null. */
-  readonly result: Promise<T | null>;
-}
+type PickReader<T> = () => T | null | PromiseLike<T | null>;
 
 interface PendingPick<T> {
-  readonly request: PickRequest;
-  readonly reject: (reason?: unknown) => void;
-  readonly resolve: (hit: T | null) => void;
-  readonly resolver: (request: PickRequest) => T | null | PromiseLike<T | null>;
-}
-
-type PickOutcome<T> = { readonly hit: T | null } | { readonly error: unknown };
-
-interface PendingOrdered<T> extends PendingPick<T> {
+  readonly read: PickReader<T>;
+  onComplete?: (hit: T | null) => void;
   outcome?: PickOutcome<T>;
 }
+
+type PickOutcome<T> = { readonly hit: T | null } | null;
 
 /**
  * Coordinates asynchronous GPU readbacks without imposing GPU ordering. Down,
  * up, and click leave the coordinator in request order. Hover keeps at most one
  * resolver in flight and one latest request queued.
  */
-export class PickCoordinator<T = ScenePickHit> {
-  #nextSequence = 0;
-  #nextOrdered = 1;
-  #nextOrderedToRelease = 1;
+export class PickCoordinator<T> {
   #activeHover?: PendingPick<T>;
   #queuedHover?: PendingPick<T>;
-  readonly #ordered = new Map<number, PendingOrdered<T>>();
-  readonly #onComplete?: (completion: PickCompletion<T>) => void;
-  readonly #onStaleHover?: (request: PickRequest) => void;
+  readonly #ordered = new Set<PendingPick<T>>();
 
-  constructor(options: PickCoordinatorOptions<T> = {}) {
-    this.#onComplete = options.onComplete;
-    this.#onStaleHover = options.onStaleHover;
-  }
-
-  get latestSequence(): number {
-    return this.#nextSequence;
+  get hasPendingCompletions(): boolean {
+    return this.#ordered.size > 0 || this.#activeHover?.onComplete !== undefined || this.#queuedHover !== undefined;
   }
 
   /** Invalidates hover work without disturbing ordered pointer requests. */
   cancelHover(): void {
-    const active = this.#activeHover;
-    const queued = this.#queuedHover;
+    if (this.#activeHover) this.#activeHover.onComplete = undefined;
     this.#activeHover = undefined;
     this.#queuedHover = undefined;
-    if (active) this.#settleStaleHover(active);
-    if (queued) this.#settleStaleHover(queued);
   }
 
-  request(
-    kind: PickRequestKind,
-    resolver: (request: PickRequest) => T | null | PromiseLike<T | null>
-  ): PickRequestHandle<T> {
-    const request: PickRequest = Object.freeze({ kind, sequence: ++this.#nextSequence });
-    const result = new Promise<T | null>((resolve, reject) => {
-      const pending = { request, resolver, resolve, reject };
-      if (kind !== 'hover') {
-        this.#requestOrdered(pending);
-      } else if (!this.#activeHover) {
-        this.#startHover(pending);
-      } else {
-        if (this.#queuedHover) this.#settleStaleHover(this.#queuedHover);
-        this.#queuedHover = pending;
-      }
-    });
-    return { request, result };
+  /** Releases event callbacks while outstanding reads settle on a retired queue. */
+  discardCompletions(): void {
+    for (const pending of this.#ordered) pending.onComplete = undefined;
+    if (this.#activeHover) this.#activeHover.onComplete = undefined;
+    if (this.#queuedHover) this.#queuedHover.onComplete = undefined;
+  }
+
+  /** Delivers ordered results in dispatch order and suppresses failed or superseded reads. */
+  request(kind: 'ordered' | 'hover', read: PickReader<T>, onComplete: (hit: T | null) => void): void {
+    const pending = { read, onComplete };
+    if (kind === 'ordered') this.#requestOrdered(pending);
+    else if (this.#activeHover) this.#queuedHover = pending;
+    else this.#startHover(pending);
   }
 
   #startHover(pending: PendingPick<T>): void {
@@ -88,13 +55,9 @@ export class PickCoordinator<T = ScenePickHit> {
   #settleActiveHover(pending: PendingPick<T>, outcome: PickOutcome<T>): void {
     if (this.#activeHover !== pending) return;
     try {
-      if (this.#queuedHover) {
-        this.#settleStaleHover(pending);
-      } else {
-        this.#settle(pending, outcome);
-      }
-    } catch (error) {
-      pending.reject(error);
+      if (!this.#queuedHover && outcome) this.#complete(pending, outcome.hit ?? null);
+    } catch {
+      // Automatic picking has no caller waiting on the dispatch result.
     } finally {
       if (this.#activeHover === pending) this.#activeHover = undefined;
       const queued = this.#queuedHover;
@@ -103,17 +66,8 @@ export class PickCoordinator<T = ScenePickHit> {
     }
   }
 
-  #settleStaleHover(pending: PendingPick<T>): void {
-    try {
-      this.#onStaleHover?.(pending.request);
-      pending.resolve(null);
-    } catch (error) {
-      pending.reject(error);
-    }
-  }
-
-  #requestOrdered(pending: PendingOrdered<T>): void {
-    this.#ordered.set(this.#nextOrdered++, pending);
+  #requestOrdered(pending: PendingPick<T>): void {
+    this.#ordered.add(pending);
     this.#read(pending, outcome => {
       pending.outcome = outcome;
       this.#releaseOrdered();
@@ -122,31 +76,24 @@ export class PickCoordinator<T = ScenePickHit> {
 
   #read(pending: PendingPick<T>, report: (outcome: PickOutcome<T>) => void): void {
     void Promise.resolve()
-      .then(() => pending.resolver(pending.request))
+      .then(pending.read)
       .then(
-        hit => report({ hit: pending.request.kind === 'hover' ? (hit ?? null) : hit }),
-        (error: unknown) => report({ error })
+        hit => report({ hit }),
+        () => report(null)
       );
   }
 
   #releaseOrdered(): void {
-    for (;;) {
-      const pending = this.#ordered.get(this.#nextOrderedToRelease);
-      if (!pending?.outcome) return;
-      this.#ordered.delete(this.#nextOrderedToRelease);
-      this.#nextOrderedToRelease += 1;
-      this.#settle(pending, pending.outcome);
+    for (const pending of this.#ordered) {
+      if (pending.outcome === undefined) return;
+      this.#ordered.delete(pending);
+      if (pending.outcome) this.#complete(pending, pending.outcome.hit);
     }
   }
 
-  #settle(pending: PendingPick<T>, outcome: PickOutcome<T>): void {
-    if ('error' in outcome) {
-      pending.reject(outcome.error);
-      return;
-    }
-    this.#onComplete?.({ request: pending.request, hit: outcome.hit });
-    pending.resolve(outcome.hit);
+  #complete(pending: PendingPick<T>, hit: T | null): void {
+    const onComplete = pending.onComplete;
+    pending.onComplete = undefined;
+    onComplete?.(hit);
   }
 }
-
-export type { PickCompletion } from './types.js';

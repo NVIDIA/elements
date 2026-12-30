@@ -4,14 +4,12 @@
 import { type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import { createPositiveFiniteNumberConverter } from '../internal/dom/attribute-converters.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { FramedElement } from '../internal/layers/layer-element.js';
-import { registerStreamingLayer, setStreamingLayerSource } from '../internal/layers/streaming/layer-state.js';
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { REFERENCE_LINES } from '../internal/layers/lines/data.js';
+import { registerStreamingLayer, streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { createAxesVertices, type SceneAxesDirection } from './utils.js';
-import styles from '../internal/dom/host.css?inline';
 
 const DEFAULT_LENGTH = 1;
 const DEFAULT_DIRECTION: SceneAxesDirection = 'positive';
@@ -25,7 +23,7 @@ const DEFAULT_WIDTH = 2;
  * @stable false
  */
 export class SceneAxes extends FramedElement {
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-axes',
@@ -50,13 +48,7 @@ export class SceneAxes extends FramedElement {
 
   constructor() {
     super();
-    registerStreamingLayer(this, {
-      kind: 'line',
-      layout: LINE_VERTEX,
-      pickable: false,
-      topology: 'segments',
-      widthUnit: 'pixel'
-    });
+    registerStreamingLayer(this, REFERENCE_LINES);
     this.#replaceVertices();
   }
 
@@ -68,6 +60,6 @@ export class SceneAxes extends FramedElement {
 
   #replaceVertices(): void {
     const source = createAxesVertices({ direction: this.direction, length: this.length, width: this.width });
-    setStreamingLayerSource(this, source);
+    streamingLayers.setSource(this, source);
   }
 }

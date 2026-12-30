@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
 import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
-import type { LabelFontAtlas, LabelGlyphMetric } from './font/atlas.js';
+import { getLabelFontAtlas, type LabelFontAtlas, type LabelGlyphMetric } from './font/atlas.js';
 import { createLabelGlyphRun, LABEL_GLYPH_STRIDE, prepareLabelGlyphRun } from './glyph-run.js';
 import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS, validateLabelTextBudget } from './limits.js';
 
@@ -54,10 +54,21 @@ describe(createLabelGlyphRun.name, () => {
     const view = new DataView(run.bytes.buffer, run.bytes.byteOffset, run.bytes.byteLength);
 
     expect([...run.offsets]).toEqual([0, 3, 3]);
-    expect(run.bytes).toHaveLength(LABEL_GLYPH_STRIDE * 3);
+    expect(run.bytes).toHaveLength(36 * 3);
     expect(readGlyph(view, 0)).toMatchObject({ height: 10, labelIndex: 0, width: 6, x: -13.5, y: -4 });
     expect(readGlyph(view, 1)).toMatchObject({ height: 9, labelIndex: 0, width: 5, x: -5.5, y: -5 });
     expect(readGlyph(view, 2)).toMatchObject({ height: 10, labelIndex: 0, width: 6, x: 5.5, y: -4 });
+    expect([20, 24, 28, 32].map(offset => view.getFloat32(offset, true))).toEqual(
+      [0.1, 0.3, 0.2, 0.4].map(Math.fround)
+    );
+  });
+
+  it('packs the same glyphs with and without the printable character index', () => {
+    const atlas = getLabelFontAtlas();
+    const texts = [' A~\r\t\n🙂', 'car 123', '�'];
+    expect(createLabelGlyphRun(texts, texts.length, atlas)).toEqual(
+      createLabelGlyphRun(texts, texts.length, { ...atlas, ascii: undefined })
+    );
   });
 
   it('limits the run to the active label prefix', () => {

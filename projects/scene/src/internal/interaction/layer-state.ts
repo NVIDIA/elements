@@ -2,26 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { notifyOwningScene } from '../composition/scene/notifications.js';
+import { bindSceneAccessor, type ScenePropertyHost } from '../dom/bind-accessor.js';
 import { Registration } from '../structures/registration.js';
 
-interface InteractiveLayerHost extends HTMLElement {
-  requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
-}
-
-const states = new Registration<InteractiveLayerHost, { interactive: boolean }>('Interactive layer is not registered.');
+const states = new Registration<ScenePropertyHost, { interactive: boolean }>('Interactive layer is not registered.');
 
 /** Registers shared pointer-interaction state for a Scene layer host. */
-export function registerInteractiveLayer(layer: InteractiveLayerHost): void {
+export function registerInteractiveLayer(layer: ScenePropertyHost): void {
   states.set(layer, { interactive: false });
 }
 
 /** Returns whether a registered layer enables automatic pointer interaction. */
-export function getLayerInteractive(layer: InteractiveLayerHost): boolean {
-  return states.require(layer).interactive;
-}
+export const getLayerInteractive = states.select('interactive');
 
 /** Updates automatic pointer interaction for a registered layer. */
-export function setLayerInteractive(layer: InteractiveLayerHost, value: boolean): void {
+export function setLayerInteractive(layer: ScenePropertyHost, value: boolean): void {
   const state = states.require(layer);
   const previous = state.interactive;
   if (value === previous) return;
@@ -29,3 +24,5 @@ export function setLayerInteractive(layer: InteractiveLayerHost, value: boolean)
   notifyOwningScene(layer);
   layer.requestUpdate('interactive', previous);
 }
+
+export const sceneInteractive = bindSceneAccessor<'interactive', boolean>(getLayerInteractive, setLayerInteractive);

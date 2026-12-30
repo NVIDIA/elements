@@ -16,24 +16,26 @@ interface ProjectionRay {
   readonly direction: Vec3;
 }
 
-const AXES = [0, 1, 2] as const;
-
 /** Builds a right-handed view matrix from a world-from-optical-camera pose: right, down, forward. */
 export function createCameraViewMatrix(pose: ScenePose): PreciseMat4 {
-  const worldFromCamera = composePreciseMat4(pose.position, normalizeQuaternion(pose.orientation));
-  const right: Vec3 = [worldFromCamera[0], worldFromCamera[1], worldFromCamera[2]];
-  const up: Vec3 = [-worldFromCamera[4], -worldFromCamera[5], -worldFromCamera[6]];
-  const forward: Vec3 = [worldFromCamera[8], worldFromCamera[9], worldFromCamera[10]];
-  for (const axis of AXES) {
-    const column = axis * 4;
-    worldFromCamera[column] = right[axis];
-    worldFromCamera[column + 1] = up[axis];
-    worldFromCamera[column + 2] = -forward[axis];
-  }
-  worldFromCamera[12] = -dot(right, pose.position);
-  worldFromCamera[13] = -dot(up, pose.position);
-  worldFromCamera[14] = dot(forward, pose.position);
-  return worldFromCamera;
+  const view = composePreciseMat4(pose.position, normalizeQuaternion(pose.orientation));
+  const [x, y, z] = pose.position;
+  view[12] = -(view[0] * x + view[1] * y + view[2] * z);
+  view[13] = -(-view[4] * x + -view[5] * y + -view[6] * z);
+  view[14] = view[8] * x + view[9] * y + view[10] * z;
+  // Transpose the basis and turn optical down and forward into view up and backward.
+  const rightY = view[1],
+    rightZ = view[2],
+    downZ = view[6];
+  view[1] = -view[4];
+  view[2] = -view[8];
+  view[4] = rightY;
+  view[5] = -view[5];
+  view[6] = -view[9];
+  view[8] = rightZ;
+  view[9] = -downZ;
+  view[10] = -view[10];
+  return view;
 }
 
 /** Builds a right-handed perspective matrix with WebGPU depth from zero at near to one at far. */
@@ -148,8 +150,4 @@ export function createProjectionRay(
 function divideByW(point: readonly [number, number, number, number]): Vec3 {
   const inverseW = point[3] === 0 ? 1 : 1 / point[3];
   return [point[0] * inverseW, point[1] * inverseW, point[2] * inverseW];
-}
-
-function dot(left: Readonly<Vec3>, right: Readonly<Vec3>): number {
-  return left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 }

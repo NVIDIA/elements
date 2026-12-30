@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { required } from '@internals/testing';
 import { configureSceneTesting, resetSceneTesting } from '../test/platform.js';
 import { SceneHeightfield } from './heightfield/heightfield.js';
-import { takeHeightfieldLayerRenderData } from './internal/layers/heightfield/layer-state.js';
-import { getMeshRenderData } from './internal/layers/mesh/layer-state.js';
+import { heightfieldLayers } from './internal/layers/heightfield/layer-state.js';
+import { meshLayers } from './internal/layers/mesh/layer-state.js';
 import './mesh/define.js';
 import './heightfield/define.js';
 import { SceneMesh } from './mesh/mesh.js';
@@ -38,29 +38,29 @@ describe('owned geometry capture', () => {
     configureSceneTesting({ yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve)) });
     const mesh = new SceneMesh();
     mesh.geometry = triangle;
-    const version = getMeshRenderData(mesh).version;
+    const version = meshLayers.read(mesh).version;
     mesh.geometry = largeMesh();
     const pending = mesh.loadComplete;
     expect(mesh.geometry.positions).toBe(triangle.positions);
-    expect(getMeshRenderData(mesh).version).toBe(version);
-    expect(getMeshRenderData(mesh).ready).toBe(true);
+    expect(meshLayers.read(mesh).version).toBe(version);
+    expect(meshLayers.read(mesh).ready).toBe(true);
     expect(() => mesh.publishGeometry({ attribute: 'positions', source: new Float32Array(36_000) })).toThrow(
       /assign geometry/
     );
-    expect(getMeshRenderData(mesh).version).toBe(version);
+    expect(meshLayers.read(mesh).version).toBe(version);
 
     const terrain = new SceneHeightfield();
     terrain.grid = smallGrid;
-    const gridVersion = takeHeightfieldLayerRenderData(terrain).version;
+    const gridVersion = heightfieldLayers.take(terrain).version;
     terrain.grid = largeGrid();
     const gridPending = terrain.loadComplete;
     expect(terrain.grid).toBe(smallGrid);
-    expect(takeHeightfieldLayerRenderData(terrain).version).toBe(gridVersion);
+    expect(heightfieldLayers.take(terrain).version).toBe(gridVersion);
     expect(terrain.heightAt(0, 0)).toBe(0);
     configureSceneTesting({ yieldForPreparation: async () => undefined });
     releases.forEach(resolve => resolve());
     await Promise.all([pending, gridPending]);
-    expect(getMeshRenderData(mesh).version).toBeGreaterThan(version);
+    expect(meshLayers.read(mesh).version).toBeGreaterThan(version);
     expect(terrain.heightAt(0, 0)).toBe(2);
   });
 
@@ -69,7 +69,7 @@ describe('owned geometry capture', () => {
     configureSceneTesting({ yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve)) });
     const mesh = new SceneMesh();
     mesh.geometry = triangle;
-    const accepted = getMeshRenderData(mesh);
+    const accepted = meshLayers.read(mesh);
     const source = largeMesh();
     source.colors[3] = 0.5;
     const copies = vi.spyOn(Float32Array.prototype, 'set');
@@ -77,16 +77,16 @@ describe('owned geometry capture', () => {
     const pending = mesh.loadComplete;
     expect(copies).not.toHaveBeenCalled();
     expect(releases).toHaveLength(1);
-    expect(getMeshRenderData(mesh).positions).toBe(accepted.positions);
+    expect(meshLayers.read(mesh).positions).toBe(accepted.positions);
     required(releases.shift(), 'Expected pending release callback.')();
     await vi.waitFor(() => expect(releases).toHaveLength(1));
-    expect(getMeshRenderData(mesh).positions).toBe(accepted.positions);
+    expect(meshLayers.read(mesh).positions).toBe(accepted.positions);
     expect(copies.mock.calls.reduce((count, [values]) => count + values.length, 0)).toBeLessThanOrEqual(65_536);
     configureSceneTesting({ yieldForPreparation: async () => undefined });
     required(releases.shift(), 'Expected pending release callback.')();
     await pending;
     await mesh.loadComplete;
-    const captured = getMeshRenderData(mesh);
+    const captured = meshLayers.read(mesh);
     expect(Math.max(...copies.mock.calls.map(([values]) => values.length))).toBeLessThanOrEqual(16_384);
     expect(captured.positions).toEqual(source.positions);
     expect(captured.indices).toEqual(source.indices);
@@ -118,11 +118,11 @@ describe('owned geometry capture', () => {
     await pending;
     await terrain.loadComplete;
     expect(terrain.heightAt(0, 0)).toBe(2);
-    expect(takeHeightfieldLayerRenderData(terrain).transparent).toBe(true);
+    expect(heightfieldLayers.take(terrain).transparent).toBe(true);
     source.heights.fill(99);
     source.colors.fill(0);
     expect(terrain.heightAt(0, 0)).toBe(2);
-    expect(takeHeightfieldLayerRenderData(terrain).heightfield?.colors?.[7]).toBe(255);
+    expect(heightfieldLayers.take(terrain).heightfield?.colors?.[7]).toBe(255);
   });
 
   it('reports invalid shapes before scheduling capture', async () => {
@@ -136,9 +136,9 @@ describe('owned geometry capture', () => {
     terrain.grid = smallGrid;
     terrain.grid = { ...largeGrid(), rows: Number.MAX_SAFE_INTEGER };
     await terrain.loadComplete;
-    expect(takeHeightfieldLayerRenderData(terrain).ready).toBe(false);
+    expect(heightfieldLayers.take(terrain).ready).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
-    expect(getMeshRenderData(mesh).ready).toBe(true);
+    expect(meshLayers.read(mesh).ready).toBe(true);
     expect(terrain.heightAt(0, 0)).toBeUndefined();
   });
 
@@ -161,7 +161,7 @@ describe('owned geometry capture', () => {
     mesh.geometry = { ...triangle, indices };
     await expect(mesh.loadComplete).rejects.toThrow(/256 MiB/);
     expect(schedule).not.toHaveBeenCalled();
-    expect(getMeshRenderData(mesh).positions).toEqual(triangle.positions);
+    expect(meshLayers.read(mesh).positions).toEqual(triangle.positions);
   });
 
   it('validates origin shape before iterating or copying it', async () => {
@@ -170,7 +170,7 @@ describe('owned geometry capture', () => {
     const iterate = vi.spyOn(origin, Symbol.iterator);
     terrain.grid = { ...smallGrid, origin } as never;
     await terrain.loadComplete;
-    expect(takeHeightfieldLayerRenderData(terrain).ready).toBe(false);
+    expect(heightfieldLayers.take(terrain).ready).toBe(false);
     expect(iterate).not.toHaveBeenCalled();
   });
 
@@ -184,7 +184,7 @@ describe('owned geometry capture', () => {
     source.indices[source.indices.length - 1] = 99_999;
     mesh.geometry = source;
     await expect(mesh.loadComplete).rejects.toThrow(/index/);
-    expect(getMeshRenderData(mesh).positions).toEqual(triangle.positions);
+    expect(meshLayers.read(mesh).positions).toEqual(triangle.positions);
     expect(meshErrors.at(-1)?.detail.code).toBe('mesh-geometry');
     const terrain = new SceneHeightfield();
     const terrainErrors: HTMLElementEventMap['nve-scene-error'][] = [];
@@ -216,7 +216,7 @@ describe('owned geometry capture', () => {
     await expect(obsoleteMesh).rejects.toMatchObject({ name: 'AbortError' });
     await expect(obsoleteGrid).rejects.toMatchObject({ name: 'AbortError' });
     await Promise.all([currentMesh, currentGrid]);
-    expect(getMeshRenderData(mesh).positions).toEqual(triangle.positions);
+    expect(meshLayers.read(mesh).positions).toEqual(triangle.positions);
     expect(terrain.heightAt(0, 0)).toBe(0);
   });
 
@@ -241,7 +241,7 @@ describe('owned geometry capture', () => {
     releases.forEach(resolve => resolve());
     await expect(meshPending).rejects.toMatchObject({ name: 'AbortError' });
     await expect(terrainPending).rejects.toMatchObject({ name: 'AbortError' });
-    expect(getMeshRenderData(mesh).positions).toEqual(triangle.positions);
+    expect(meshLayers.read(mesh).positions).toEqual(triangle.positions);
     expect(terrain.heightAt(0, 0)).toBe(0);
   });
 });

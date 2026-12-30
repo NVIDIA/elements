@@ -2,26 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isInteractiveLayer } from '../../interaction/target.js';
-import { getGridlinesStyleSampler } from '../../layers/gridlines.js';
+import { gridlineSamplers } from '../../layers/gridlines.js';
 import { SCENE_LAYER_SELECTOR } from '../../layers/registry.js';
 import type { PreciseMat4 } from '../../math/types.js';
 import { withOpacity, type SceneRenderItem } from '../../rendering/render-items.js';
+import { isFrameStateRegistered } from '../frame/local-state.js';
 import { updateFrameRegistry } from '../frame/registry.js';
 import {
   FrameEvaluation,
   FRAME_SELECTOR,
   getFrameReference,
   hasSceneFrameReferences,
-  resolveSceneFrameReferences,
-  isFrameStateRegistered
+  resolveSceneFrameReferences
 } from '../frame/state.js';
 import { refreshSceneJoints } from '../joint/state.js';
-import {
-  createSceneLayerRenderItem,
-  isTechnicallyPickableLayer,
-  resolveSceneLayer,
-  type SceneLayerRecord
-} from './layer-record.js';
+import { createSceneLayerRenderItem, resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
 
 export class SceneContent {
   #compositionDirty = true;
@@ -29,8 +24,8 @@ export class SceneContent {
   #joints: HTMLElement[] = [];
   #scoped = false;
   readonly #host: HTMLElement;
-  readonly #pendingLayerIndexes = new Map<HTMLElement, number>();
   #layerRecords: SceneLayerRecord[] = [];
+  readonly #pendingLayerIndexes = new Map<HTMLElement, number>();
   readonly #styleSamplers: (() => void)[] = [];
 
   constructor(host: HTMLElement) {
@@ -45,12 +40,12 @@ export class SceneContent {
   hasInteractiveTargets(): boolean {
     const frames = new FrameEvaluation(this.#host);
     return this.#layerRecords.some(
-      record =>
-        isInteractiveLayer(record.layer) &&
-        frames.isVisible(record.layer) &&
-        frames.isValid(record.layer) &&
-        frames.getOpacity(record.layer) > 0 &&
-        isTechnicallyPickableLayer(record)
+      ({ layer, status }) =>
+        status === 'registered' &&
+        isInteractiveLayer(layer) &&
+        frames.isValid(layer) &&
+        frames.isVisible(layer) &&
+        frames.getOpacity(layer) > 0
     );
   }
 
@@ -94,7 +89,7 @@ export class SceneContent {
   }
 
   #addStyleSampler(layer: HTMLElement): void {
-    const sample = getGridlinesStyleSampler(layer);
+    const sample = gridlineSamplers.get(layer);
     if (sample) this.#styleSamplers.push(sample);
   }
 
@@ -122,7 +117,16 @@ export class SceneContent {
     // Clear first so invalidations raised while resolving schedule one more pass.
     this.#compositionDirty = false;
     try {
-      this.#updateNamedFrames();
+      const layers = this.#layerRecords.map(record => record.layer);
+      const referrers = [...this.#frames, ...layers];
+      if (this.#scoped) {
+        this.#host.querySelectorAll<HTMLElement>('nve-scene-camera').forEach(camera => {
+          if (camera.closest('nve-scene') === this.#host) referrers.push(camera);
+        });
+      }
+      updateFrameRegistry(this.#host, this.#frames.filter(isFrameStateRegistered), referrers);
+      if (this.#joints.length) refreshSceneJoints(this.#host, this.#joints);
+      resolveSceneFrameReferences(this.#host, this.#frames, layers);
     } catch (error) {
       this.#compositionDirty = true;
       throw error;
@@ -165,22 +169,5 @@ export class SceneContent {
       if (item) items.push(withOpacity(item, frames.getOpacity(record.layer)));
     }
     return items;
-  }
-
-  #updateNamedFrames(): void {
-    const layers = this.#layerRecords.map(record => record.layer);
-    const referrers = [...this.#frames, ...layers];
-    if (this.#scoped) {
-      for (const camera of this.#host.querySelectorAll<HTMLElement>('nve-scene-camera')) {
-        if (camera.closest('nve-scene') === this.#host) referrers.push(camera);
-      }
-    }
-    updateFrameRegistry(this.#host, this.#frames.filter(isFrameStateRegistered), referrers);
-    if (this.#joints.length) refreshSceneJoints(this.#host, this.#joints);
-    resolveSceneFrameReferences(
-      this.#host,
-      this.#frames,
-      this.#layerRecords.map(record => record.layer)
-    );
   }
 }

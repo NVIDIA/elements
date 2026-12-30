@@ -61,34 +61,38 @@ const CUBE_FACES: readonly { normal: Vec3; corners: (0 | 1 | 2 | 3 | 4 | 5 | 6 |
   { normal: [0, 0, 1], corners: [4, 5, 6, 7] },
   { normal: [0, 0, -1], corners: [3, 2, 1, 0] }
 ];
-const PYRAMID_NORMAL = 1 / Math.sqrt(5);
-const PYRAMID_SIDE_FACES: ReadonlyArray<{ readonly first: Vec3; readonly normal: Vec3; readonly second: Vec3 }> = [
-  { first: BASE[0], second: BASE[1], normal: [0, -2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
-  { first: BASE[1], second: BASE[2], normal: [2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] },
-  { first: BASE[2], second: BASE[3], normal: [0, 2 * PYRAMID_NORMAL, PYRAMID_NORMAL] },
-  { first: BASE[3], second: BASE[0], normal: [-2 * PYRAMID_NORMAL, 0, PYRAMID_NORMAL] }
-];
-const PYRAMID_BOTTOM_CORNERS: readonly Vec3[] = [BASE[0], BASE[3], BASE[2], BASE[1]];
+const RADIAL_DIRECTIONS = Array.from({ length: RADIAL_SEGMENTS + 1 }, (_, segment): Vec3 => {
+  // Keep the seam at 2π for faceted cone normals.
+  const angle = (segment / RADIAL_SEGMENTS) * Math.PI * 2;
+  return [Math.cos(angle), Math.sin(angle), 0];
+});
 
 /** Shared marker/model primitive tessellators. Their bytes are marker-compatible. */
 export function createPrimitiveGeometry(kind: PrimitiveKind): PrimitiveGeometry {
   const builder = new GeometryBuilder();
   switch (kind) {
     case 'arrow':
-      appendCylinderSides(builder, { radius: 0.5, bottom: 0, top: 0.8 });
-      appendCap(builder, { radius: 0.5, z: 0, normal: [0, 0, -1] });
-      appendAnnulus(builder, { innerRadius: 0.5, outerRadius: 1, z: 0.8 });
-      appendConeSides(builder, { radius: 1, bottom: 0.8, top: 1 });
+      builder.cylinder(0.5, 0, 0.8);
+      builder.cap(0.5, 0);
+      builder.cap(1, 0.8, { innerRadius: 0.5 });
+      builder.cone(1, 0.8, 1);
       break;
     case 'cone':
     case 'cylinder':
-      appendSolid(builder, kind);
+      builder[kind](0.5, -0.5, 0.5);
+      builder.cap(0.5, -0.5);
+      if (kind === 'cylinder') builder.cap(0.5, 0.5, { up: true });
       break;
     case 'cube':
-      appendCube(builder);
+      for (const { corners, normal } of CUBE_FACES)
+        builder.face(
+          corners.map(index => CUBE_CORNERS[index]),
+          normal
+        );
       break;
     case 'pyramid':
-      appendPyramid(builder);
+      BASE.forEach((first, index) => builder.side(first, readInBounds(BASE, (index + 1) % 4), [0, 0, 0.5]));
+      builder.face([BASE[0], BASE[3], BASE[2], BASE[1]], [0, 0, -1]);
       break;
     case 'sphere':
       appendSphere(builder);
@@ -99,22 +103,6 @@ export function createPrimitiveGeometry(kind: PrimitiveKind): PrimitiveGeometry 
     }
   }
   return builder.build();
-}
-
-function appendPyramid(builder: GeometryBuilder): void {
-  const apex: Vec3 = [0, 0, 0.5];
-  PYRAMID_SIDE_FACES.forEach(face => appendTriangleFace(builder, face, apex));
-  const bottomStart = builder.vertexCount;
-  PYRAMID_BOTTOM_CORNERS.forEach(corner => builder.vertex(corner, [0, 0, -1]));
-  builder.quad(bottomStart);
-}
-
-function appendCube(builder: GeometryBuilder): void {
-  for (const face of CUBE_FACES) {
-    const start = builder.vertexCount;
-    face.corners.forEach(corner => builder.vertex(CUBE_CORNERS[corner], face.normal));
-    builder.quad(start);
-  }
 }
 
 function appendSphere(builder: GeometryBuilder): void {
@@ -134,131 +122,40 @@ function appendSphere(builder: GeometryBuilder): void {
     [-ratio, 0, 1]
   ];
   const positions = seedPositions.map(position => scaleToRadius(position, 0.5));
-  let faces = ICOSAHEDRON_FACES.map(face => [...face] as [number, number, number]);
-  for (let subdivision = 0; subdivision < 2; subdivision += 1) {
-    faces = subdivideFaces(positions, faces);
-  }
+  let faces = ICOSAHEDRON_FACES;
+  for (let subdivision = 0; subdivision < 2; subdivision++) faces = subdivideFaces(positions, faces);
   positions.forEach(position => builder.vertex(position, scaleToRadius(position, 1)));
   faces.forEach(face => builder.triangle(...face));
 }
 
-function appendSolid(builder: GeometryBuilder, kind: 'cone' | 'cylinder'): void {
-  const appendSides = kind === 'cone' ? appendConeSides : appendCylinderSides;
-  appendSides(builder, { radius: 0.5, bottom: -0.5, top: 0.5 });
-  appendCap(builder, { radius: 0.5, z: -0.5, normal: [0, 0, -1] });
-  if (kind === 'cylinder') appendCap(builder, { radius: 0.5, z: 0.5, normal: [0, 0, 1] });
-}
-
-function appendCylinderSides(builder: GeometryBuilder, options: { radius: number; bottom: number; top: number }): void {
-  const sideStart = builder.vertexCount;
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const angle = (segment / RADIAL_SEGMENTS) * Math.PI * 2;
-    const normal: Vec3 = [Math.cos(angle), Math.sin(angle), 0];
-    builder.vertex([normal[0] * options.radius, normal[1] * options.radius, options.bottom], normal);
-    builder.vertex([normal[0] * options.radius, normal[1] * options.radius, options.top], normal);
+function subdivideFaces(positions: Vec3[], faces: typeof ICOSAHEDRON_FACES): typeof ICOSAHEDRON_FACES {
+  const cache = new Map<number, number>();
+  const stride = positions.length;
+  function midpoint(first: number, second: number): number {
+    const key = Math.min(first, second) * stride + Math.max(first, second);
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    const a = readInBounds(positions, first);
+    const b = readInBounds(positions, second);
+    const sum: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    const index = positions.push(scaleToRadius(sum, 0.5)) - 1;
+    cache.set(key, index);
+    return index;
   }
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const current = sideStart + segment * 2;
-    const next = sideStart + ((segment + 1) % RADIAL_SEGMENTS) * 2;
-    builder.triangle(current, next, next + 1);
-    builder.triangle(current, next + 1, current + 1);
-  }
-}
 
-function appendConeSides(builder: GeometryBuilder, options: { radius: number; bottom: number; top: number }): void {
-  const apex: Vec3 = [0, 0, options.top];
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const angle = (segment / RADIAL_SEGMENTS) * Math.PI * 2;
-    const nextAngle = ((segment + 1) / RADIAL_SEGMENTS) * Math.PI * 2;
-    const current: Vec3 = [Math.cos(angle) * options.radius, Math.sin(angle) * options.radius, options.bottom];
-    const next: Vec3 = [Math.cos(nextAngle) * options.radius, Math.sin(nextAngle) * options.radius, options.bottom];
-    appendTriangleFace(builder, { first: current, second: next, normal: triangleNormal(current, next, apex) }, apex);
-  }
-}
-
-function appendAnnulus(
-  builder: GeometryBuilder,
-  options: { innerRadius: number; outerRadius: number; z: number }
-): void {
-  const normal: Vec3 = [0, 0, -1];
-  const innerStart = appendRing(builder, { normal, radius: options.innerRadius, z: options.z });
-  const outerStart = appendRing(builder, { normal, radius: options.outerRadius, z: options.z });
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const inner = innerStart + segment;
-    const nextInner = innerStart + ((segment + 1) % RADIAL_SEGMENTS);
-    const outer = outerStart + segment;
-    const nextOuter = outerStart + ((segment + 1) % RADIAL_SEGMENTS);
-    builder.triangle(inner, nextOuter, outer);
-    builder.triangle(inner, nextInner, nextOuter);
-  }
-}
-
-function appendTriangleFace(
-  builder: GeometryBuilder,
-  face: { readonly first: Vec3; readonly normal: Vec3; readonly second: Vec3 },
-  apex: Vec3
-): void {
-  const start = builder.vertexCount;
-  builder.vertex(face.first, face.normal);
-  builder.vertex(face.second, face.normal);
-  builder.vertex(apex, face.normal);
-  builder.triangle(start, start + 1, start + 2);
-}
-
-interface Ring {
-  radius: number;
-  z: number;
-  normal: Vec3;
-}
-
-function appendRing(builder: GeometryBuilder, options: Ring): number {
-  const ring = builder.vertexCount;
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const angle = (segment / RADIAL_SEGMENTS) * Math.PI * 2;
-    builder.vertex([Math.cos(angle) * options.radius, Math.sin(angle) * options.radius, options.z], options.normal);
-  }
-  return ring;
-}
-
-function appendCap(builder: GeometryBuilder, options: Ring): void {
-  const center = builder.vertexCount;
-  builder.vertex([0, 0, options.z], options.normal);
-  const ring = appendRing(builder, options);
-  for (let segment = 0; segment < RADIAL_SEGMENTS; segment += 1) {
-    const current = ring + segment;
-    const next = ring + ((segment + 1) % RADIAL_SEGMENTS);
-    if (options.normal[2] > 0) {
-      builder.triangle(center, current, next);
-    } else {
-      builder.triangle(center, next, current);
-    }
-  }
-}
-
-function subdivideFaces(positions: Vec3[], faces: Array<[number, number, number]>): Array<[number, number, number]> {
-  const midpointCache = new Map<string, number>();
-  const nextFaces: Array<[number, number, number]> = [];
+  const nextFaces: Vec3[] = [];
   for (const [first, second, third] of faces) {
-    const ab = getMidpoint({ positions, cache: midpointCache, left: first, right: second });
-    const bc = getMidpoint({ positions, cache: midpointCache, left: second, right: third });
-    const ca = getMidpoint({ positions, cache: midpointCache, left: third, right: first });
+    const ab = midpoint(first, second);
+    const bc = midpoint(second, third);
+    const ca = midpoint(third, first);
     nextFaces.push([first, ab, ca], [second, bc, ab], [third, ca, bc], [ab, bc, ca]);
   }
   return nextFaces;
 }
 
-function getMidpoint(options: { positions: Vec3[]; cache: Map<string, number>; left: number; right: number }): number {
-  const key = options.left < options.right ? `${options.left}:${options.right}` : `${options.right}:${options.left}`;
-  const cached = options.cache.get(key);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const left = readInBounds(options.positions, options.left);
-  const right = readInBounds(options.positions, options.right);
-  const midpoint: Vec3 = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2, (left[2] + right[2]) / 2];
-  const index = options.positions.push(scaleToRadius(midpoint, 0.5)) - 1;
-  options.cache.set(key, index);
-  return index;
+function ringPoint(segment: number, radius: number, z: number): Vec3 {
+  const [x, y] = readInBounds(RADIAL_DIRECTIONS, segment);
+  return [x * radius, y * radius, z];
 }
 
 function scaleToRadius(vector: Vec3, radius: number): Vec3 {
@@ -270,7 +167,7 @@ function triangleNormal(first: Vec3, second: Vec3, third: Vec3): Vec3 {
   const ab: Vec3 = [second[0] - first[0], second[1] - first[1], second[2] - first[2]];
   const ac: Vec3 = [third[0] - first[0], third[1] - first[1], third[2] - first[2]];
   return scaleToRadius(
-    [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]],
+    [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2] || 0, ab[0] * ac[1] - ab[1] * ac[0]],
     1
   );
 }
@@ -291,9 +188,53 @@ class GeometryBuilder {
     this.#indices.push(first, second, third);
   }
 
-  quad(start: number): void {
+  face(vertices: readonly Vec3[], normal: Vec3): void {
+    const start = this.vertexCount;
+    for (const vertex of vertices) this.vertex(vertex, normal);
     this.triangle(start, start + 1, start + 2);
-    this.triangle(start, start + 2, start + 3);
+    if (vertices.length === 4) this.triangle(start, start + 2, start + 3);
+  }
+
+  side(first: Vec3, second: Vec3, apex: Vec3): void {
+    this.face([first, second, apex], triangleNormal(first, second, apex));
+  }
+
+  cylinder(radius: number, bottom: number, top: number): void {
+    const start = this.vertexCount;
+    for (let segment = 0; segment < RADIAL_SEGMENTS; segment++) {
+      const normal = readInBounds(RADIAL_DIRECTIONS, segment);
+      this.vertex(ringPoint(segment, radius, bottom), normal);
+      this.vertex(ringPoint(segment, radius, top), normal);
+      const current = start + segment * 2;
+      const next = start + ((segment + 1) % RADIAL_SEGMENTS) * 2;
+      this.triangle(current, next, next + 1);
+      this.triangle(current, next + 1, current + 1);
+    }
+  }
+
+  cone(radius: number, bottom: number, top: number): void {
+    const apex: Vec3 = [0, 0, top];
+    for (let segment = 0; segment < RADIAL_SEGMENTS; segment++) {
+      this.side(ringPoint(segment, radius, bottom), ringPoint(segment + 1, radius, bottom), apex);
+    }
+  }
+
+  cap(radius: number, z: number, { innerRadius, up }: { innerRadius?: number; up?: boolean } = {}): void {
+    const normal: Vec3 = [0, 0, up ? 1 : -1];
+    const center = this.vertexCount;
+    if (innerRadius) {
+      for (let segment = 0; segment < RADIAL_SEGMENTS; segment++)
+        this.vertex(ringPoint(segment, innerRadius, z), normal);
+    } else this.vertex([0, 0, z], normal);
+    const ring = this.vertexCount;
+    for (let segment = 0; segment < RADIAL_SEGMENTS; segment++) {
+      this.vertex(ringPoint(segment, radius, z), normal);
+      const next = (segment + 1) % RADIAL_SEGMENTS;
+      const inner = innerRadius ? center + segment : center;
+      if (up) this.triangle(inner, ring + segment, ring + next);
+      else this.triangle(inner, ring + next, ring + segment);
+      if (innerRadius) this.triangle(inner, center + next, ring + next);
+    }
   }
 
   build(): PrimitiveGeometry {

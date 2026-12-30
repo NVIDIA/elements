@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { prepareHeightfieldCapture } from './capture.js';
+
+import { prepareHeightfieldCapture } from './compile.js';
 
 describe('heightfield capture', () => {
   it('owns the grid data and counts byte alpha values', async () => {

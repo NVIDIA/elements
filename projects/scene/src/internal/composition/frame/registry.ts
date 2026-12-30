@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { FRAME_NAME, FRAME_NAME_DUPLICATE, MODEL_NAME } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { setFrameConstraint } from './constraints.js';
+import { reportError, reportWarning } from '../../diagnostics/reporter.service.js';
+import { setFrameConstraint } from './local-state.js';
 
 interface Registry {
   readonly scopes: ReadonlyMap<HTMLElement, ReadonlyMap<string, HTMLElement | null>>;
@@ -123,8 +122,8 @@ function lookupLexicalName(
 ): HTMLElement | null | undefined {
   let scope = input.context === scene ? scene : getNameScope(input.context, scene);
   for (;;) {
-    const names = scopes.get(scope);
-    if (names?.has(input.first)) return names.get(input.first);
+    const target = scopes.get(scope)?.get(input.first);
+    if (target !== undefined) return target;
     if (scope === scene) return undefined;
     scope = getNameScope(scope, scene);
   }
@@ -162,11 +161,8 @@ function unresolvedQualified(
 }
 
 function updateAnonymousModelName(model: HTMLElement, active: boolean): void {
-  setFrameConstraint(model, MODEL_NAME, !active);
-  diagnosticReporterService.update(model, MODEL_NAME, {
-    active,
-    message: 'A model addressed by a qualified reference must have a name.'
-  });
+  setFrameConstraint(model, 'model-name', !active);
+  reportError(model, 'model-name', active && 'A model addressed by a qualified reference must have a name.');
 }
 
 /** Bare-name validity also applies before a scene or GPU registry exists. */
@@ -176,17 +172,14 @@ export function validateFrameName(element: HTMLElement): void {
 
 function updateNameDiagnostics(element: HTMLElement, invalid: boolean, duplicate: boolean): void {
   updateBareNameDiagnostic(element, invalid);
-  diagnosticReporterService.update(element, FRAME_NAME_DUPLICATE, {
-    active: duplicate,
-    severity: 'warning',
-    message: `More than one scene element in this scope uses the name "${getElementName(element)}".`
-  });
+  reportWarning(
+    element,
+    'frame-name-duplicate',
+    duplicate && `More than one scene element in this scope uses the name "${getElementName(element)}".`
+  );
 }
 
 function updateBareNameDiagnostic(element: HTMLElement, invalid: boolean): void {
-  setFrameConstraint(element, FRAME_NAME, !invalid);
-  diagnosticReporterService.update(element, FRAME_NAME, {
-    active: invalid,
-    message: 'Bare scene names must not contain the scope separator /.'
-  });
+  setFrameConstraint(element, 'frame-name', !invalid);
+  reportError(element, 'frame-name', invalid && 'Bare scene names must not contain the scope separator /.');
 }

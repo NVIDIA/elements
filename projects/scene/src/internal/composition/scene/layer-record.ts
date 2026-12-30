@@ -5,35 +5,18 @@ import { getElementFeatureId, updateElementFeatureIdInactive } from '../../inter
 import { takeSceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import type { SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import { isInteractiveLayer } from '../../interaction/target.js';
-import { isBodyLayerRegistered, takeBodyLayerRenderData } from '../../layers/body/layer-state.js';
+import { bodyLayers } from '../../layers/body/layer-state.js';
 import { getGridlinesCheckerboard } from '../../layers/gridlines.js';
-import {
-  getHeightfieldLayerRenderData,
-  isHeightfieldLayerRegistered,
-  takeHeightfieldLayerRenderData
-} from '../../layers/heightfield/layer-state.js';
-import {
-  getLabelLayerSource,
-  isLabelLayerRegistered,
-  takeLabelLayerRenderData
-} from '../../layers/labels/layer-state.js';
-import {
-  isMarkerLayerRegistered,
-  takeMarkerLayerFeatureIdSnapshot,
-  takeMarkerLayerRenderData
-} from '../../layers/markers/layer-state.js';
-import { getMeshRenderData, isMeshLayerRegistered, takeMeshLayerRenderData } from '../../layers/mesh/layer-state.js';
+import { heightfieldLayers } from '../../layers/heightfield/layer-state.js';
+import { labelLayers } from '../../layers/labels/layer-state.js';
+import { markerLayers } from '../../layers/markers/layer-state.js';
+import { meshLayers } from '../../layers/mesh/layer-state.js';
 import { getPointSizes, normalizePointShape } from '../../layers/points/data.js';
-import { isPolygonLayerRegistered, takePolygonLayerRenderData } from '../../layers/polygon/layer-state.js';
+import { polygonLayers } from '../../layers/polygon/layer-state.js';
 import type * as registry from '../../layers/registry.js';
-import { getSceneLayerSpec, isSceneBodyPart } from '../../layers/registry.js';
-import {
-  getStreamingLayerKind,
-  getStreamingLayerSource,
-  isStreamingLayerRegistered,
-  takeStreamingLayerRenderData
-} from '../../layers/streaming/layer-state.js';
-import type { MeshRenderItem, SceneRenderItem } from '../../rendering/render-items.js';
+import { getSceneLayerKind, isSceneBodyPart, isStreamSceneLayerKind } from '../../layers/registry.js';
+import { getStreamingLayerKind, streamingLayers } from '../../layers/streaming/layer-state.js';
+import type { MeshRenderItem, RenderItemBase, SceneRenderItem } from '../../rendering/render-items.js';
 import { getPickItemCount } from '../../rendering/render-items.js';
 import { getFrameWorldMatrixPrecise } from '../frame/state.js';
 
@@ -45,39 +28,31 @@ interface LayerRecord<Kind extends registry.SceneLayerKind> {
 
 export type SceneLayerRecord = { [Kind in registry.SceneLayerKind]: LayerRecord<Kind> }[registry.SceneLayerKind];
 
-const layerRegistration = {
-  body: isBodyLayerRegistered,
-  heightfield: isHeightfieldLayerRegistered,
-  label: isLabelLayerRegistered,
-  line: isStreamingLayerRegistered,
-  marker: isMarkerLayerRegistered,
-  mesh: isMeshLayerRegistered,
-  point: isStreamingLayerRegistered,
-  polygon: isPolygonLayerRegistered,
-  triangle: isStreamingLayerRegistered
-} satisfies Record<registry.SceneLayerKind, (layer: HTMLElement) => boolean>;
+type MeshLayerKind = registry.MeshSceneLayerKind | 'heightfield';
 
-const meshCaptures = {
-  body: { read: takeBodyLayerRenderData, take: takeBodyLayerRenderData },
-  heightfield: { read: getHeightfieldLayerRenderData, take: takeHeightfieldLayerRenderData },
-  mesh: { read: getMeshRenderData, take: takeMeshLayerRenderData },
-  polygon: { read: takePolygonLayerRenderData, take: takePolygonLayerRenderData }
-} satisfies Record<
-  registry.MeshSceneLayerKind | 'heightfield',
-  Record<'read' | 'take', (layer: HTMLElement) => MeshRenderItem['data']>
->;
+const layers = {
+  body: bodyLayers,
+  heightfield: heightfieldLayers,
+  label: labelLayers,
+  line: streamingLayers,
+  marker: markerLayers,
+  mesh: meshLayers,
+  point: streamingLayers,
+  polygon: polygonLayers,
+  triangle: streamingLayers
+};
 
 /** Query published geometry without taking the renderer's pending uploads. */
-export function readMeshLayerData(layer: HTMLElement, kind: keyof typeof meshCaptures): MeshRenderItem['data'] {
-  return meshCaptures[kind].read(layer);
+export function readMeshLayerData(layer: HTMLElement, kind: MeshLayerKind): MeshRenderItem['data'] {
+  return layers[kind].read(layer);
 }
 
 /** Resolves one supported layer to a closed pending or registered record. */
 export function resolveSceneLayer(layer: HTMLElement): SceneLayerRecord | undefined {
-  const spec = getSceneLayerSpec(layer.localName);
-  if (!spec || isSceneBodyPart(layer)) return undefined;
-  if (!layerRegistration[spec.kind](layer)) return { kind: spec.kind, layer, status: 'pending' };
-  return { kind: spec.family === 'stream' ? getStreamingLayerKind(layer) : spec.kind, layer, status: 'registered' };
+  const kind = getSceneLayerKind(layer.localName);
+  if (!kind || isSceneBodyPart(layer)) return undefined;
+  if (!layers[kind].registered(layer)) return { kind, layer, status: 'pending' };
+  return { kind: isStreamSceneLayerKind(kind) ? getStreamingLayerKind(layer) : kind, layer, status: 'registered' };
 }
 
 /** Takes render data only at the render snapshot boundary. */
@@ -87,34 +62,35 @@ export function createSceneLayerRenderItem(
 ): SceneRenderItem | undefined {
   if (record.status === 'pending') return undefined;
   const { layer, kind } = record;
-  const frameMatrix = resolvedFrameMatrix ?? getFrameWorldMatrixPrecise(layer);
-  const interactive = isInteractiveLayer(layer);
+  const base = {
+    layer,
+    frameMatrix: resolvedFrameMatrix ?? getFrameWorldMatrixPrecise(layer),
+    interactive: isInteractiveLayer(layer)
+  };
   if (kind === 'marker') {
-    const item = { data: takeMarkerLayerRenderData(layer), frameMatrix, interactive, layer, type: 'marker' } as const;
-    return withFeatureIds(item, takeMarkerLayerFeatureIdSnapshot(layer, getPickItemCount(item)));
+    const item = { ...base, data: markerLayers.take(layer), type: 'marker' } as const;
+    return withFeatureIds(item, markerLayers.takeFeatureIds(layer, getPickItemCount(item)));
   }
   if (kind === 'label') {
     const item = {
-      data: takeLabelLayerRenderData(layer),
-      frameMatrix,
-      interactive,
-      layer,
+      data: labelLayers.take(layer),
+      ...base,
       scaleUnit: layerUnit(layer, 'scaleUnit'),
       type: 'label'
     } as const;
-    return withFeatureIds(item, takeSceneFeatureIdSnapshot(getLabelLayerSource(layer), getPickItemCount(item), layer));
+    return withFeatureIds(
+      item,
+      takeSceneFeatureIdSnapshot(labelLayers.getSource(layer), getPickItemCount(item), layer)
+    );
   }
   return kind === 'point' || kind === 'line' || kind === 'triangle'
-    ? createStreamLayerRenderItem(record, frameMatrix, interactive)
-    : createMeshLayerRenderItem(record, frameMatrix, interactive);
+    ? createStreamLayerRenderItem(kind, base)
+    : createMeshLayerRenderItem(kind, base);
 }
 
-function createStreamLayerRenderItem(
-  { layer, kind }: LayerRecord<registry.StreamSceneLayerKind>,
-  frameMatrix: Float64Array,
-  interactive: boolean
-): SceneRenderItem {
-  const data = takeStreamingLayerRenderData(layer);
+function createStreamLayerRenderItem(kind: registry.StreamSceneLayerKind, base: RenderItemBase): SceneRenderItem {
+  const { layer } = base;
+  const data = streamingLayers.take(layer);
   let item: SceneRenderItem;
   if (kind === 'point') {
     const shape = normalizePointShape(Reflect.get(layer, 'shape'));
@@ -125,9 +101,7 @@ function createStreamLayerRenderItem(
       maxSize: layerNumber(layer, 'maxSize', 0),
       sizes: getPointSizes(layer),
       data,
-      frameMatrix,
-      interactive,
-      layer,
+      ...base,
       size: layerNumber(layer, 'size', 3),
       sizeUnit: layerUnit(layer, 'sizeUnit'),
       type: 'point'
@@ -139,35 +113,28 @@ function createStreamLayerRenderItem(
       data: checkerboard
         ? { ...data, opaque: data.ready && checkerboard.opaque, transparent: data.ready && checkerboard.transparent }
         : data,
-      frameMatrix,
-      interactive,
-      layer,
+      ...base,
       topology: data.topology,
       type: 'line',
       widthUnit: data.widthUnit
     };
   } else {
-    item = { data, frameMatrix, interactive, layer, type: 'triangle' };
+    item = { ...base, data, type: 'triangle' };
   }
   return withFeatureIds(
     item,
-    takeSceneFeatureIdSnapshot(getStreamingLayerSource(layer), getPickItemCount(item), layer)
+    takeSceneFeatureIdSnapshot(streamingLayers.getSource(layer), getPickItemCount(item), layer)
   );
 }
 
-function createMeshLayerRenderItem(
-  { layer, kind }: LayerRecord<keyof typeof meshCaptures>,
-  frameMatrix: Float64Array,
-  interactive: boolean
-): MeshRenderItem | undefined {
-  const data = meshCaptures[kind].take(layer);
+function createMeshLayerRenderItem(kind: MeshLayerKind, base: RenderItemBase): MeshRenderItem | undefined {
+  const { layer } = base;
+  const data = layers[kind].take(layer);
   if (kind === 'body' && !data.ready) return undefined;
   const item: MeshRenderItem = {
     data,
-    frameMatrix,
-    instances: kind !== 'heightfield' && isMarkerLayerRegistered(layer) ? takeMarkerLayerRenderData(layer) : undefined,
-    interactive,
-    layer,
+    ...base,
+    instances: kind !== 'heightfield' && markerLayers.registered(layer) ? markerLayers.take(layer) : undefined,
     type: 'mesh'
   };
   if (kind === 'heightfield') return withFeatureIds(item, takeSceneFeatureIdSnapshot(layer, getPickItemCount(item)));
@@ -175,12 +142,8 @@ function createMeshLayerRenderItem(
   updateElementFeatureIdInactive(layer, !identityInstance && getElementFeatureId(layer) !== undefined);
   const featureIds = identityInstance
     ? takeSceneFeatureIdSnapshot(layer, 1)
-    : takeMarkerLayerFeatureIdSnapshot(layer, getPickItemCount(item));
+    : markerLayers.takeFeatureIds(layer, getPickItemCount(item));
   return withFeatureIds(item, featureIds);
-}
-
-export function isTechnicallyPickableLayer(record: SceneLayerRecord): boolean {
-  return record.status === 'registered';
 }
 
 function withFeatureIds<Item extends SceneRenderItem>(

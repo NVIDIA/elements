@@ -16,14 +16,6 @@ interface DistanceGridOptions {
   readonly workspace: DistanceTransformWorkspace;
 }
 
-interface DistanceLineOptions {
-  readonly distances: Float64Array;
-  readonly length: number;
-  readonly offset: number;
-  readonly stride: number;
-  readonly workspace: DistanceTransformWorkspace;
-}
-
 /** Allocates independent scratch arrays for reuse across grids with axes up to maximumLength. */
 export function createDistanceTransformWorkspace(maximumLength: number): DistanceTransformWorkspace {
   if (!Number.isSafeInteger(maximumLength) || maximumLength < 0 || maximumLength > 0xffff_ffff) {
@@ -45,14 +37,14 @@ export function createDistanceTransformWorkspace(maximumLength: number): Distanc
  * Takes linear time in the grid area and scratch space linear in the longest axis.
  */
 export function squaredEuclideanDistanceTransform(options: DistanceGridOptions): void {
-  const { distances, height, width, workspace } = options;
+  const { height, width } = options;
   const length = assertDistanceGrid(options);
   if (length === 0) return;
   for (let x = 0; x < width; x += 1) {
-    transformLine({ distances, length: height, offset: x, stride: width, workspace });
+    transformLine(options, height, x, width);
   }
   for (let y = 0; y < height; y += 1) {
-    transformLine({ distances, length: width, offset: y * width, stride: 1, workspace });
+    transformLine(options, width, y * width, 1);
   }
 }
 
@@ -91,16 +83,20 @@ function assertGridDimensions(width: number, height: number, capacity: number): 
 
 // Separable exact Euclidean distance transform described by Felzenszwalb and Huttenlocher:
 // https://cs.brown.edu/people/pfelzens/papers/dt-final.pdf
-// eslint-disable-next-line max-statements -- The linear-time lower-envelope algorithm is clearest as one pass.
-function transformLine(options: DistanceLineOptions): void {
-  const { distances, length, offset, stride, workspace } = options;
+// eslint-disable-next-line max-params, max-statements -- Scalar spans avoid allocating per scanline; keep the lower-envelope pass together.
+function transformLine(
+  { distances, workspace }: DistanceGridOptions,
+  length: number,
+  offset: number,
+  stride: number
+): void {
   const { boundaries, line, sites } = workspace;
   let envelopeEnd = -1;
 
   for (let candidate = 0; candidate < length; candidate += 1) {
     const cost = readInBounds(distances, offset + candidate * stride);
-    line[candidate] = cost;
     if (cost === Infinity) continue;
+    line[candidate] = cost;
     let intersection = -Infinity;
     while (envelopeEnd >= 0) {
       const site = readInBounds(sites, envelopeEnd);
@@ -111,10 +107,10 @@ function transformLine(options: DistanceLineOptions): void {
     envelopeEnd += 1;
     sites[envelopeEnd] = candidate;
     boundaries[envelopeEnd] = envelopeEnd === 0 ? -Infinity : intersection;
-    boundaries[envelopeEnd + 1] = Infinity;
   }
 
   if (envelopeEnd < 0) return;
+  boundaries[envelopeEnd + 1] = Infinity;
   envelopeEnd = 0;
   for (let point = 0; point < length; point += 1) {
     while (readInBounds(boundaries, envelopeEnd + 1) < point) envelopeEnd += 1;

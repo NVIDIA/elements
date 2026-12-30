@@ -1,48 +1,24 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { PreparedGridSampler, type GridInterpolation } from '../../math/grid-sampling.js';
+import { assertPointStorage, PreparedGridSampler } from '../../math/grid-sampling.js';
+import { heightfieldSamples } from './compile.js';
 import type { HeightfieldGrid } from './types.js';
 
 /** Adapts one validated, layer-owned grid snapshot without copying its samples. */
-export function prepareHeightfieldSampler(grid: HeightfieldGrid): PreparedGridSampler {
-  return new PreparedGridSampler(
-    { values: grid.heights, columns: grid.columns, rows: grid.rows, spacing: grid.spacing },
-    grid.origin
-  );
-}
-
-/** Returns the bilinear terrain elevation at frame-local xy. */
-export function heightAt(sampler: PreparedGridSampler | null, x: number, y: number): number | undefined {
-  return sampler?.heightAt(x, y);
-}
-
-/** Returns the rendered triangle-surface elevation at frame-local xy. */
-export function surfaceHeightAt(sampler: PreparedGridSampler | null, x: number, y: number): number | undefined {
-  return sampler?.heightAt(x, y, 'triangle');
+export function prepareHeightfieldSampler(grid: Omit<HeightfieldGrid, 'colors'>): PreparedGridSampler {
+  return new PreparedGridSampler(heightfieldSamples(grid), grid.origin);
 }
 
 /** Copies xyz points and replaces each in-bounds z with terrain height plus lift. */
-export function drape(sampler: PreparedGridSampler | null, points: Float32Array, lift = 0): Float32Array {
-  return drapeWith({ sampler, points, lift, interpolation: 'bilinear' });
-}
-
-/** Copies xyz points and moves in-bounds points to the rendered triangle surface plus lift. */
-export function drapeToSurface(sampler: PreparedGridSampler | null, points: Float32Array, lift = 0): Float32Array {
-  return drapeWith({ sampler, points, lift, interpolation: 'triangle' });
-}
-
-function drapeWith(options: {
-  readonly sampler: PreparedGridSampler | null;
-  readonly points: Float32Array;
-  readonly lift: number;
-  readonly interpolation: GridInterpolation;
-}): Float32Array {
-  const { sampler, points, lift, interpolation } = options;
-  if (!(points instanceof Float32Array)) throw new TypeError('points must be a Float32Array.');
-  if (points.length % 3 !== 0) throw new RangeError('points must contain xyz triples.');
-  if (!Number.isFinite(lift)) throw new RangeError('lift must be finite.');
+export function drape(
+  sampler: PreparedGridSampler | null,
+  points: Float32Array,
+  options: Parameters<PreparedGridSampler['writeHeights']>[1] = {}
+): Float32Array {
+  const { lift = 0 } = options;
+  assertPointStorage(points, lift);
   const result = new Float32Array(points);
-  sampler?.writeHeights(result, { lift, interpolation });
+  sampler?.writeHeights(result, options);
   return result;
 }

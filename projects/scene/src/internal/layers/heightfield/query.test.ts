@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
 import { requiredAt } from '../../../../test/values.js';
-import { drape, drapeToSurface, heightAt, prepareHeightfieldSampler, surfaceHeightAt } from './query.js';
+import { drape, prepareHeightfieldSampler } from './query.js';
 
 describe('heightfield queries', () => {
   const bilinearGrid = prepareHeightfieldSampler({
@@ -17,18 +17,18 @@ describe('heightfield queries', () => {
   });
 
   it('interpolates exact sample and cell-center heights', () => {
-    expect(heightAt(bilinearGrid, 10, -5)).toBe(0);
-    expect(heightAt(bilinearGrid, 12, -5)).toBe(2);
-    expect(heightAt(bilinearGrid, 10, -3)).toBe(4);
-    expect(heightAt(bilinearGrid, 12, -3)).toBe(10);
-    expect(heightAt(bilinearGrid, 11, -4)).toBe(4);
+    expect(bilinearGrid.heightAt(10, -5)).toBe(0);
+    expect(bilinearGrid.heightAt(12, -5)).toBe(2);
+    expect(bilinearGrid.heightAt(10, -3)).toBe(4);
+    expect(bilinearGrid.heightAt(12, -3)).toBe(10);
+    expect(bilinearGrid.heightAt(11, -4)).toBe(4);
   });
 
   it('includes final extent edges and excludes values beyond them', () => {
-    expect(heightAt(bilinearGrid, 12, -3)).toBe(10);
+    expect(bilinearGrid.heightAt(12, -3)).toBe(10);
     expect(bilinearGrid.normalAt(12, -3)).toBeDefined();
-    expect(heightAt(bilinearGrid, 12.000_001, -3)).toBeUndefined();
-    expect(heightAt(bilinearGrid, 12, -2.999_999)).toBeUndefined();
+    expect(bilinearGrid.heightAt(12.000_001, -3)).toBeUndefined();
+    expect(bilinearGrid.heightAt(12, -2.999_999)).toBeUndefined();
     expect(bilinearGrid.normalAt(Number.NaN, -5)).toBeUndefined();
   });
 
@@ -47,7 +47,7 @@ describe('heightfield queries', () => {
   it('drapes only in-bounds points, preserves outside bits, and leaves input unchanged', () => {
     const points = new Float32Array([11, -4, 99, 13, -4, -0, 10, -5, 123]);
     const inputBits = new Uint32Array(points.buffer.slice(0));
-    const result = drape(bilinearGrid, points, 0.25);
+    const result = drape(bilinearGrid, points, { lift: 0.25 });
 
     expect(result).not.toBe(points);
     expect(result[2]).toBe(4.25);
@@ -59,11 +59,10 @@ describe('heightfield queries', () => {
 
   it('uses null-grid semantics and rejects malformed drape input', () => {
     const points = new Float32Array([1, 2, 3]);
-    expect(heightAt(null, 1, 2)).toBeUndefined();
     expect(drape(null, points)).toEqual(points);
     expect(drape(null, points)).not.toBe(points);
     expect(() => drape(null, new Float32Array(4))).toThrow(RangeError);
-    expect(() => drape(null, points, Number.NaN)).toThrow(RangeError);
+    expect(() => drape(null, points, { lift: Number.NaN })).toThrow(RangeError);
   });
 
   it('samples the same top-right-to-bottom-left triangles as rendered terrain', () => {
@@ -74,24 +73,28 @@ describe('heightfield queries', () => {
       heights: new Float32Array([0, 0, 0, 4])
     });
 
-    expect(heightAt(saddle, 0.5, 0.5)).toBe(1);
-    expect(surfaceHeightAt(saddle, 0.5, 0.5)).toBe(0);
-    expect(surfaceHeightAt(saddle, 0.25, 0.25)).toBe(0);
-    expect(surfaceHeightAt(saddle, 0.75, 0.75)).toBe(2);
-    expect(surfaceHeightAt(saddle, 1, 1)).toBe(4);
-    expect(surfaceHeightAt(saddle, 1.000_001, 1)).toBeUndefined();
+    expect(saddle.heightAt(0.5, 0.5)).toBe(1);
+    expect(saddle.heightAt(0.5, 0.5, 'triangle')).toBe(0);
+    expect(saddle.heightAt(0.25, 0.25, 'triangle')).toBe(0);
+    expect(saddle.heightAt(0.75, 0.75, 'triangle')).toBe(2);
+    expect(saddle.heightAt(1, 1, 'triangle')).toBe(4);
+    expect(saddle.heightAt(1.000_001, 1, 'triangle')).toBeUndefined();
     expect(saddle.normalAt(0.5, 0.5, 'triangle')).toEqual([0, 0, 1]);
     expect(saddle.slopeAt(0.5, 0.5, 'triangle')).toBe(0);
-    expect(drapeToSurface(saddle, new Float32Array([0.5, 0.5, 9]), 0.25)).toEqual(new Float32Array([0.5, 0.5, 0.25]));
-    expect(surfaceHeightAt(bilinearGrid, 11, -4)).toBe(3);
-    expect(surfaceHeightAt(bilinearGrid, 11.5, -3.5)).toBe(6.5);
-    expect(surfaceHeightAt(bilinearGrid, 12, -3)).toBe(10);
+    expect(drape(saddle, new Float32Array([0.5, 0.5, 9]), { lift: 0.25, interpolation: 'triangle' })).toEqual(
+      new Float32Array([0.5, 0.5, 0.25])
+    );
+    expect(bilinearGrid.heightAt(11, -4, 'triangle')).toBe(3);
+    expect(bilinearGrid.heightAt(11.5, -3.5, 'triangle')).toBe(6.5);
+    expect(bilinearGrid.heightAt(12, -3, 'triangle')).toBe(10);
     expectCloseArray(
       required(bilinearGrid.normalAt(10.5, -4.5, 'triangle'), 'Expected surface normal at.'),
       normalize(-1, -2, 1),
       12
     );
-    expect(drapeToSurface(bilinearGrid, new Float32Array([11, -4, 99]))).toEqual(new Float32Array([11, -4, 3]));
+    expect(drape(bilinearGrid, new Float32Array([11, -4, 99]), { interpolation: 'triangle' })).toEqual(
+      new Float32Array([11, -4, 3])
+    );
   });
 });
 

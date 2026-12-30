@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { localFrameIsValid } from './local-state.js';
 import {
   getElementName,
   getNameScope,
@@ -10,7 +12,6 @@ import {
   updateFrameRegistry,
   validateFrameName
 } from './registry.js';
-import { hasFrameConstraintFailure } from './constraints.js';
 
 function member(tag: string, name: string): HTMLElement {
   const element = document.createElement(tag);
@@ -82,20 +83,20 @@ describe('scene name registry', () => {
     scene.append(model, reference);
     model.append(tip);
     updateFrameRegistry(scene, [model, tip], [reference]);
-    expect(hasFrameConstraintFailure(model)).toBe(true);
+    expect(localFrameIsValid(model)).toBe(false);
     expect(resolveFrameName(scene, 'tcp', tip)).toBe(tip);
     model.setAttribute('name', 'arm');
     updateFrameRegistry(scene, [model, tip], [reference]);
-    expect(hasFrameConstraintFailure(model)).toBe(false);
+    expect(localFrameIsValid(model)).toBeUndefined();
     expect(resolveFrameName(scene, 'arm/tcp')).toBe(tip);
   });
 
   it('rejects bare scope separators and clears their constraint after correction', () => {
     const frame = member('nve-scene-frame', 'arm/tcp');
     validateFrameName(frame);
-    expect(hasFrameConstraintFailure(frame)).toBe(true);
+    expect(localFrameIsValid(frame)).toBe(false);
     frame.setAttribute('name', 'tcp');
     validateFrameName(frame);
-    expect(hasFrameConstraintFailure(frame)).toBe(false);
+    expect(localFrameIsValid(frame)).toBeUndefined();
   });
 });

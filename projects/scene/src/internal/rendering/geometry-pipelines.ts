@@ -24,7 +24,8 @@ interface GeometryPipelineSettings {
 
 type GeometryPass =
   | { readonly kind: 'pick' }
-  | { readonly kind: 'opaque' | 'transparent'; readonly format: string; readonly entryPoint?: string };
+  | { readonly kind: 'opaque'; readonly format: string; readonly entryPoint?: string }
+  | { readonly kind: 'transparent'; readonly entryPoint?: string };
 
 /** Builds the shared vertex and depth descriptors for Scene geometry passes. */
 export function createGeometryPipeline(
@@ -71,7 +72,6 @@ export function createColorPipelines(
     }),
     transparent: createGeometryPipeline(device, settings, {
       kind: 'transparent',
-      format: color.format,
       entryPoint: color.transparentEntry
     })
   };

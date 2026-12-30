@@ -11,25 +11,22 @@ import {
 import { parseCSSColor } from '../../color/color.js';
 import type { RGBA } from '../../color/types.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { MESH_GEOMETRY, MESH_TEXTURE_CAPTURE, MESH_TEXTURE_WITHOUT_UVS } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { reportError, reportWarning } from '../../diagnostics/reporter.service.js';
 import { scenePlatform } from '../../gpu/platform.js';
-import { assertSynchronousCapture, SynchronousCaptureLimitError } from '../../rendering/capture.js';
-import {
-  createPreparationContext,
-  PREPARATION_CHUNK_SIZE,
-  runPreparation,
-  runPreparationSync
-} from '../../rendering/preparation.js';
+import { assertSynchronousCapture } from '../../rendering/capture.js';
+import { createPreparationContext, PREPARATION_CHUNK_SIZE, runPreparation } from '../../rendering/preparation.js';
 import type { RangeInterval } from '../../structures/range-interval.js';
 import { Registration } from '../../structures/registration.js';
 import { VersionedRangeJournal } from '../../structures/versioned-range-journal.js';
 import { notifyOwningBodyPart } from '../body/part-notifications.js';
-import { getLayerShading, getLayerInstances, getLayerCount } from '../markers/layer-state.js';
-import { readMeshGeometry, meshGeometryScalarCount, type CapturedMeshGeometry } from './capture.js';
+import { markerLayers } from '../markers/layer-state.js';
+import { captureMeshGeometryReplacement, meshGeometryScalarCount, type CapturedMeshGeometry } from './capture.js';
 import {
+  EMPTY_MESH_GEOMETRY,
+  hasSameMeshTopology,
   MESH_GEOMETRY_ATTRIBUTES,
   MESH_GEOMETRY_WIDTHS,
+  meshGeometryArrayType,
   validateMeshGeometry,
   validateMeshGeometryRange,
   type MeshGeometryInput
@@ -40,17 +37,12 @@ import {
   prepareMeshGeometryCopyRange,
   type MeshGeometryCopy
 } from './publication.js';
-import {
-  createConstructedMeshRenderData,
-  createMeshGeometryAttributeVersions,
-  type MeshGeometryAttribute,
-  type MeshGeometryUploadRange,
-  type MeshRenderData
-} from './render-data.js';
+import type * as meshData from './render-data.js';
+import { createConstructedMeshRenderData, createMeshGeometryAttributeVersions } from './render-data.js';
 import type { SceneMeshGeometry } from './types.js';
 
 interface MeshGeometryPublication {
-  readonly attribute: MeshGeometryAttribute;
+  readonly attribute: meshData.MeshGeometryAttribute;
   readonly count?: number;
   readonly source: Float32Array | Uint32Array | null;
   readonly start?: number;
@@ -61,11 +53,10 @@ export type SceneTextureCaptureResult =
   | { readonly status: 'failed' }
   | { readonly status: 'superseded' };
 
-type MeshGeometryReplacement = { -readonly [Key in keyof MeshGeometryInput]: MeshGeometryInput[Key] };
-
-interface MeshState extends MeshGeometryReplacement {
+interface MeshState {
+  geometry: MeshGeometryInput;
   alphaSummary: AlphaSummary;
-  readonly attributeVersions: Record<MeshGeometryAttribute, number>;
+  readonly attributeVersions: Record<meshData.MeshGeometryAttribute, number>;
   texture: ImageBitmap | null;
   textureError: boolean;
   textureRequest: number;
@@ -73,397 +64,294 @@ interface MeshState extends MeshGeometryReplacement {
   version: number;
   topologyVersion: number;
   geometryError: boolean;
-  readonly sharedAttributes: Set<MeshGeometryAttribute>;
-  readonly pendingCopies: Map<MeshGeometryAttribute, PendingGeometryCopy>;
-  readonly pendingGeometryUploads: Map<MeshGeometryAttribute, VersionedRangeJournal>;
+  readonly sharedAttributes: Map<meshData.MeshGeometryAttribute, 'shared' | PendingGeometryCopy>;
+  pendingGeometryUploads: Partial<Record<meshData.MeshGeometryAttribute, VersionedRangeJournal>>;
 }
 
 interface PendingGeometryCopy extends MeshGeometryCopy {
   version: number;
   alphaSummary: AlphaSummary;
   readonly uploads: VersionedRangeJournal;
+  readonly attribute: meshData.MeshGeometryAttribute;
 }
 
-interface PreparedGeometryPublication {
-  readonly attribute: MeshGeometryAttribute;
-  readonly byteOffset: number;
-  readonly byteSize: number;
-  readonly values: Float32Array | Uint32Array;
-  readonly snapshot: Float32Array | Uint32Array;
-  readonly replacement?: Float32Array | Uint32Array;
-  readonly recordCount: number;
+type PreparedGeometryPublication = ReturnType<typeof prepareGeometryPublication>;
+
+interface GeometryReplacementUpdate extends Partial<CapturedMeshGeometry> {
+  readonly geometry: MeshGeometryInput;
+  readonly attribute?: meshData.MeshGeometryAttribute;
+  readonly invalid?: boolean;
 }
 
-interface GeometryReplacementUpdate {
-  readonly alphaSummary?: AlphaSummary;
-  readonly captured: MeshGeometryReplacement;
-  readonly changedAttributes: readonly MeshGeometryAttribute[];
-  readonly invalid: boolean;
-  readonly state: MeshState;
-}
-
-const EMPTY_GEOMETRY: MeshGeometryInput = { colors: null, indices: null, normals: null, positions: null, uvs: null };
 const states = new Registration<HTMLElement, MeshState>('Element is not a registered scene mesh.');
 
-export function registerMeshLayer(mesh: HTMLElement): void {
-  states.set(mesh, {
-    alphaSummary: EMPTY_ALPHA_SUMMARY,
-    attributeVersions: createMeshGeometryAttributeVersions(),
-    ...EMPTY_GEOMETRY,
-    texture: null,
-    textureError: false,
-    textureRequest: 0,
-    color: [1, 1, 1, 1],
-    version: 0,
-    topologyVersion: 0,
-    geometryError: false,
-    sharedAttributes: new Set(),
-    pendingCopies: new Map(),
-    pendingGeometryUploads: new Map()
-  });
-}
+export const meshLayers = {
+  register(mesh: HTMLElement): void {
+    states.set(mesh, {
+      alphaSummary: EMPTY_ALPHA_SUMMARY,
+      attributeVersions: createMeshGeometryAttributeVersions(),
+      geometry: EMPTY_MESH_GEOMETRY,
+      texture: null,
+      textureError: false,
+      textureRequest: 0,
+      color: [1, 1, 1, 1],
+      version: 0,
+      topologyVersion: 0,
+      geometryError: false,
+      sharedAttributes: new Map(),
+      pendingGeometryUploads: {}
+    });
+  },
 
-export function getMeshRenderData(mesh: HTMLElement): MeshRenderData {
-  return createMeshRenderData(mesh, false);
-}
+  ...states.readers(createMeshRenderData),
 
-function createMeshRenderData(mesh: HTMLElement, consumeUploads: boolean): MeshRenderData {
+  /** Captured geometry for body compilation; null while empty or invalid. */
+  getPartGeometry(mesh: HTMLElement): SceneMeshGeometry | null {
+    const state = states.require(mesh);
+    if (state.geometryError || !state.geometry.positions) return null;
+    shareGeometry(state);
+    return { ...state.geometry, positions: state.geometry.positions };
+  },
+
+  hasTexture(mesh: HTMLElement): boolean {
+    return states.require(mesh).texture !== null;
+  },
+
+  setGeometryProperty(mesh: HTMLElement, name: meshData.MeshGeometryAttribute, value: unknown): void {
+    const state = states.require(mesh);
+    const ArrayType = meshGeometryArrayType(name);
+    if (value !== null && !(value instanceof ArrayType))
+      throw new TypeError(`${name} must be the specified typed array or null.`);
+    const next = { ...state.geometry, [name]: value };
+    assertSynchronousCapture(meshGeometryScalarCount(next), 'geometry');
+    // A retained attribute with a pending copy exceeds the synchronous capture budget.
+    installGeometryReplacement(mesh, state, { ...captureMeshGeometryReplacement(next), attribute: name });
+  },
+
+  /** Validates and captures one complete mesh geometry generation. */
+  replaceGeometry(mesh: HTMLElement, input: unknown): void {
+    installGeometryReplacement(mesh, states.require(mesh), captureMeshGeometryReplacement(input));
+  },
+
+  /** Installs a complete private capture without rescanning its validated arrays. */
+  applyCapturedGeometry(mesh: HTMLElement, capture: CapturedMeshGeometry): void {
+    installGeometryReplacement(mesh, states.require(mesh), capture);
+  },
+
+  /** Captures and validates one changed range, detaching shared snapshots only before mutation. */
+  publishGeometry(mesh: HTMLElement, publication: MeshGeometryPublication): 'applied' | 'pending' {
+    const state = states.require(mesh);
+    const prepared = prepareGeometryPublication(state, publication);
+    if (queueGeometryCopy(mesh, state, prepared)) return 'pending';
+    applyGeometryPublication(state, prepared);
+    state.geometryError = false;
+    const { attribute } = prepared;
+    advanceGeometryPublication(state, attribute, state.attributeVersions[attribute] + 1);
+    if (attribute !== 'indices') recordGeometryUpload(state, attribute, prepared.ranges);
+    notifyMeshChange(mesh, state);
+    return 'applied';
+  },
+
+  async captureTexture(mesh: HTMLElement, source: ImageBitmap | null): Promise<SceneTextureCaptureResult> {
+    if (source !== null && !(typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) {
+      throw new TypeError('Texture source must be an ImageBitmap or null.');
+    }
+    const state = states.require(mesh);
+    const request = ++state.textureRequest;
+    const captured = source === null ? null : await captureTextureSource(source);
+    if (request !== state.textureRequest) {
+      captured?.close();
+      return Object.freeze({ status: 'superseded' });
+    }
+    state.texture?.close();
+    state.texture = captured ?? null;
+    state.textureError = captured === undefined;
+    state.version += 1;
+    notifyMeshChange(mesh, state);
+    return Object.freeze({ status: captured === undefined ? 'failed' : 'applied' });
+  },
+
+  setColor(mesh: HTMLElement, source: string): void {
+    const color = parseCSSColor(source);
+    const state = states.require(mesh);
+    state.color = color ?? [1, 1, 1, 1];
+    if (color) state.version += 1;
+    notifyOwningScene(mesh);
+  }
+};
+
+function createMeshRenderData(mesh: HTMLElement, mode: 'read' | 'take'): meshData.MeshRenderData {
   const state = states.require(mesh);
   shareGeometry(state);
-  const markerSource = getLayerInstances(mesh);
-  const markerCount = getLayerCount(mesh);
-  const hasChildren = mesh.children.length > 0;
-  const uploads = takeGeometryUploadHistory(state, consumeUploads);
+  const { geometryUploadBaseVersions, geometryUploadRanges } = takeGeometryUploadHistory(state, mode === 'take');
   return createConstructedMeshRenderData({
     alphaSummary: state.alphaSummary,
     color: state.color,
-    colors: state.colors,
+    geometry: state.geometry,
     geometryError: state.geometryError || state.textureError,
-    geometryUploadBaseVersions: uploads.baseVersions,
-    geometryUploadRanges: uploads.ranges,
+    geometryUploadBaseVersions,
+    geometryUploadRanges,
     geometryVersions: { ...state.attributeVersions },
-    identityInstance: markerSource === null && !hasChildren && markerCount === undefined,
-    indices: state.indices,
-    normals: state.normals,
-    positions: state.positions,
-    shading: getLayerShading(mesh),
+    identityInstance: markerLayers.hasImplicitInstance(mesh),
+    shading: markerLayers.getShading(mesh),
     texture: state.texture,
     topologyVersion: state.topologyVersion,
-    uvs: state.uvs,
     version: state.version
   });
-}
-export function isMeshLayerRegistered(mesh: HTMLElement): boolean {
-  return states.has(mesh);
-}
-export function takeMeshLayerRenderData(mesh: HTMLElement): MeshRenderData {
-  return createMeshRenderData(mesh, true);
-}
-
-/** Captured geometry for body compilation; null while empty or invalid. */
-export function getMeshPartGeometry(mesh: HTMLElement): SceneMeshGeometry | null {
-  const state = states.require(mesh);
-  if (state.geometryError || !state.positions) return null;
-  shareGeometry(state);
-  return { ...getCurrentGeometry(state), positions: state.positions };
-}
-
-export function hasMeshTexture(mesh: HTMLElement): boolean {
-  return states.require(mesh).texture !== null;
-}
-
-export function setMeshGeometryProperty(mesh: HTMLElement, name: MeshGeometryAttribute, value: unknown): void {
-  const state = states.require(mesh);
-  const next = getCurrentGeometry(state);
-  const error = `${name} must be the specified typed array or null.`;
-  if (name === 'indices') {
-    if (value !== null && !(value instanceof Uint32Array)) throw new TypeError(error);
-    next.indices = value;
-  } else {
-    if (value !== null && !(value instanceof Float32Array)) throw new TypeError(error);
-    next[name] = value;
-  }
-  assertSynchronousCapture(meshGeometryScalarCount(next), 'geometry');
-  state.pendingCopies.delete(name);
-  flushGeometryCopies(mesh, state);
-  replaceMeshGeometryAttributes(mesh, next, [name]);
-}
-
-/** Validates and captures one complete mesh geometry generation. */
-export function replaceMeshGeometry(mesh: HTMLElement, input: unknown): void {
-  replaceMeshGeometryAttributes(mesh, input, MESH_GEOMETRY_ATTRIBUTES);
-}
-
-/** Installs a complete private capture without rescanning its validated arrays. */
-export function applyCapturedMeshGeometry(mesh: HTMLElement, capture: CapturedMeshGeometry): void {
-  const state = states.require(mesh);
-  const update = {
-    captured: capture.geometry,
-    changedAttributes: MESH_GEOMETRY_ATTRIBUTES,
-    invalid: false,
-    state,
-    alphaSummary: capture.alphaSummary
-  };
-  installGeometryReplacement(mesh, update, true);
-}
-
-/** Captures and validates one changed range, detaching shared snapshots only before mutation. */
-export function publishMeshGeometry(mesh: HTMLElement, publication: MeshGeometryPublication): 'applied' | 'pending' {
-  const state = states.require(mesh);
-  const prepared = prepareGeometryPublication(state, publication);
-  if (queueGeometryCopy(mesh, state, prepared)) return 'pending';
-  applyGeometryPublication(state, prepared);
-  state.geometryError = false;
-  state.version += 1;
-  state.attributeVersions[prepared.attribute] += 1;
-  if (prepared.attribute === 'indices') {
-    advanceTopology(state);
-  } else {
-    queuePublishedGeometryUpload(state, prepared);
-  }
-  updateMeshDiagnostics(mesh, state);
-  notifyOwningScene(mesh);
-  return 'applied';
-}
-
-function replaceMeshGeometryAttributes(
-  mesh: HTMLElement,
-  input: unknown,
-  changedAttributes: readonly MeshGeometryAttribute[]
-): void {
-  const state = states.require(mesh);
-  const { captured, invalid } = captureGeometryReplacement(input);
-  const topologyChanged = changedAttributes.includes('indices') || topologyHasChanged(state, captured);
-  installGeometryReplacement(mesh, { captured, changedAttributes, invalid, state }, topologyChanged);
 }
 
 function installGeometryReplacement(
   mesh: HTMLElement,
-  { captured, changedAttributes, invalid, state, alphaSummary }: GeometryReplacementUpdate,
-  topologyChanged: boolean
+  state: MeshState,
+  { geometry, attribute, invalid = false, alphaSummary }: GeometryReplacementUpdate
 ): void {
-  Object.assign(state, captured);
-  state.alphaSummary = alphaSummary ?? summarizeRGBAAlpha(captured.colors);
+  const topologyChanged =
+    attribute === undefined || attribute === 'indices' || !hasSameMeshTopology(state.geometry, geometry);
+  state.geometry = { ...geometry };
+  state.alphaSummary = alphaSummary ?? summarizeRGBAAlpha(geometry.colors);
   state.geometryError = invalid;
   state.sharedAttributes.clear();
-  state.pendingCopies.clear();
   state.version += 1;
-  for (const attribute of changedAttributes) state.attributeVersions[attribute] += 1;
+  for (const changed of attribute ? [attribute] : MESH_GEOMETRY_ATTRIBUTES) state.attributeVersions[changed] += 1;
   if (topologyChanged) {
     advanceTopology(state);
   } else {
-    for (const attribute of changedAttributes) queueFullGeometryUpload(state, attribute, captured[attribute]);
+    const source = geometry[attribute];
+    if (source) recordGeometryUpload(state, attribute, [{ offset: 0, size: source.byteLength }]);
+    else state.pendingGeometryUploads[attribute] = undefined;
   }
-  updateMeshDiagnostics(mesh, state);
-  notifyOwningScene(mesh);
+  notifyMeshChange(mesh, state);
 }
 
-function prepareGeometryPublication(
-  state: MeshState,
-  publication: MeshGeometryPublication
-): PreparedGeometryPublication {
+function prepareGeometryPublication(state: MeshState, publication: MeshGeometryPublication) {
   const { attribute, source, start = 0, count } = publication;
-  const snapshot = state[attribute];
+  const snapshot = state.geometry[attribute];
   assertPublishSource(attribute, source, snapshot);
   if (!source || !snapshot) throw new DOMException(`Mesh ${attribute} geometry is unavailable.`, 'InvalidStateError');
-  const width = MESH_GEOMETRY_WIDTHS[attribute];
-  const capacity = source.length / width;
-  const recordCount = count ?? capacity - start;
-  assertGeometryPublishRange(start, recordCount, capacity);
-  const scalarCount = recordCount * width;
-  const scalarStart = start * width;
-  const range = source.subarray(scalarStart, scalarStart + scalarCount);
-  const values = attribute === 'indices' ? new Uint32Array(range) : new Float32Array(range);
-  const replacement = state.geometryError
-    ? validateGeometryRepair(state, { attribute, snapshot, values, scalarStart })
-    : undefined;
-  if (!state.geometryError) validateMeshGeometryRange(attribute, values, (state.positions?.length ?? 0) / 3);
+  const width = MESH_GEOMETRY_WIDTHS[attribute],
+    capacity = source.length / width,
+    records = count ?? capacity - start;
+  assertGeometryPublishRange(start, records, capacity);
+  const scalarStart = start * width,
+    range = source.subarray(scalarStart, scalarStart + records * width),
+    values = attribute === 'indices' ? new Uint32Array(range) : new Float32Array(range);
+  let replacement;
+  if (state.geometryError) {
+    replacement = snapshot.slice();
+    replacement.set(values, scalarStart);
+    validateMeshGeometry({ ...state.geometry, [attribute]: replacement });
+  } else validateMeshGeometryRange(attribute, values, (state.geometry.positions?.length ?? 0) / 3);
   return {
     attribute,
-    byteOffset: scalarStart * source.BYTES_PER_ELEMENT,
-    byteSize: scalarCount * source.BYTES_PER_ELEMENT,
+    start: scalarStart,
+    ranges: values.length ? [{ offset: scalarStart * source.BYTES_PER_ELEMENT, size: values.byteLength }] : [],
     values,
     snapshot,
-    replacement,
-    recordCount
+    replacement
   };
-}
-
-function validateGeometryRepair(
-  state: MeshState,
-  range: {
-    readonly attribute: MeshGeometryAttribute;
-    readonly snapshot: Float32Array | Uint32Array;
-    readonly values: Float32Array | Uint32Array;
-    readonly scalarStart: number;
-  }
-): Float32Array | Uint32Array {
-  const candidate = range.snapshot.slice();
-  candidate.set(range.values, range.scalarStart);
-  const geometry = getCurrentGeometry(state);
-  Reflect.set(geometry, range.attribute, candidate);
-  validateMeshGeometry(geometry);
-  return candidate;
 }
 
 function applyGeometryPublication(state: MeshState, prepared: PreparedGeometryPublication): void {
   if (prepared.values.length === 0 && !prepared.replacement) return;
   const { attribute, snapshot } = prepared;
   const target = prepared.replacement ?? (state.sharedAttributes.has(attribute) ? snapshot.slice() : snapshot);
-  const start = prepared.byteOffset / target.BYTES_PER_ELEMENT;
-  state.alphaSummary = updatePublicationAlpha(state.alphaSummary, snapshot, prepared);
-  target.set(prepared.values, start);
-  Reflect.set(state, attribute, target);
+  state.alphaSummary = writePublication(state.alphaSummary, target, prepared);
+  Reflect.set(state.geometry, attribute, target);
   state.sharedAttributes.delete(attribute);
 }
 
-function updatePublicationAlpha(
+function writePublication(
   summary: AlphaSummary,
-  previous: Float32Array | Uint32Array,
-  { attribute, byteOffset, recordCount, values }: PreparedGeometryPublication
+  target: Float32Array | Uint32Array,
+  prepared: PreparedGeometryPublication
 ): AlphaSummary {
-  if (attribute !== 'colors' || recordCount === 0) return summary;
-  const span = { stride: 4, count: recordCount, opaqueValue: 1 } as const;
-  return replaceAlphaSummary(
-    summary,
-    summarizeAlpha({ ...span, offset: byteOffset / Float32Array.BYTES_PER_ELEMENT + 3, values: previous }),
-    summarizeAlpha({ ...span, offset: 3, values })
-  );
+  const { attribute, start, values } = prepared;
+  let nextSummary = summary;
+  if (attribute === 'colors' && values.length > 0) {
+    const previous = prepared.replacement ? prepared.snapshot : target;
+    const span = { stride: 4, count: values.length / 4, opaqueValue: 1 } as const;
+    nextSummary = replaceAlphaSummary(
+      summary,
+      summarizeAlpha({ ...span, offset: start + 3, values: previous }),
+      summarizeAlpha({ ...span, offset: 3, values })
+    );
+  }
+  target.set(values, start);
+  return nextSummary;
 }
 
 function shareGeometry(state: MeshState): void {
   for (const attribute of MESH_GEOMETRY_ATTRIBUTES) {
-    if (state[attribute]) state.sharedAttributes.add(attribute);
+    if (state.geometry[attribute] && !state.sharedAttributes.has(attribute))
+      state.sharedAttributes.set(attribute, 'shared');
   }
 }
 
 function queueGeometryCopy(mesh: HTMLElement, state: MeshState, prepared: PreparedGeometryPublication): boolean {
   const { attribute, snapshot } = prepared;
-  let pending = state.pendingCopies.get(attribute);
-  if (!pending) {
-    if (
-      prepared.replacement ||
-      prepared.values.length === 0 ||
-      !state.sharedAttributes.has(attribute) ||
-      snapshot.length <= PREPARATION_CHUNK_SIZE
-    )
-      return false;
+  let pending = state.sharedAttributes.get(attribute);
+  if (!pending) return false;
+  if (pending === 'shared') {
+    if (prepared.replacement || prepared.values.length === 0 || snapshot.length <= PREPARATION_CHUNK_SIZE) return false;
     pending = {
       ...createMeshGeometryCopy(snapshot),
+      attribute,
       alphaSummary: state.alphaSummary,
       version: state.attributeVersions[attribute],
       uploads: new VersionedRangeJournal()
     };
-    state.pendingCopies.set(attribute, pending);
-    scheduleGeometryCopy(mesh, state, { attribute, pending });
+    state.sharedAttributes.set(attribute, pending);
+    scheduleGeometryCopy(mesh, state, pending);
   }
-  const start = prepared.byteOffset / pending.target.BYTES_PER_ELEMENT;
-  prepareMeshGeometryCopyRange(pending, start, prepared.values.length);
-  pending.alphaSummary = updatePublicationAlpha(pending.alphaSummary, pending.target, prepared);
-  pending.target.set(prepared.values, start);
+  const { target } = pending;
+  prepareMeshGeometryCopyRange(pending, prepared.start, prepared.values.length);
+  pending.alphaSummary = writePublication(pending.alphaSummary, target, prepared);
   pending.uploads.record({
     baseVersion: pending.version,
     version: ++pending.version,
-    ranges: prepared.recordCount > 0 ? [{ offset: prepared.byteOffset, size: prepared.byteSize }] : []
+    ranges: prepared.ranges
   });
   return true;
 }
 
-function scheduleGeometryCopy(
-  mesh: HTMLElement,
-  state: MeshState,
-  job: { readonly attribute: MeshGeometryAttribute; readonly pending: PendingGeometryCopy }
-): void {
-  const { attribute, pending } = job;
-  const context = createPreparationContext(() => state.pendingCopies.get(attribute) === pending);
+function scheduleGeometryCopy(mesh: HTMLElement, state: MeshState, pending: PendingGeometryCopy): void {
+  const { attribute } = pending;
+  const context = createPreparationContext(() => state.sharedAttributes.get(attribute) === pending);
   void runPreparation(finishMeshGeometryCopy(pending), context)
     .then(result => {
       if (result && context.isCurrent()) {
-        commitGeometryCopy(mesh, state, attribute);
+        commitGeometryCopy(mesh, state, pending);
         updateMeshDiagnostics(mesh, state);
         notifyOwningBodyPart(mesh);
       }
     })
     .catch(() => {
       if (!context.isCurrent()) return;
-      state.pendingCopies.delete(attribute);
-      diagnosticReporterService.update(mesh, MESH_GEOMETRY, {
-        active: true,
-        message: 'Unable to prepare published mesh geometry.'
-      });
+      state.sharedAttributes.set(attribute, 'shared');
+      reportError(mesh, 'mesh-geometry', 'Unable to prepare published mesh geometry.');
     });
 }
 
-function commitGeometryCopy(mesh: HTMLElement, state: MeshState, attribute: MeshGeometryAttribute): void {
-  const pending = state.pendingCopies.get(attribute);
-  if (!pending) return;
-  state.pendingCopies.delete(attribute);
-  Reflect.set(state, attribute, pending.target);
+function commitGeometryCopy(mesh: HTMLElement, state: MeshState, pending: PendingGeometryCopy): void {
+  const { attribute } = pending;
+  Reflect.set(state.geometry, attribute, pending.target);
   state.sharedAttributes.delete(attribute);
-  const publicationCount = pending.version - state.attributeVersions[attribute];
-  state.version += publicationCount;
-  state.attributeVersions[attribute] = pending.version;
+  advanceGeometryPublication(state, attribute, pending.version);
   if (attribute === 'colors') state.alphaSummary = pending.alphaSummary;
-  if (attribute === 'indices') {
-    advanceTopology(state, publicationCount);
-  } else {
-    const uploads = pending.uploads.snapshot();
-    if (uploads) getPendingGeometryUploadJournal(state, attribute).record(uploads);
-  }
+  const uploads = attribute === 'indices' ? undefined : pending.uploads.snapshot();
+  if (uploads) getPendingGeometryUploadJournal(state, attribute).record(uploads);
   notifyOwningScene(mesh);
 }
 
-function flushGeometryCopies(mesh: HTMLElement, state: MeshState): void {
-  for (const [attribute, pending] of state.pendingCopies) {
-    runPreparationSync(finishMeshGeometryCopy(pending));
-    commitGeometryCopy(mesh, state, attribute);
-  }
-}
-
-function queuePublishedGeometryUpload(state: MeshState, prepared: PreparedGeometryPublication): void {
-  recordGeometryUpload(
-    state,
-    prepared.attribute,
-    prepared.recordCount > 0 ? [{ offset: prepared.byteOffset, size: prepared.byteSize }] : []
-  );
-}
-
-function captureGeometryReplacement(input: unknown): {
-  readonly captured: MeshGeometryReplacement;
-  readonly invalid: boolean;
-} {
-  let captured = EMPTY_GEOMETRY;
-  try {
-    captured = captureGeometry(input);
-    validateMeshGeometry(captured);
-    return { captured, invalid: false };
-  } catch (error) {
-    if (error instanceof SynchronousCaptureLimitError) throw error;
-    return { captured, invalid: true };
-  }
-}
-
-export async function captureMeshTexture(
-  mesh: HTMLElement,
-  source: ImageBitmap | null
-): Promise<SceneTextureCaptureResult> {
-  if (source !== null && !(typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) {
-    throw new TypeError('Texture source must be an ImageBitmap or null.');
-  }
-  const state = states.require(mesh);
-  const request = ++state.textureRequest;
-  const captured = source === null ? null : await captureTextureSource(source);
-  if (request !== state.textureRequest) {
-    captured?.close();
-    return Object.freeze({ status: 'superseded' });
-  }
-  state.texture?.close();
-  state.texture = captured ?? null;
-  state.textureError = captured === undefined;
-  state.version += 1;
-  updateMeshDiagnostics(mesh, state);
-  notifyOwningScene(mesh);
-  return Object.freeze({ status: captured === undefined ? 'failed' : 'applied' });
+function advanceGeometryPublication(
+  state: MeshState,
+  attribute: meshData.MeshGeometryAttribute,
+  version: number
+): void {
+  const count = version - state.attributeVersions[attribute];
+  state.version += count;
+  state.attributeVersions[attribute] = version;
+  if (attribute === 'indices') advanceTopology(state, count);
 }
 
 async function captureTextureSource(source: ImageBitmap): Promise<ImageBitmap | undefined> {
@@ -474,98 +362,44 @@ async function captureTextureSource(source: ImageBitmap): Promise<ImageBitmap | 
   }
 }
 
-export function setMeshColor(mesh: HTMLElement, source: string): void {
-  const color = parseCSSColor(source);
-  const state = states.require(mesh);
-  if (!color) {
-    state.color = [1, 1, 1, 1];
-    notifyOwningScene(mesh);
-    return;
-  }
-  state.color = color;
-  state.version += 1;
+function notifyMeshChange(mesh: HTMLElement, state: MeshState): void {
+  updateMeshDiagnostics(mesh, state);
   notifyOwningScene(mesh);
 }
 
 function updateMeshDiagnostics(mesh: HTMLElement, state: MeshState): void {
-  diagnosticReporterService.update(mesh, MESH_GEOMETRY, {
-    active: state.geometryError,
-    message: 'Mesh geometry arrays are invalid.'
-  });
-  diagnosticReporterService.update(mesh, MESH_TEXTURE_WITHOUT_UVS, {
-    active: !!state.texture && !state.uvs,
-    message: 'Mesh texture ignored because UVs are absent.',
-    severity: 'warning'
-  });
-  diagnosticReporterService.update(mesh, MESH_TEXTURE_CAPTURE, {
-    active: state.textureError,
-    message: 'Mesh texture capture failed.'
-  });
+  reportError(mesh, 'mesh-geometry', state.geometryError && 'Mesh geometry arrays are invalid.');
+  reportWarning(
+    mesh,
+    'mesh-texture-without-uvs',
+    !!state.texture && !state.geometry.uvs && 'Mesh texture ignored because UVs are absent.'
+  );
+  reportError(mesh, 'mesh-texture-capture', state.textureError && 'Mesh texture capture failed.');
 }
 
-function captureGeometry(input: unknown): MeshGeometryReplacement {
-  const geometry = readMeshGeometry(input);
-  assertSynchronousCapture(meshGeometryScalarCount(geometry), 'geometry');
-  return {
-    colors: captureFloatGeometryArray(geometry.colors),
-    indices: captureIndexGeometryArray(geometry.indices),
-    normals: captureFloatGeometryArray(geometry.normals),
-    positions: captureFloatGeometryArray(geometry.positions),
-    uvs: captureFloatGeometryArray(geometry.uvs)
-  };
-}
-
-function captureFloatGeometryArray(value: Float32Array | null): Float32Array | null {
-  return value === null ? null : new Float32Array(value);
-}
-
-function captureIndexGeometryArray(value: Uint32Array | null): Uint32Array | null {
-  return value === null ? null : new Uint32Array(value);
-}
-
-function takeGeometryUploadHistory(
-  state: MeshState,
-  consume: boolean
-): {
-  readonly baseVersions: Partial<Record<MeshGeometryAttribute, number>>;
-  readonly ranges: MeshGeometryUploadRange[];
-} {
-  const baseVersions: Partial<Record<MeshGeometryAttribute, number>> = {};
-  const ranges: MeshGeometryUploadRange[] = [];
+function takeGeometryUploadHistory(state: MeshState, consume: boolean) {
+  const baseVersions: Partial<Record<meshData.MeshGeometryAttribute, number>> = {};
+  const ranges: meshData.MeshGeometryUploadRange[] = [];
   for (const attribute of MESH_GEOMETRY_ATTRIBUTES) {
-    const pending = state.pendingGeometryUploads.get(attribute);
+    const pending = state.pendingGeometryUploads[attribute];
     const snapshot = consume ? pending?.drain() : pending?.snapshot();
     if (!snapshot) continue;
     baseVersions[attribute] = snapshot.baseVersion;
     for (const range of snapshot.ranges) ranges.push({ ...range, attribute });
   }
-  return { baseVersions, ranges };
+  return { geometryUploadBaseVersions: baseVersions, geometryUploadRanges: ranges };
 }
 
-function getPendingGeometryUploadJournal(state: MeshState, attribute: MeshGeometryAttribute): VersionedRangeJournal {
-  let journal = state.pendingGeometryUploads.get(attribute);
-  if (!journal) {
-    journal = new VersionedRangeJournal();
-    state.pendingGeometryUploads.set(attribute, journal);
-  }
-  return journal;
-}
-
-function queueFullGeometryUpload(
+function getPendingGeometryUploadJournal(
   state: MeshState,
-  attribute: MeshGeometryAttribute,
-  source: Float32Array | Uint32Array | null
-): void {
-  if (!source) {
-    state.pendingGeometryUploads.delete(attribute);
-    return;
-  }
-  recordGeometryUpload(state, attribute, [{ offset: 0, size: source.byteLength }]);
+  attribute: meshData.MeshGeometryAttribute
+): VersionedRangeJournal {
+  return (state.pendingGeometryUploads[attribute] ??= new VersionedRangeJournal());
 }
 
 function recordGeometryUpload(
   state: MeshState,
-  attribute: MeshGeometryAttribute,
+  attribute: meshData.MeshGeometryAttribute,
   ranges: readonly RangeInterval[]
 ): void {
   const version = state.attributeVersions[attribute];
@@ -573,13 +407,13 @@ function recordGeometryUpload(
 }
 
 function assertPublishSource(
-  attribute: MeshGeometryAttribute,
+  attribute: meshData.MeshGeometryAttribute,
   source: Float32Array | Uint32Array | null,
   snapshot: Float32Array | Uint32Array | null
 ): void {
-  const validType = attribute === 'indices' ? source instanceof Uint32Array : source instanceof Float32Array;
-  if (!validType && source !== null) throw new TypeError(`Mesh ${attribute} must use its declared typed array.`);
-  if (source !== null && snapshot !== null && source.length !== snapshot.length) {
+  if (source !== null && !(source instanceof meshGeometryArrayType(attribute)))
+    throw new TypeError(`Mesh ${attribute} must use its declared typed array.`);
+  if (source && snapshot && source.length !== snapshot.length) {
     throw new RangeError(`Mesh ${attribute} publication cannot change geometry capacity.`);
   }
 }
@@ -590,39 +424,7 @@ function assertGeometryPublishRange(start: number, count: number, capacity: numb
   }
 }
 
-function getCurrentGeometry(state: MeshState): MeshGeometryReplacement {
-  return {
-    colors: state.colors,
-    indices: state.indices,
-    normals: state.normals,
-    positions: state.positions,
-    uvs: state.uvs
-  };
-}
-
 function advanceTopology(state: MeshState, publicationCount = 1): void {
-  state.pendingGeometryUploads.clear();
+  state.pendingGeometryUploads = {};
   state.topologyVersion += publicationCount;
-}
-
-function topologyHasChanged(previous: MeshGeometryInput, next: MeshGeometryInput): boolean {
-  return (
-    (previous.positions?.length ?? 0) !== (next.positions?.length ?? 0) ||
-    previous.uvs?.length !== next.uvs?.length ||
-    usesIndexedFlatNormals(previous) !== usesIndexedFlatNormals(next) ||
-    !sameIndices(previous.indices, next.indices)
-  );
-}
-
-function usesIndexedFlatNormals({ indices, normals }: MeshGeometryInput): boolean {
-  return indices !== null && normals === null;
-}
-
-function sameIndices(previous: Uint32Array | null, next: Uint32Array | null): boolean {
-  if (previous === next) return true;
-  if (previous === null || next === null || previous.length !== next.length) return false;
-  for (let index = 0; index < previous.length; index += 1) {
-    if (previous[index] !== next[index]) return false;
-  }
-  return true;
 }

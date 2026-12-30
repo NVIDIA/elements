@@ -31,38 +31,46 @@ export interface ProcessedMeshGeometry {
 
 type ProcessedMeshCore = Omit<ProcessedMeshGeometry, 'uploadColors' | 'uploadUvs'>;
 type PositionedMesh = IndexedFlatInput & { readonly positions: Float32Array };
+type MeshCorePreparation = ProcessedMeshCore | Generator<void, ProcessedMeshCore>;
 
 function hasPositions(input: IndexedFlatInput): input is PositionedMesh {
   return input.positions !== null;
 }
 
-/** Build GPU-friendly arrays, expanding indexed geometry for flat normals. */
-export function processMeshGeometry(input: IndexedFlatInput): ProcessedMeshGeometry | null {
-  if (!hasPositions(input) || input.positions.length === 0) return null;
-  if (input.normals === null && input.indices !== null) return processIndexedFlat(input);
-  const normals = input.normals ?? runPreparationSync(buildFlatNormals(input.positions, Number.MAX_SAFE_INTEGER));
-  return completeUploadValues(createPlanarCore(input, normals));
+/** Reuse a processed generation only when the caller has established identical topology. */
+export function processMeshGeometry(
+  input: IndexedFlatInput,
+  previous?: ProcessedMeshGeometry
+): ProcessedMeshGeometry | null {
+  const core = processMeshCore(input, previous);
+  if (!core) return null;
+  const uploadColors =
+    core.colors ??
+    reusableUploadValues(core, previous, 'colors') ??
+    runPreparationSync(buildDefaultColors(core.vertexCount, Number.MAX_SAFE_INTEGER));
+  return completeGeometry(core, uploadColors, previous);
 }
 
-function createPlanarCore(input: PositionedMesh, normals: Float32Array): ProcessedMeshCore {
-  const vertexCount = input.positions.length / 3;
-  return {
-    positions: input.positions,
-    normals,
-    uvs: input.uvs,
-    colors: input.colors,
-    indices: input.indices,
-    vertexCount
-  };
+/** Builds geometry attributes without generating renderer-only upload defaults. */
+export function processMeshCore(input: IndexedFlatInput, previous?: ProcessedMeshGeometry): ProcessedMeshCore | null {
+  const work = meshCore(input, previous, Number.MAX_SAFE_INTEGER);
+  return work && 'next' in work ? finishMeshCore(work) : work;
+}
+
+/** Builds only the geometry needed by consumers such as body assembly, with bounded yields. */
+export function* processMeshCoreSteps(input: IndexedFlatInput): Generator<void, ProcessedMeshCore | null> {
+  const work = meshCore(input, undefined);
+  return work && 'next' in work ? yield* work : work;
 }
 
 /** Builds generated mesh attributes in bounded tasks, or returns undefined after cancellation. */
 export async function prepareMeshGeometry(
   input: IndexedFlatInput,
-  context: PreparationContext
+  context: PreparationContext,
+  previous?: ProcessedMeshGeometry
 ): Promise<ProcessedMeshGeometry | null | undefined> {
   if (!(await yieldPreparation(context))) return undefined;
-  return continueMeshGeometryPreparation(input, context);
+  return continueMeshGeometryPreparation(input, context, previous);
 }
 
 /**
@@ -71,91 +79,67 @@ export async function prepareMeshGeometry(
  */
 export async function continueMeshGeometryPreparation(
   input: IndexedFlatInput,
-  context: PreparationContext
+  context: PreparationContext,
+  previous?: ProcessedMeshGeometry
 ): Promise<ProcessedMeshGeometry | null | undefined> {
-  if (!hasPositions(input) || input.positions.length === 0) return null;
-  if (input.normals === null && input.indices !== null) return prepareIndexedFlat({ source: input }, context);
-  const normals = input.normals ?? (await resumePreparation(buildFlatNormals(input.positions), context));
-  if (!normals) return undefined;
-  return prepareUploadValues(createPlanarCore(input, normals), context);
+  const work = meshCore(input, previous);
+  if (!work) return null;
+  const core = 'next' in work ? await resumePreparation(work, context) : work;
+  if (!core) return undefined;
+  const uploadColors =
+    core.colors ??
+    reusableUploadValues(core, previous, 'colors') ??
+    (await resumePreparation(buildDefaultColors(core.vertexCount), context));
+  if (!uploadColors) return undefined;
+  const complete = completeGeometry(core, uploadColors, previous);
+  return context.isCurrent() ? complete : undefined;
 }
 
-/** Recompute flat normals against an already-known topology without validating it. */
-export function updateFlatGeometry(
-  source: IndexedFlatInput,
-  previous: ProcessedMeshGeometry
-): ProcessedMeshGeometry | null {
-  if (!hasPositions(source)) return null;
-  if (source.normals === null && source.indices !== null) return processIndexedFlat(source, previous);
-  const normals = source.normals ?? runPreparationSync(buildFlatNormals(source.positions, Number.MAX_SAFE_INTEGER));
-  return completeUploadValues(updatePlanarCore(previous, source, normals), previous);
+function meshCore(
+  input: IndexedFlatInput,
+  previous: ProcessedMeshGeometry | undefined,
+  normalChunkLength?: number
+): MeshCorePreparation | null {
+  if (!hasPositions(input) || (!previous && input.positions.length === 0)) return null;
+  if (input.normals !== null) return updatePlanarCore(input, input.normals, previous);
+  if (input.indices !== null) return indexedFlatGeometry({ source: input, previous });
+  return buildPlanarCore(input, previous, normalChunkLength);
 }
 
-/** Rebuilds generated attributes for a known topology without blocking a render callback. */
-export async function prepareFlatGeometryUpdate(
-  source: IndexedFlatInput,
-  previous: ProcessedMeshGeometry,
-  context: PreparationContext
-): Promise<ProcessedMeshGeometry | null | undefined> {
-  if (!(await yieldPreparation(context))) return undefined;
-  if (!hasPositions(source)) return null;
-  if (source.normals === null && source.indices !== null) {
-    return prepareIndexedFlat({ source, previous }, context);
-  }
-  const normals = source.normals ?? (await resumePreparation(buildFlatNormals(source.positions), context));
-  if (!normals) return undefined;
-  return prepareUploadValues(updatePlanarCore(previous, source, normals), context, previous);
+function* buildPlanarCore(
+  input: PositionedMesh,
+  previous: ProcessedMeshGeometry | undefined,
+  chunkLength?: number
+): Generator<void, ProcessedMeshCore> {
+  const normals = yield* buildFlatNormals(input.positions, chunkLength);
+  return updatePlanarCore(input, normals, previous);
 }
 
 function updatePlanarCore(
-  previous: ProcessedMeshGeometry,
   source: PositionedMesh,
-  normals: Float32Array
+  normals: Float32Array,
+  previous?: ProcessedMeshGeometry
 ): ProcessedMeshCore {
-  return { ...previous, positions: source.positions, normals, colors: source.colors, uvs: source.uvs };
+  const { positions, colors, uvs } = source;
+  return previous
+    ? { ...previous, positions, normals, colors, uvs }
+    : { positions, normals, colors, uvs, indices: source.indices, vertexCount: positions.length / 3 };
 }
 
-function processIndexedFlat(input: IndexedFlatInput, previous?: ProcessedMeshGeometry): ProcessedMeshGeometry {
+function finishMeshCore(builder: Generator<void, ProcessedMeshCore>): ProcessedMeshCore {
   // @hotpath A local drain preserves the indexed traversal's fast synchronous updates.
-  const builder = indexedFlatGeometry({ source: input, previous });
   let step = builder.next();
   while (!step.done) step = builder.next();
-  return completeUploadValues(step.value, previous);
+  return step.value;
 }
 
-async function prepareIndexedFlat(
-  options: Parameters<typeof indexedFlatGeometry>[0],
-  context: PreparationContext
-): Promise<ProcessedMeshGeometry | undefined> {
-  const core = await resumePreparation(indexedFlatGeometry(options), context);
-  return core ? prepareUploadValues(core, context, options.previous) : undefined;
-}
-
-function completeUploadValues(core: ProcessedMeshCore, previous?: ProcessedMeshGeometry): ProcessedMeshGeometry {
-  const reusedColors = reusableUploadValues(core, previous, 'colors');
-  const reusedUvs = reusableUploadValues(core, previous, 'uvs');
-  return {
-    ...core,
-    uploadColors:
-      core.colors ??
-      reusedColors ??
-      runPreparationSync(buildFilledValues(core.vertexCount * 4, 1, Number.MAX_SAFE_INTEGER)),
-    uploadUvs: core.uvs ?? reusedUvs ?? new Float32Array(core.vertexCount * 2)
-  };
-}
-
-async function prepareUploadValues(
+function completeGeometry(
   core: ProcessedMeshCore,
-  context: PreparationContext,
+  uploadColors: Float32Array,
   previous?: ProcessedMeshGeometry
-): Promise<ProcessedMeshGeometry | undefined> {
-  const reusedColors = reusableUploadValues(core, previous, 'colors');
-  const uploadColors =
-    core.colors ?? reusedColors ?? (await resumePreparation(buildFilledValues(core.vertexCount * 4, 1), context));
-  if (!uploadColors) return undefined;
-  const reusedUvs = reusableUploadValues(core, previous, 'uvs');
-  const uploadUvs = core.uvs ?? reusedUvs ?? new Float32Array(core.vertexCount * 2);
-  return context.isCurrent() ? { ...core, uploadColors, uploadUvs } : undefined;
+): ProcessedMeshGeometry {
+  const uploadUvs = core.uvs ?? reusableUploadValues(core, previous, 'uvs') ?? new Float32Array(core.vertexCount * 2);
+  return { ...core, uploadColors, uploadUvs };
 }
 
 function reusableUploadValues(
@@ -167,13 +151,13 @@ function reusableUploadValues(
   return attribute === 'colors' ? previous.uploadColors : previous.uploadUvs;
 }
 
-function* buildFilledValues(
-  length: number,
-  value: number,
+function* buildDefaultColors(
+  vertexCount: number,
   chunkSize = PREPARATION_CHUNK_SIZE
 ): Generator<void, Float32Array, void> {
+  const length = vertexCount * 4;
   const values = new Float32Array(length);
-  yield* visitChunks(length, chunkSize, (start, end) => values.fill(value, start, end));
+  yield* visitChunks(length, chunkSize, (start, end) => values.fill(1, start, end));
   return values;
 }
 

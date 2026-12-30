@@ -6,3 +6,8 @@ export function readInBounds<Value>(values: ArrayLike<Value>, index: number): Va
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @hotpath The caller guarantees a populated slot.
   return values[index]!;
 }
+
+// Keep spatial index reads specialized even when other dense arrays have different element types.
+export function readFloat64(values: Float64Array, index: number): number {
+  return values[index] ?? 0;
+}

@@ -1,100 +1,69 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { EMPTY_ALPHA_SUMMARY } from '../../color/alpha.js';
-import { sameRGBA } from '../../color/rgba.js';
+import type { CSSColor } from '../../color/color.js';
 import type { RGBA } from '../../color/types.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { POLYGON_GEOMETRY } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { reportError } from '../../diagnostics/reporter.service.js';
+import { tryCaptureSnapshot } from '../../rendering/capture.js';
 import { Registration } from '../../structures/registration.js';
-import { getLayerCount, getLayerInstances, getLayerShading } from '../markers/layer-state.js';
+import { markerLayers } from '../markers/layer-state.js';
+import { EMPTY_MESH_GEOMETRY, hasSameMeshTopology, type MeshGeometryInput } from '../mesh/geometry.js';
 import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
-import { compilePolygon, type CompiledPolygon } from './compile.js';
+import { surfaceColor, type SurfaceColorState } from '../surface.js';
+import { compilePolygon } from './compile.js';
 
-interface PolygonState {
-  color: RGBA;
-  compiled: CompiledPolygon | null;
-  geometryError: boolean;
+interface PolygonState extends SurfaceColorState {
+  compiled: MeshGeometryInput | null;
   topologyVersion: number;
-  version: number;
 }
 
+const DEFAULT_COLOR: CSSColor = { rgba: [1, 1, 1, 1], source: '#ffffff' };
 const states = new Registration<HTMLElement, PolygonState>('Element is not a registered scene polygon.');
 
-export function registerPolygonLayer(layer: HTMLElement, color: RGBA): void {
-  states.set(layer, {
-    color,
-    compiled: null,
-    geometryError: false,
-    topologyVersion: 0,
-    version: 0
-  });
+export const polygonLayers = {
+  register(layer: HTMLElement, color: RGBA = DEFAULT_COLOR.rgba): void {
+    states.set(layer, {
+      color,
+      compiled: EMPTY_MESH_GEOMETRY,
+      topologyVersion: 0,
+      version: 0
+    });
+  },
+
+  /** Snapshot and compile one geometry assignment before returning to author code. */
+  setGeometry(layer: HTMLElement, value: unknown): void {
+    const state = states.require(layer);
+    const previous = state.compiled ?? EMPTY_MESH_GEOMETRY;
+    state.version += 1;
+    state.compiled = capturePolygon(value);
+    if (!hasSameMeshTopology(previous, state.compiled ?? EMPTY_MESH_GEOMETRY)) state.topologyVersion += 1;
+    reportError(layer, 'polygon-geometry', state.compiled === null && 'Polygon geometry is invalid.');
+    notifyOwningScene(layer);
+  },
+
+  ...surfaceColor(states, DEFAULT_COLOR),
+
+  ...states.readers(captureRenderData)
+};
+
+function capturePolygon(value: unknown): MeshGeometryInput | null {
+  if (value === null || value === undefined) return EMPTY_MESH_GEOMETRY;
+  const { snapshot } = tryCaptureSnapshot(value, compilePolygon, { onLimit: 'invalid' });
+  if (!snapshot) return null;
+  const { positions, normals, indices } = snapshot;
+  return { ...EMPTY_MESH_GEOMETRY, positions, normals, indices };
 }
 
-/** Snapshot and compile one geometry assignment before returning to author code. */
-export function setPolygonLayerGeometry(layer: HTMLElement, value: unknown): void {
+function captureRenderData(layer: HTMLElement): MeshRenderData {
   const state = states.require(layer);
-  const previous = state.compiled;
-  state.version += 1;
-  if (value === null || value === undefined) {
-    state.compiled = null;
-    state.geometryError = false;
-  } else {
-    try {
-      state.compiled = compilePolygon(value);
-      state.geometryError = false;
-    } catch {
-      state.compiled = null;
-      state.geometryError = true;
-    }
-  }
-  if (!sameTopology(previous, state.compiled)) state.topologyVersion += 1;
-  diagnosticReporterService.update(layer, POLYGON_GEOMETRY, {
-    active: state.geometryError,
-    message: 'Polygon geometry is invalid.'
-  });
-  notifyOwningScene(layer);
-}
-
-export function setPolygonLayerColor(layer: HTMLElement, color: RGBA): void {
-  const state = states.require(layer);
-  if (sameRGBA(state.color, color)) return;
-  state.color = color;
-  state.version += 1;
-  notifyOwningScene(layer);
-}
-
-export function isPolygonLayerRegistered(layer: HTMLElement): boolean {
-  return states.has(layer);
-}
-
-export function takePolygonLayerRenderData(layer: HTMLElement): MeshRenderData {
-  const state = states.require(layer);
-  const compiled = state.compiled;
-  const markerSource = getLayerInstances(layer);
-  const markerCount = getLayerCount(layer);
-  const hasChildren = layer.children.length > 0;
   return createConstructedMeshRenderData({
-    alphaSummary: EMPTY_ALPHA_SUMMARY,
+    geometry: state.compiled ?? undefined,
     color: state.color,
-    colors: null,
-    geometryError: state.geometryError,
-    identityInstance: markerSource === null && !hasChildren && markerCount === undefined,
-    indices: compiled?.indices ?? null,
-    normals: compiled?.normals ?? null,
-    positions: compiled?.positions ?? null,
-    shading: getLayerShading(layer),
-    texture: null,
+    geometryError: state.compiled === null,
+    identityInstance: markerLayers.hasImplicitInstance(layer),
+    shading: markerLayers.getShading(layer),
     topologyVersion: state.topologyVersion,
-    uvs: null,
     version: state.version
   });
-}
-
-function sameTopology(previous: CompiledPolygon | null, next: CompiledPolygon | null): boolean {
-  if (previous === next) return true;
-  if (previous === null || next === null || previous.positions.length !== next.positions.length) return false;
-  if (previous.indices.length !== next.indices.length) return false;
-  return previous.indices.every((index, offset) => index === next.indices[offset]);
 }

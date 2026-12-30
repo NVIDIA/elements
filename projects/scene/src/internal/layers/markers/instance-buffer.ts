@@ -3,8 +3,7 @@
 
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
+import { MARKER, markerOffset } from '../../records/layouts/built-ins.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
 import { createRecordRangeValidator, type PackedSourcePublication } from '../../records/packed-source-publication.js';
 import { INVALID_RECORD, RecordStorage, type RecordIssue, type PreparedRecords } from '../../records/storage.js';
@@ -32,11 +31,8 @@ interface MarkerBoundsStatus {
 }
 
 const validateMarkerRange = createRecordRangeValidator(MARKER.stride, markerRecordIsValid);
-const POSITION_OFFSET = getFieldOffset(MARKER, 'position');
-const ORIENTATION_OFFSET = getFieldOffset(MARKER, 'orientation');
-const SCALE_OFFSET = getFieldOffset(MARKER, 'scale');
-const FACE_ALPHA_OFFSET = getFieldOffset(MARKER, 'color') + 3;
-const OUTLINE_ALPHA_OFFSET = getFieldOffset(MARKER, 'outline-color') + 3;
+const FACE_ALPHA_OFFSET = markerOffset.color + 3;
+const OUTLINE_ALPHA_OFFSET = markerOffset['outline-color'] + 3;
 const PLATFORM_IS_LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 const PARTIAL_FACE_ALPHA = 2;
 const PARTIAL_OUTLINE_ALPHA = 4;
@@ -91,7 +87,12 @@ export class MarkerInstanceBuffer extends RecordStorage {
     const ownedBytes = this.writable();
     if (!ownedBytes) return;
     this.copyRecords(source, ownedBytes, range);
-    this.#refreshCommittedRecords(ownedBytes, range.start, range.count);
+    if (range.count === this.capacity) this.validateRecords();
+    else {
+      const boundsSource = this.#getBoundsSource(ownedBytes);
+      this.#refreshCommittedFlags(boundsSource, range.start, range.count);
+      this.#bounds.updateBlocks({ ...boundsSource, ...range, recordCount: this.capacity });
+    }
     this.version += 1;
   }
 
@@ -116,47 +117,15 @@ export class MarkerInstanceBuffer extends RecordStorage {
     this.version += 1;
   }
 
-  #refreshCommittedRecords(ownedBytes: Uint8Array, start: number, count: number): void {
-    const recordCount = ownedBytes.byteLength / MARKER.stride;
-    if (start === 0 && count === recordCount) {
-      this.validateRecords(true);
-      return;
-    }
-    const source = this.#getBoundsSource(ownedBytes);
-    if (count === 1) this.summary.updateFlags(start, this.#scanRecordFlags(start, source));
-    else this.#refreshCommittedFlags(source, start, count);
-    this.#bounds.updateBlocks({ ...source, count, recordCount, start });
-  }
-
   #refreshCommittedFlags(source: MarkerBoundsSource, start: number, count: number): void {
     for (let index = start; index < start + count; index += 1) {
-      this.summary.updateFlagsBatched(index, this.#scanRecordFlags(index, source));
+      this.summary.updateFlags(index, this.#scanRecordFlags(index, source));
     }
   }
 
   getIssues(): ReadonlySet<RecordIssue> {
     if (this.#status?.version !== this.version) this.#status = { issues: this.recordIssues(), version: this.version };
     return this.#status.issues;
-  }
-
-  hasPartialFaceAlpha(count: number): boolean {
-    return this.getAlphaStatus(count).partialFace;
-  }
-
-  hasOpaqueFaceAlpha(count: number): boolean {
-    return this.getAlphaStatus(count).opaqueFace;
-  }
-
-  hasPartialOutlineAlpha(count: number): boolean {
-    return this.getAlphaStatus(count).partialOutline;
-  }
-
-  hasOpaqueOutlineAlpha(count: number): boolean {
-    return this.getAlphaStatus(count).opaqueOutline;
-  }
-
-  hasVisibleOutlineAlpha(count: number): boolean {
-    return this.getAlphaStatus(count).visibleOutline;
   }
 
   getBounds(count: number): MarkerBounds | null {
@@ -181,22 +150,16 @@ export class MarkerInstanceBuffer extends RecordStorage {
     return valid ? flags : flags | INVALID_RECORD;
   }
 
-  protected validateRecords(reused: boolean): void {
+  protected validateRecords(): void {
     const bytes = this.storage.bytes;
     if (!bytes) return;
     const source = this.#getBoundsSource(bytes);
     const count = this.capacity;
     this.#bounds.reset(count);
-    if (reused && count === 1) {
-      this.summary.updateFlags(0, this.#scanRecordFlags(0, source, this.#bounds));
-      return;
-    }
     for (let index = 0; index < count; index++) {
-      const flags = this.#scanRecordFlags(index, source, this.#bounds);
-      if (reused) this.summary.updateFlagsBatched(index, flags);
-      else this.summary.setInitialFlags(index, flags);
+      this.summary.setInitialFlags(index, this.#scanRecordFlags(index, source, this.#bounds));
     }
-    if (!reused) this.summary.finishInitialFlags();
+    this.summary.finishInitialFlags();
   }
 
   getAlphaStatus(count: number): MarkerAlphaStatus {
@@ -220,17 +183,17 @@ export class MarkerInstanceBuffer extends RecordStorage {
 
 // eslint-disable-next-line max-params, max-statements -- @hotpath This bulk-validation loop reuses scalars to avoid per-record allocations.
 function markerRecordIsValid(view: DataView, offset: number, index?: number, bounds?: MarkerBoundsIndex): boolean {
-  const x = view.getFloat32(offset + POSITION_OFFSET, true);
-  const y = view.getFloat32(offset + POSITION_OFFSET + 4, true);
-  const z = view.getFloat32(offset + POSITION_OFFSET + 8, true);
-  const rotation = offset + ORIENTATION_OFFSET;
+  const x = view.getFloat32(offset + markerOffset.position, true);
+  const y = view.getFloat32(offset + markerOffset.position + 4, true);
+  const z = view.getFloat32(offset + markerOffset.position + 8, true);
+  const rotation = offset + markerOffset.orientation;
   const qx = view.getFloat32(rotation, true);
   const qy = view.getFloat32(rotation + 4, true);
   const qz = view.getFloat32(rotation + 8, true);
   const qw = view.getFloat32(rotation + 12, true);
-  const sx = view.getFloat32(offset + SCALE_OFFSET, true);
-  const sy = view.getFloat32(offset + SCALE_OFFSET + 4, true);
-  const sz = view.getFloat32(offset + SCALE_OFFSET + 8, true);
+  const sx = view.getFloat32(offset + markerOffset.scale, true);
+  const sy = view.getFloat32(offset + markerOffset.scale + 4, true);
+  const sz = view.getFloat32(offset + markerOffset.scale + 8, true);
   const lengthSquared = qx * qx + qy * qy + qz * qz + qw * qw;
   const valid = Number.isFinite(x + y + z + qx + qy + qz + qw + sx + sy + sz) && lengthSquared !== 0;
   // Only owned records have an index. Candidate validation must leave producer bytes intact.
@@ -242,7 +205,7 @@ function markerRecordIsValid(view: DataView, offset: number, index?: number, bou
     view.setFloat32(rotation + 8, qz * inverse, true);
     view.setFloat32(rotation + 12, qw * inverse, true);
   }
-  if (bounds && Number.isFinite(x + y + z + sx + sy + sz)) {
+  if (bounds && (valid || Number.isFinite(x + y + z + sx + sy + sz))) {
     bounds.includeRecordValues(index, x, y, z, Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz)));
   }
   return valid;
@@ -274,7 +237,7 @@ function validateFloats(values: Float32Array, offset: number, index: number, bou
     values[offset + 5] = qz * inverse;
     values[offset + 6] = qw * inverse;
   }
-  if (bounds && Number.isFinite(x + y + z + sx + sy + sz)) {
+  if (bounds && (valid || Number.isFinite(x + y + z + sx + sy + sz))) {
     bounds.includeRecordValues(index, x, y, z, Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz)));
   }
   return valid;
@@ -283,11 +246,7 @@ function validateFloats(values: Float32Array, offset: number, index: number, bou
 function markerAlphaFlags(bytes: Uint8Array, offset: number): number {
   const faceAlpha = bytes[offset + FACE_ALPHA_OFFSET] ?? 0;
   const outlineAlpha = bytes[offset + OUTLINE_ALPHA_OFFSET] ?? 0;
-  return (
-    (faceAlpha > 0 && faceAlpha < 255 ? PARTIAL_FACE_ALPHA : 0) |
-    (outlineAlpha > 0 && outlineAlpha < 255 ? PARTIAL_OUTLINE_ALPHA : 0) |
-    (outlineAlpha > 0 ? VISIBLE_OUTLINE_ALPHA : 0) |
-    (faceAlpha === 255 ? OPAQUE_FACE_ALPHA : 0) |
-    (outlineAlpha === 255 ? OPAQUE_OUTLINE_ALPHA : 0)
-  );
+  const face = faceAlpha === 255 ? OPAQUE_FACE_ALPHA : faceAlpha ? PARTIAL_FACE_ALPHA : 0;
+  if (!outlineAlpha) return face;
+  return face | VISIBLE_OUTLINE_ALPHA | (outlineAlpha === 255 ? OPAQUE_OUTLINE_ALPHA : PARTIAL_OUTLINE_ALPHA);
 }

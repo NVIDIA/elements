@@ -3,29 +3,12 @@
 
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
-import { createCSSColorConverter, normalizeCSSColor, type CSSColor } from '../internal/color/color.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
+import { featureId } from '../internal/interaction/element-feature-id.js';
 import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import {
-  registerPolygonLayer,
-  setPolygonLayerColor,
-  setPolygonLayerGeometry
-} from '../internal/layers/polygon/layer-state.js';
+import { polygonLayers } from '../internal/layers/polygon/layer-state.js';
 import type { PolygonGeometry } from '../internal/layers/polygon/types.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
-import styles from '../internal/dom/host.css?inline';
-
-const DEFAULT_COLOR = { rgba: [1, 1, 1, 1], source: '#ffffff' } satisfies CSSColor;
-
-const colorConverter = createCSSColorConverter(DEFAULT_COLOR);
 
 export type PolygonInstanceSource = MarkerSource;
 
@@ -39,22 +22,15 @@ export type PolygonInstanceSource = MarkerSource;
  * @stable false
  */
 export class ScenePolygon extends MarkerLayerElement<PolygonInstanceSource, MarkerInit> {
-  static styles = useStyles([styles]);
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
   static readonly metadata = { tag: 'nve-scene-polygon', version: '0.0.0' };
 
-  #color = DEFAULT_COLOR.source;
   #geometry: PolygonGeometry | null = null;
 
   /** Stable application identity returned when picking the uninstanced polygon. */
-  @property({ attribute: 'feature-id', converter: sceneFeatureIdConverter })
-  get featureId(): number | undefined {
-    return getElementFeatureId(this);
-  }
-
-  set featureId(value: number | undefined) {
-    setElementFeatureId(this, value);
-  }
+  @property({ attribute: 'feature-id', converter: featureId.converter })
+  @featureId.accessor()
+  accessor featureId!: number | undefined;
 
   /**
    * Atomic outer boundary and optional hole rings, rendered in local xy at z zero.
@@ -70,28 +46,18 @@ export class ScenePolygon extends MarkerLayerElement<PolygonInstanceSource, Mark
     if (typeof value === 'undefined') throw new TypeError('Polygon geometry must be an object or null.');
     const previous = this.#geometry;
     this.#geometry = value;
-    setPolygonLayerGeometry(this, value);
+    polygonLayers.setGeometry(this, value);
     this.requestUpdate('geometry', previous);
   }
 
   /** CSS base color multiplied by each instance tint. */
-  @property({ converter: colorConverter })
-  get color(): string {
-    return this.#color;
-  }
-
-  set color(value: string) {
-    const next = normalizeCSSColor(value, DEFAULT_COLOR);
-    const previous = this.#color;
-    if (next.source === previous) return;
-    this.#color = next.source;
-    setPolygonLayerColor(this, next.rgba);
-    this.requestUpdate('color', previous);
-  }
+  @property({ converter: polygonLayers.colorConverter })
+  @polygonLayers.colorAccessor()
+  accessor color!: string;
 
   constructor() {
     super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker', defaultShading: 'unlit' });
-    registerElementFeatureId(this);
-    registerPolygonLayer(this, DEFAULT_COLOR.rgba);
+    featureId.register(this);
+    polygonLayers.register(this);
   }
 }

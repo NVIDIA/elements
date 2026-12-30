@@ -9,18 +9,15 @@ export const POLYLINE_JOIN_VERTEX_COUNT = 6;
 
 type PolylineDimension = 2 | 3;
 
-function directionWgsl(dimensions: PolylineDimension): string {
+function geometryWgsl(dimensions: PolylineDimension): string {
   const vector = `vec${dimensions}f`;
   return /* wgsl */ `fn nve_polyline_direction${dimensions}(start: ${vector}, end: ${vector}) -> ${vector} {
   let delta = end - start;
   if (dot(delta, delta) > NVE_POLYLINE_EPSILON) { return normalize(delta); }
   return ${vector}(0.0);
-}`;
 }
 
-function offsetWgsl(dimensions: PolylineDimension): string {
-  const vector = `vec${dimensions}f`;
-  return /* wgsl */ `fn nve_polyline_offset${dimensions}(first: ${vector}, second: ${vector}, halfWidths: vec2f, side: f32, shape: u32) -> ${vector} {
+fn nve_polyline_offset${dimensions}(first: ${vector}, second: ${vector}, halfWidths: vec2f, side: f32, shape: u32) -> ${vector} {
   if (shape == 1u) { return first * side * halfWidths.x; }
   if (shape == 2u) { return second * side * halfWidths.y; }
   let sum = first + second;
@@ -63,18 +60,14 @@ const NVE_POLYLINE_MITER_LIMIT = ${POLYLINE_MITER_LIMIT}.0;
 struct NvePolylineJoin2 { offset: vec2f, valid: bool }
 struct NvePolylineJoin3 { offset: vec3f, valid: bool }
 
-${directionWgsl(2)}
-
-${directionWgsl(3)}
-
 fn nve_polyline_miter_length(halfWidths: vec2f, alignment: f32) -> f32 {
   let averageHalf = 0.5 * (halfWidths.x + halfWidths.y);
   return averageHalf / max(abs(alignment), NVE_POLYLINE_EPSILON);
 }
 
-${offsetWgsl(2)}
+${geometryWgsl(2)}
 
-${offsetWgsl(3)}
+${geometryWgsl(3)}
 
 fn nve_polyline_join2(incoming: vec2f, outgoing: vec2f, halfWidths: vec2f, shape: u32) -> NvePolylineJoin2 {
   let turn = incoming.x * outgoing.y - incoming.y * outgoing.x;

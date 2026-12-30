@@ -182,80 +182,48 @@ export function invertPreciseMat4(matrix: Matrix4): (PreciseMat4 & Mat4Component
   } catch {
     return null;
   }
-  const augmented = createAugmentedMatrix(matrix);
-  for (let pivot = 0; pivot < 4; pivot += 1) {
-    if (!reduceMatrixPivot(augmented, pivot)) return null;
+  // Swap row references instead of moving the values in both halves of [M | I].
+  const rows = [
+    [matrix[0], matrix[4], matrix[8], matrix[12], 1, 0, 0, 0],
+    [matrix[1], matrix[5], matrix[9], matrix[13], 0, 1, 0, 0],
+    [matrix[2], matrix[6], matrix[10], matrix[14], 0, 0, 1, 0],
+    [matrix[3], matrix[7], matrix[11], matrix[15], 0, 0, 0, 1]
+  ];
+  for (let pivot = 0; pivot < 4; pivot++) {
+    if (!reduceMatrixPivot(rows, pivot)) return null;
   }
-  const result = new Float64Array(16);
-  assertMatrixDestination(result);
-  for (let index = 0; index < 16; index += 1) {
-    result[index] = readInBounds(augmented, (index % 4) * 8 + 4 + Math.floor(index / 4));
-    if (!Number.isFinite(result[index])) return null;
+  const result = identityPreciseMat4();
+  for (let row = 0; row < 4; row++) {
+    const values = readInBounds(rows, row);
+    for (let col = 0; col < 4; col++) result[col * 4 + row] = readInBounds(values, 4 + col);
   }
   return result;
 }
 
-function createAugmentedMatrix(matrix: Matrix4): Float64Array {
-  const augmented = new Float64Array(32);
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column < 4; column += 1) augmented[row * 8 + column] = readInBounds(matrix, column * 4 + row);
-    augmented[row * 8 + 4 + row] = 1;
+function reduceMatrixPivot(rows: number[][], pivot: number): boolean {
+  let selected = pivot;
+  for (let row = pivot + 1; row < 4; row++) {
+    const candidate = readInBounds(readInBounds(rows, row), pivot);
+    if (Math.abs(candidate) > Math.abs(readInBounds(readInBounds(rows, selected), pivot))) selected = row;
   }
-  return augmented;
+  const basis = readInBounds(rows, selected);
+  const divisor = readInBounds(basis, pivot);
+  if (divisor === 0) return false;
+  rows[selected] = readInBounds(rows, pivot);
+  rows[pivot] = basis;
+  for (let col = 0; col < 8; col++) {
+    basis[col] = readInBounds(basis, col) / divisor;
+    if (!Number.isFinite(basis[col])) return false;
+  }
+  return rows.every(row => row === basis || eliminateMatrixRow(row, basis, pivot));
 }
 
-function reduceMatrixPivot(augmented: Float64Array, pivot: number): boolean {
-  const row = findPivotRow(augmented, pivot);
-  if (row === -1) return false;
-  swapMatrixRows(augmented, row, pivot);
-  if (!normalizeMatrixRow(augmented, pivot)) return false;
-  for (let other = 0; other < 4; other += 1) {
-    if (other !== pivot && !eliminateMatrixRow(augmented, other, pivot)) return false;
-  }
-  return true;
-}
-
-function findPivotRow(augmented: Float64Array, pivot: number): number {
-  let selected = -1;
-  let maximum = 0;
-  for (let row = pivot; row < 4; row += 1) {
-    const magnitude = Math.abs(readInBounds(augmented, row * 8 + pivot));
-    if (magnitude > maximum) {
-      maximum = magnitude;
-      selected = row;
-    }
-  }
-  return selected;
-}
-
-function swapMatrixRows(augmented: Float64Array, left: number, right: number): void {
-  if (left === right) return;
-  for (let column = 0; column < 8; column += 1) {
-    const previous = readInBounds(augmented, left * 8 + column);
-    augmented[left * 8 + column] = readInBounds(augmented, right * 8 + column);
-    augmented[right * 8 + column] = previous;
-  }
-}
-
-function normalizeMatrixRow(augmented: Float64Array, pivot: number): boolean {
-  const offset = pivot * 8;
-  const divisor = readInBounds(augmented, offset + pivot);
-  for (let column = 0; column < 8; column += 1) {
-    const value = readInBounds(augmented, offset + column) / divisor;
-    if (!Number.isFinite(value)) return false;
-    augmented[offset + column] = value;
-  }
-  return true;
-}
-
-function eliminateMatrixRow(augmented: Float64Array, row: number, pivot: number): boolean {
-  const offset = row * 8;
-  const factor = readInBounds(augmented, offset + pivot);
+function eliminateMatrixRow(row: number[], basis: number[], pivot: number): boolean {
+  const factor = readInBounds(row, pivot);
   if (factor === 0) return true;
-  for (let column = 0; column < 8; column += 1) {
-    const value = readInBounds(augmented, offset + column) - factor * readInBounds(augmented, pivot * 8 + column);
-    if (!Number.isFinite(value)) return false;
-    augmented[offset + column] = value;
+  for (let col = 0; col < 8; col++) {
+    row[col] = readInBounds(row, col) - factor * readInBounds(basis, col);
+    if (!Number.isFinite(row[col])) return false;
   }
   return true;
 }

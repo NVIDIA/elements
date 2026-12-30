@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { requiredAt } from '../../../../test/values.js';
-import { invalidateFrameTransform, setFrameTransform } from '../frame/state.js';
+import { invalidateFrameTransform, setFrameTransform } from '../frame/local-state.js';
 import { SceneContent } from './content.js';
 import '@nvidia-elements/scene/cubes/define.js';
 import '@nvidia-elements/scene/frame/define.js';

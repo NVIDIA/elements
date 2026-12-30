@@ -5,42 +5,25 @@ import { resolveSceneColor, writePackedColor } from '../../color/color.js';
 import type { SceneColor, RGBA } from '../../color/types.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import type { Quaternion, Vec3 } from '../../math/types.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { writeMarker } from '../../records/layouts/codecs.js';
-import {
-  assertFinite,
-  type MutableQuaternion,
-  type MutableVector3,
-  type RecordBufferOptions,
-  type RecordHandleOptions
-} from '../../records/packed-record-buffer.js';
+import { markerOffset } from '../../records/layouts/built-ins.js';
+import { encodeMarker, writeMarkerQuaternion } from '../../records/layouts/codecs.js';
+import type * as records from '../../records/packed-record-buffer.js';
+import { MutableVector3View, FeatureRecord, assertFinite } from '../../records/packed-record-buffer.js';
 import type { ExternalMarkerSource } from '../../records/packed-record-source.js';
-import {
-  createMarkerOrientationView,
-  createMarkerVectorView,
-  MARKER_ORIENTATION_OFFSET,
-  MARKER_OUTLINE_COLOR_OFFSET,
-  MARKER_POSITION_OFFSET,
-  MARKER_SCALE_OFFSET,
-  type MarkerIdentity,
-  MarkerRecord,
-  OutlinedMarkerRecord,
-  PackedMarkerBuffer,
-  writeMarkerQuaternion
-} from './record-format.js';
+import type { MarkerIdentity, MarkerIdentityInit } from './record-format.js';
+import { markerPose, MARKER_COLOR, OutlinedMarkerRecord, PackedMarkerBuffer } from './record-format.js';
 
-interface CenteredPrimitiveInit {
+interface CenteredPrimitiveInit extends MarkerIdentityInit {
   readonly color?: SceneColor;
-  readonly featureId?: number;
   readonly orientation?: Readonly<Quaternion>;
   readonly position?: Readonly<Vec3>;
   readonly size?: Readonly<Vec3>;
 }
 
 interface CenteredPrimitive extends MarkerIdentity {
-  readonly orientation: MutableQuaternion;
-  readonly position: MutableVector3;
-  readonly size: MutableVector3;
+  readonly orientation: records.MutableQuaternion;
+  readonly position: records.MutableVector3;
+  readonly size: records.MutableVector3;
 }
 
 export interface CubeInit extends CenteredPrimitiveInit {
@@ -52,17 +35,16 @@ export interface Cube extends CenteredPrimitive {
   set outlineColor(value: SceneColor);
 }
 
-export interface ArrowInit {
+export interface ArrowInit extends MarkerIdentityInit {
   readonly color?: SceneColor;
-  readonly featureId?: number;
   readonly origin?: Readonly<Vec3>;
   readonly shaftDiameter?: number;
   readonly vector?: Readonly<Vec3>;
 }
 
 export interface Arrow extends MarkerIdentity {
-  readonly origin: MutableVector3;
-  readonly vector: MutableVector3;
+  readonly origin: records.MutableVector3;
+  readonly vector: records.MutableVector3;
   get shaftDiameter(): number;
   set shaftDiameter(value: number);
 }
@@ -85,10 +67,10 @@ export type Sphere = CenteredPrimitive;
 
 /** Fixed-capacity semantic arrow records packed into the marker layout. */
 export class ArrowBuffer extends PackedMarkerBuffer<ArrowInit, Arrow> {
-  constructor(options: RecordBufferOptions<ArrowInit>) {
+  constructor(options: records.RecordBufferOptions<ArrowInit>) {
     super(options, {
       defaultInit: () => ({}),
-      handle: ArrowRecord,
+      createHandle: record => new ArrowRecord(record),
       kind: 'arrow',
       writeRecord: writeArrowRecord
     });
@@ -97,10 +79,10 @@ export class ArrowBuffer extends PackedMarkerBuffer<ArrowInit, Arrow> {
 
 /** Fixed-capacity semantic cube records packed into the marker layout. */
 export class CubeBuffer extends PackedMarkerBuffer<CubeInit, Cube> {
-  constructor(options: RecordBufferOptions<CubeInit>) {
+  constructor(options: records.RecordBufferOptions<CubeInit>) {
     super(options, {
       defaultInit: () => ({}),
-      handle: CubeRecord,
+      createHandle: record => Object.assign(new OutlinedMarkerRecord(record), centeredFields(record)),
       kind: 'cube',
       writeRecord: writeCubeRecord
     });
@@ -109,93 +91,72 @@ export class CubeBuffer extends PackedMarkerBuffer<CubeInit, Cube> {
 
 /** Fixed-capacity semantic cone records packed into the marker layout. */
 export class ConeBuffer extends PackedMarkerBuffer<ConeInit, Cone> {
-  constructor(options: RecordBufferOptions<ConeInit>) {
+  constructor(options: records.RecordBufferOptions<ConeInit>) {
     super(options, { ...CENTERED_RECORD, kind: 'cone' });
   }
 }
 
 /** Fixed-capacity semantic cylinder records packed into the marker layout. */
 export class CylinderBuffer extends PackedMarkerBuffer<CylinderInit, Cylinder> {
-  constructor(options: RecordBufferOptions<CylinderInit>) {
+  constructor(options: records.RecordBufferOptions<CylinderInit>) {
     super(options, { ...CENTERED_RECORD, kind: 'cylinder' });
   }
 }
 
 /** Fixed-capacity semantic pyramid records packed into the marker layout. */
 export class PyramidBuffer extends PackedMarkerBuffer<PyramidInit, Pyramid> {
-  constructor(options: RecordBufferOptions<PyramidInit>) {
+  constructor(options: records.RecordBufferOptions<PyramidInit>) {
     super(options, { ...CENTERED_RECORD, kind: 'pyramid' });
   }
 }
 
 /** Fixed-capacity semantic sphere records packed into the marker layout. */
 export class SphereBuffer extends PackedMarkerBuffer<SphereInit, Sphere> {
-  constructor(options: RecordBufferOptions<SphereInit>) {
+  constructor(options: records.RecordBufferOptions<SphereInit>) {
     super(options, { ...CENTERED_RECORD, kind: 'sphere' });
   }
 }
 
-class CenteredRecord extends MarkerRecord implements CenteredPrimitive {
-  readonly orientation: MutableQuaternion;
-  readonly position: MutableVector3;
-  readonly size: MutableVector3;
-
-  constructor(options: RecordHandleOptions) {
-    super(options);
-    this.position = createMarkerVectorView(options, MARKER_POSITION_OFFSET);
-    this.orientation = createMarkerOrientationView(options);
-    this.size = createMarkerVectorView(options, MARKER_SCALE_OFFSET, assertDimensions);
-  }
+function centeredFields(record: records.RecordHandleOptions) {
+  return { ...markerPose(record), size: new MutableVector3View(record, markerOffset.scale, assertDimensions) };
 }
 
 const CENTERED_RECORD = {
   defaultInit: () => ({}),
-  handle: CenteredRecord,
+  createHandle: (record: records.RecordHandleOptions) =>
+    Object.assign(new FeatureRecord(record, MARKER_COLOR), centeredFields(record)),
   writeRecord: writeCenteredRecord
 };
 
-class CubeRecord extends OutlinedMarkerRecord implements Cube {
-  readonly orientation: MutableQuaternion;
-  readonly position: MutableVector3;
-  readonly size: MutableVector3;
+class ArrowRecord extends FeatureRecord<RGBA> implements Arrow {
+  readonly origin: records.MutableVector3;
+  readonly vector: records.MutableVector3;
+  readonly #record: records.RecordHandleOptions;
 
-  constructor(options: RecordHandleOptions) {
-    super(options);
-    this.position = createMarkerVectorView(options, MARKER_POSITION_OFFSET);
-    this.orientation = createMarkerOrientationView(options);
-    this.size = createMarkerVectorView(options, MARKER_SCALE_OFFSET, assertDimensions);
-  }
-}
-
-class ArrowRecord extends MarkerRecord implements Arrow {
-  readonly origin: MutableVector3;
-  readonly vector: MutableVector3;
-  readonly #record: RecordHandleOptions;
-
-  constructor(options: RecordHandleOptions) {
-    super(options);
+  constructor(options: records.RecordHandleOptions) {
+    super(options, MARKER_COLOR);
     this.#record = options;
-    this.origin = createMarkerVectorView(options, MARKER_POSITION_OFFSET);
+    this.origin = new MutableVector3View(options, markerOffset.position);
     this.vector = new ArrowVectorView(options);
   }
 
   get shaftDiameter(): number {
-    return this.#record.view.getFloat32(this.#record.index * MARKER.stride + MARKER_SCALE_OFFSET, true);
+    return this.#record.view.getFloat32(this.#record.offset + markerOffset.scale, true);
   }
 
   set shaftDiameter(value: number) {
     assertNonnegative(value, 'Arrow shaft diameter');
-    const offset = this.#record.index * MARKER.stride + MARKER_SCALE_OFFSET;
+    const offset = this.#record.offset + markerOffset.scale;
     this.#record.view.setFloat32(offset, value, true);
     this.#record.view.setFloat32(offset + 4, value, true);
     this.#record.notifyMutation();
   }
 }
 
-class ArrowVectorView implements MutableVector3 {
-  readonly #record: RecordHandleOptions;
+class ArrowVectorView implements records.MutableVector3 {
+  readonly #record: records.RecordHandleOptions;
 
-  constructor(options: RecordHandleOptions) {
+  constructor(options: records.RecordHandleOptions) {
     this.#record = options;
   }
 
@@ -221,23 +182,23 @@ class ArrowVectorView implements MutableVector3 {
     this.set(x, y, value);
   }
   set(x: number, y: number, z: number): this {
-    writeArrowDirection(this.#record.view, this.#record.index * MARKER.stride, [x, y, z]);
+    writeArrowDirection(this.#record.view, this.#record.offset, [x, y, z]);
     this.#record.notifyMutation();
     return this;
   }
   toArray(): Vec3 {
-    return readArrowVector(this.#record.view, this.#record.index * MARKER.stride);
+    return readArrowVector(this.#record.view, this.#record.offset);
   }
 }
 
-function writeCenteredRecord(bytes: Uint8Array, index: number, init: CenteredPrimitiveInit): void {
+function writeCenteredRecord(view: DataView, offset: number, init: CenteredPrimitiveInit): void {
   assertRecord(init);
   const position = copyVec3(init.position ?? [0, 0, 0]);
   const orientation = normalizeQuaternion(copyQuaternion(init.orientation ?? [0, 0, 0, 1]));
   const size = copyVec3(init.size ?? [1, 1, 1]);
   position.forEach(assertFinite);
   assertDimensions(size);
-  writeMarker(bytes, index, {
+  encodeMarker(view, offset, {
     color: resolveSceneColor(init.color ?? [1, 1, 1, 1]),
     orientation,
     position,
@@ -245,15 +206,14 @@ function writeCenteredRecord(bytes: Uint8Array, index: number, init: CenteredPri
   });
 }
 
-function writeCubeRecord(bytes: Uint8Array, index: number, init: CubeInit): void {
-  writeCenteredRecord(bytes, index, init);
+function writeCubeRecord(view: DataView, offset: number, init: CubeInit): void {
+  writeCenteredRecord(view, offset, init);
   const outline = init.outlineColor ?? null;
   if (outline === null) return;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  writePackedColor(view, index * MARKER.stride + MARKER_OUTLINE_COLOR_OFFSET, outline);
+  writePackedColor(view, offset + markerOffset['outline-color'], outline);
 }
 
-function writeArrowRecord(bytes: Uint8Array, index: number, init: ArrowInit): void {
+function writeArrowRecord(view: DataView, offset: number, init: ArrowInit): void {
   assertRecord(init);
   const origin = copyVec3(init.origin ?? [0, 0, 0]);
   const vector = copyVec3(init.vector ?? [0, 0, 1]);
@@ -262,7 +222,7 @@ function writeArrowRecord(bytes: Uint8Array, index: number, init: ArrowInit): vo
   vector.forEach(assertFinite);
   assertNonnegative(shaftDiameter, 'Arrow shaft diameter');
   const length = Math.hypot(...vector);
-  writeMarker(bytes, index, {
+  encodeMarker(view, offset, {
     color: resolveSceneColor(init.color ?? [1, 1, 1, 1]),
     orientation: arrowOrientation(vector, length),
     position: origin,
@@ -273,8 +233,8 @@ function writeArrowRecord(bytes: Uint8Array, index: number, init: ArrowInit): vo
 function writeArrowDirection(view: DataView, recordOffset: number, vector: Readonly<Vec3>): void {
   vector.forEach(assertFinite);
   const length = Math.hypot(...vector);
-  writeMarkerQuaternion(view, recordOffset + MARKER_ORIENTATION_OFFSET, arrowOrientation(vector, length));
-  view.setFloat32(recordOffset + MARKER_SCALE_OFFSET + 8, length, true);
+  writeMarkerQuaternion(view, recordOffset + markerOffset.orientation, arrowOrientation(vector, length));
+  view.setFloat32(recordOffset + markerOffset.scale + 8, length, true);
 }
 
 function arrowOrientation(vector: Readonly<Vec3>, length: number): Quaternion {
@@ -287,11 +247,11 @@ function arrowOrientation(vector: Readonly<Vec3>, length: number): Quaternion {
 }
 
 function readArrowVector(view: DataView, recordOffset: number): Vec3 {
-  const x = view.getFloat32(recordOffset + MARKER_ORIENTATION_OFFSET, true);
-  const y = view.getFloat32(recordOffset + MARKER_ORIENTATION_OFFSET + 4, true);
-  const z = view.getFloat32(recordOffset + MARKER_ORIENTATION_OFFSET + 8, true);
-  const w = view.getFloat32(recordOffset + MARKER_ORIENTATION_OFFSET + 12, true);
-  const length = view.getFloat32(recordOffset + MARKER_SCALE_OFFSET + 8, true);
+  const x = view.getFloat32(recordOffset + markerOffset.orientation, true);
+  const y = view.getFloat32(recordOffset + markerOffset.orientation + 4, true);
+  const z = view.getFloat32(recordOffset + markerOffset.orientation + 8, true);
+  const w = view.getFloat32(recordOffset + markerOffset.orientation + 12, true);
+  const length = view.getFloat32(recordOffset + markerOffset.scale + 8, true);
   return [2 * (x * z + w * y) * length, 2 * (y * z - w * x) * length, (1 - 2 * (x * x + y * y)) * length];
 }
 

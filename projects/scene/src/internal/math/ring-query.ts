@@ -4,9 +4,9 @@
 import { readInBounds } from '../structures/dense-array.js';
 import { RectangleIndex, type RectangleBounds } from '../structures/rectangle-index.js';
 import {
+  classifyPointAgainstEdge,
   classifyPointInRing,
   type Point2,
-  pointOnSegment,
   pointInPolygon,
   ringsIntersect,
   ringSelfIntersects,
@@ -26,6 +26,16 @@ export function segmentBounds(start: Point2, end: Point2): RectangleBounds {
   ];
 }
 
+/** Builds an index only for rings long enough to amortize rectangle queries. */
+export function indexRingBoundary(ring: readonly Point2[], kind: 'points' | 'edges'): RectangleIndex | undefined {
+  if (ring.length < RING_INDEX_THRESHOLD) return undefined;
+  return new RectangleIndex(
+    ring.map((start, index) =>
+      segmentBounds(start, kind === 'points' ? start : readInBounds(ring, (index + 1) % ring.length))
+    )
+  );
+}
+
 /**
  * Repeated queries against an immutable ring. Bounds select candidates; the geometry
  * predicates keep exact JavaScript arithmetic, boundary rules, and winding behavior.
@@ -35,12 +45,7 @@ export class RingQuery {
   readonly #edges: RectangleIndex | undefined;
 
   constructor(readonly ring: readonly Point2[]) {
-    this.#edges =
-      ring.length < RING_INDEX_THRESHOLD
-        ? undefined
-        : new RectangleIndex(
-            ring.map((start, index) => segmentBounds(start, readInBounds(ring, (index + 1) % ring.length)))
-          );
+    this.#edges = indexRingBoundary(ring, 'edges');
   }
 
   classify(point: Point2): 'inside' | 'outside' | 'boundary' {
@@ -50,58 +55,35 @@ export class RingQuery {
     const boundary = this.#edges.some(-Infinity, point[1], Infinity, point[1], index => {
       const start = readInBounds(this.ring, index);
       const end = readInBounds(this.ring, (index + 1) % this.ring.length);
-      if (pointOnSegment(point, start, end)) return true;
-      if (start[1] > point[1] !== end[1] > point[1]) {
-        const x = start[0] + ((point[1] - start[1]) * (end[0] - start[0])) / (end[1] - start[1]);
-        if (x > point[0]) crossings += 1;
-      }
-      return false;
+      const relation = classifyPointAgainstEdge(point, start, end);
+      if (relation === 'crossing') crossings += 1;
+      return relation === 'boundary';
     });
     return boundary ? 'boundary' : crossings % 2 === 1 ? 'inside' : 'outside';
   }
 
   selfIntersects(): boolean {
-    if (!this.#edges) return ringSelfIntersects(this.ring);
-    for (let first = 0; first < this.ring.length - 2; first += 1) {
-      const start = readInBounds(this.ring, first);
-      const end = readInBounds(this.ring, first + 1);
-      if (
-        this.#edges.some(
-          ...segmentBounds(start, end),
-          second =>
-            second >= first + 2 &&
-            (first !== 0 || second !== this.ring.length - 1) &&
-            segmentsIntersect(
-              start,
-              end,
-              readInBounds(this.ring, second),
-              readInBounds(this.ring, (second + 1) % this.ring.length)
-            )
-        )
-      )
-        return true;
-    }
-    return false;
+    return this.#edges ? this.#intersects(undefined, this.#edges) : ringSelfIntersects(this.ring);
   }
 
   intersects(other: RingQuery): boolean {
-    const indexed = this.#edges ? this : other;
-    const indexedEdges = indexed.#edges;
-    if (!indexedEdges) return ringsIntersect(this.ring, other.ring);
-    const scanned = indexed === this ? other : this;
-    for (let index = 0; index < scanned.ring.length; index += 1) {
-      const start = readInBounds(scanned.ring, index);
-      const end = readInBounds(scanned.ring, (index + 1) % scanned.ring.length);
-      if (
-        indexedEdges.some(...segmentBounds(start, end), candidate => {
-          const indexedStart = readInBounds(indexed.ring, candidate);
-          const indexedEnd = readInBounds(indexed.ring, (candidate + 1) % indexed.ring.length);
-          return indexed === this
-            ? segmentsIntersect(indexedStart, indexedEnd, start, end)
-            : segmentsIntersect(start, end, indexedStart, indexedEnd);
-        })
-      )
-        return true;
+    if (this.#edges) return this.#intersects(other, this.#edges);
+    return other.#edges ? other.#intersects(this, other.#edges) : ringsIntersect(this.ring, other.ring);
+  }
+
+  #intersects(other: RingQuery | undefined, edges: RectangleIndex): boolean {
+    const ring = other?.ring ?? this.ring;
+    const limit = other ? ring.length : ring.length - 2;
+    for (let index = 0; index < limit; index++) {
+      const start = readInBounds(ring, index);
+      const end = readInBounds(ring, (index + 1) % ring.length);
+      const hit = edges.some(...segmentBounds(start, end), candidate => {
+        if (!other && (candidate < index + 2 || (index === 0 && candidate === this.ring.length - 1))) return false;
+        const first = readInBounds(this.ring, candidate);
+        const second = readInBounds(this.ring, (candidate + 1) % this.ring.length);
+        return segmentsIntersect(first, second, start, end);
+      });
+      if (hit) return true;
     }
     return false;
   }

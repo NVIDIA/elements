@@ -63,9 +63,9 @@ describe('marker instance buffer', () => {
     buffer.replace(source);
     expect(buffer.getUploadBytes()).toBe(initialUpload);
     expect(new DataView(required(initialUpload, 'Expected initial upload bytes.').buffer).getFloat32(0, true)).toBe(4);
-    expect(buffer.hasPartialFaceAlpha(1)).toBe(true);
-    expect(buffer.hasPartialOutlineAlpha(1)).toBe(true);
-    expect(buffer.hasVisibleOutlineAlpha(1)).toBe(true);
+    expect(buffer.getAlphaStatus(1).partialFace).toBe(true);
+    expect(buffer.getAlphaStatus(1).partialOutline).toBe(true);
+    expect(buffer.getAlphaStatus(1).visibleOutline).toBe(true);
 
     const largerSource = new Uint8Array(MARKER.stride * 2);
     writeMarker(largerSource, 0, { position: [7, 8, 9] });
@@ -91,15 +91,15 @@ describe('marker instance buffer', () => {
 
     buffer.replace(opaque);
     buffer.replace(transparent);
-    expect(buffer.hasOpaqueFaceAlpha(count)).toBe(false);
-    expect(buffer.hasPartialFaceAlpha(count)).toBe(true);
-    expect(buffer.hasPartialOutlineAlpha(count)).toBe(true);
-    expect(buffer.hasVisibleOutlineAlpha(count)).toBe(true);
+    expect(buffer.getAlphaStatus(count).opaqueFace).toBe(false);
+    expect(buffer.getAlphaStatus(count).partialFace).toBe(true);
+    expect(buffer.getAlphaStatus(count).partialOutline).toBe(true);
+    expect(buffer.getAlphaStatus(count).visibleOutline).toBe(true);
 
     buffer.replace(opaque);
-    expect(buffer.hasOpaqueFaceAlpha(count)).toBe(true);
-    expect(buffer.hasPartialFaceAlpha(count)).toBe(false);
-    expect(buffer.hasVisibleOutlineAlpha(count)).toBe(false);
+    expect(buffer.getAlphaStatus(count).opaqueFace).toBe(true);
+    expect(buffer.getAlphaStatus(count).partialFace).toBe(false);
+    expect(buffer.getAlphaStatus(count).visibleOutline).toBe(false);
   });
 
   it('should reject non-finite quaternion components', () => {
@@ -154,8 +154,8 @@ describe('marker instance buffer', () => {
     buffer.commit();
 
     expect(buffer.ready).toBe(true);
-    expect(buffer.hasOpaqueFaceAlpha(2)).toBe(true);
-    expect(buffer.hasPartialFaceAlpha(2)).toBe(true);
+    expect(buffer.getAlphaStatus(2).opaqueFace).toBe(true);
+    expect(buffer.getAlphaStatus(2).partialFace).toBe(true);
     expect(buffer.getBounds(2)).toMatchObject({ maximumX: 6 + UNIT_CUBE_RADIUS, minimumX: -4 - Math.sqrt(3) });
     expect(
       new DataView(buffer.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(MARKER.stride + 24, true)
@@ -179,11 +179,11 @@ describe('marker instance buffer', () => {
     sibling.replacePrepared(source, prepared);
     for (const index of [255, 256, 257]) writeMarker(source, index, { position: [0, 0, 0] });
     buffer.commit(255, 3);
-    expect(buffer.hasPartialFaceAlpha(count)).toBe(false);
-    expect(buffer.hasVisibleOutlineAlpha(count)).toBe(false);
-    expect(sibling.hasPartialFaceAlpha(255)).toBe(false);
-    expect(sibling.hasPartialFaceAlpha(256)).toBe(true);
-    expect(sibling.hasOpaqueOutlineAlpha(258)).toBe(true);
+    expect(buffer.getAlphaStatus(count).partialFace).toBe(false);
+    expect(buffer.getAlphaStatus(count).visibleOutline).toBe(false);
+    expect(sibling.getAlphaStatus(255).partialFace).toBe(false);
+    expect(sibling.getAlphaStatus(256).partialFace).toBe(true);
+    expect(sibling.getAlphaStatus(258).opaqueOutline).toBe(true);
 
     for (let index = 0; index < count; index += 1) {
       writeMarker(source, index, {
@@ -194,11 +194,11 @@ describe('marker instance buffer', () => {
     }
     buffer.commit();
     expect(buffer.ready).toBe(true);
-    expect(buffer.hasOpaqueFaceAlpha(count)).toBe(false);
-    expect(buffer.hasOpaqueOutlineAlpha(count)).toBe(false);
-    expect(buffer.hasPartialFaceAlpha(count)).toBe(true);
-    expect(buffer.hasPartialOutlineAlpha(count)).toBe(true);
-    expect(sibling.hasPartialOutlineAlpha(count)).toBe(false);
+    expect(buffer.getAlphaStatus(count).opaqueFace).toBe(false);
+    expect(buffer.getAlphaStatus(count).opaqueOutline).toBe(false);
+    expect(buffer.getAlphaStatus(count).partialFace).toBe(true);
+    expect(buffer.getAlphaStatus(count).partialOutline).toBe(true);
+    expect(sibling.getAlphaStatus(count).partialOutline).toBe(false);
     expect(buffer.getBounds(count)).toMatchObject({ minimumX: -UNIT_CUBE_RADIUS, maximumX: UNIT_CUBE_RADIUS });
     expect(buffer.takeUploadRanges()).toEqual([{ offset: 0, size: source.byteLength }]);
   });
@@ -243,7 +243,7 @@ describe('marker instance buffer', () => {
         maximumX: 9 + UNIT_CUBE_RADIUS,
         minimumX: -4 - UNIT_CUBE_RADIUS
       });
-      expect(buffer.hasPartialFaceAlpha(count)).toBe(true);
+      expect(buffer.getAlphaStatus(count).partialFace).toBe(true);
       expect(buffer.takeUploadRanges()).toEqual(
         ranges.map(range => ({ offset: range.start * MARKER.stride, size: range.count * MARKER.stride }))
       );

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { notifyOwningScene } from '../composition/scene/notifications.js';
-import { FEATURE_ID_INACTIVE, FEATURE_ID_MAP_INVALID } from '../diagnostics/errors.js';
-import { diagnosticReporterService } from '../diagnostics/reporter.service.js';
+import { reportWarning } from '../diagnostics/reporter.service.js';
+import { bindSceneAccessor, type ScenePropertyHost } from '../dom/bind-accessor.js';
 import {
   assertSceneFeatureId,
   getSceneFeatureId,
@@ -12,13 +12,9 @@ import {
   setSceneFeatureIds
 } from './feature-ids.js';
 
-interface FeatureIdElement extends HTMLElement {
-  requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
-}
-
 const INVALID_FEATURE_ID = Symbol('invalid-feature-id');
 
-export const sceneFeatureIdConverter = {
+const converter = {
   fromAttribute(value: string | null): number | undefined {
     if (value === null) return undefined;
     const source = value.trim();
@@ -27,24 +23,20 @@ export const sceneFeatureIdConverter = {
   }
 };
 
-export function registerElementFeatureId(element: FeatureIdElement): void {
-  registerSceneFeatureIdSource(element, 1);
-}
-
 export function getElementFeatureId(element: object): number | undefined {
   return getSceneFeatureId(element, 0);
 }
 
-export function setElementFeatureId(element: FeatureIdElement, value: number | undefined): void {
+export function setElementFeatureId(element: ScenePropertyHost, value: number | undefined): void {
   const previous = getSceneFeatureId(element, 0);
   const invalidAttribute = (value as unknown) === INVALID_FEATURE_ID;
   if (!invalidAttribute && value !== undefined) assertSceneFeatureId(value);
   const next = invalidAttribute ? undefined : value;
-  diagnosticReporterService.update(element, FEATURE_ID_MAP_INVALID, {
-    active: invalidAttribute,
-    message: 'Feature ID attributes must contain an unsigned 32-bit integer.',
-    severity: 'warning'
-  });
+  reportWarning(
+    element,
+    'feature-id-map-invalid',
+    invalidAttribute && 'Feature ID attributes must contain an unsigned 32-bit integer.'
+  );
   if (next === previous) return;
   setSceneFeatureIds(element, next ?? null);
   publishSceneFeatureIds(element);
@@ -53,9 +45,15 @@ export function setElementFeatureId(element: FeatureIdElement, value: number | u
 }
 
 export function updateElementFeatureIdInactive(element: HTMLElement, inactive: boolean): void {
-  diagnosticReporterService.update(element, FEATURE_ID_INACTIVE, {
-    active: inactive,
-    message: 'The feature ID is inactive while source records define the pick targets.',
-    severity: 'warning'
-  });
+  reportWarning(
+    element,
+    'feature-id-inactive',
+    inactive && 'The feature ID is inactive while source records define the pick targets.'
+  );
 }
+
+export const featureId = {
+  converter,
+  register: (element: ScenePropertyHost) => registerSceneFeatureIdSource(element, 1),
+  accessor: bindSceneAccessor<'featureId', number | undefined>(getElementFeatureId, setElementFeatureId)
+};

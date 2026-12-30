@@ -20,11 +20,8 @@ export function registerSceneRenderNotifications(
 
 /** Wakes the closest owning Scene after an internal state version changes. */
 export function notifyOwningScene(element: HTMLElement, kind: SceneNotificationKind = 'render'): void {
-  const scene = closestOwningScene(element);
-  if (scene) renderCallbacks.get(scene)?.(element, kind);
-}
-
-function closestOwningScene(element: HTMLElement): HTMLElement | null {
   // Lit SSR element shims omit DOM traversal APIs during construction.
-  return typeof element.closest === 'function' ? element.closest<HTMLElement>('nve-scene') : null;
+  if (typeof element.closest !== 'function') return;
+  const scene = element.closest<HTMLElement>('nve-scene');
+  if (scene) renderCallbacks.get(scene)?.(element, kind);
 }

@@ -16,15 +16,28 @@ struct SceneUniforms {
 }
 `;
 
-export const MARKER_WGSL = storageLoader(MARKER, 'marker', 'marker');
-export const STREAM_WGSL = storageLoader(POINT, 'stream', 'stream_vertex');
-export const LINE_WGSL = storageLoader(LINE_VERTEX, 'line', 'line_vertex');
+export const MARKER_WGSL = createStorageLoader(MARKER, 'marker');
+export const STREAM_WGSL = createStorageLoader(POINT, 'stream_vertex', { storage: 'stream' });
+export const LINE_WGSL = createStorageLoader(LINE_VERTEX, 'line_vertex', { storage: 'line' });
 
 /** Derive both the unpacked vertex type and byte addressing from the CPU layout. */
-function storageLoader(layout: LayoutDescriptor, storage: string, record: string): string {
+export function createStorageLoader(
+  layout: LayoutDescriptor,
+  record: string,
+  {
+    storage = record,
+    group = 1,
+    binding = 0
+  }: {
+    readonly storage?: string;
+    readonly group?: number;
+    readonly binding?: number;
+  } = {}
+): string {
   const struct = 'Nve' + record.replace(/(^|_)([a-z])/g, (_, _separator, letter: string) => letter.toUpperCase());
   const words = `nve_${storage}_words`;
-  const fields = Object.entries(layout.fields).map(([name, field]) => {
+  const entries = Object.entries(layout.fields);
+  const fields = entries.map(([name, field]) => {
     const property = name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
     const { type, load } = unpackField(field, words);
     return { declaration: `${property}: ${type},`, load };
@@ -34,8 +47,8 @@ struct ${struct} {
   ${fields.map(field => field.declaration).join('\n  ')}
 }
 
-@group(1) @binding(0) var<storage, read> ${words}: array<u32>;
-${UNPACK_RGBA8_WGSL}
+@group(${group}) @binding(${binding}) var<storage, read> ${words}: array<u32>;
+${entries.some(([, field]) => field.type === 'unorm8x4') ? UNPACK_RGBA8_WGSL : ''}
 fn nve_load_${record}(i: u32) -> ${struct} {
   let base = i * ${layout.stride / 4}u;
   return ${struct}(${fields.map(field => field.load).join(', ')});

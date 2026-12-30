@@ -5,7 +5,7 @@ import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { required } from '@internals/testing';
 import { cloudSizes } from '../../test/fixtures/playback/cloud-sizes.ts';
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { PointBuffer, ScenePoints } from './index.js';
 import './define.js';
 
@@ -26,7 +26,7 @@ describe(ScenePoints.metadata.tag, () => {
           rgba: colors.subarray(0, count * 4)
         }));
         layer.publishPlanar(positions, colors);
-        takeStreamingLayerRenderData(layer);
+        streamingLayers.take(layer);
 
         let index = 0;
         let scan = required(scans[0], 'Expected a nonempty scan sequence.');
@@ -38,7 +38,7 @@ describe(ScenePoints.metadata.tag, () => {
           positions[0] = positions[0] === 1 ? -1 : 1;
         }
         function checkPublication() {
-          const data = takeStreamingLayerRenderData(layer);
+          const data = streamingLayers.take(layer);
           if (!data.planar || data.count !== scan.count || !data.uploadRanges.length) {
             throw new Error('Expected a new planar snapshot for the active point count.');
           }

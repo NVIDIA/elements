@@ -5,8 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
-import { HEIGHTFIELD_GRID, LAYER_CHILD } from '../internal/diagnostics/errors.js';
-import { takeHeightfieldLayerRenderData } from '../internal/layers/heightfield/layer-state.js';
+import { heightfieldLayers } from '../internal/layers/heightfield/layer-state.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneHeightfield } from './heightfield.js';
 import './define.js';
@@ -75,48 +74,48 @@ describe(SceneHeightfield.metadata.tag, () => {
     ];
     heightfield.grid = invalids[0] as never;
     heightfield.grid = invalids[0] as never;
-    expect(errors.filter(error => error.detail.code === HEIGHTFIELD_GRID)).toHaveLength(1);
+    expect(errors.filter(error => error.detail.code === 'heightfield-grid')).toHaveLength(1);
     heightfield.grid = validGrid();
     for (const grid of invalids) {
       heightfield.grid = grid as never;
-      expect(takeHeightfieldLayerRenderData(heightfield).ready).toBe(false);
+      expect(heightfieldLayers.take(heightfield).ready).toBe(false);
       heightfield.grid = validGrid();
-      expect(takeHeightfieldLayerRenderData(heightfield).ready).toBe(true);
+      expect(heightfieldLayers.take(heightfield).ready).toBe(true);
     }
     heightfield.grid = validGrid({ spacing: 0 });
-    expect(errors.filter(error => error.detail.code === HEIGHTFIELD_GRID)).toHaveLength(invalids.length + 2);
+    expect(errors.filter(error => error.detail.code === 'heightfield-grid')).toHaveLength(invalids.length + 2);
     const error = errors[0];
     if (!error) throw new Error('Expected a heightfield-grid error.');
     expect(error).toMatchObject({ bubbles: true, cancelable: false, composed: true });
-    expect(error.detail).toMatchObject({ code: HEIGHTFIELD_GRID, element: heightfield, severity: 'error' });
+    expect(error.detail).toMatchObject({ code: 'heightfield-grid', element: heightfield, severity: 'error' });
   });
 
   it('observes same-reference reassignment only after snapshot and retains topology', () => {
     const heightfield = new SceneHeightfield();
     const grid = validGrid();
     heightfield.grid = grid;
-    const topologyVersion = takeHeightfieldLayerRenderData(heightfield).topologyVersion;
-    const version = takeHeightfieldLayerRenderData(heightfield).version;
+    const topologyVersion = heightfieldLayers.take(heightfield).topologyVersion;
+    const version = heightfieldLayers.take(heightfield).version;
     grid.heights[0] = 7;
     expect(heightfield.heightAt(0, 0)).toBe(0);
     heightfield.grid = grid;
     expect(heightfield.heightAt(0, 0)).toBe(7);
-    expect(takeHeightfieldLayerRenderData(heightfield).topologyVersion).toBe(topologyVersion);
-    expect(takeHeightfieldLayerRenderData(heightfield).version).toBeGreaterThan(version);
+    expect(heightfieldLayers.take(heightfield).topologyVersion).toBe(topologyVersion);
+    expect(heightfieldLayers.take(heightfield).version).toBeGreaterThan(version);
     heightfield.grid = validGrid({ spacing: 2 });
-    expect(takeHeightfieldLayerRenderData(heightfield).topologyVersion).toBeGreaterThan(topologyVersion);
+    expect(heightfieldLayers.take(heightfield).topologyVersion).toBeGreaterThan(topologyVersion);
   });
 
   it('multiplies parsed base color with samples and treats alpha as transparent', () => {
     const heightfield = new SceneHeightfield();
     heightfield.color = '#123456';
-    const version = takeHeightfieldLayerRenderData(heightfield).version;
+    const version = heightfieldLayers.take(heightfield).version;
     heightfield.color = '#123456';
-    expect(takeHeightfieldLayerRenderData(heightfield).version).toBe(version);
+    expect(heightfieldLayers.take(heightfield).version).toBe(version);
     heightfield.grid = validGrid({
       colors: new Uint8Array([255, 255, 255, 128, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255])
     });
-    expect(takeHeightfieldLayerRenderData(heightfield)).toMatchObject({
+    expect(heightfieldLayers.take(heightfield)).toMatchObject({
       color: [0x12 / 255, 0x34 / 255, 0x56 / 255, 1],
       transparent: true
     });
@@ -128,20 +127,20 @@ describe(SceneHeightfield.metadata.tag, () => {
     const colors = new Uint8Array(heights.length * 4).fill(255);
     terrain.grid = { columns: 91, rows: 39, spacing: 1, heights, colors };
     await terrain.loadComplete;
-    const initial = takeHeightfieldLayerRenderData(terrain);
+    const initial = heightfieldLayers.take(terrain);
     heights[0] = 7;
     colors[3] = 64;
     terrain.publish();
     heights[0] = 9;
     colors[3] = 255;
     expect(terrain.surfaceHeightAt(0, 0)).toBe(7);
-    const edited = takeHeightfieldLayerRenderData(terrain);
+    const edited = heightfieldLayers.take(terrain);
     expect(edited.topologyVersion).toBe(initial.topologyVersion);
     expect(edited.transparent).toBe(true);
     expect(edited.heightfield?.colors?.[3]).toBe(64);
     terrain.publish();
     expect(terrain.heightAt(0, 0)).toBe(9);
-    expect(takeHeightfieldLayerRenderData(terrain).transparent).toBe(false);
+    expect(heightfieldLayers.take(terrain).transparent).toBe(false);
   });
 
   it('updates only selected samples, colors, bounds and neighboring surface queries', () => {
@@ -165,11 +164,11 @@ describe(SceneHeightfield.metadata.tag, () => {
     expect(terrain.normalAt(11, 21)?.[2]).toBeLessThan(1);
     expect(terrain.drapeToSurface(new Float32Array([14, 24, 0]))[2]).toBe(8);
     expect(bounds()?.maximum[2]).toBe(8);
-    expect(takeHeightfieldLayerRenderData(terrain).transparent).toBe(true);
+    expect(heightfieldLayers.take(terrain).transparent).toBe(true);
     colors[43] = 255;
     heights.fill(-1);
     terrain.publish(region);
-    expect(takeHeightfieldLayerRenderData(terrain).transparent).toBe(false);
+    expect(heightfieldLayers.take(terrain).transparent).toBe(false);
     expect(bounds()?.minimum[2]).toBe(-1);
     expect(bounds()?.maximum[2]).toBe(0);
   });
@@ -180,7 +179,7 @@ describe(SceneHeightfield.metadata.tag, () => {
     const colors = new Uint8Array(16).fill(255);
     const grid = validGrid({ colors });
     terrain.grid = grid;
-    const before = takeHeightfieldLayerRenderData(terrain);
+    const before = heightfieldLayers.take(terrain);
     const region = { column: 0, row: 0, width: 1, height: 2 };
     for (const invalid of [{ column: -1 }, { row: 1 }, { width: 0 }, { width: 3 }, { height: 1.5 }]) {
       expect(() => terrain.publish({ ...region, ...invalid })).toThrow(RangeError);
@@ -195,7 +194,7 @@ describe(SceneHeightfield.metadata.tag, () => {
     const pending = terrain.loadComplete;
     expect(() => terrain.publish(region)).toThrow(RangeError);
     expect(terrain.heightAt(0, 0)).toBe(0);
-    expect(takeHeightfieldLayerRenderData(terrain)).toMatchObject({ version: before.version, transparent: false });
+    expect(heightfieldLayers.take(terrain)).toMatchObject({ version: before.version, transparent: false });
     expect(terrain.loadComplete).toBe(pending);
     grid.heights[2] = 1;
     terrain.publish(region);
@@ -254,10 +253,10 @@ describe(SceneHeightfield.metadata.tag, () => {
     heightfield.grid = validGrid();
     heightfield.append(document.createElement('span'));
     await elementIsStable(heightfield);
-    expect(errors.at(-1)).toMatchObject({ code: LAYER_CHILD, element: heightfield, severity: 'error' });
-    expect(takeHeightfieldLayerRenderData(heightfield).ready).toBe(false);
+    expect(errors.at(-1)).toMatchObject({ code: 'layer-child', element: heightfield, severity: 'error' });
+    expect(heightfieldLayers.take(heightfield).ready).toBe(false);
     heightfield.replaceChildren();
     await elementIsStable(heightfield);
-    expect(takeHeightfieldLayerRenderData(heightfield).ready).toBe(true);
+    expect(heightfieldLayers.take(heightfield).ready).toBe(true);
   });
 });

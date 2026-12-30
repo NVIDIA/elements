@@ -127,8 +127,8 @@ export class BoundsAccumulator {
   get bounds(): SceneBounds | null {
     if (!Number.isFinite(this.#minimum[0])) return null;
     return Object.freeze({
-      minimum: Object.freeze([...this.#minimum] as Vec3),
-      maximum: Object.freeze([...this.#maximum] as Vec3)
+      minimum: Object.freeze<Vec3>([...this.#minimum]),
+      maximum: Object.freeze<Vec3>([...this.#maximum])
     });
   }
 }

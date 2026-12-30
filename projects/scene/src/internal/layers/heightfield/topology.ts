@@ -2,12 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assertChunkSize, visitChunks } from '../../algorithms/chunk-traversal.js';
-import {
-  PREPARATION_CHUNK_SIZE,
-  type PreparationContext,
-  runPreparation,
-  runPreparationSync
-} from '../../rendering/preparation.js';
+import { PREPARATION_CHUNK_SIZE, type PreparationContext, runPreparation } from '../../rendering/preparation.js';
 import type { HeightfieldGrid } from './types.js';
 
 type HeightfieldTopology = Pick<HeightfieldGrid, 'columns' | 'rows' | 'spacing'>;
@@ -21,7 +16,10 @@ export function hasSameHeightfieldTopology(
 
 /** Creates the shared row-major, counter-clockwise index topology for a heightfield grid. */
 export function createHeightfieldIndices(rows: number, columns: number): Uint32Array {
-  return runPreparationSync(buildHeightfieldIndices(rows, columns, Number.MAX_SAFE_INTEGER));
+  const cellCount = (rows - 1) * (columns - 1);
+  const indices = new Uint32Array(cellCount * 6);
+  writeHeightfieldCells(indices, columns, 0, cellCount);
+  return indices;
 }
 
 /** Creates heightfield topology in bounded tasks, or returns undefined after cancellation. */
@@ -40,30 +38,23 @@ export function* buildHeightfieldIndices(
   chunkSize = PREPARATION_CHUNK_SIZE
 ): Generator<void, Uint32Array, void> {
   assertChunkSize(chunkSize);
-  const columnCount = columns - 1;
-  const cellCount = (rows - 1) * columnCount;
+  const cellCount = (rows - 1) * (columns - 1);
+  if (cellCount < chunkSize) return createHeightfieldIndices(rows, columns);
   const indices = new Uint32Array(cellCount * 6);
-  // Small grids finish in this step without creating another iterator.
-  if (cellCount < chunkSize) writeHeightfieldCells(indices, columns, 0, cellCount);
-  else yield* visitChunks(cellCount, chunkSize, (start, end) => writeHeightfieldCells(indices, columns, start, end));
+  yield* visitChunks(cellCount, chunkSize, (start, end) => writeHeightfieldCells(indices, columns, start, end));
   return indices;
 }
 
 // eslint-disable-next-line max-params -- @hotpath One range call keeps chunk scheduling outside the per-cell loop.
 function writeHeightfieldCells(indices: Uint32Array, columns: number, start: number, end: number): void {
   const columnCount = columns - 1;
-  const firstRow = Math.floor(start / columnCount);
-  const lastRow = Math.ceil(end / columnCount);
-  let column = start % columnCount;
-  let offset = start * 6;
-  for (let row = firstRow; row < lastRow; row += 1) {
-    const lastColumn = Math.min(columnCount, end - row * columnCount);
-    for (; column < lastColumn; column += 1) {
+  visitGridRows(columnCount, { start, end }, (row, first, last) => {
+    let offset = (row * columnCount + first) * 6;
+    for (let column = first; column < last; column++) {
       writeHeightfieldCell(indices, offset, columns, row * columns + column);
       offset += 6;
     }
-    column = 0;
-  }
+  });
 }
 
 // eslint-disable-next-line max-params -- @hotpath Positional arguments avoid allocating one options object per grid cell.
@@ -77,4 +68,19 @@ function writeHeightfieldCell(indices: Uint32Array, offset: number, columns: num
   indices[offset + 3] = topRight;
   indices[offset + 4] = bottomRight;
   indices[offset + 5] = bottomLeft;
+}
+
+export type GridRowWriter = (row: number, firstColumn: number, endColumn: number) => void;
+
+/** Splits a linear sample range into contiguous spans within rows. */
+export function visitGridRows(
+  columns: number,
+  { start, end }: { readonly start: number; readonly end: number },
+  visit: GridRowWriter
+): void {
+  let first = start % columns;
+  for (let row = Math.floor(start / columns); row < Math.ceil(end / columns); row += 1) {
+    visit(row, first, Math.min(columns, end - row * columns));
+    first = 0;
+  }
 }

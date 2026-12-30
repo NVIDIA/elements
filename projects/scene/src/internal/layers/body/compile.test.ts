@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { requiredAt } from '../../../../test/values.js';
 import { createPrimitiveGeometry, type ScenePrimitiveType } from '../../math/primitive-geometry.js';
 import { normalizeQuaternion, rotateVectorByQuaternion } from '../../math/quaternion.js';
-import { compileShapes, createBodyPrimitiveGeometry, type BodyShape } from './compile.js';
+import { compileShapes, getBodyPrimitiveGeometry, type BodyShape } from './compile.js';
 
 describe(compileShapes.name, () => {
   it('should compile an identity cube from its unit tessellation with opaque white colors', () => {
-    const source = createBodyPrimitiveGeometry('cube');
+    const source = createPrimitiveGeometry('cube');
     const compiled = compileShapes([{ type: 'cube' }]);
 
     expect(compiled.positions).toEqual(deinterleave(source.vertices, 0));
@@ -64,7 +64,7 @@ describe(compileShapes.name, () => {
   it.each<ScenePrimitiveType>(['cube', 'sphere', 'cylinder', 'cone', 'pyramid'])(
     'matches quaternion position and inverse-scale normal references for %s vertices',
     kind => {
-      const source = createBodyPrimitiveGeometry(kind);
+      const source = createPrimitiveGeometry(kind);
       const orientation = normalizeQuaternion([1, -2, 3, 4]);
       const compiled = compileShapes([
         { type: kind, position: [1e6 + 0.125, -0.25, 30], orientation, scale: [-2, 0.125, 5] }
@@ -101,8 +101,8 @@ describe(compileShapes.name, () => {
   );
 
   it('should concatenate shape buffers with deterministic index offsets and colors', () => {
-    const first = createBodyPrimitiveGeometry('cube');
-    const second = createBodyPrimitiveGeometry('pyramid');
+    const first = createPrimitiveGeometry('cube');
+    const second = createPrimitiveGeometry('pyramid');
     const compiled = compileShapes([
       { type: 'cube', color: [1, 0, 0, 1] },
       { type: 'pyramid', position: [2, 0, 0], color: [0, 1, 0, 0.5] }
@@ -203,7 +203,7 @@ describe(compileShapes.name, () => {
       ];
       const retained = compileShapes(shapes);
       const modified = compileShapes(shapes);
-      const tessellation = createBodyPrimitiveGeometry(kind);
+      const tessellation = createPrimitiveGeometry(kind);
       const expected = {
         positions: retained.positions.slice(),
         normals: retained.normals.slice(),
@@ -220,7 +220,7 @@ describe(compileShapes.name, () => {
 
       expect(retained).toEqual(expected);
       expect(compileShapes(shapes)).toEqual(expected);
-      expect(createBodyPrimitiveGeometry(kind)).toEqual(createPrimitiveGeometry(kind));
+      expect(getBodyPrimitiveGeometry(kind)).toEqual(createPrimitiveGeometry(kind));
     }
   );
 });
@@ -230,7 +230,7 @@ describe('body primitive tessellators', () => {
     'should retain the marker bytes for the %s tessellation',
     kind => {
       const marker = createPrimitiveGeometry(kind);
-      const body = createBodyPrimitiveGeometry(kind);
+      const body = getBodyPrimitiveGeometry(kind);
 
       expect(body.triangleCount).toBe(marker.triangleCount);
       expect(body.vertices).toEqual(marker.vertices);

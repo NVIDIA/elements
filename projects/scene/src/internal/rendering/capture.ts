@@ -14,6 +14,29 @@ export function assertSynchronousCapture(length: number, property: 'geometry' | 
   if (length > PREPARATION_CHUNK_SIZE) throw new SynchronousCaptureLimitError(property);
 }
 
+/** Reports invalid input while allowing callers to defer an oversized capture. */
+export function tryCaptureSnapshot<Value>(
+  input: unknown,
+  capture: (input: unknown) => Value,
+  {
+    validate,
+    onLimit = 'defer'
+  }: {
+    readonly validate?: (snapshot: Value) => void;
+    readonly onLimit?: 'defer' | 'invalid';
+  } = {}
+): { readonly snapshot: Value | undefined; readonly invalid: boolean } {
+  let snapshot: Value | undefined;
+  try {
+    snapshot = capture(input);
+    validate?.(snapshot);
+    return { snapshot, invalid: false };
+  } catch (error) {
+    if (onLimit === 'defer' && error instanceof SynchronousCaptureLimitError) throw error;
+    return { snapshot, invalid: true };
+  }
+}
+
 const CAPTURE_COMPLETE = Promise.resolve();
 
 /** Tracks one borrowed input until the caller can atomically publish its private snapshot. */

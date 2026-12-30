@@ -4,35 +4,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { required } from '@internals/testing';
+import { getFieldOffset } from '../../../test/fixtures/playback/scene-fixture.js';
 import { registerSceneRenderNotifications } from '../composition/scene/notifications.js';
 import { resolveSceneFeatureId, takeSceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
-import {
-  publishLabelLayer,
-  registerLabelLayer,
-  setLabelLayerSource,
-  takeLabelLayerRenderData
-} from '../layers/labels/layer-state.js';
+import { publishLabelLayer, registerLabelLayer, labelLayers } from '../layers/labels/layer-state.js';
 import { MarkerBuffer } from '../layers/markers/buffer.js';
-import {
-  publishLayerInstances,
-  registerMarkerLayer,
-  setLayerInstances,
-  takeMarkerLayerRenderData
-} from '../layers/markers/layer-state.js';
+import { markerLayers } from '../layers/markers/layer-state.js';
 import { PointBuffer } from '../layers/points/buffer.js';
-import {
-  publishStreamingLayer,
-  registerStreamingLayer,
-  setStreamingLayerSource,
-  setStreamingLayerCount,
-  takeStreamingLayerRenderData
-} from '../layers/streaming/layer-state.js';
+import { publishStreamingLayer, registerStreamingLayer, streamingLayers } from '../layers/streaming/layer-state.js';
 import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
 import { POINT } from './layouts/built-ins.js';
-import { getFieldOffset } from './layouts/define-layout.js';
 import type { ScenePublishOptions } from './packed-record-source.js';
-import { publishPackedSourceGeneration, resolvePackedSourcePublication } from './packed-source-publication.js';
 
 describe('packed source publication', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -175,7 +158,7 @@ describe('packed source publication', () => {
 
   it('publishes a uniformly opaque cloud without per-record index updates', () => {
     const { source, publish, take } = publicationLayer('point', 520);
-    const updates = vi.spyOn(FlagPrefixIndex.prototype, 'updateFlagsBatched');
+    const updates = vi.spyOn(FlagPrefixIndex.prototype, 'updateFlags');
     source.at(0).position.x = 19;
     publish();
     expect(take()).toMatchObject({ count: 520, ready: true, opaque: true, transparent: false });
@@ -192,9 +175,9 @@ describe('packed source publication', () => {
     expect(take()).toMatchObject({ ready: true, opaque: false, transparent: true });
     bytes[513 * POINT.stride + alpha] = 255;
     publish();
-    setStreamingLayerCount(layer, 513);
+    streamingLayers.setCount(layer, 513);
     expect(take()).toMatchObject({ opaque: false, transparent: true });
-    setStreamingLayerCount(layer, 514);
+    streamingLayers.setCount(layer, 514);
     expect(take()).toMatchObject({ opaque: true, transparent: true });
 
     // A rejected full update must leave both captured bytes and their flags intact.
@@ -208,59 +191,42 @@ describe('packed source publication', () => {
   });
 
   it('separates identity-only generations from geometry changes', () => {
-    const points = new PointBuffer({ capacity: 1 });
-    const point = points.add({ featureId: 1842 });
-    const sourceVersion = publishPackedSourceGeneration(points);
+    const { source, publish, take } = publicationLayer('point');
+    const point = source.at(0);
+    take();
 
     point.featureId = 2710;
-    const identity = resolvePackedSourcePublication({
-      currentActiveCount: 1,
-      currentSourceVersion: sourceVersion,
-      requested: undefined,
-      source: points,
-      unavailableStateMessage: 'Source state is unavailable.'
-    });
-
-    expect(identity).toMatchObject({ geometryChanged: false, sourceVersion, visualChanged: false });
-    expect(resolveSceneFeatureId(takeSceneFeatureIdSnapshot(points, 1), 0)).toBe(1842);
-    expect(publishPackedSourceGeneration(points, identity.sourceVersion)).toBe(sourceVersion);
-    expect(resolveSceneFeatureId(takeSceneFeatureIdSnapshot(points, 1), 0)).toBe(2710);
+    expect(resolveSceneFeatureId(takeSceneFeatureIdSnapshot(source, 1), 0)).toBe(1);
+    publish();
+    expect(take().uploadRanges).toEqual([]);
+    expect(resolveSceneFeatureId(takeSceneFeatureIdSnapshot(source, 1), 0)).toBe(2710);
 
     point.position.x = 1;
-    const geometry = resolvePackedSourcePublication({
-      currentActiveCount: 1,
-      currentSourceVersion: sourceVersion,
-      requested: undefined,
-      source: points,
-      unavailableStateMessage: 'Source state is unavailable.'
-    });
-    expect(geometry).toMatchObject({ geometryChanged: true, visualChanged: true });
+    publish();
+    expect(take().uploadRanges).toEqual([{ offset: 0, size: POINT.stride }]);
   });
 
   it('classifies active-count and explicit empty-range publications', () => {
-    const points = new PointBuffer({ capacity: 1 });
-    points.add();
-    const sourceVersion = publishPackedSourceGeneration(points);
-
-    expect(
-      resolvePackedSourcePublication({
-        currentActiveCount: 0,
-        currentSourceVersion: sourceVersion,
-        requested: undefined,
-        source: points,
-        unavailableStateMessage: 'Source state is unavailable.'
-      })
-    ).toMatchObject({ geometryChanged: false, visualChanged: true });
-    expect(
-      resolvePackedSourcePublication({
-        currentActiveCount: 1,
-        currentSourceVersion: sourceVersion,
-        requested: { count: 0, start: 1 },
-        source: points,
-        unavailableStateMessage: 'Source state is unavailable.'
-      })
-    ).toMatchObject({ geometryChanged: true, visualChanged: false });
-    expect(publishPackedSourceGeneration(null)).toBe(-1);
+    const { layer, publish, take } = publicationLayer('point');
+    const scene = document.createElement('nve-scene');
+    scene.append(layer);
+    const notify = vi.fn();
+    const unsubscribe = registerSceneRenderNotifications(scene, notify);
+    try {
+      take();
+      publish({ activeCount: 0, count: 0 });
+      expect(take()).toMatchObject({ count: 0, uploadRanges: [] });
+      publish();
+      expect(notify).toHaveBeenLastCalledWith(layer, 'render');
+      expect(take()).toMatchObject({ count: 1, uploadRanges: [] });
+      publish({ count: 0, start: 1 });
+      expect(notify).toHaveBeenLastCalledWith(layer, 'identity');
+      expect(take()).toMatchObject({ count: 1, uploadRanges: [] });
+      streamingLayers.setSource(layer, null);
+      expect(take()).toMatchObject({ count: 0, uploadRanges: [] });
+    } finally {
+      unsubscribe();
+    }
   });
 });
 
@@ -273,36 +239,36 @@ function publicationLayer(kind: 'marker' | 'point' | 'label', capacity = 1, coun
   }));
   if (kind === 'marker') {
     const source = new MarkerBuffer({ capacity, records });
-    registerMarkerLayer(layer, 'cube');
-    setLayerInstances(layer, source);
+    markerLayers.register(layer, 'cube');
+    markerLayers.setSource(layer, source);
     return {
       source,
       layer,
-      replace: () => setLayerInstances(layer, source),
-      publish: (options?: ScenePublishOptions) => publishLayerInstances(layer, options),
-      take: () => takeMarkerLayerRenderData(layer)
+      replace: () => markerLayers.setSource(layer, source),
+      publish: (options?: ScenePublishOptions) => markerLayers.publish(layer, options),
+      take: () => markerLayers.take(layer)
     };
   }
   if (kind === 'point') {
     const source = new PointBuffer({ capacity, records });
     registerStreamingLayer(layer, { kind: 'point', layout: POINT });
-    setStreamingLayerSource(layer, source);
+    streamingLayers.setSource(layer, source);
     return {
       source,
       layer,
-      replace: () => setStreamingLayerSource(layer, source),
+      replace: () => streamingLayers.setSource(layer, source),
       publish: (options?: ScenePublishOptions) => publishStreamingLayer(layer, options),
-      take: () => takeStreamingLayerRenderData(layer)
+      take: () => streamingLayers.take(layer)
     };
   }
   const source = new LabelBuffer({ capacity, records });
   registerLabelLayer(layer);
-  setLabelLayerSource(layer, source);
+  labelLayers.setSource(layer, source);
   return {
     source,
     layer,
-    replace: () => setLabelLayerSource(layer, source),
+    replace: () => labelLayers.setSource(layer, source),
     publish: (options?: ScenePublishOptions) => publishLabelLayer(layer, options),
-    take: () => takeLabelLayerRenderData(layer)
+    take: () => labelLayers.take(layer)
   };
 }

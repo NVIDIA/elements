@@ -30,3 +30,13 @@ fn nve_default_lighting(normal: vec3f) -> f32 {
   return 0.25 + 0.75 * max(dot(normalize(normal), directionToLight), 0.0);
 }
 `;
+
+/** WGSL expressions shared by vertex shaders that draw packed marker instances. */
+export const INSTANCE_POSITION_WGSL =
+  'rotateByQuaternion(marker.orientation, input.position * marker.scale) + marker.position';
+
+export const INSTANCE_NORMAL_WGSL =
+  'rotateByQuaternion(marker.orientation, input.normal / vec3f(safeScale(marker.scale.x), safeScale(marker.scale.y), safeScale(marker.scale.z)))';
+
+export const SAFE_INSTANCE_SCALE_WGSL =
+  'fn safeScale(value: f32) -> f32 { if (abs(value) < 0.000001) { return 0.000001; } return value; }';

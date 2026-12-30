@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { JOINT_CONNECTION } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { setFrameConstraint } from '../frame/constraints.js';
+import { reportError } from '../../diagnostics/reporter.service.js';
+import { setFrameConstraint } from '../frame/local-state.js';
 import { getElementName, getNameScope, getScopedFrameName } from '../frame/registry.js';
 
 interface Connection {
@@ -21,29 +20,23 @@ interface Connections {
 /** Captures explicit body connections; the existing frame evaluator composes their transforms. */
 export function captureJointConnections(scene: HTMLElement, frames: readonly HTMLElement[]): Connections {
   const parents = new Map<HTMLElement, HTMLElement | null>();
-  const incoming = new Map<HTMLElement, HTMLElement[]>();
   const edges = frames
     .filter(frame => frame.localName === 'nve-scene-joint')
     .map(joint => {
       const connection = captureConnection(scene, joint);
       const { parent, child, message } = connection;
-      parents.set(joint, message === null && parent ? parent : null);
+      const previous = child && parents.get(child);
+      const connected = message === null && previous === undefined;
+      parents.set(joint, connected ? (parent ?? null) : null);
       if (child) {
-        const joints = incoming.get(child) ?? [];
-        joints.push(joint);
-        incoming.set(child, joints);
-        parents.set(child, message === null ? joint : null);
+        // The child slot already records its incoming joint or unresolved relationship.
+        parents.set(child, connected ? joint : null);
+        if (previous) parents.set(previous, null);
       } else {
         for (const body of unresolvedChildren(scene, joint, frames)) parents.set(body, null);
       }
       return connection;
     });
-  for (const [child, joints] of incoming) {
-    if (joints.length > 1) {
-      parents.set(child, null);
-      for (const joint of joints) parents.set(joint, null);
-    }
-  }
   return { parents, edges };
 }
 
@@ -58,12 +51,11 @@ function captureConnection(scene: HTMLElement, joint: HTMLElement): Connection {
 
 /** Ambiguous child names must suppress their candidate bodies instead of placing them at the root. */
 function unresolvedChildren(scene: HTMLElement, joint: HTMLElement, frames: readonly HTMLElement[]): HTMLElement[] {
-  const name: unknown = Reflect.get(joint, 'child');
-  if (typeof name !== 'string' || !name.trim()) return [];
+  const name = readBodyName(joint, 'child');
+  if (!name) return [];
   const scope = getNameScope(joint, scene);
   return frames.filter(
-    body =>
-      body.localName === 'nve-scene-body' && getNameScope(body, scene) === scope && getElementName(body) === name.trim()
+    body => body.localName === 'nve-scene-body' && getNameScope(body, scene) === scope && getElementName(body) === name
   );
 }
 
@@ -77,9 +69,13 @@ type BodyTarget =
   | { readonly body: HTMLElement; readonly error?: never }
   | { readonly body?: never; readonly error: string };
 
-function bodyTarget(scene: HTMLElement, joint: HTMLElement, property: 'parent' | 'child'): BodyTarget {
+function readBodyName(joint: HTMLElement, property: 'parent' | 'child'): string {
   const value: unknown = Reflect.get(joint, property);
-  const name = typeof value === 'string' ? value.trim() : '';
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function bodyTarget(scene: HTMLElement, joint: HTMLElement, property: 'parent' | 'child'): BodyTarget {
+  const name = readBodyName(joint, property);
   const qualified = name.includes('/');
   const body = name && !qualified ? getScopedFrameName(scene, name, joint) : undefined;
   if (body === null) return { error: `The ${property} name identifies more than one frame in this joint scope.` };
@@ -110,7 +106,7 @@ export function reportJointConnections(
     const { joint } = connection;
     const message = connectionMessage(connection, connections.parents, parents);
     const active = message !== null;
-    setFrameConstraint(joint, JOINT_CONNECTION, !active);
-    diagnosticReporterService.update(joint, JOINT_CONNECTION, { active, message: message ?? '' });
+    setFrameConstraint(joint, 'joint-connection', !active);
+    reportError(joint, 'joint-connection', active && message);
   }
 }

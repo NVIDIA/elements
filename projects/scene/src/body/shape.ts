@@ -4,14 +4,12 @@
 import { LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import type { SceneColor } from '../internal/color/types.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
 import type { ScenePrimitiveType } from '../internal/math/primitive-geometry.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
 import { PartProperties } from './part-properties.js';
-import styles from '../internal/dom/host.css?inline';
 
 /**
  * @element nve-scene-shape
@@ -22,7 +20,7 @@ import styles from '../internal/dom/host.css?inline';
  * @entrypoint \@nvidia-elements/scene/body
  */
 export class SceneShape extends LitElement {
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
   static readonly metadata = { tag: 'nve-scene-shape', version: '0.0.0' };
 
   /** Unit primitive type, default cube. Matches type in a body geometry node. */

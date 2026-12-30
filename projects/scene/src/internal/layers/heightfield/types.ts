@@ -17,6 +17,12 @@ export interface HeightfieldGrid {
   readonly colors?: Uint8Array;
 }
 
+/** Validated grid metadata used by sample storage and renderer snapshots. */
+export interface HeightfieldGridSnapshot extends Omit<HeightfieldGrid, 'origin' | 'colors'> {
+  readonly origin: readonly [number, number];
+  readonly colors: Uint8Array | null;
+}
+
 /** A rectangle of samples in grid coordinates, independent of spacing and origin. */
 export interface HeightfieldRegion {
   /** Zero-based first column. */

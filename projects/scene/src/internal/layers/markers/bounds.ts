@@ -5,14 +5,14 @@ import { scaledEnclosingRadius } from '../../math/bounds.js';
 import { classifyAabbFrustum, type AabbBounds, type FrustumRelation } from '../../math/frustum.js';
 import { multiplyMat4ValuesInto } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
+import { MARKER, markerOffset } from '../../records/layouts/built-ins.js';
 import type { RecordPublicationRange } from '../../records/packed-record-source.js';
-import { BoundsSegmentTree, readBound } from '../../structures/bounds-segment-tree.js';
+import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
+import { readFloat64 as readBound } from '../../structures/dense-array.js';
 
 const BLOCK_SIZE = 256;
-const FACE_ALPHA_OFFSET = getFieldOffset(MARKER, 'color') + 3;
-const OUTLINE_ALPHA_OFFSET = getFieldOffset(MARKER, 'outline-color') + 3;
+const FACE_ALPHA_OFFSET = markerOffset.color + 3;
+const OUTLINE_ALPHA_OFFSET = markerOffset['outline-color'] + 3;
 const FLOATS_PER_RECORD = MARKER.stride / Float32Array.BYTES_PER_ELEMENT;
 
 export interface MarkerBoundsSource {

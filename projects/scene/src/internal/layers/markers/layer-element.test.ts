@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import type { SceneCubes } from '../../../cubes/cubes.js';
 import '../../../cubes/define.js';
-import { takeMarkerLayerRenderData } from './layer-state.js';
+import { markerLayers } from './layer-state.js';
 import { ConeBuffer } from './semantic-buffer.js';
 
 let fixture: HTMLElement;
@@ -24,7 +24,7 @@ describe('marker layer element contract', () => {
     expect(cubes.interactive).toBe(true);
     cubes.countLimit = 1;
     cubes.publish();
-    expect(takeMarkerLayerRenderData(cubes).count).toBe(1);
+    expect(markerLayers.take(cubes).count).toBe(1);
     expect(() => {
       cubes.countLimit = 3;
     }).toThrow(RangeError);

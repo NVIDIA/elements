@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from './dense-array.js';
+import { readFloat64 } from './dense-array.js';
 
 export type RectangleBounds = readonly [minX: number, minY: number, maxX: number, maxY: number];
 
@@ -70,39 +70,36 @@ export class RectangleIndex {
    */
   // eslint-disable-next-line max-params -- @hotpath Scalar query bounds avoid allocating candidate envelopes.
   some(minX: number, minY: number, maxX: number, maxY: number, test: (index: number) => boolean): boolean {
-    if (
-      Number.isNaN(minX) ||
-      Number.isNaN(minY) ||
-      Number.isNaN(maxX) ||
-      Number.isNaN(maxY) ||
-      minX > maxX ||
-      minY > maxY
-    ) {
+    if (!(minX <= maxX && minY <= maxY)) {
       throw new RangeError('Rectangle query bounds must be ordered numbers.');
     }
-    return this.#size > 0 && this.#some(1, minX, minY, maxX, maxY, test);
+    // Descend into the left child on a hit. Skip completed right subtrees on the way back up.
+    let node = this.#size ? 1 : 0;
+    while (node) {
+      if (this.#overlaps(node, minX, minY, maxX, maxY)) {
+        if (node < this.capacity) {
+          node *= 2;
+          continue;
+        }
+        if (test(node - this.capacity)) return true;
+      }
+      node = nextSibling(node);
+    }
+    return false;
   }
 
-  // eslint-disable-next-line max-params -- @hotpath Recursive traversal passes scalar bounds without allocating per-node state.
-  #some(
-    node: number,
-    minX: number,
-    minY: number,
-    maxX: number,
-    maxY: number,
-    test: (index: number) => boolean
-  ): boolean {
+  // eslint-disable-next-line max-params -- @hotpath Pass the query envelope without allocating per visited node.
+  #overlaps(node: number, minX: number, minY: number, maxX: number, maxY: number): boolean {
     const offset = node * 4;
-    if (
-      this.#bounds[offset] === Infinity ||
-      readInBounds(this.#bounds, offset) > maxX ||
-      readInBounds(this.#bounds, offset + 1) > maxY ||
-      readInBounds(this.#bounds, offset + 2) < minX ||
-      readInBounds(this.#bounds, offset + 3) < minY
-    )
-      return false;
-    if (node >= this.capacity) return test(node - this.capacity);
-    return this.#some(node * 2, minX, minY, maxX, maxY, test) || this.#some(node * 2 + 1, minX, minY, maxX, maxY, test);
+    const bounds = this.#bounds;
+    const left = readFloat64(bounds, offset);
+    return (
+      left !== Infinity &&
+      left <= maxX &&
+      readFloat64(bounds, offset + 1) <= maxY &&
+      readFloat64(bounds, offset + 2) >= minX &&
+      readFloat64(bounds, offset + 3) >= minY
+    );
   }
 
   #assertIndex(index: number): void {
@@ -118,11 +115,17 @@ export class RectangleIndex {
     const offset = node * 4;
     const left = offset * 2;
     const right = left + 4;
-    this.#bounds[offset] = Math.min(readInBounds(this.#bounds, left), readInBounds(this.#bounds, right));
-    this.#bounds[offset + 1] = Math.min(readInBounds(this.#bounds, left + 1), readInBounds(this.#bounds, right + 1));
-    this.#bounds[offset + 2] = Math.max(readInBounds(this.#bounds, left + 2), readInBounds(this.#bounds, right + 2));
-    this.#bounds[offset + 3] = Math.max(readInBounds(this.#bounds, left + 3), readInBounds(this.#bounds, right + 3));
+    this.#bounds[offset] = Math.min(readFloat64(this.#bounds, left), readFloat64(this.#bounds, right));
+    this.#bounds[offset + 1] = Math.min(readFloat64(this.#bounds, left + 1), readFloat64(this.#bounds, right + 1));
+    this.#bounds[offset + 2] = Math.max(readFloat64(this.#bounds, left + 2), readFloat64(this.#bounds, right + 2));
+    this.#bounds[offset + 3] = Math.max(readFloat64(this.#bounds, left + 3), readFloat64(this.#bounds, right + 3));
   }
+}
+
+function nextSibling(start: number): number {
+  let node = start;
+  while (node & 1) node = node > 0xffff_ffff ? (node - 1) / 2 : node >>> 1;
+  return node && node + 1;
 }
 
 // eslint-disable-next-line max-params -- @hotpath Validation accepts the same scalar bounds as replacement.

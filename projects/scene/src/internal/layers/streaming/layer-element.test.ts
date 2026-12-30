@@ -7,7 +7,7 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import type { ScenePoints } from '../../../points/points.js';
 import '../../../points/define.js';
 import { PointBuffer } from '../points/buffer.js';
-import { takeStreamingLayerRenderData } from './layer-state.js';
+import { streamingLayers } from './layer-state.js';
 
 let fixture: HTMLElement;
 afterEach(() => {
@@ -20,7 +20,7 @@ describe('streaming layer element contract', () => {
     await elementIsStable(points);
     const source = new PointBuffer({ records: [{ position: [1, 0, 0] }, {}] });
     points.source = source;
-    const initial = takeStreamingLayerRenderData(points);
+    const initial = streamingLayers.take(points);
     source.at(0).position.x = 42;
     expect(
       new DataView(
@@ -29,7 +29,7 @@ describe('streaming layer element contract', () => {
       ).getFloat32(0, true)
     ).toBe(1);
     points.publish({ start: 0, count: 1 });
-    const published = takeStreamingLayerRenderData(points);
+    const published = streamingLayers.take(points);
     expect(
       new DataView(
         required(published.bytes, 'Expected bytes.').buffer,
@@ -37,7 +37,7 @@ describe('streaming layer element contract', () => {
       ).getFloat32(0, true)
     ).toBe(42);
     points.countLimit = 1;
-    expect(takeStreamingLayerRenderData(points).count).toBe(1);
+    expect(streamingLayers.take(points).count).toBe(1);
     expect(points.interactive).toBe(true);
     expect(() => {
       points.countLimit = 3;

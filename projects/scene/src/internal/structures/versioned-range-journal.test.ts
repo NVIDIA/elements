@@ -28,17 +28,19 @@ describe(VersionedRangeJournal.name, () => {
       { offset: 40, size: 8 }
     ];
     expect(journal.snapshot()).toEqual({ baseVersion: 10, version: 12, ranges });
-    for (const version of [10, 11]) expect(journal.changesSince(version)).toEqual({ kind: 'ranges', ranges });
-    expect(journal.changesSince(12)).toEqual({ kind: 'ranges', ranges: [] });
-    for (const version of [0, 9, 13]) expect(journal.changesSince(version)).toEqual({ kind: 'unknown' });
+    const window = required(journal.snapshot(), 'Missing snapshot');
+    for (const version of [10, 11, 12])
+      expect(hasVersionedRangeCoverage(window.baseVersion, window.version, version)).toBe(true);
+    for (const version of [0, 9, 13])
+      expect(hasVersionedRangeCoverage(window.baseVersion, window.version, version)).toBe(false);
   });
 
   it('preserves empty generations and distinguishes no changes from missing history', () => {
     const journal = new VersionedRangeJournal();
-    expect(journal.changesSince(0)).toEqual({ kind: 'unknown' });
+    expect(journal.snapshot()).toBeUndefined();
     journal.record({ baseVersion: 0, version: 1, ranges: [] });
     journal.record({ baseVersion: 1, version: 2, ranges: [] });
-    expect(journal.changesSince(0)).toEqual({ kind: 'ranges', ranges: [] });
+    expect(journal.snapshot()).toEqual({ baseVersion: 0, version: 2, ranges: [] });
     journal.record({ baseVersion: 2, version: 3, ranges: [{ offset: 0, size: 4 }] });
     expect(journal.snapshot()?.baseVersion).toBe(0);
   });
@@ -50,7 +52,7 @@ describe(VersionedRangeJournal.name, () => {
     expect(journal.snapshot()).toEqual({ baseVersion: 0, version: 3, ranges: [{ offset: 0, size: 8 }] });
     journal.record({ baseVersion: 4, version: 5, ranges: [{ offset: 20, size: 4 }] });
     expect(journal.snapshot()).toEqual({ baseVersion: 4, version: 5, ranges: [{ offset: 20, size: 4 }] });
-    expect(journal.changesSince(3)).toEqual({ kind: 'unknown' });
+    expect(hasVersionedRangeCoverage(journal.snapshot()?.baseVersion, journal.snapshot()?.version, 3)).toBe(false);
   });
 
   it('owns input ranges and publishes stable immutable snapshots across records and draining', () => {
@@ -69,7 +71,6 @@ describe(VersionedRangeJournal.name, () => {
     expect(journal.drain()).toEqual({ baseVersion: 0, version: 2, ranges: [{ offset: 4, size: 12 }] });
     expect(journal.snapshot()).toBeUndefined();
     expect(journal.drain()).toBeUndefined();
-    expect(journal.changesSince(2)).toEqual({ kind: 'unknown' });
     journal.record({ baseVersion: 9, version: 10, ranges: [] });
     journal.clear();
     expect(journal.snapshot()).toBeUndefined();
@@ -117,7 +118,7 @@ describe(VersionedRangeJournal.name, () => {
     const journal = new VersionedRangeJournal();
     expect(() => journal.record({ baseVersion: version, version: 3, ranges: [] })).toThrow(RangeError);
     expect(() => journal.record({ baseVersion: 0, version, ranges: [] })).toThrow(RangeError);
-    expect(() => journal.changesSince(version)).toThrow(RangeError);
+    expect(() => mergeVersionedRangeSnapshots(undefined, undefined, version)).toThrow(RangeError);
     expect(journal.snapshot()).toBeUndefined();
   });
 
@@ -125,8 +126,12 @@ describe(VersionedRangeJournal.name, () => {
     const maximum = Number.MAX_SAFE_INTEGER;
     const journal = new VersionedRangeJournal();
     journal.record({ baseVersion: maximum - 1, version: maximum, ranges: [{ offset: maximum - 1, size: 1 }] });
-    expect(journal.changesSince(maximum - 1)).toEqual({ kind: 'ranges', ranges: [{ offset: maximum - 1, size: 1 }] });
-    expect(journal.changesSince(maximum)).toEqual({ kind: 'ranges', ranges: [] });
+    expect(journal.snapshot()).toEqual({
+      baseVersion: maximum - 1,
+      version: maximum,
+      ranges: [{ offset: maximum - 1, size: 1 }]
+    });
+    expect(hasVersionedRangeCoverage(maximum - 1, maximum, maximum)).toBe(true);
   });
 });
 
@@ -141,6 +146,14 @@ describe(mergeVersionedRangeSnapshots.name, () => {
     expect(current.ranges).toEqual([{ offset: 4, size: 4 }]);
     expect(merged?.ranges[0]).not.toBe(previous.ranges[0]);
     expect(Object.isFrozen(merged)).toBe(true);
+  });
+
+  it('preserves the version window and freezes an empty range list', () => {
+    const empty = { baseVersion: 2, version: 3, ranges: [] };
+    const merged = mergeVersionedRangeSnapshots(undefined, empty, 3);
+    expect(merged).toEqual(empty);
+    expect(Object.isFrozen(merged?.ranges)).toBe(true);
+    expect(Object.isFrozen(empty.ranges)).toBe(false);
   });
 
   it('keeps unchanged work, drops incompatible history, and reports missing generations', () => {

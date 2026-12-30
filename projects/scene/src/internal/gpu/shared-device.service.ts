@@ -20,14 +20,12 @@ class SharedDeviceService {
   #lease?: SharedDeviceLease;
   #request?: Promise<SharedDeviceLease>;
   readonly #listeners = new Set<SharedDeviceListener>();
-  #lastLoss?: number;
-  #recoveryBlocked = false;
+  #lastLoss?: number | 'blocked';
   #generation = 0;
 
   acquire(): Promise<SharedDeviceLease> {
     if (this.#lease?.format) return Promise.resolve({ ...this.#lease });
-    this.#request ??= this.#requestDevice();
-    return this.#request;
+    return (this.#request ??= this.#requestDevice());
   }
 
   subscribe(listener: SharedDeviceListener): () => void {
@@ -35,18 +33,10 @@ class SharedDeviceService {
     return () => this.#listeners.delete(listener);
   }
 
-  async resumeRecoveryAfterReconnect(): Promise<SharedDeviceLease> {
-    const recoveryListeners = this.#recoveryBlocked ? [...this.#listeners] : [];
-    this.#recoveryBlocked = false;
+  resumeRecoveryAfterReconnect(): Promise<SharedDeviceLease> {
+    const recoveryListeners = this.#lastLoss === 'blocked' ? [...this.#listeners] : [];
     this.#lastLoss = undefined;
-    try {
-      const lease = await this.acquire();
-      this.#notify(recoveryListeners, listener => listener.deviceRecovered(lease));
-      return lease;
-    } catch (error) {
-      this.#notify(recoveryListeners, listener => listener.recoveryFailed(error));
-      throw error;
-    }
+    return this.#recover(recoveryListeners);
   }
 
   reset(): void {
@@ -55,7 +45,6 @@ class SharedDeviceService {
     this.#lease = undefined;
     this.#request = undefined;
     this.#lastLoss = undefined;
-    this.#recoveryBlocked = false;
     this.#listeners.clear();
   }
 
@@ -63,38 +52,24 @@ class SharedDeviceService {
     const generation = this.#generation;
     try {
       const adapter = await scenePlatform.requestAdapter();
-      if (!adapter) {
-        throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
-      }
-
+      if (!adapter) throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
       const device = await adapter.requestDevice();
       const format = scenePlatform.getPreferredCanvasFormat();
-      const lease = { device, format };
-      this.#storeLease(generation, lease);
-      return { ...lease };
-    } catch (error) {
-      if (generation === this.#generation) {
-        this.#request = undefined;
+      if (generation !== this.#generation) {
+        device.destroy();
+        throw new DOMException('The WebGPU request was superseded.', 'AbortError');
       }
+      this.#lease = { device, format };
+      void device.lost.then(info => this.#handleLoss(device, info));
+      return { device, format };
+    } catch (error) {
+      if (generation === this.#generation) this.#request = undefined;
       throw error;
     }
   }
 
-  #storeLease(generation: number, lease: SharedDeviceLease): void {
-    const { device } = lease;
-    if (generation !== this.#generation) {
-      device.destroy();
-      throw new DOMException('The WebGPU request was superseded.', 'AbortError');
-    }
-    this.#lease = lease;
-    void device.lost.then(info => this.#handleLoss(device, info));
-  }
-
   #handleLoss(device: SceneGPUDevice, info: SceneGPUDeviceLostInfo): void {
-    if (device !== this.#lease?.device) {
-      return;
-    }
-
+    if (device !== this.#lease?.device) return;
     this.#lease = undefined;
     this.#request = undefined;
     for (const listener of this.#listeners) {
@@ -102,23 +77,23 @@ class SharedDeviceService {
     }
 
     const now = scenePlatform.now();
+    if (this.#lastLoss === 'blocked') return;
     if (this.#lastLoss !== undefined && now - this.#lastLoss <= RAPID_LOSS_WINDOW_MS) {
-      this.#recoveryBlocked = true;
+      this.#lastLoss = 'blocked';
       return;
     }
     this.#lastLoss = now;
-    void this.#recover();
+    void this.#recover(this.#listeners).catch(() => undefined);
   }
 
-  async #recover(): Promise<void> {
-    if (this.#recoveryBlocked) {
-      return;
-    }
+  async #recover(listeners: Iterable<SharedDeviceListener>): Promise<SharedDeviceLease> {
     try {
       const lease = await this.acquire();
-      this.#notify(this.#listeners, listener => listener.deviceRecovered(lease));
+      this.#notify(listeners, listener => listener.deviceRecovered(lease));
+      return lease;
     } catch (error) {
-      this.#notify(this.#listeners, listener => listener.recoveryFailed(error));
+      this.#notify(listeners, listener => listener.recoveryFailed(error));
+      throw error;
     }
   }
 

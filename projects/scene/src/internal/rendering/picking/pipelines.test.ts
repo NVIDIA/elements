@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import type {
   SceneGPURenderPipeline,
   SceneGPURenderPipelineDescriptor,
@@ -25,9 +26,9 @@ describe(createPickPipelines.name, () => {
     const meshes = createMeshPipelines(device, 'rgba8unorm');
     const picks = createPickPipelines(device);
     const layouts = [
-      [[markers.opaque, markers.transparent, markers.compactOpaque, markers.compactTransparent], picks.marker.opaque],
-      [[markers.outlineOpaque, markers.outlineTransparent], picks.outline.opaque],
-      [[meshes.lit.opaque, meshes.lit.transparent, meshes.unlit.opaque, meshes.unlit.transparent], picks.mesh.opaque]
+      [[markers.opaque, markers.transparent, markers.compact.opaque, markers.compact.transparent], picks.marker],
+      [[markers.outline.opaque, markers.outline.transparent], picks.outline],
+      [[meshes.lit.opaque, meshes.lit.transparent, meshes.unlit.opaque, meshes.unlit.transparent], picks.mesh]
     ] as const;
 
     for (const [colors, pick] of layouts) {

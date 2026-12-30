@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { EMPTY_ALPHA_SUMMARY } from '../../color/alpha.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
+import { EMPTY_MESH_GEOMETRY } from './geometry.js';
 import { retainGeometryUploadRanges } from './preparation.js';
 import {
   createConstructedMeshRenderData,
@@ -128,18 +130,14 @@ function createItem(geometryUploadRanges: readonly MeshGeometryUploadRange[]): M
     data: createConstructedMeshRenderData({
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       color: [1, 1, 1, 1],
-      colors: null,
+      geometry: { ...EMPTY_MESH_GEOMETRY, positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]) },
       geometryError: false,
       geometryUploadRanges,
       geometryVersions,
       geometryUploadBaseVersions,
       identityInstance: true,
-      indices: null,
-      normals: null,
-      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
       texture: null,
       topologyVersion: 3,
-      uvs: null,
       version: 1
     }),
     frameMatrix: new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),

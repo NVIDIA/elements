@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { transformPointMat4 } from '../../math/mat4.js';
+import { createCameraViewMatrix } from '../../math/projection.js';
+import type { Quaternion, Vec3 } from '../../math/types.js';
 import {
   applyOrbitDrag,
   applyOrbitKey,
   applyOrbitWheel,
   assertCameraState,
   assertOrbitCameraState,
-  cameraEye,
   clampOrbit,
   copyCameraState,
   copyOrbitCameraState,
@@ -19,11 +22,10 @@ import {
   DEFAULT_ORBIT_CAMERA_STATE,
   orbitCameraStateToCameraState,
   pinchDistance,
+  resolveCameraState,
+  type OrbitCameraState,
   type SceneCameraState
 } from './math.js';
-import { createCameraViewMatrix } from '../../math/projection.js';
-import { transformPointMat4 } from '../../math/mat4.js';
-import type { Quaternion, Vec3 } from '../../math/types.js';
 
 describe('camera math', () => {
   it('provides canonical defaults and independent deep copies', () => {
@@ -46,8 +48,6 @@ describe('camera math', () => {
     orbit.target.heading = Math.PI / 2;
     orbit.offset.azimuth = 0;
     orbit.offset.polarAngle = Math.PI / 2;
-    expect(cameraEye(orbit)[0]).toBeCloseTo(0);
-    expect(cameraEye(orbit)[1]).toBeCloseTo(12);
     const canonical = orbitCameraStateToCameraState(orbit);
     expect(canonical.pose.position).toEqual([expect.closeTo(0), expect.closeTo(12), expect.closeTo(0)]);
     expect(createCameraViewProjection(canonical, 1).every(Number.isFinite)).toBe(true);
@@ -84,8 +84,12 @@ describe('camera math', () => {
     const down = applyOrbitDrag(state, { movementX: 0, movementY: 10 });
     const up = applyOrbitDrag(state, { movementX: 0, movementY: -10 });
 
-    expect(cameraEye(down)[2]).toBeGreaterThan(cameraEye(state)[2]);
-    expect(cameraEye(up)[2]).toBeLessThan(cameraEye(state)[2]);
+    expect(orbitCameraStateToCameraState(down).pose.position[2]).toBeGreaterThan(
+      orbitCameraStateToCameraState(state).pose.position[2]
+    );
+    expect(orbitCameraStateToCameraState(up).pose.position[2]).toBeLessThan(
+      orbitCameraStateToCameraState(state).pose.position[2]
+    );
   });
 
   it('scales an orthographic frustum with wheel and keyboard zoom', () => {
@@ -171,5 +175,49 @@ describe('camera math', () => {
     expect(applyOrbitKey(state, '=')?.offset.distance).toBeCloseTo(state.offset.distance / 1.1);
     expect(applyOrbitKey(state, '-')?.offset.distance).toBeCloseTo(state.offset.distance * 1.1);
     expect(applyOrbitKey(state, 'Home')).toBeNull();
+  });
+});
+
+const navigation: OrbitCameraState = {
+  target: { position: [1, 2, 3], heading: 0.25 },
+  offset: { distance: 6, polarAngle: 0.75, azimuth: 0.5 },
+  projection: { mode: 'orthographic', frustumHeight: 20, near: 0.1, far: 200 }
+};
+
+describe('camera state resolution', () => {
+  it('replaces the prior navigation state with an independent snapshot', () => {
+    const resolved = resolveCameraState(DEFAULT_ORBIT_CAMERA_STATE, navigation);
+    expect(resolved).toEqual(navigation);
+    resolved.target.position[1] = 9;
+    expect(navigation.target.position[1]).toBe(2);
+  });
+
+  it('preserves prior state without a contribution', () => {
+    const resolved = resolveCameraState(DEFAULT_ORBIT_CAMERA_STATE);
+    expect(resolved).toEqual(DEFAULT_ORBIT_CAMERA_STATE);
+    resolved.target.position[1] = 9;
+    expect(DEFAULT_ORBIT_CAMERA_STATE.target.position[1]).toBe(0);
+  });
+
+  it('applies follow position and optional heading while preserving navigation offset and projection', () => {
+    const position = [2, 3, 4] satisfies [number, number, number];
+    const follow = { position, heading: 1 };
+    const resolved = resolveCameraState(DEFAULT_ORBIT_CAMERA_STATE, navigation, { mode: 'position', ...follow });
+    expect(resolved).toEqual({ ...navigation, target: { position, heading: navigation.target.heading } });
+    expect(resolveCameraState(DEFAULT_ORBIT_CAMERA_STATE, navigation, { mode: 'pose', ...follow })).toEqual({
+      ...navigation,
+      target: follow
+    });
+    resolved.target.position[0] = 9;
+    expect(position[0]).toBe(2);
+  });
+
+  it('retains prior target channels if the followed frame becomes unavailable during resolution', () => {
+    const prior = DEFAULT_ORBIT_CAMERA_STATE;
+    expect(resolveCameraState(prior, navigation, { mode: 'position' })).toEqual({
+      ...navigation,
+      target: { position: prior.target.position, heading: navigation.target.heading }
+    });
+    expect(resolveCameraState(prior, navigation, { mode: 'pose' })).toEqual({ ...navigation, target: prior.target });
   });
 });

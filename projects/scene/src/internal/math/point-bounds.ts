@@ -25,7 +25,7 @@ export function pointBounds(span: PointBoundsSpan): SceneBounds | null {
   const point: Vec3 = [0, 0, 0];
   const selectedCount = indices?.length ?? count;
   for (let selected = 0; selected < selectedCount; selected += 1) {
-    const index = assertPointIndex(indices ? indices[selected] : selected, count);
+    const index = indices ? assertPointIndex(indices[selected], count) : selected;
     const address = offset + index * stride;
     point[0] = values[address] ?? NaN;
     point[1] = values[address + 1] ?? NaN;
@@ -41,8 +41,8 @@ export function scalarBounds(values: ArrayLike<number>): readonly [minimum: numb
   let minimum = Number.POSITIVE_INFINITY;
   let maximum = Number.NEGATIVE_INFINITY;
   for (let index = 0; index < values.length; index += 1) {
-    const value = values[index];
-    if (value === undefined || !Number.isFinite(value)) throw new RangeError('Bounds values must be finite.');
+    const value = values[index] ?? NaN;
+    if (!Number.isFinite(value)) throw new RangeError('Bounds values must be finite.');
     minimum = Math.min(minimum, value);
     maximum = Math.max(maximum, value);
   }

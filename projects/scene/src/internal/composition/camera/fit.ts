@@ -62,8 +62,12 @@ export function fitCameraToBounds(inputs: CameraFitInputs): {
 }
 
 function fittingGeometry(inputs: CameraFitInputs, fraction: number) {
-  const target: Vec3 = inputs.target ? [...inputs.target] : boundsCenter(inputs.bounds);
-  const diagonal = Math.hypot(...subtract(inputs.bounds.maximum, inputs.bounds.minimum));
+  const { minimum, maximum } = inputs.bounds;
+  const delta = subtract(maximum, minimum);
+  const target: Vec3 = inputs.target
+    ? [...inputs.target]
+    : [minimum[0] + delta[0] / 2, minimum[1] + delta[1] / 2, minimum[2] + delta[2] / 2];
+  const diagonal = Math.hypot(...delta);
   const span = diagonal === 0 ? Math.sqrt(3) : diagonal;
   const basis = composePreciseMat4([0, 0, 0], inputs.state.pose.orientation);
   const forward: Vec3 = [basis[8], basis[9], basis[10]];
@@ -111,15 +115,6 @@ function relativeBounds(bounds: SceneBounds, target: Readonly<Vec3>, pointLike: 
   return { minimum: [x - 0.5, y - 0.5, z - 0.5], maximum: [x + 0.5, y + 0.5, z + 0.5] };
 }
 
-function boundsCenter(bounds: SceneBounds): Vec3 {
-  const { minimum, maximum } = bounds;
-  return [
-    minimum[0] + (maximum[0] - minimum[0]) / 2,
-    minimum[1] + (maximum[1] - minimum[1]) / 2,
-    minimum[2] + (maximum[2] - minimum[2]) / 2
-  ];
-}
-
 function fitViewportFraction(padding: number, aspect: number): number {
   if (!Number.isFinite(padding) || padding < 0 || padding >= 0.5) {
     throw new RangeError('Fit padding must be finite and in [0, 0.5).');
@@ -131,16 +126,13 @@ function fitViewportFraction(padding: number, aspect: number): number {
 }
 
 function assertBounds(bounds: SceneBounds | null | undefined): void {
-  if (!bounds || !hasOrderedExtents(bounds)) {
-    throw new RangeError('Bounds must contain ordered, finite three-component minimum and maximum vectors.');
+  const minimum = bounds?.minimum;
+  if (isFiniteVec3(minimum)) {
+    const maximum = bounds?.maximum;
+    if (isFiniteVec3(maximum) && minimum[0] <= maximum[0] && minimum[1] <= maximum[1] && minimum[2] <= maximum[2])
+      return;
   }
-}
-
-function hasOrderedExtents(bounds: SceneBounds): boolean {
-  const { minimum } = bounds;
-  if (!isFiniteVec3(minimum)) return false;
-  const { maximum } = bounds;
-  return isFiniteVec3(maximum) && minimum[0] <= maximum[0] && minimum[1] <= maximum[1] && minimum[2] <= maximum[2];
+  throw new RangeError('Bounds must contain ordered, finite three-component minimum and maximum vectors.');
 }
 
 function subtract(left: Readonly<Vec3>, right: Readonly<Vec3>): Vec3 {

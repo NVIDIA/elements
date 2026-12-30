@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { SceneCamera } from '../../../camera/camera.js';
-import { sceneCameraController } from './behavior.js';
 import { Scene } from '../../../scene/scene.js';
 import { CameraController } from './camera.controller.js';
 import '../../../camera/define.js';
@@ -33,11 +33,12 @@ describe(CameraController.name, () => {
   });
 
   it('reuses the prior normalized snapshot without rebuilding contributions while idle', () => {
-    const { runtime } = createRuntime('orbit');
-    const contribution = vi.spyOn(sceneCameraController, 'getContribution');
+    const { camera, runtime } = createRuntime('orbit');
+    const contribution = vi.spyOn(camera, 'behavior', 'get');
 
     expect(runtime.trackChanges()).toBe(true);
     runtime.resolve();
+    expect(contribution).toHaveBeenCalled();
     contribution.mockClear();
 
     expect(runtime.trackChanges()).toBe(false);
@@ -47,10 +48,11 @@ describe(CameraController.name, () => {
   it('reuses a disabled camera snapshot without repeatedly normalizing its null contribution', () => {
     const { camera, runtime } = createRuntime('orbit');
     camera.disabled = true;
-    const contribution = vi.spyOn(sceneCameraController, 'getContribution');
+    const contribution = vi.spyOn(camera, 'behavior', 'get');
 
     expect(runtime.trackChanges()).toBe(true);
     runtime.resolve();
+    expect(contribution).toHaveBeenCalled();
     contribution.mockClear();
 
     expect(runtime.trackChanges()).toBe(false);

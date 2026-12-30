@@ -2,18 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test } from 'vitest';
-import { MarkerBuffer } from '../layers/markers/buffer.js';
-import { PointBuffer } from '../layers/points/buffer.js';
+
 import { LabelBuffer } from '../layers/labels/buffer.js';
+import { publishLabelLayer, registerLabelLayer, labelLayers } from '../layers/labels/layer-state.js';
+import { MarkerBuffer } from '../layers/markers/buffer.js';
+import { markerLayers } from '../layers/markers/layer-state.js';
+import { PointBuffer } from '../layers/points/buffer.js';
+import { publishStreamingLayer, registerStreamingLayer, streamingLayers } from '../layers/streaming/layer-state.js';
 import { POINT } from './layouts/built-ins.js';
 import type { ScenePublishOptions } from './packed-record-source.js';
-import { publishLayerInstances, registerMarkerLayer, setLayerInstances } from '../layers/markers/layer-state.js';
-import {
-  publishStreamingLayer,
-  registerStreamingLayer,
-  setStreamingLayerSource
-} from '../layers/streaming/layer-state.js';
-import { publishLabelLayer, registerLabelLayer, setLabelLayerSource } from '../layers/labels/layer-state.js';
 
 const BATCH_SIZE = 1_024;
 const partial: ScenePublishOptions = { start: 0, count: 1 };
@@ -48,22 +45,22 @@ function publicationLayer(kind: LayerKind, count: number) {
     const source = new MarkerBuffer({ capacity: count });
     source.setCount(count);
     source.at(0).featureId = 0;
-    registerMarkerLayer(layer, 'cube');
-    setLayerInstances(layer, source);
-    return { source, publish: (options?: ScenePublishOptions) => publishLayerInstances(layer, options) };
+    markerLayers.register(layer, 'cube');
+    markerLayers.setSource(layer, source);
+    return { source, publish: (options?: ScenePublishOptions) => markerLayers.publish(layer, options) };
   }
   if (kind === 'point') {
     const source = new PointBuffer({ capacity: count });
     source.setCount(count);
     source.at(0).featureId = 0;
     registerStreamingLayer(layer, { kind: 'point', layout: POINT });
-    setStreamingLayerSource(layer, source);
+    streamingLayers.setSource(layer, source);
     return { source, publish: (options?: ScenePublishOptions) => publishStreamingLayer(layer, options) };
   }
   const source = new LabelBuffer({ capacity: count });
   source.setCount(count);
   source.at(0).featureId = 0;
   registerLabelLayer(layer);
-  setLabelLayerSource(layer, source);
+  labelLayers.setSource(layer, source);
   return { source, publish: (options?: ScenePublishOptions) => publishLabelLayer(layer, options) };
 }

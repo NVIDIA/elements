@@ -1,16 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
-import {
-  PyramidBuffer,
-  type Pyramid,
-  type PyramidInit,
-  type PyramidSource
-} from '../internal/layers/markers/semantic-buffer.js';
-import styles from '../internal/dom/host.css?inline';
+import { PyramidBuffer, type PyramidInit, type PyramidSource } from '../internal/layers/markers/semantic-buffer.js';
 
 /**
  * @element nve-scene-pyramids
@@ -22,9 +15,7 @@ import styles from '../internal/dom/host.css?inline';
  * @stable false
  */
 export class ScenePyramids extends MarkerLayerElement<PyramidSource, PyramidInit> {
-  static styles = useStyles([styles]);
-
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-pyramids',
@@ -37,4 +28,4 @@ export class ScenePyramids extends MarkerLayerElement<PyramidSource, PyramidInit
 }
 
 export { PyramidBuffer };
-export type { Pyramid, PyramidInit, PyramidSource };
+export type { Pyramid, PyramidInit, PyramidSource } from '../internal/layers/markers/semantic-buffer.js';

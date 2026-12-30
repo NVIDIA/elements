@@ -7,11 +7,26 @@ import { requiredAt } from '../../../test/values.js';
 import { FlagPrefixIndex } from './flag-prefix-index.js';
 
 describe(FlagPrefixIndex.name, () => {
+  it('distinguishes even and odd byte lanes when a non-power-of-two tree has a partial final block', () => {
+    const summary = new FlagPrefixIndex(8);
+    summary.reset(99);
+    summary.finishInitialFlags();
+    for (const index of [3, 34, 95, 98]) summary.updateFlags(index, 128);
+    expect(summary.has(128, 34, true)).toBe(false);
+    expect(summary.has(128, 35, true)).toBe(true);
+    expect(summary.hasInRange(128, 4, 30)).toBe(false);
+    expect(summary.hasInRange(128, 35, 60)).toBe(false);
+    expect(summary.hasInRange(128, 35, 61)).toBe(true);
+    summary.updateFlags(34, 0);
+    expect(summary.has(128, 96, true)).toBe(false);
+    expect(summary.has(128, 99, true)).toBe(true);
+  });
+
   it('queries retained intervals across block boundaries and pending updates', () => {
     const summary = new FlagPrefixIndex(2);
     summary.reset(1025);
     summary.finishInitialFlags();
-    for (const index of [0, 255, 256, 511, 1024]) summary.updateFlagsBatched(index, 1);
+    for (const index of [0, 255, 256, 511, 1024]) summary.updateFlags(index, 1);
     for (const [start, count, expected] of [
       [1, 254, false],
       [1, 255, true],
@@ -25,7 +40,7 @@ describe(FlagPrefixIndex.name, () => {
       expect(summary.hasInRange(1, start, count)).toBe(expected);
       expect(summary.hasInRange(2, start, count)).toBe(false);
     }
-    summary.updateFlagsBatched(256, 0);
+    summary.updateFlags(256, 0);
     expect(summary.hasInRange(1, 256, 255)).toBe(false);
   });
   it.each([0, 9, 1.5])('should reject unsupported bit counts (%s)', bitCount => {
@@ -108,21 +123,21 @@ describe(FlagPrefixIndex.name, () => {
     summary.reset(flags.length);
     summary.finishInitialFlags();
     for (const index of [255, 256, 257, 8192]) {
-      expect(summary.updateFlagsBatched(index, 7)).toBe(true);
-      expect(summary.updateFlagsBatched(index, 7)).toBe(false);
-      expect(summary.updateFlagsBatched(index, 0)).toBe(true);
+      expect(summary.updateFlags(index, 7)).toBe(true);
+      expect(summary.updateFlags(index, 7)).toBe(false);
+      expect(summary.updateFlags(index, 0)).toBe(true);
     }
-    summary.updateFlagsBatched(255, 1);
-    summary.updateFlagsBatched(256, 2);
-    summary.updateFlagsBatched(257, 4);
-    summary.updateFlagsBatched(8192, 4);
+    summary.updateFlags(255, 1);
+    summary.updateFlags(256, 2);
+    summary.updateFlags(257, 4);
+    summary.updateFlags(8192, 4);
     flags[255] = 1;
     flags[256] = 2;
     flags[257] = 4;
     flags[8192] = 4;
     expectPrefixes(summary, flags, 3);
 
-    for (const index of [255, 256, 257, 8192]) summary.updateFlagsBatched(index, 0);
+    for (const index of [255, 256, 257, 8192]) summary.updateFlags(index, 0);
     flags.fill(0);
     expectPrefixes(summary, flags, 3);
   });
@@ -133,18 +148,18 @@ describe(FlagPrefixIndex.name, () => {
     summary.reset(length);
     summary.finishInitialFlags(129);
     for (let index = 0; index < length; index += 1) {
-      summary.updateFlagsBatched(index, 255);
+      summary.updateFlags(index, 255);
       flags[index] = index % 2 === 0 ? 64 : 128;
-      summary.updateFlagsBatched(index, requiredAt(flags, index));
+      summary.updateFlags(index, requiredAt(flags, index));
     }
     expectPrefixes(summary, flags, 8);
 
     for (let index = 0; index < length; index += 1) {
-      summary.updateFlagsBatched(index, 0);
-      summary.updateFlagsBatched(index, requiredAt(flags, index));
+      summary.updateFlags(index, 0);
+      summary.updateFlags(index, requiredAt(flags, index));
     }
     expectPrefixes(summary, flags, 8);
-    for (let index = 0; index < length; index += 1) summary.updateFlagsBatched(index, 0);
+    for (let index = 0; index < length; index += 1) summary.updateFlags(index, 0);
     flags.fill(0);
     expectPrefixes(summary, flags, 8);
   });
@@ -159,7 +174,7 @@ describe(FlagPrefixIndex.name, () => {
         const index = (item * 263 + round * 137) % flags.length;
         const next = ((item + round) * 3) & 7;
         const changed = flags[index] !== next;
-        const result = item % 31 === 0 ? summary.updateFlags(index, next) : summary.updateFlagsBatched(index, next);
+        const result = summary.updateFlags(index, next);
         expect(result).toBe(changed);
         flags[index] = next;
       }
@@ -171,11 +186,11 @@ describe(FlagPrefixIndex.name, () => {
     const summary = new FlagPrefixIndex(2);
     summary.reset(769);
     summary.finishInitialFlags();
-    summary.updateFlagsBatched(256, 1);
-    summary.updateFlagsBatched(768, 2);
+    summary.updateFlags(256, 1);
+    summary.updateFlags(768, 2);
     const clone = summary.clone();
-    summary.updateFlagsBatched(256, 0);
-    clone.updateFlagsBatched(768, 0);
+    summary.updateFlags(256, 0);
+    clone.updateFlags(768, 0);
 
     expect(summary.has(1, 769)).toBe(false);
     expect(summary.has(2, 769)).toBe(true);
@@ -190,13 +205,13 @@ describe(FlagPrefixIndex.name, () => {
     const summary = new FlagPrefixIndex(2);
     summary.reset(258);
     summary.finishInitialFlags(1);
-    summary.updateFlagsBatched(256, 2);
+    summary.updateFlags(256, 2);
     summary.reset(length);
     summary.finishInitialFlags();
     expect(summary.has(1, length)).toBe(false);
     expect(summary.has(2, length)).toBe(false);
     if (length === 0) return;
-    summary.updateFlagsBatched(length - 1, 2);
+    summary.updateFlags(length - 1, 2);
     expect(summary.has(2, length)).toBe(true);
   });
 
@@ -204,19 +219,19 @@ describe(FlagPrefixIndex.name, () => {
     const summary = new FlagPrefixIndex(2);
     summary.reset(769);
     summary.finishInitialFlags(1);
-    summary.updateFlagsBatched(256, 2);
+    summary.updateFlags(256, 2);
     summary.setInitialFlags(768, 2);
     summary.finishInitialFlags();
     expect(summary.has(2, 256)).toBe(false);
     expect(summary.has(2, 257)).toBe(true);
-    summary.updateFlagsBatched(256, 0);
-    summary.updateFlagsBatched(768, 0);
+    summary.updateFlags(256, 0);
+    summary.updateFlags(768, 0);
     expect(summary.has(2, 769)).toBe(false);
 
-    summary.updateFlagsBatched(256, 2);
+    summary.updateFlags(256, 2);
     summary.finishInitialFlags(1);
     expect(summary.has(2, 769)).toBe(false);
-    summary.updateFlagsBatched(256, 0);
+    summary.updateFlags(256, 0);
     summary.updateFlags(0, 0);
     expect(summary.has(1, 1)).toBe(false);
     expect(summary.has(1, 769)).toBe(true);

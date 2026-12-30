@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { getLabelFontAtlas, LABEL_REFERENCE_LINE_HEIGHT } from './atlas.js';
 
 describe(getLabelFontAtlas.name, () => {
@@ -14,6 +15,9 @@ describe(getLabelFontAtlas.name, () => {
     expect(atlas.lineHeight).toBe(LABEL_REFERENCE_LINE_HEIGHT);
     expect(atlas.replacement).toBe('\uFFFD');
     expect(atlas.glyphs).toHaveLength(96);
+    for (let code = 0; code < 127; code++) {
+      expect(atlas.ascii?.[code]).toBe(atlas.glyphs.get(String.fromCharCode(code)));
+    }
     expect(atlas.glyphs.has(' ')).toBe(true);
     expect(atlas.glyphs.has('~')).toBe(true);
     expect(atlas.glyphs.has(atlas.replacement)).toBe(true);

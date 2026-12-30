@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { FIELD_BYTE_WIDTHS, defineLayout, getFieldOffset } from './define-layout.js';
-import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from './built-ins.js';
 
-describe(defineLayout.name, () => {
+import { getFieldOffset } from '../../../../test/fixtures/playback/scene-fixture.js';
+import { LABEL_GLYPH_LAYOUT } from '../../layers/labels/limits.js';
+import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from './built-ins.js';
+import { FIELD_BYTE_WIDTHS, packed } from './define-layout.js';
+
+describe(packed.name, () => {
   it('should define and deeply freeze immutable layout metadata', () => {
-    const layout = defineLayout('test.freeze', { value: { type: 'f32x2', offset: 0 } }, { stride: 8 });
+    const { layout } = packed('test.freeze', { value: 'f32x2' });
 
     expect(layout).toEqual({
       name: 'test.freeze',
@@ -19,19 +22,18 @@ describe(defineLayout.name, () => {
     expect(Object.isFrozen(layout.fields.value)).toBe(true);
   });
 
-  it('should return the original descriptor for an identical shape regardless of field order', () => {
-    const original = defineLayout(
-      'test.identical',
-      { first: { type: 'f32', offset: 0 }, second: { type: 'u32', offset: 4 } },
-      { stride: 8 }
-    );
-    const duplicate = defineLayout(
-      'test.identical',
-      { second: { type: 'u32', offset: 4 }, first: { type: 'f32', offset: 0 } },
-      { stride: 8 }
-    );
-
-    expect(duplicate).toBe(original);
+  it('derives contiguous offsets and stride from the ordered field widths', () => {
+    const { layout, offsets } = packed('test.all-fields', {
+      id: 'u32',
+      uv: 'f32x2',
+      position: 'f32x3',
+      orientation: 'f32x4',
+      color: 'unorm8x4',
+      width: 'f32'
+    });
+    expect(offsets).toEqual({ id: 0, uv: 4, position: 12, orientation: 24, color: 40, width: 44 });
+    expect(layout.stride).toBe(48);
+    expect(Object.isFrozen(offsets)).toBe(true);
   });
 
   it.each([
@@ -40,108 +42,70 @@ describe(defineLayout.name, () => {
     ['underscore', 'test_layout'],
     ['empty', '']
   ])('should reject an invalid %s layout name', (_, name) => {
-    expect(() => defineLayout(name, { value: { type: 'f32', offset: 0 } }, { stride: 4 })).toThrow(TypeError);
+    expect(() => packed(name, { value: 'f32' })).toThrow(TypeError);
   });
 
   it.each(['Bad', '1field', 'bad_field', ''])('should reject invalid field name %s', name => {
-    expect(() =>
-      defineLayout(`test.field-name-${name.length}`, { [name]: { type: 'f32', offset: 0 } }, { stride: 4 })
-    ).toThrow(TypeError);
+    expect(() => packed(`test.field-name-${name.length}`, { [name]: 'f32' })).toThrow(TypeError);
   });
 
   it.each([null, [], 'field'])('should reject fields that are not records', fields => {
-    expect(() => defineLayout('test.fields-record', fields as never, { stride: 4 })).toThrow(TypeError);
+    expect(() => packed('test.fields-record', fields as never)).toThrow(TypeError);
   });
 
   it('should reject an empty field record', () => {
-    expect(() => defineLayout('test.empty-fields', {}, { stride: 4 })).toThrow(TypeError);
+    expect(() => packed('test.empty-fields', {})).toThrow(TypeError);
   });
 
-  it.each([null, {}, { type: 'f16', offset: 0 }, { type: 1, offset: 0 }])(
+  it.each([null, {}, ['f32'], { type: 'f16', offset: 0 }, { type: 1, offset: 0 }])(
     'should reject unsupported field specification %j',
     field => {
-      expect(() => defineLayout('test.field-type', { value: field as never }, { stride: 4 })).toThrow(TypeError);
+      expect(() => packed('test.field-type', { value: field as never })).toThrow(TypeError);
     }
   );
-
-  it.each([0, -4, 2, 4.5, Number.NaN, Number.POSITIVE_INFINITY, undefined, null])(
-    'should reject invalid stride %s',
-    stride => {
-      const opts = stride === null ? null : { stride };
-      expect(() => defineLayout('test.stride', { value: { type: 'f32', offset: 0 } }, opts as never)).toThrow(
-        RangeError
-      );
-    }
-  );
-
-  it.each([-4, 2, 0.5, Number.NaN, Number.POSITIVE_INFINITY, undefined])(
-    'should reject invalid field offset %s',
-    offset => {
-      expect(() => defineLayout('test.offset', { value: { type: 'f32', offset } } as never, { stride: 8 })).toThrow(
-        RangeError
-      );
-    }
-  );
-
-  it('should reject overlapping fields', () => {
-    expect(() =>
-      defineLayout(
-        'test.overlap',
-        { vector: { type: 'f32x3', offset: 0 }, scalar: { type: 'f32', offset: 8 } },
-        { stride: 16 }
-      )
-    ).toThrow(RangeError);
-
-    expect(() =>
-      defineLayout(
-        'test.same-offset',
-        { first: { type: 'f32', offset: 0 }, second: { type: 'f32', offset: 0 } },
-        { stride: 4 }
-      )
-    ).toThrow(RangeError);
-  });
-
-  it('should reject fields that extend past stride', () => {
-    expect(() => defineLayout('test.extent', { vector: { type: 'f32x4', offset: 4 } }, { stride: 16 })).toThrow(
-      RangeError
-    );
-  });
-
-  it('should reject a conflicting redefinition by stride or fields', () => {
-    defineLayout('test.conflict-stride', { value: { type: 'f32', offset: 0 } }, { stride: 4 });
-    defineLayout('test.conflict-field', { value: { type: 'f32', offset: 0 } }, { stride: 4 });
-    defineLayout('test.conflict-count', { value: { type: 'f32', offset: 0 } }, { stride: 8 });
-
-    expect(() => defineLayout('test.conflict-stride', { value: { type: 'f32', offset: 0 } }, { stride: 8 })).toThrow(
-      TypeError
-    );
-    expect(() => defineLayout('test.conflict-field', { value: { type: 'u32', offset: 0 } }, { stride: 4 })).toThrow(
-      TypeError
-    );
-    expect(() =>
-      defineLayout(
-        'test.conflict-count',
-        { value: { type: 'f32', offset: 0 }, added: { type: 'f32', offset: 4 } },
-        { stride: 8 }
-      )
-    ).toThrow(TypeError);
-  });
 
   it('should expose every normative field byte width', () => {
     expect(FIELD_BYTE_WIDTHS).toEqual({ f32: 4, f32x2: 8, f32x3: 12, f32x4: 16, u32: 4, unorm8x4: 4 });
   });
 
   it('should resolve field offsets and reject missing fields', () => {
-    const layout = defineLayout('test.field-offset', { value: { type: 'f32', offset: 4 } }, { stride: 8 });
+    const { layout } = packed('test.field-offset', { first: 'u32', value: 'f32' });
 
     expect(getFieldOffset(layout, 'value')).toBe(4);
     expect(() => getFieldOffset(layout, 'missing')).toThrow(
-      new TypeError('Layout "test.field-offset" has no field named "missing".')
+      new Error('Missing missing field in Scene layout test.field-offset.')
     );
   });
 });
 
 describe('built-in layouts', () => {
+  it('should match the glyph byte table', () => {
+    expect(LABEL_GLYPH_LAYOUT).toEqual({
+      name: 'nve.label-glyph',
+      stride: 36,
+      fields: {
+        'label-index': { type: 'u32', offset: 0 },
+        xy: { type: 'f32x2', offset: 4 },
+        size: { type: 'f32x2', offset: 12 },
+        uv1: { type: 'f32x2', offset: 20 },
+        uv2: { type: 'f32x2', offset: 28 }
+      }
+    });
+  });
+
+  it('should match the label byte table', () => {
+    expect(LABEL).toEqual({
+      name: 'nve.label',
+      stride: 24,
+      fields: {
+        position: { type: 'f32x3', offset: 0 },
+        scale: { type: 'f32', offset: 12 },
+        color: { type: 'unorm8x4', offset: 16 },
+        'use-current-color': { type: 'u32', offset: 20 }
+      }
+    });
+  });
+
   it('should match the marker byte table', () => {
     expect(MARKER).toEqual({
       name: 'nve.marker',

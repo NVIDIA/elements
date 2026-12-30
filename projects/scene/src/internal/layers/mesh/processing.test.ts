@@ -6,13 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { required } from '@internals/testing';
 import { PREPARATION_CHUNK_SIZE, type PreparationContext } from '../../rendering/preparation.js';
 import { MeshGeometryValidationError, validateMeshGeometry } from './geometry.js';
-import {
-  continueMeshGeometryPreparation,
-  prepareFlatGeometryUpdate,
-  prepareMeshGeometry,
-  processMeshGeometry,
-  updateFlatGeometry
-} from './processing.js';
+import { continueMeshGeometryPreparation, prepareMeshGeometry, processMeshGeometry } from './processing.js';
 
 const triangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
@@ -23,7 +17,7 @@ describe('mesh geometry processing', () => {
       processMeshGeometry({ positions: new Float32Array(), normals: null, uvs: null, colors: null, indices: null })
     ).toBeNull();
     expect(
-      updateFlatGeometry({ positions: null, normals: null, uvs: null, colors: null, indices: null }, null as never)
+      processMeshGeometry({ positions: null, normals: null, uvs: null, colors: null, indices: null }, null as never)
     ).toBeNull();
   });
 
@@ -111,18 +105,18 @@ describe('mesh geometry processing', () => {
     );
     const supplied = new Float32Array(triangle.length).fill(1);
     const suppliedUpdate = required(
-      updateFlatGeometry({ positions: triangle, normals: supplied, uvs: null, colors: null, indices: null }, previous),
+      processMeshGeometry({ positions: triangle, normals: supplied, uvs: null, colors: null, indices: null }, previous),
       'Expected update flat geometry.'
     );
     expect(suppliedUpdate.normals).toBe(supplied);
     const nonindexedUpdate = required(
-      updateFlatGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: null }, previous),
+      processMeshGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: null }, previous),
       'Expected update flat geometry.'
     );
     expect(nonindexedUpdate.indices).toBeNull();
     const indexed = new Uint32Array([0, 1, 2]);
     const indexedUpdate = required(
-      updateFlatGeometry(
+      processMeshGeometry(
         {
           positions: triangle,
           normals: null,
@@ -137,7 +131,7 @@ describe('mesh geometry processing', () => {
     expect(indexedUpdate.indices).toBeNull();
     expect(indexedUpdate.vertexCount).toBe(3);
     const indexedWithoutAttributes = required(
-      updateFlatGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: indexed }, previous),
+      processMeshGeometry({ positions: triangle, normals: null, uvs: null, colors: null, indices: indexed }, previous),
       'Expected update flat geometry.'
     );
     expect(indexedWithoutAttributes.uvs).toBeNull();
@@ -198,31 +192,31 @@ describe('mesh geometry processing', () => {
       'Expected process mesh geometry.'
     );
     const suppliedNormals = new Float32Array(triangle.length).fill(1);
-    const supplied = await prepareFlatGeometryUpdate(
+    const supplied = await prepareMeshGeometry(
       { colors: null, indices: null, normals: suppliedNormals, positions: triangle, uvs: null },
-      previous,
-      createSequencedContext(true)
+      createSequencedContext(true),
+      previous
     );
 
     expect(supplied?.normals).toBe(suppliedNormals);
     expect(supplied?.uploadColors).toBe(previous.uploadColors);
     expect(supplied?.uploadUvs).toBe(previous.uploadUvs);
     await expect(
-      prepareFlatGeometryUpdate(
+      prepareMeshGeometry(
         { colors: null, indices: null, normals: null, positions: null, uvs: null },
-        previous,
-        createSequencedContext(true)
+        createSequencedContext(true),
+        previous
       )
     ).resolves.toBeNull();
     await expect(
-      prepareFlatGeometryUpdate(
+      prepareMeshGeometry(
         { colors: null, indices: null, normals: null, positions: triangle, uvs: null },
-        previous,
-        createSequencedContext(true)
+        createSequencedContext(true),
+        previous
       )
     ).resolves.toMatchObject({ indices: null, normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]) });
     await expect(
-      prepareFlatGeometryUpdate(
+      prepareMeshGeometry(
         {
           colors: new Float32Array(12).fill(0.5),
           indices: new Uint32Array([2, 1, 0]),
@@ -230,22 +224,22 @@ describe('mesh geometry processing', () => {
           positions: triangle,
           uvs: new Float32Array(6).fill(0.25)
         },
-        previous,
-        createSequencedContext(true)
+        createSequencedContext(true),
+        previous
       )
     ).resolves.toMatchObject({ indices: null, normals: new Float32Array([0, 0, -1, 0, 0, -1, 0, 0, -1]) });
     await expect(
-      prepareFlatGeometryUpdate(
+      prepareMeshGeometry(
         { colors: null, indices: new Uint32Array([2, 1, 0]), normals: null, positions: triangle, uvs: null },
-        previous,
-        createSequencedContext(true)
+        createSequencedContext(true),
+        previous
       )
     ).resolves.toMatchObject({ colors: null, uvs: null });
     await expect(
-      prepareFlatGeometryUpdate(
+      prepareMeshGeometry(
         { colors: null, indices: null, normals: null, positions: triangle, uvs: null },
-        previous,
-        createSequencedContext(false)
+        createSequencedContext(false),
+        previous
       )
     ).resolves.toBeUndefined();
   });
@@ -262,7 +256,7 @@ describe('mesh geometry processing', () => {
       'Expected process mesh geometry.'
     );
     const updated = required(
-      updateFlatGeometry(
+      processMeshGeometry(
         { colors: null, indices: null, normals: previous.normals, positions: triangle, uvs: null },
         previous
       ),
@@ -294,7 +288,7 @@ describe('mesh geometry processing', () => {
 
     yields = 0;
     const updated = required(
-      await prepareFlatGeometryUpdate(source, prepared, context),
+      await prepareMeshGeometry(source, context, prepared),
       'Expected prepare flat geometry update.'
     );
     expect(updated.uploadColors).toBe(prepared.uploadColors);
@@ -324,9 +318,7 @@ describe('mesh geometry processing', () => {
     );
 
     await expect(prepareMeshGeometry(source, createSequencedContext(...checks))).resolves.toBeUndefined();
-    await expect(
-      prepareFlatGeometryUpdate(source, previous, createSequencedContext(...checks))
-    ).resolves.toBeUndefined();
+    await expect(prepareMeshGeometry(source, createSequencedContext(...checks), previous)).resolves.toBeUndefined();
   });
 
   it('discards generated normals, default colors, and completed uploads that become obsolete', async () => {

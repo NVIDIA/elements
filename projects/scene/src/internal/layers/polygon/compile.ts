@@ -80,11 +80,7 @@ function normalizeRing(value: unknown): Ring {
 }
 
 function assertPolygonPoint(value: unknown): asserts value is Point {
-  if (!Array.isArray(value) || value.length !== 2) throw new RangeError('Polygon points must be finite xy pairs.');
-  if (typeof value[0] !== 'number' || typeof value[1] !== 'number') {
-    throw new RangeError('Polygon points must be finite xy pairs.');
-  }
-  if (!Number.isFinite(value[0]) || !Number.isFinite(value[1])) {
+  if (!Array.isArray(value) || value.length !== 2 || !Number.isFinite(value[0]) || !Number.isFinite(value[1])) {
     throw new RangeError('Polygon points must be finite xy pairs.');
   }
 }
@@ -95,7 +91,7 @@ function validatePolygon(data: { outer: Ring; holes: Ring[] }): void {
   assertSimpleRing(outer);
   holes.forEach(assertSimpleRing);
   for (const hole of holes) {
-    if (outer.classify(firstRingPoint(hole)) !== 'inside' || hole.intersects(outer)) {
+    if (outer.classify(readInBounds(hole.ring, 0)) !== 'inside' || hole.intersects(outer)) {
       throw new RangeError('Polygon holes must be strictly inside the outer ring.');
     }
   }
@@ -105,19 +101,13 @@ function validatePolygon(data: { outer: Ring; holes: Ring[] }): void {
       const second = readInBounds(holes, right);
       if (
         first.intersects(second) ||
-        second.classify(firstRingPoint(first)) !== 'outside' ||
-        first.classify(firstRingPoint(second)) !== 'outside'
+        second.classify(readInBounds(first.ring, 0)) !== 'outside' ||
+        first.classify(readInBounds(second.ring, 0)) !== 'outside'
       ) {
         throw new RangeError('Polygon holes must be disjoint and unnested.');
       }
     }
   }
-}
-
-function firstRingPoint(query: RingQuery): Point {
-  const point = query.ring[0];
-  if (!point) throw new RangeError('Polygon rings must contain at least three distinct vertices.');
-  return point;
 }
 
 function assertSimpleRing(ring: RingQuery): void {
@@ -127,5 +117,5 @@ function assertSimpleRing(ring: RingQuery): void {
 function orient(ring: Ring, winding: 'clockwise' | 'counterclockwise'): Ring {
   const counterclockwise = signedDoubleArea(ring) > 0;
   const expected = winding === 'counterclockwise';
-  return (counterclockwise === expected ? ring : [...ring].reverse()).map(point => [...point]);
+  return counterclockwise === expected ? ring : ring.reverse();
 }

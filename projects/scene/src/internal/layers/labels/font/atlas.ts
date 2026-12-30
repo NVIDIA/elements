@@ -15,6 +15,7 @@ export interface LabelGlyphMetric {
 }
 
 export interface LabelFontAtlas {
+  readonly ascii?: readonly (LabelGlyphMetric | undefined)[];
   readonly data: Uint8Array;
   readonly glyphs: ReadonlyMap<string, LabelGlyphMetric>;
   readonly height: number;
@@ -23,13 +24,9 @@ export interface LabelFontAtlas {
   readonly width: number;
 }
 
-interface RawGlyph {
+interface RawGlyph extends Pick<LabelGlyphMetric, 'height' | 'width' | 'xAdvance' | 'yOffset'> {
   readonly atlasX: number;
   readonly atlasY: number;
-  readonly height: number;
-  readonly width: number;
-  readonly xAdvance: number;
-  readonly yOffset: number;
 }
 
 const REPLACEMENT_CHARACTER = '\uFFFD';
@@ -41,8 +38,7 @@ export const LABEL_REFERENCE_LINE_HEIGHT = 72;
 let cachedAtlas: LabelFontAtlas | undefined;
 
 export function getLabelFontAtlas(): LabelFontAtlas {
-  cachedAtlas ??= createAtlas();
-  return cachedAtlas;
+  return (cachedAtlas ??= createAtlas());
 }
 
 function createAtlas(): LabelFontAtlas {
@@ -55,10 +51,12 @@ function createAtlas(): LabelFontAtlas {
   });
   const data = new Uint8Array(ATLAS_SIZE * ATLAS_SIZE);
   const raw = new Map<string, RawGlyph>();
-  const metrics = populateAtlas({ data, rasterizer, raw });
+  const metrics = populateAtlas(data, rasterizer, raw);
+  const glyphs = scaleGlyphs(raw, metrics);
   return {
+    ascii: Array.from({ length: 127 }, (_, index) => glyphs.get(String.fromCharCode(index))),
     data,
-    glyphs: scaleGlyphs(raw, metrics),
+    glyphs,
     height: ATLAS_SIZE,
     lineHeight: LABEL_REFERENCE_LINE_HEIGHT,
     replacement: REPLACEMENT_CHARACTER,
@@ -67,26 +65,26 @@ function createAtlas(): LabelFontAtlas {
 }
 
 // eslint-disable-next-line max-statements -- This one-time atlas pack keeps row placement and font metrics together.
-function populateAtlas(options: {
-  readonly data: Uint8Array;
-  readonly rasterizer: GlyphSDFRasterizer;
-  readonly raw: Map<string, RawGlyph>;
-}): { readonly lineHeight: number; readonly maxAscent: number } {
+function populateAtlas(
+  data: Uint8Array,
+  rasterizer: GlyphSDFRasterizer,
+  raw: Map<string, RawGlyph>
+): { readonly lineHeight: number; readonly maxAscent: number } {
   let x = 0;
   let y = 0;
   let rowHeight = 0;
   let lineHeight = 0;
   let maxAscent = 0;
   for (const character of atlasCharacters()) {
-    const sdf = options.rasterizer.rasterize(character);
+    const sdf = rasterizer.rasterize(character);
     if (x + sdf.width > ATLAS_SIZE) {
       x = 0;
       y += rowHeight;
       rowHeight = 0;
     }
     if (y + sdf.height > ATLAS_SIZE) throw new RangeError('The SDF label atlas exceeded its fixed capacity.');
-    copyGlyph(options.data, sdf.data, { height: sdf.height, width: sdf.width, x, y });
-    options.raw.set(character, {
+    copyGlyph(data, sdf.data, { height: sdf.height, width: sdf.width, x, y });
+    raw.set(character, {
       atlasX: x,
       atlasY: y,
       height: sdf.height,

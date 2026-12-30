@@ -10,13 +10,13 @@ import { requiredAt } from '../../../test/values.js';
 import { type SceneGPUDevice, type SceneGPUDeviceLostInfo } from '../gpu/platform.js';
 import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
-import { setLabelLayerSource, takeLabelLayerRenderData } from '../layers/labels/layer-state.js';
+import { labelLayers } from '../layers/labels/layer-state.js';
 import type { MarkerBounds } from '../layers/markers/bounds.js';
 import type { VertexStreamIssue } from '../layers/streaming/vertex-stream.js';
 import { identityMat4 } from '../math/mat4.js';
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
 import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../records/layouts/codecs.js';
-import { createPickTargetDecoder } from './picking/renderer.js';
+import { decodePickItem } from './picking/renderer.js';
 import type {
   LabelRenderItem,
   LineRenderItem,
@@ -49,35 +49,35 @@ describe(parseComputedBackgroundColor.name, () => {
 
 describe(SceneRenderer.name, () => {
   it('maps submitted geometry IDs to explicit source-record targets', () => {
-    expect(createPickTargetDecoder(createRenderItem({ count: 2, kind: 'cube', transparent: false }))(1)).toEqual({
+    expect(decodePickItem(createRenderItem({ count: 2, kind: 'cube', transparent: false }), 1)).toEqual({
       index: 1,
       kind: 'instance'
     });
-    expect(createPickTargetDecoder(createPointRenderItem({ count: 3 }))(2)).toEqual({ index: 2, kind: 'point' });
-    expect(createPickTargetDecoder(createLabelRenderItem(2))(1)).toEqual({ index: 1, kind: 'label' });
-    expect(createPickTargetDecoder(createLineRenderItem({ count: 4, topology: 'strip' }))(2)).toEqual({
+    expect(decodePickItem(createPointRenderItem({ count: 3 }), 2)).toEqual({ index: 2, kind: 'point' });
+    expect(decodePickItem(createLabelRenderItem(2), 1)).toEqual({ index: 1, kind: 'label' });
+    expect(decodePickItem(createLineRenderItem({ count: 4, topology: 'strip' }), 2)).toEqual({
       index: 2,
       kind: 'segment',
       vertexIndices: [2, 3]
     });
-    expect(createPickTargetDecoder(createLineRenderItem({ count: 4, topology: 'loop' }))(3)).toEqual({
+    expect(decodePickItem(createLineRenderItem({ count: 4, topology: 'loop' }), 3)).toEqual({
       index: 3,
       kind: 'segment',
       vertexIndices: [3, 0]
     });
-    expect(createPickTargetDecoder(createLineRenderItem({ count: 6, topology: 'segments' }))(2)).toEqual({
+    expect(decodePickItem(createLineRenderItem({ count: 6, topology: 'segments' }), 2)).toEqual({
       index: 2,
       kind: 'segment',
       vertexIndices: [4, 5]
     });
-    expect(createPickTargetDecoder(createTriangleRenderItem({ count: 6 }))(1)).toEqual({
+    expect(decodePickItem(createTriangleRenderItem({ count: 6 }), 1)).toEqual({
       index: 1,
       kind: 'triangle',
       vertexIndices: [3, 4, 5]
     });
 
     const mesh = createMeshRenderItem();
-    expect(createPickTargetDecoder(mesh)(0)).toEqual({ index: 0, kind: 'instance' });
+    expect(decodePickItem(mesh, 0)).toEqual({ index: 0, kind: 'instance' });
     const terrain: MeshRenderItem = {
       ...mesh,
       data: {
@@ -92,7 +92,7 @@ describe(SceneRenderer.name, () => {
         }
       }
     };
-    expect(createPickTargetDecoder(terrain)(0)).toEqual({ kind: 'surface' });
+    expect(decodePickItem(terrain, 0)).toEqual({ kind: 'surface' });
   });
 
   it('lazily renders, updates, picks, and releases packed label resources', async () => {
@@ -186,8 +186,8 @@ describe(SceneRenderer.name, () => {
     expect(renderer.render([first])).toBe(false);
     await waitForRenderRequest();
     expect(renderer.render([first])).toBe(false);
-    setLabelLayerSource(first.layer, new LabelBuffer({ records: [{ text: 'b'.repeat(9_001) }] }));
-    const latest = { ...first, data: takeLabelLayerRenderData(first.layer) };
+    labelLayers.setSource(first.layer, new LabelBuffer({ records: [{ text: 'b'.repeat(9_001) }] }));
+    const latest = { ...first, data: labelLayers.take(first.layer) };
     renderer.render([latest]);
     expect(releases).toHaveLength(2);
 
@@ -2969,13 +2969,13 @@ function createPointRenderItem(options: {
 
 function createLabelRenderItem(count: number, options: { readonly interactive?: boolean } = {}): LabelRenderItem {
   const item = createLabelItem();
-  setLabelLayerSource(
+  labelLayers.setSource(
     item.layer,
     new LabelBuffer({ records: Array.from({ length: count }, () => ({ text: 'label' })) })
   );
   return {
     ...item,
-    data: takeLabelLayerRenderData(item.layer),
+    data: labelLayers.take(item.layer),
     interactive: options.interactive ?? false
   };
 }

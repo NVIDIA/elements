@@ -4,11 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
-import { TRIANGLES_COUNT } from '../../diagnostics/errors.js';
 import { LINE_VERTEX, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
 import { writeLineVertex, writePoint } from '../../records/layouts/codecs.js';
-import { defineLayout } from '../../records/layouts/define-layout.js';
-import { lineRecordIsValid } from '../lines/data.js';
+import { packed } from '../../records/layouts/define-layout.js';
+import { OPAQUE_RECORD, TRANSPARENT_RECORD } from '../../records/storage.js';
+import { lineRecordFlags } from '../lines/data.js';
 import { VertexStreamBuffer } from './vertex-stream.js';
 
 describe('vertex stream buffer', () => {
@@ -103,8 +103,7 @@ describe('vertex stream buffer', () => {
     writePoint(source, 0, { position: [1, 2, 3] });
     writePoint(source, 1, { position: [4, 5, 6] });
     const stream = new VertexStreamBuffer(POINT, {
-      opaqueRecord: (_records, byteOffset) => byteOffset === 0,
-      transparentRecord: (_records, byteOffset) => byteOffset !== 0,
+      classify: (_records, byteOffset) => (byteOffset === 0 ? OPAQUE_RECORD : TRANSPARENT_RECORD),
       validateRecord: (records, byteOffset) => Number.isFinite(records.getFloat32(byteOffset, true))
     });
 
@@ -121,11 +120,7 @@ describe('vertex stream buffer', () => {
   });
 
   it('revalidates no-color layouts and reports empty, count, and range edge cases', () => {
-    const noColor = defineLayout(
-      'nve.test-no-color-revalidation',
-      { position: { type: 'f32x3', offset: 0 } },
-      { stride: 12 }
-    );
+    const noColor = packed('nve.test-no-color-revalidation', { position: 'f32x3' }).layout;
     const noColorSource = new Uint8Array(noColor.stride);
     const noColorStream = new VertexStreamBuffer(noColor);
     noColorStream.replace(noColorSource);
@@ -241,7 +236,7 @@ describe('vertex stream buffer', () => {
     stream.setCount(1);
     const data = stream.toRenderData();
     expect(data.ready).toBe(false);
-    expect(data.issues.has(TRIANGLES_COUNT)).toBe(true);
+    expect(data.issues.has('triangles-count')).toBe(true);
   });
 
   it('validates divisors, sources, counts, and commit bounds', () => {
@@ -274,7 +269,7 @@ describe('vertex stream buffer', () => {
   it('should ignore invalid records beyond the explicit count until activated', () => {
     const source = new Uint8Array(LINE_VERTEX.stride * 2);
     writeLineVertex(source, 0, { position: [0, 0, 0] });
-    const stream = new VertexStreamBuffer(LINE_VERTEX, { validateRecord: lineRecordIsValid });
+    const stream = new VertexStreamBuffer(LINE_VERTEX, { classify: lineRecordFlags });
     stream.replace(source);
     stream.setCount(1);
     expect(stream.toRenderData()).toMatchObject({ count: 1, ready: true });
@@ -296,7 +291,7 @@ describe('vertex stream buffer', () => {
     expect(stream.toRenderData()).toMatchObject({ opaque: false, transparent: true });
     expect(new VertexStreamBuffer(LINE_VERTEX).layout).toBe(LINE_VERTEX);
     expect(new VertexStreamBuffer(TRIANGLE_VERTEX).layout).toBe(TRIANGLE_VERTEX);
-    const noColor = defineLayout('nve.test-no-color', { position: { type: 'f32x3', offset: 0 } }, { stride: 12 });
+    const noColor = packed('nve.test-no-color', { position: 'f32x3' }).layout;
     const noColorStream = new VertexStreamBuffer(noColor);
     noColorStream.replace(new Uint8Array(12));
     expect(noColorStream.opaque).toBe(true);

@@ -50,8 +50,8 @@ describe('prepared record sources', () => {
     expect(owner.getUploadBytes()).not.toBe(sharedBytes);
     expect(new DataView(owner.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(0, true)).toBe(9);
     expect(new DataView(sibling.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(0, true)).toBe(1);
-    expect(owner.hasPartialFaceAlpha(1)).toBe(true);
-    expect(sibling.hasPartialFaceAlpha(1)).toBe(false);
+    expect(owner.getAlphaStatus(1).partialFace).toBe(true);
+    expect(sibling.getAlphaStatus(1).partialFace).toBe(false);
     const radius = Math.sqrt(3) / 2;
     expect(owner.getBounds(1)).toMatchObject({ maximumX: 9 + radius, minimumX: 9 - radius });
     expect(sibling.getBounds(1)).toMatchObject({ maximumX: 1 + radius, minimumX: 1 - radius });

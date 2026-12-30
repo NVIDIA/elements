@@ -8,7 +8,7 @@ import { LABEL } from '@nvidia-elements/scene';
 import { LabelBuffer } from '@nvidia-elements/scene/labels';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import { getLabelLayerRenderData } from '../internal/layers/labels/layer-state.js';
+import { labelLayers } from '../internal/layers/labels/layer-state.js';
 import { SceneLabels } from './labels.js';
 import './define.js';
 
@@ -59,7 +59,7 @@ describe(SceneLabels.metadata.tag, () => {
     layer.append(child);
     await elementIsStable(layer);
     expect(child.assignedSlot).toBeNull();
-    expect(getLabelLayerRenderData(layer)).toMatchObject({ count: 1, ready: true });
+    expect(labelLayers.read(layer)).toMatchObject({ count: 1, ready: true });
   });
 });
 

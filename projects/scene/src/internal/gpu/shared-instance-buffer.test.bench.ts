@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
 import type { StoragePartition } from './partition.js';
 import {
   acquireSharedInstanceBuffer,
@@ -94,8 +95,8 @@ function createWrappedPartitions(count: number): StoragePartition[] {
     firstRecord: index * 16,
     recordCount: 16,
     sourceRanges: [
-      { byteLength: 16, sourceByteOffset: ((index + count - 1) % count) * partitionBytes, targetByteOffset: 0 },
-      { byteLength: 240, sourceByteOffset: index * partitionBytes, targetByteOffset: 16 }
+      { size: 16, sourceOffset: ((index + count - 1) % count) * partitionBytes, targetOffset: 0 },
+      { size: 240, sourceOffset: index * partitionBytes, targetOffset: 16 }
     ]
   }));
 }

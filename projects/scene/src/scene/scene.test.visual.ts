@@ -411,14 +411,14 @@ function meshT2Template(): string {
       import { SceneCamera } from '../../src/camera/camera.ts';
       import { Scene } from '../../src/scene/scene.ts';
       import { SceneMesh } from '../../src/mesh/mesh.ts';
-      import { takeMeshLayerRenderData } from '../../src/internal/layers/mesh/layer-state.ts';
+      import { meshLayers } from '../../src/internal/layers/mesh/layer-state.ts';
       define(Scene);
       define(SceneCamera);
 
       define(SceneMesh);
       const mesh = document.querySelector('#mesh');
       globalThis.getMeshState = () => {
-        const { ready, transparent } = takeMeshLayerRenderData(mesh);
+        const { ready, transparent } = meshLayers.take(mesh);
         return { ready, transparent };
       };
       const create = positions => {

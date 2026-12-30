@@ -4,39 +4,20 @@
 import { isServer, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
+import { notifyFrameStateChange, registerFrameState } from '../internal/composition/frame/local-state.js';
 import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
 import { validateFrameName } from '../internal/composition/frame/registry.js';
-import {
-  getFrameWorldMatrix,
-  notifyFrameStateChange,
-  registerFrameState
-} from '../internal/composition/frame/state.js';
+import { getFrameWorldMatrix } from '../internal/composition/frame/state.js';
 import { normalizeTint } from '../internal/composition/model/tint.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
-import {
-  connectBodyLayer,
-  disconnectBodyLayer,
-  getBodyLayerGeometry,
-  getBodyLayerLoadComplete,
-  registerBodyLayer,
-  setBodyLayerGeometry,
-  setBodyLayerTint
-} from '../internal/layers/body/layer-state.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
+import { featureId } from '../internal/interaction/element-feature-id.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import type { SceneBodyGeometry } from '../internal/layers/body/types.js';
 import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import { isSceneBodyPart } from '../internal/layers/registry.js';
 import type { Vec3 } from '../internal/math/types.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
 import type { SceneMesh } from '../mesh/mesh.js';
-import styles from '../internal/dom/host.css?inline';
 
 export type BodyInstanceSource = MarkerSource;
 
@@ -50,8 +31,7 @@ export type BodyInstanceSource = MarkerSource;
  * @stable false
  */
 export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit> {
-  static styles = useStyles([styles]);
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
   static readonly metadata = { tag: 'nve-scene-body', version: '0.0.0' };
 
   /** Body frame name in the nearest model scope. Joint names use a separate namespace. */
@@ -80,8 +60,8 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
    */
   get loadComplete(): Promise<void> {
     const parts = [...this.children].filter(isSceneBodyPart) as SceneMesh[];
-    return Promise.all([getBodyLayerLoadComplete(this), ...parts.map(part => part.loadComplete)]).then(() =>
-      getBodyLayerLoadComplete(this)
+    return Promise.all([bodyLayers.getLoadComplete(this), ...parts.map(part => part.loadComplete)]).then(() =>
+      bodyLayers.getLoadComplete(this)
     );
   }
 
@@ -94,21 +74,16 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
   set tint(value: string) {
     const next = normalizeTint(value);
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Lit types isServer as false in the browser build and swaps it for SSR.
-    if (!isServer) setBodyLayerTint(this, next);
+    if (!isServer) bodyLayers.setTint(this, next);
     const previous = this.#tint;
     this.#tint = next;
     this.requestUpdate('tint', previous);
   }
 
   /** Stable application identity returned when picking the uninstanced body. */
-  @property({ attribute: 'feature-id', converter: sceneFeatureIdConverter })
-  get featureId(): number | undefined {
-    return getElementFeatureId(this);
-  }
-
-  set featureId(value: number | undefined) {
-    setElementFeatureId(this, value);
-  }
+  @property({ attribute: 'feature-id', converter: featureId.converter })
+  @featureId.accessor()
+  accessor featureId!: number | undefined;
 
   /**
    * Captures body nodes and overrides children; null restores them. In-place edits require
@@ -118,13 +93,13 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
    */
   @property({ attribute: false })
   get geometry(): SceneBodyGeometry | null {
-    return getBodyLayerGeometry(this);
+    return bodyLayers.getGeometry(this);
   }
 
   set geometry(value: SceneBodyGeometry | null) {
     const previous = this.geometry;
-    if (setBodyLayerGeometry(this, value) === 'pending') {
-      void getBodyLayerLoadComplete(this).then(
+    if (bodyLayers.setGeometry(this, value) === 'pending') {
+      void bodyLayers.getLoadComplete(this).then(
         () => this.requestUpdate('geometry', previous),
         () => {}
       );
@@ -134,8 +109,8 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
   constructor() {
     super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker' });
     registerFrameState(this);
-    registerElementFeatureId(this);
-    registerBodyLayer(this);
+    featureId.register(this);
+    bodyLayers.register(this);
   }
 
   protected override updated(changes: PropertyValues<this>): void {
@@ -148,11 +123,11 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
 
   override connectedCallback(): void {
     super.connectedCallback();
-    connectBodyLayer(this);
+    bodyLayers.connect(this);
   }
 
   override disconnectedCallback(): void {
-    disconnectBodyLayer(this);
+    bodyLayers.disconnect(this);
     super.disconnectedCallback();
   }
 }

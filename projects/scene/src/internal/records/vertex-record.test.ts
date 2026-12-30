@@ -8,7 +8,7 @@ import { PointBuffer } from '../layers/points/buffer.js';
 import { TriangleVertexBuffer } from '../layers/triangles/buffer.js';
 
 describe('packed vertex handles', () => {
-  it('edits each layout at its own stride and notifies only the owner', () => {
+  it('edits and replaces each layout at its own stride', () => {
     for (const BufferType of [PointBuffer, LineVertexBuffer, TriangleVertexBuffer]) {
       const buffer = new BufferType({ records: [{}, {}] });
       const version = buffer.version;
@@ -20,6 +20,12 @@ describe('packed vertex handles', () => {
       expect(buffer.at(0).color).toEqual([1, 1, 1, 1]);
       expect(second.position.toArray()).toEqual([1, 2, 3]);
       expect(second.color).toEqual([0, 1, 0, 1]);
+      buffer.set(1, { position: [4, 5, 6], color: [1, 0, 0, 1] });
+      expect(buffer.version).toBe(version + 3);
+      expect(second.position.toArray()).toEqual([4, 5, 6]);
+      expect(second.color).toEqual([1, 0, 0, 1]);
+      expect(buffer.at(0).position.toArray()).toEqual([0, 0, 0]);
+      expect(buffer.at(0).color).toEqual([1, 1, 1, 1]);
     }
   });
 });

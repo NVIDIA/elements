@@ -6,10 +6,7 @@ import { createLabelItem, createLineItem, createMarkerItem, createMeshItem } fro
 import {
   getPickItemCount,
   hasPickTargets,
-  isCubeMarkerRenderItem,
   isInteractiveItem,
-  isLabelRenderItem,
-  isMeshRenderItem,
   isOpaqueItem,
   isTransparentItem,
   markerOutlinePassIsVisible
@@ -47,16 +44,16 @@ describe('render item classification', () => {
 
   it('honors interaction and outline transparency independently of the main marker surface', () => {
     const marker = createMarkerItem();
-    expect(isCubeMarkerRenderItem(marker)).toBe(true);
+    expect(marker.data.kind).toBe('cube');
     const outline = { ...marker, data: { ...marker.data, outlineTransparent: true, outlineOpaque: false } };
     expect(isTransparentItem(outline)).toBe(true);
     expect(markerOutlinePassIsVisible(outline, true)).toBe(true);
     expect(markerOutlinePassIsVisible(outline, false)).toBe(false);
     expect(isInteractiveItem({ ...marker, interactive: false })).toBe(false);
     const label = createLabelItem();
-    expect(isLabelRenderItem(label)).toBe(true);
+    expect(label.type).toBe('label');
     const mesh = createMeshItem();
-    expect(isMeshRenderItem(mesh)).toBe(true);
+    expect(mesh.type).toBe('mesh');
     expect(isOpaqueItem(mesh)).toBe(true);
   });
 

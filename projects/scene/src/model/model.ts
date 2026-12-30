@@ -6,12 +6,11 @@ import { property } from 'lit/decorators/property.js';
 
 import type { SceneBody } from '../body/body.js';
 import { SceneFrame } from '../frame/frame.js';
-import { setFrameConstraint } from '../internal/composition/frame/constraints.js';
+import { setFrameConstraint } from '../internal/composition/frame/local-state.js';
 import { addScopedName } from '../internal/composition/frame/registry.js';
 import { normalizeTint, setModelTint } from '../internal/composition/model/tint.js';
-import { MODEL_JOINT } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import { refreshBodyLayerTint, isBodyLayerRegistered } from '../internal/layers/body/layer-state.js';
+import { reportError } from '../internal/diagnostics/reporter.service.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import type { SceneJoint } from '../joint/joint.js';
 
 type JointUpdate = [name: string, value: number] | [values: Readonly<Record<string, number>>];
@@ -139,7 +138,7 @@ export class SceneModel extends SceneFrame {
 
   #refreshTints(): void {
     for (const body of this.querySelectorAll<HTMLElement>('nve-scene-body')) {
-      if (isBodyLayerRegistered(body)) refreshBodyLayerTint(body);
+      if (bodyLayers.registered(body)) bodyLayers.refreshTint(body);
     }
   }
 
@@ -170,10 +169,7 @@ export class SceneModel extends SceneFrame {
   }
 
   #jointDiagnostic(active: boolean): void {
-    setFrameConstraint(this, MODEL_JOINT, !active);
-    diagnosticReporterService.update(this, MODEL_JOINT, {
-      active,
-      message: 'The joint name must identify one joint in this model scope.'
-    });
+    setFrameConstraint(this, 'model-joint', !active);
+    reportError(this, 'model-joint', active && 'The joint name must identify one joint in this model scope.');
   }
 }

@@ -98,7 +98,10 @@ describe('semantic marker buffers', () => {
     expect(() => new CubeBuffer({ records: [{ color: [2, 1, 1, 1] }] })).toThrow(RangeError);
     expect(() => resolveSceneColor('not-a-color')).toThrow(TypeError);
 
-    const vector = new MutableVector3View(new DataView(new ArrayBuffer(12)), 0);
+    const vector = new MutableVector3View(
+      { view: new DataView(new ArrayBuffer(12)), offset: 0, notifyMutation: () => undefined },
+      0
+    );
     vector.set(1, 2, 3);
     expect(vector.toArray()).toEqual([1, 2, 3]);
   });
@@ -110,7 +113,7 @@ describe('semantic marker buffers', () => {
 
     const outlined = new CubeBuffer({ records: [{ outlineColor: 'white' }] });
     instances.replace(outlined.mutableBytes, 1);
-    expect(instances.hasOpaqueOutlineAlpha(1)).toBe(true);
+    expect(instances.getAlphaStatus(1).opaqueOutline).toBe(true);
 
     const invalid = new CubeBuffer({ records: [{}] });
     new DataView(invalid.mutableBytes.buffer, invalid.mutableBytes.byteOffset).setFloat32(0, Number.NaN, true);

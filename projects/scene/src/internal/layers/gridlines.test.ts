@@ -2,12 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  getGridlinesCheckerboard,
-  getGridlinesStyleSampler,
-  registerGridlinesStyleSampler,
-  setGridlinesCheckerboard
-} from './gridlines.js';
+
+import { getGridlinesCheckerboard, gridlineSamplers, setGridlinesCheckerboard } from './gridlines.js';
 
 describe('gridlines state', () => {
   it('keeps style samplers local to each layer and replaces previous registrations', () => {
@@ -15,13 +11,13 @@ describe('gridlines state', () => {
     const other = document.createElement('div');
     const sample = vi.fn();
     const replacement = vi.fn();
-    expect(getGridlinesStyleSampler(layer)).toBeUndefined();
-    registerGridlinesStyleSampler(layer, sample);
-    expect(getGridlinesStyleSampler(layer)).toBe(sample);
-    expect(getGridlinesStyleSampler(other)).toBeUndefined();
+    expect(gridlineSamplers.get(layer)).toBeUndefined();
+    gridlineSamplers.set(layer, sample);
+    expect(gridlineSamplers.get(layer)).toBe(sample);
+    expect(gridlineSamplers.get(other)).toBeUndefined();
     expect(sample).not.toHaveBeenCalled();
-    registerGridlinesStyleSampler(layer, replacement);
-    getGridlinesStyleSampler(layer)?.();
+    gridlineSamplers.set(layer, replacement);
+    gridlineSamplers.get(layer)?.();
     expect(replacement).toHaveBeenCalledOnce();
     expect(sample).not.toHaveBeenCalled();
   });
@@ -57,7 +53,7 @@ describe('gridlines state', () => {
       alternateColor: [0, 0, 0, 0]
     } satisfies Parameters<typeof setGridlinesCheckerboard>[1];
     expect(getGridlinesCheckerboard(layer)).toBeUndefined();
-    registerGridlinesStyleSampler(layer, sample);
+    gridlineSamplers.set(layer, sample);
     setGridlinesCheckerboard(layer, options);
     expect(getGridlinesCheckerboard(other)).toBeUndefined();
     setGridlinesCheckerboard(other, options);
@@ -67,6 +63,6 @@ describe('gridlines state', () => {
     setGridlinesCheckerboard(layer, undefined);
     expect(getGridlinesCheckerboard(layer)).toBeUndefined();
     expect(getGridlinesCheckerboard(other)?.count).toBe(4);
-    expect(getGridlinesStyleSampler(layer)).toBe(sample);
+    expect(gridlineSamplers.get(layer)).toBe(sample);
   });
 });

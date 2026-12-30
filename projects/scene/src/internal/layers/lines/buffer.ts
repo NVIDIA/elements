@@ -2,38 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Vec3 } from '../../math/types.js';
-import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
-import { writeLineVertex } from '../../records/layouts/codecs.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import {
-  PackedRecordBuffer,
-  type RecordBufferOptions,
-  type RecordHandleOptions,
-  type MutableVector3,
-  MutableVector3View,
-  assertFinite
-} from '../../records/packed-record-buffer.js';
+import { LINE_VERTEX, lineOffset } from '../../records/layouts/built-ins.js';
+import { encodeLineStyle, encodeLineVertex } from '../../records/layouts/codecs.js';
+import type * as records from '../../records/packed-record-buffer.js';
+import { PackedRecordBuffer, copyVec3, MutableVector3View, assertFinite } from '../../records/packed-record-buffer.js';
 import type { ExternalLineVertexSource } from '../../records/packed-record-source.js';
 import { type Vertex, type VertexInit, VertexRecord, vertexFields } from '../../records/vertex-record.js';
-import { assertLineDimensions, assertLineNormal, DEFAULT_LINE_NORMAL, DEFAULT_LINE_WIDTH } from './style.js';
+import { assertLineDimensions, assertLineNormal, DEFAULT_LINE_NORMAL, type LineVertexStyle } from './style.js';
 
-const COLOR_OFFSET = getFieldOffset(LINE_VERTEX, 'color');
-const NORMAL_OFFSET = getFieldOffset(LINE_VERTEX, 'normal');
-const WIDTH_OFFSET = getFieldOffset(LINE_VERTEX, 'width');
-const DASH_OFFSET = getFieldOffset(LINE_VERTEX, 'dash');
-const GAP_OFFSET = getFieldOffset(LINE_VERTEX, 'gap');
-
-export interface LineVertexStyle {
-  readonly normal?: Readonly<Vec3>;
-  readonly width?: number;
-  readonly dash?: number;
-  readonly gap?: number;
-}
+export type { LineVertexStyle };
 
 export interface LineVertexInit extends LineVertexStyle, VertexInit {}
 
 export interface LineVertex extends Vertex {
-  readonly normal: MutableVector3;
+  readonly normal: records.MutableVector3;
   get width(): number;
   set width(value: number);
   get dash(): number;
@@ -47,12 +29,10 @@ export type LineVertexSource = LineVertexBuffer | ExternalLineVertexSource;
 
 /** Fixed-capacity, mutable storage for packed line vertex records. */
 export class LineVertexBuffer extends PackedRecordBuffer<'line-vertex', LineVertexInit, LineVertex> {
-  constructor(options: RecordBufferOptions<LineVertexInit>) {
-    super({
-      buffer: options,
+  constructor(options: records.RecordBufferOptions<LineVertexInit>) {
+    super(options, {
       createHandle: handle => new LineVertexRecord(handle),
       defaultInit: () => ({}),
-      initialize: initializeRecords,
       kind: 'line-vertex',
       stride: LINE_VERTEX.stride,
       writeRecord
@@ -60,8 +40,8 @@ export class LineVertexBuffer extends PackedRecordBuffer<'line-vertex', LineVert
   }
 }
 
-function writeRecord(bytes: Uint8Array, index: number, init: LineVertexInit): void {
-  writeLineVertex(bytes, index, {
+function writeRecord(view: DataView, offset: number, init: LineVertexInit): void {
+  encodeLineVertex(view, offset, {
     ...vertexFields(init),
     normal: copyVec3(init.normal ?? DEFAULT_LINE_NORMAL),
     width: init.width,
@@ -71,24 +51,18 @@ function writeRecord(bytes: Uint8Array, index: number, init: LineVertexInit): vo
 }
 
 class LineVertexRecord extends VertexRecord implements LineVertex {
-  readonly normal: MutableVector3;
+  readonly normal: records.MutableVector3;
 
-  readonly #record: RecordHandleOptions;
-  readonly #recordOffset: number;
+  readonly #record: records.RecordHandleOptions;
 
-  constructor(options: RecordHandleOptions) {
-    super(options, LINE_VERTEX.stride);
+  constructor(options: records.RecordHandleOptions) {
+    super(options);
     this.#record = options;
-    const { index, notifyMutation, view } = options;
-    this.#recordOffset = index * LINE_VERTEX.stride;
-    this.normal = new MutableVector3View(view, this.#recordOffset + NORMAL_OFFSET, {
-      notifyMutation,
-      validate: assertNonzeroNormal
-    });
+    this.normal = new MutableVector3View(options, lineOffset.normal, assertNonzeroNormal);
   }
 
   get width(): number {
-    return this.#record.view.getFloat32(this.#recordOffset + WIDTH_OFFSET, true);
+    return this.#record.view.getFloat32(this.#record.offset + lineOffset.width, true);
   }
 
   set width(value: number) {
@@ -96,7 +70,7 @@ class LineVertexRecord extends VertexRecord implements LineVertex {
   }
 
   get dash(): number {
-    return this.#record.view.getFloat32(this.#recordOffset + DASH_OFFSET, true);
+    return this.#record.view.getFloat32(this.#record.offset + lineOffset.dash, true);
   }
 
   set dash(value: number) {
@@ -104,7 +78,7 @@ class LineVertexRecord extends VertexRecord implements LineVertex {
   }
 
   get gap(): number {
-    return this.#record.view.getFloat32(this.#recordOffset + GAP_OFFSET, true);
+    return this.#record.view.getFloat32(this.#record.offset + lineOffset.gap, true);
   }
 
   set gap(value: number) {
@@ -119,25 +93,9 @@ class LineVertexRecord extends VertexRecord implements LineVertex {
       gap: style.gap ?? this.gap
     };
     assertLineStyle(next);
-    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET, next.normal[0], true);
-    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 4, next.normal[1], true);
-    this.#record.view.setFloat32(this.#recordOffset + NORMAL_OFFSET + 8, next.normal[2], true);
-    this.#record.view.setFloat32(this.#recordOffset + WIDTH_OFFSET, next.width, true);
-    this.#record.view.setFloat32(this.#recordOffset + DASH_OFFSET, next.dash, true);
-    this.#record.view.setFloat32(this.#recordOffset + GAP_OFFSET, next.gap, true);
+    encodeLineStyle(this.#record.view, this.#record.offset, next);
     this.#record.notifyMutation();
     return this;
-  }
-}
-
-function initializeRecords(view: DataView, bytes: Uint8Array, capacity: number): void {
-  for (let index = 0; index < capacity; index += 1) {
-    const offset = index * LINE_VERTEX.stride;
-    bytes.fill(255, offset + COLOR_OFFSET, offset + COLOR_OFFSET + 4);
-    view.setFloat32(offset + NORMAL_OFFSET, DEFAULT_LINE_NORMAL[0], true);
-    view.setFloat32(offset + NORMAL_OFFSET + 4, DEFAULT_LINE_NORMAL[1], true);
-    view.setFloat32(offset + NORMAL_OFFSET + 8, DEFAULT_LINE_NORMAL[2], true);
-    view.setFloat32(offset + WIDTH_OFFSET, DEFAULT_LINE_WIDTH, true);
   }
 }
 
@@ -153,8 +111,4 @@ function assertLineStyle(style: Required<LineVertexStyle>): void {
 function assertNonzeroNormal(normal: Readonly<Vec3>): void {
   normal.forEach(assertFinite);
   assertLineNormal(normal);
-}
-
-function copyVec3(value: Readonly<Vec3>): Vec3 {
-  return [value[0], value[1], value[2]];
 }

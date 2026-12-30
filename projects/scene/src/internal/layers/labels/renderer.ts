@@ -2,28 +2,37 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parseCSSColor, srgbToLinear } from '../../color/color.js';
-import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
 import { SRGB_TO_LINEAR_WGSL } from '../../color/transfer.js';
-import { LABEL_TEXT_LIMIT } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
+import { reportError } from '../../diagnostics/reporter.service.js';
 import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
 import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
 import type * as gpu from '../../gpu/platform.js';
-import { scenePlatform, supportsSceneGeometryRendering, supportsSceneGPUDrawPass } from '../../gpu/platform.js';
+import {
+  BUFFER_USAGE,
+  TEXTURE_USAGE,
+  scenePlatform,
+  supportsSceneTextureUpload,
+  supportsSceneGPUDrawPass
+} from '../../gpu/platform.js';
+import { withResourceRollback } from '../../gpu/uploaded-buffer.js';
 import { writeMat4ToFloat32 } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
+import { createStorageLoader } from '../../records/layouts/wgsl.js';
+import { createGeometryPipeline } from '../../rendering/geometry-pipelines.js';
 import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
-import { PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
+import { createPickFragment, PICK_OUTPUT_WGSL } from '../../rendering/picking/wgsl.js';
 import { createPreparationContext, PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
-import { OIT_WGSL, oitTargetStates } from '../../rendering/transparency.js';
+import { OIT_WGSL } from '../../rendering/transparency.js';
 import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
 import { getLabelFontAtlas, LABEL_REFERENCE_LINE_HEIGHT, type LabelFontAtlas } from './font/atlas.js';
 import type * as glyphs from './glyph-run.js';
-import { createLabelGlyphRun, createLabelGlyphUpdates, LABEL_GLYPH_STRIDE, prepareLabelGlyphRun } from './glyph-run.js';
+import { createLabelGlyphRun, createLabelGlyphUpdates, prepareLabelGlyphRun } from './glyph-run.js';
 import type { LabelLayerRenderData } from './layer-state.js';
 import {
+  LABEL_GLYPH_LAYOUT,
+  LABEL_GLYPH_STRIDE,
   LabelBudgetError,
   LabelTextBudget,
   MAX_LABEL_COUNT,
@@ -31,34 +40,25 @@ import {
   validateLabelTextBudget
 } from './limits.js';
 
-const BUFFER_COPY_DST = 0x08;
-const BUFFER_STORAGE = 0x80;
-const BUFFER_UNIFORM = 0x40;
-const TEXTURE_COPY_DST = 0x02;
-const TEXTURE_BINDING = 0x04;
 const LABEL_UNIFORM_BYTE_LENGTH = 176;
+const LABEL_STORAGE_USAGE = BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE;
+type LabelPass = 'color' | 'pick';
 
-interface LabelRendererDevice extends gpu.SceneGeometryDevice {
-  readonly queue: gpu.SceneGeometryDevice['queue'] & Required<Pick<gpu.SceneGPUDevice['queue'], 'writeTexture'>>;
-  createSampler: NonNullable<gpu.SceneGPUDevice['createSampler']>;
+interface InstalledGlyphLayout extends glyphs.LabelGlyphLayout {
+  prefix: LabelTextGeneration;
+  /** Hidden glyphs can still occupy their former offsets after a visible-prefix update. */
+  verifiedCount: number;
 }
 
 interface LabelLayerResources {
-  bindGroups: WeakMap<gpu.SceneGPURenderPipeline, gpu.SceneGPUBindGroup>;
-  readonly currentColor: Float32Array;
+  bindGroups: Partial<Record<LabelPass, gpu.SceneGPUBindGroup>>;
   currentColorSource: string | undefined;
-  glyph: gpu.SceneGPUBuffer;
-  glyphCapacity: number;
+  glyph?: { readonly buffer: gpu.SceneGPUBuffer; readonly capacity: number };
   glyphCount: number;
-  glyphLayout: glyphs.LabelGlyphLayout | undefined;
+  glyphLayout?: InstalledGlyphLayout;
   label: gpu.SceneGPUBuffer;
   labelByteLength: number;
-  count: number;
   labelUploadPending: boolean;
-  sourceCount: number;
-  textVersion: number;
-  // Hidden glyphs can still occupy their old ranges after a visible-prefix update.
-  verifiedLabelCount: number;
   readonly uniform: gpu.SceneGPUBuffer;
   readonly uniformValues: Float32Array;
 }
@@ -68,51 +68,46 @@ interface LabelBudgetCheck {
   readonly textVersion: number;
   budget?: LabelTextBudget;
   count: number;
-  limit: number;
   valid: boolean;
 }
 
-interface LabelPreparation {
-  readonly maxGlyphBytes: number;
-  readonly count: number;
-  readonly resources: LabelLayerResources;
-  readonly sourceCount: number;
+interface LabelPreparation extends LabelTextGeneration {
   readonly texts: string[];
-  readonly textVersion: number;
   readonly widthPrecision: glyphs.LabelWidthPrecision;
 }
 
 /** Owns the SDF atlas and GPU storage used by packed label layers. */
 export class LabelRenderer {
   readonly #atlas: LabelFontAtlas;
-  readonly #colorPipeline: gpu.SceneGPURenderPipeline;
-  readonly #device: LabelRendererDevice;
+  readonly #pipelines: Readonly<Record<LabelPass, gpu.SceneGPURenderPipeline>>;
+  readonly #device: gpu.SceneTextureUploadDevice;
   readonly #layers = new Map<HTMLElement, LabelLayerResources>();
   readonly #onFailure: (error: unknown) => void;
   readonly #budgetChecks = new WeakMap<HTMLElement, LabelBudgetCheck>();
-  readonly #preparations = new GenerationTasks<HTMLElement, LabelPreparation>();
+  readonly #preparations = new GenerationTasks<LabelLayerResources, LabelPreparation>();
   readonly #pickId = new Uint32Array(1);
-  readonly #pickPipeline: gpu.SceneGPURenderPipeline;
   readonly #sampler: gpu.SceneGPUSampler;
   readonly #texture: gpu.SceneGPUTexture;
+  #atlasView?: gpu.SceneGPUTextureView;
   readonly #requestRender: () => void;
   readonly #recordByteLimit: number;
+  readonly #glyphByteLimit: number;
 
   constructor(
-    device: LabelRendererDevice,
+    device: gpu.SceneTextureUploadDevice,
     requestRender: () => void = () => undefined,
     onFailure: (error: unknown) => void = () => undefined
   ) {
     this.#device = device;
-    this.#recordByteLimit =
-      Math.min(MAX_LABEL_COUNT, Math.floor(maximumStoragePartitionByteLength(device) / LABEL.stride)) * LABEL.stride;
+    const storageLimit = maximumStoragePartitionByteLength(device);
+    this.#recordByteLimit = Math.min(MAX_LABEL_COUNT, Math.floor(storageLimit / LABEL.stride)) * LABEL.stride;
+    this.#glyphByteLimit = Math.min(MAX_LABEL_GLYPH_BYTES, storageLimit);
     this.#requestRender = requestRender;
     this.#onFailure = onFailure;
     this.#atlas = getLabelFontAtlas();
     this.#sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.#texture = createAtlasTexture(device, this.#atlas);
-    this.#colorPipeline = createLabelPipeline(device, 'color');
-    this.#pickPipeline = createLabelPipeline(device, 'pick');
+    this.#pipelines = { color: createLabelPipeline(device, 'color'), pick: createLabelPipeline(device, 'pick') };
   }
 
   prepare(
@@ -127,12 +122,13 @@ export class LabelRenderer {
     }
     const resources = this.#ensureResources(item, bytes);
     const uniforms = resources.uniformValues;
-    writeLabelTransforms(uniforms, projection, item.frameMatrix);
+    writeMat4ToFloat32(uniforms, projection);
+    writeMat4ToFloat32(uniforms, item.frameMatrix, 16);
     uniforms[32] = frame.pixelRatio;
     uniforms[33] = frame.viewportWidth;
     uniforms[34] = frame.viewportHeight;
     uniforms[35] = item.scaleUnit === 'world' ? 1 : 0;
-    writeLayerCurrentColor(uniforms, resources, item.layer);
+    writeLayerCurrentColor(resources, item.layer);
     uniforms[41] = item.opacity ?? 1;
     this.#device.queue.writeBuffer(resources.uniform, 0, uniforms);
   }
@@ -141,119 +137,95 @@ export class LabelRenderer {
   readyFor(item: LabelRenderItem): boolean {
     if (this.#budgetChecks.get(item.layer)?.valid === false) return true;
     if (!item.data.ready || item.data.bytes === null || !item.data.hasVisibleText) return true;
-    const resources = this.#layers.get(item.layer);
-    return resources !== undefined && sameTextGeneration(resources, item.data);
+    const prefix = this.#layers.get(item.layer)?.glyphLayout?.prefix;
+    return prefix !== undefined && sameTextGeneration(prefix, item.data);
   }
 
-  #glyphByteLimit(): number {
-    return Math.min(MAX_LABEL_GLYPH_BYTES, maximumStoragePartitionByteLength(this.#device));
-  }
-
-  #checkBudget(item: LabelRenderItem): boolean {
-    const limit = this.#glyphByteLimit();
-    const { texts, textVersion, count } = item.data;
-    let check = this.#budgetChecks.get(item.layer);
+  #checkBudget({ data, layer }: LabelRenderItem): boolean {
+    const { texts, textVersion, count } = data;
+    let check = this.#budgetChecks.get(layer);
     if (!check || check.texts !== texts || check.textVersion !== textVersion) {
-      check = {
-        texts,
-        textVersion,
-        count,
-        limit: -1,
-        valid: check?.valid ?? true
-      };
-      this.#budgetChecks.set(item.layer, check);
+      check = { texts, textVersion, count, valid: check?.valid ?? true };
+      this.#budgetChecks.set(layer, check);
+    } else {
+      if (check.count === count) return check.valid;
+      check.budget ??= new LabelTextBudget(texts);
+      check.count = count;
     }
-    if (check.count === count && check.limit === limit) return check.valid;
-    if (check.count !== count && !check.budget) check.budget = new LabelTextBudget(texts);
-    check.count = count;
-    check.limit = limit;
-    return this.#validateBudget(item.layer, check);
+    return this.#validateBudget(layer, check);
   }
 
   #validateBudget(layer: HTMLElement, check: LabelBudgetCheck): boolean {
-    let errorMessage: string | undefined;
     try {
       if (check.count * LABEL.stride > this.#recordByteLimit) {
         throw new LabelBudgetError('Active label records exceed the device storage limit.');
       }
-      if (check.budget) check.budget.validate(check.count, check.limit);
-      else validateLabelTextBudget(check.texts, check.count, check.limit);
+      if (check.budget) check.budget.validate(check.count, this.#glyphByteLimit);
+      else validateLabelTextBudget(check.texts, check.count, this.#glyphByteLimit);
+      if (!check.valid) reportError(layer, 'label-text-limit');
+      return (check.valid = true);
     } catch (error) {
       if (!(error instanceof LabelBudgetError)) throw error;
       check.valid = false;
-      errorMessage = error.message;
+      reportError(layer, 'label-text-limit', error.message);
+      return false;
     }
-    const valid = errorMessage === undefined;
-    if (!check.valid) {
-      diagnosticReporterService.update(layer, LABEL_TEXT_LIMIT, { active: !valid, message: errorMessage ?? '' });
-    }
-    check.valid = valid;
-    return valid;
   }
 
   #suspendLayer({ data, layer }: LabelRenderItem): void {
-    this.#preparations.cancel(layer);
     const resources = this.#layers.get(layer);
     if (!resources) return;
+    this.#preparations.cancel(resources);
     resources.glyphCount = 0;
     // A rejected render can consume dirty ranges before they reach the GPU.
     if (data.ready && data.uploadRanges.length > 0) resources.labelUploadPending = true;
   }
 
-  draw(pass: gpu.SceneGPURenderPass, item: LabelRenderItem): void {
-    this.#draw(pass, item);
-  }
-
-  drawPick(pass: gpu.SceneGPURenderPass, item: LabelRenderItem, pickId: number): void {
-    this.#draw(pass, item, pickId);
-  }
-
   prune(liveLayers: ReadonlySet<HTMLElement>): void {
     for (const [layer, resources] of this.#layers) {
       if (liveLayers.has(layer)) continue;
-      destroyLayerResources(resources);
+      this.#retireResources(resources);
       this.#layers.delete(layer);
-      this.#preparations.cancel(layer);
     }
   }
 
   disconnect(): void {
-    this.#layers.forEach(destroyLayerResources);
+    this.#layers.forEach(resources => this.#retireResources(resources));
     this.#layers.clear();
-    this.#preparations.clear();
     this.#texture.destroy?.();
   }
 
-  #draw(pass: gpu.SceneGPURenderPass, item: LabelRenderItem, pickId?: number): void {
+  draw(pass: gpu.SceneGPURenderPass, item: LabelRenderItem, pickId?: number): void {
     if (!supportsSceneGPUDrawPass(pass)) return;
     const resources = this.#layers.get(item.layer);
-    if (!resources) return;
+    const glyph = resources?.glyph;
+    if (!glyph || resources.glyphCount === 0 || !item.data.hasVisibleText) return;
     if (pickId !== undefined) {
       this.#pickId[0] = pickId;
       this.#device.queue.writeBuffer(resources.uniform, PICK_UNIFORM_OFFSETS.label, this.#pickId);
     }
-    if (resources.glyphCount === 0 || !item.data.hasVisibleText) return;
-    const pipeline = pickId === undefined ? this.#colorPipeline : this.#pickPipeline;
+    const kind = pickId === undefined ? 'color' : 'pick';
+    const pipeline = this.#pipelines[kind];
     pass.setPipeline(pipeline);
-    pass.setBindGroup(0, this.#bindGroup(resources, pipeline));
+    pass.setBindGroup(0, (resources.bindGroups[kind] ??= this.#createBindGroup(resources, pipeline, glyph.buffer)));
     pass.draw(resources.glyphCount * 6);
   }
 
-  #bindGroup(resources: LabelLayerResources, pipeline: gpu.SceneGPURenderPipeline): gpu.SceneGPUBindGroup {
-    let bindGroup = resources.bindGroups.get(pipeline);
-    if (bindGroup) return bindGroup;
-    bindGroup = this.#device.createBindGroup({
+  #createBindGroup(
+    resources: LabelLayerResources,
+    pipeline: gpu.SceneGPURenderPipeline,
+    glyph: gpu.SceneGPUBuffer
+  ): gpu.SceneGPUBindGroup {
+    return this.#device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: { buffer: resources.uniform } },
         { binding: 1, resource: { buffer: resources.label } },
-        { binding: 2, resource: { buffer: resources.glyph } },
+        { binding: 2, resource: { buffer: glyph } },
         { binding: 3, resource: this.#sampler },
-        { binding: 4, resource: this.#texture.createView() }
+        { binding: 4, resource: (this.#atlasView ??= this.#texture.createView()) }
       ]
     });
-    resources.bindGroups.set(pipeline, bindGroup);
-    return bindGroup;
   }
 
   #ensureResources(item: LabelRenderItem, bytes: Uint8Array): LabelLayerResources {
@@ -272,41 +244,34 @@ export class LabelRenderer {
     bytes: Uint8Array,
     previous: LabelLayerResources | undefined
   ): LabelLayerResources {
-    this.#preparations.cancel(item.layer);
-    const glyphCapacity = LABEL_GLYPH_STRIDE;
+    if (previous) this.#preparations.cancel(previous);
     const labelByteLength = Math.min(bytes.byteLength, this.#recordByteLimit);
-    const resources: LabelLayerResources = {
-      bindGroups: new WeakMap(),
-      currentColor: new Float32Array([0, 0, 0, 1]),
-      currentColorSource: undefined,
-      glyph: this.#device.createBuffer({ size: glyphCapacity, usage: BUFFER_COPY_DST | BUFFER_STORAGE }),
-      glyphCapacity,
-      glyphCount: 0,
-      glyphLayout: undefined,
-      label: this.#device.createBuffer({
-        size: Math.max(4, labelByteLength),
-        usage: BUFFER_COPY_DST | BUFFER_STORAGE
-      }),
-      labelByteLength,
-      count: -1,
-      labelUploadPending: false,
-      sourceCount: -1,
-      textVersion: -1,
-      verifiedLabelCount: 0,
-      uniform: this.#device.createBuffer({ size: LABEL_UNIFORM_BYTE_LENGTH, usage: BUFFER_COPY_DST | BUFFER_UNIFORM }),
-      uniformValues: new Float32Array(LABEL_UNIFORM_BYTE_LENGTH / 4)
-    };
-    this.#writeAllLabels(resources, bytes);
-    if (previous) destroyLayerResources(previous);
+    const resources = withResourceRollback(track => {
+      const replacement: LabelLayerResources = {
+        bindGroups: {},
+        currentColorSource: undefined,
+        glyphCount: 0,
+        label: track(this.#device.createBuffer({ size: Math.max(4, labelByteLength), usage: LABEL_STORAGE_USAGE })),
+        labelByteLength,
+        labelUploadPending: false,
+        uniform: track(
+          this.#device.createBuffer({
+            size: LABEL_UNIFORM_BYTE_LENGTH,
+            usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.UNIFORM
+          })
+        ),
+        uniformValues: new Float32Array(LABEL_UNIFORM_BYTE_LENGTH / 4)
+      };
+      this.#writeAllLabels(replacement, bytes);
+      return replacement;
+    });
+    if (previous) this.#retireResources(previous);
     this.#layers.set(item.layer, resources);
     return resources;
   }
 
   #writeChangedLabels(resources: LabelLayerResources, item: LabelRenderItem, bytes: Uint8Array): void {
-    if (resources.labelUploadPending) {
-      this.#writeAllLabels(resources, bytes);
-      return;
-    }
+    if (resources.labelUploadPending) return this.#writeAllLabels(resources, bytes);
     // A copy-on-write publication can replace the CPU array while retaining the clean ranges.
     const byteLength = resources.labelByteLength;
     for (const range of planBufferUploads({ byteLength, ranges: item.data.uploadRanges })) {
@@ -331,42 +296,35 @@ export class LabelRenderer {
     resources.labelUploadPending = false;
   }
 
-  #prepareChangedText(resources: LabelLayerResources, item: LabelRenderItem): void {
-    const { data, layer } = item;
-    const pending = this.#preparations.get(layer);
-    if (pending?.resources === resources && sameTextGeneration(pending, data)) return;
-    if (this.#reuseGlyphLayout(resources, item)) return;
-    this.#prepareFullGlyphLayout(resources, item);
-  }
-
-  #prepareFullGlyphLayout(resources: LabelLayerResources, { data, layer }: LabelRenderItem): void {
+  #prepareChangedText(resources: LabelLayerResources, { data }: LabelRenderItem): void {
+    const pending = this.#preparations.get(resources);
+    if (pending && sameTextGeneration(pending, data)) return;
+    if (this.#reuseGlyphLayout(resources, data)) return;
     const preparation: LabelPreparation = {
-      maxGlyphBytes: this.#glyphByteLimit(),
-      count: data.count,
-      resources,
-      sourceCount: data.sourceCount,
+      ...textGeneration(data),
       // eslint-disable-next-line local-performance/no-hot-path-collection-allocation -- Full rebuilds retain a stable capture across yields and later publications.
       texts: data.texts.slice(0, data.count),
-      textVersion: data.textVersion,
       widthPrecision: labelGlyphWorkIsBounded(data.texts, data.count) ? 'number' : 'float32'
     };
     if (preparation.widthPrecision === 'number') {
-      this.#preparations.cancel(layer);
-      this.#installGlyphRun(preparation, createLabelGlyphRun(preparation.texts, preparation.count, this.#atlas));
+      this.#preparations.cancel(resources);
+      this.#installGlyphRun(
+        resources,
+        preparation,
+        createLabelGlyphRun(preparation.texts, preparation.count, this.#atlas)
+      );
       return;
     }
-    const task = this.#preparations.start(layer, preparation);
-    if (resources.sourceCount !== data.sourceCount || resources.count !== data.count) {
-      resources.glyphCount = 0;
-    }
-    void this.#runTextPreparation(task, data.isCurrentText);
+    const task = this.#preparations.start(resources, preparation);
+    const prefix = resources.glyphLayout?.prefix;
+    if (prefix?.sourceCount !== data.sourceCount || prefix.count !== data.count) resources.glyphCount = 0;
+    void this.#runTextPreparation(resources, task, data.isCurrentText);
   }
 
-  #reuseGlyphLayout(resources: LabelLayerResources, item: LabelRenderItem): boolean {
-    const { data, layer } = item;
+  #reuseGlyphLayout(resources: LabelLayerResources, data: LabelLayerRenderData): boolean {
     const layout = resources.glyphLayout;
     if (!layout || data.count >= layout.offsets.length) return false;
-    if (resources.textVersion !== data.textVersion || data.count > resources.verifiedLabelCount) {
+    if (layout.prefix.textVersion !== data.textVersion || data.count > layout.verifiedCount) {
       const updates = createLabelGlyphUpdates({
         atlas: this.#atlas,
         count: data.count,
@@ -374,27 +332,34 @@ export class LabelRenderer {
         texts: data.texts
       });
       if (!updates) return false;
-      this.#writeGlyphUpdates(resources.glyph, layout, updates);
-      resources.verifiedLabelCount = data.count;
+      this.#writeGlyphUpdates(resources.glyph?.buffer, layout, updates);
+      layout.verifiedCount = data.count;
     }
-    this.#preparations.cancel(layer);
-    this.#selectGlyphPrefix(resources, data);
+    this.#preparations.cancel(resources);
+    if (!sameTextGeneration(layout.prefix, data)) {
+      layout.prefix = textGeneration(data);
+    }
+    resources.glyphCount = layout.offsets[data.count] ?? 0;
     return true;
   }
 
   #writeGlyphUpdates(
-    glyph: gpu.SceneGPUBuffer,
+    glyph: gpu.SceneGPUBuffer | undefined,
     layout: glyphs.LabelGlyphLayout,
     updates: readonly glyphs.LabelGlyphUpdate[]
   ): void {
     for (const { bytes, offset, start, texts } of updates) {
-      // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- Bounded, adjacent updates share one glyph range.
-      if (bytes.byteLength > 0) this.#device.queue.writeBuffer(glyph, offset, bytes);
+      if (bytes.byteLength > 0) {
+        if (!glyph) throw new Error('The retained label glyph buffer is unavailable.');
+        // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- Bounded, adjacent updates share one glyph range.
+        this.#device.queue.writeBuffer(glyph, offset, bytes);
+      }
       for (let index = 0; index < texts.length; index += 1) layout.texts[start + index] = texts[index] ?? '';
     }
   }
 
   async #runTextPreparation(
+    resources: LabelLayerResources,
     task: GenerationTask<LabelPreparation>,
     isCurrentText: LabelLayerRenderData['isCurrentText']
   ): Promise<void> {
@@ -403,13 +368,13 @@ export class LabelRenderer {
     try {
       const glyphRun = await prepareLabelGlyphRun({
         atlas: this.#atlas,
-        maxGlyphBytes: preparation.maxGlyphBytes,
+        maxGlyphBytes: this.#glyphByteLimit,
         context: createPreparationContext(isCurrent),
         count: preparation.count,
         texts: preparation.texts
       });
       if (!glyphRun || !isCurrent()) return;
-      this.#installGlyphRun(preparation, glyphRun);
+      this.#installGlyphRun(resources, preparation, glyphRun);
       if (task.complete()) this.#requestRender();
     } catch (error) {
       if (isCurrent() && task.fail()) this.#onFailure(error);
@@ -418,58 +383,67 @@ export class LabelRenderer {
     }
   }
 
-  #installGlyphRun(preparation: LabelPreparation, glyphRun: glyphs.LabelGlyphRun): void {
-    const { resources } = preparation;
-    const required = glyphRun.bytes.byteLength;
-    if (required > resources.glyphCapacity) {
-      resources.glyph.destroy();
-      resources.glyphCapacity = Math.min(
-        nextBufferCapacity(required, LABEL_GLYPH_STRIDE),
-        Math.floor(preparation.maxGlyphBytes / LABEL_GLYPH_STRIDE) * LABEL_GLYPH_STRIDE
-      );
-      resources.glyph = this.#device.createBuffer({
-        size: resources.glyphCapacity,
-        usage: BUFFER_COPY_DST | BUFFER_STORAGE
-      });
-      resources.bindGroups = new WeakMap();
-    }
-    if (required > 0) this.#device.queue.writeBuffer(resources.glyph, 0, glyphRun.bytes);
+  #installGlyphRun(
+    resources: LabelLayerResources,
+    preparation: LabelPreparation,
+    glyphRun: glyphs.LabelGlyphRun
+  ): void {
+    this.#uploadGlyphRun(resources, glyphRun.bytes);
     resources.glyphLayout = {
       offsets: glyphRun.offsets,
       texts: preparation.texts,
-      widthPrecision: preparation.widthPrecision
+      widthPrecision: preparation.widthPrecision,
+      prefix: preparation,
+      verifiedCount: preparation.count
     };
-    resources.verifiedLabelCount = preparation.count;
-    this.#selectGlyphPrefix(resources, preparation);
+    resources.glyphCount = glyphRun.offsets[preparation.count] ?? 0;
   }
 
-  #selectGlyphPrefix(resources: LabelLayerResources, prefix: LabelTextGeneration): void {
-    resources.glyphCount = resources.glyphLayout?.offsets[prefix.count] ?? 0;
-    resources.count = prefix.count;
-    resources.sourceCount = prefix.sourceCount;
-    resources.textVersion = prefix.textVersion;
+  #retireResources(resources: LabelLayerResources): void {
+    this.#preparations.cancel(resources);
+    resources.glyph?.buffer.destroy();
+    resources.label.destroy();
+    resources.uniform.destroy();
+  }
+
+  #uploadGlyphRun(resources: LabelLayerResources, bytes: Uint8Array): void {
+    if (bytes.byteLength === 0) return;
+    const previous = resources.glyph;
+    if (previous && bytes.byteLength <= previous.capacity) {
+      this.#device.queue.writeBuffer(previous.buffer, 0, bytes);
+      return;
+    }
+    const capacity = Math.min(
+      nextBufferCapacity(bytes.byteLength, LABEL_GLYPH_STRIDE),
+      Math.floor(this.#glyphByteLimit / LABEL_GLYPH_STRIDE) * LABEL_GLYPH_STRIDE
+    );
+    resources.glyph = withResourceRollback(track => {
+      const buffer = track(this.#device.createBuffer({ size: capacity, usage: LABEL_STORAGE_USAGE }));
+      this.#device.queue.writeBuffer(buffer, 0, bytes);
+      return { buffer, capacity };
+    });
+    resources.bindGroups = {};
+    previous?.buffer.destroy();
   }
 }
 
 type LabelTextGeneration = Pick<LabelLayerRenderData, 'count' | 'sourceCount' | 'textVersion'>;
 
+function textGeneration({ count, sourceCount, textVersion }: LabelTextGeneration): LabelTextGeneration {
+  return { count, sourceCount, textVersion };
+}
+
 function sameTextGeneration(left: LabelTextGeneration, right: LabelTextGeneration): boolean {
   return left.textVersion === right.textVersion && left.sourceCount === right.sourceCount && left.count === right.count;
 }
 
-export function supportsLabelRenderer(device: gpu.SceneGPUDevice): device is LabelRendererDevice {
-  return (
-    supportsSceneGeometryRendering(device) &&
-    typeof device.createSampler === 'function' &&
-    typeof device.queue.writeTexture === 'function'
-  );
-}
+export { supportsSceneTextureUpload as supportsLabelRenderer };
 
-function createAtlasTexture(device: LabelRendererDevice, atlas: LabelFontAtlas): gpu.SceneGPUTexture {
+function createAtlasTexture(device: gpu.SceneTextureUploadDevice, atlas: LabelFontAtlas): gpu.SceneGPUTexture {
   const texture = device.createTexture({
     format: 'r8unorm',
     size: [atlas.width, atlas.height],
-    usage: TEXTURE_COPY_DST | TEXTURE_BINDING
+    usage: TEXTURE_USAGE.COPY_DST | TEXTURE_USAGE.TEXTURE_BINDING
   });
   device.queue.writeTexture(
     { texture },
@@ -480,23 +454,20 @@ function createAtlasTexture(device: LabelRendererDevice, atlas: LabelFontAtlas):
   return texture;
 }
 
-function createLabelPipeline(device: LabelRendererDevice, pass: 'color' | 'pick'): gpu.SceneGPURenderPipeline {
+function createLabelPipeline(device: gpu.SceneTextureUploadDevice, pass: LabelPass): gpu.SceneGPURenderPipeline {
   const module = device.createShaderModule({ code: createLabelShader(pass) });
-  return device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module, entryPoint: 'vertexMain' },
-    fragment: {
-      module,
-      entryPoint: 'fragmentMain',
-      targets: pass === 'color' ? oitTargetStates() : [{ format: 'rgba8uint' }, { format: 'r32float' }]
-    },
-    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'none' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: pass === 'pick', depthCompare: 'less' }
-  });
+  return createGeometryPipeline(
+    device,
+    { module },
+    pass === 'pick' ? { kind: 'pick' } : { kind: 'transparent', entryPoint: 'fragmentMain' }
+  );
 }
 
+const LABEL_WGSL = createStorageLoader(LABEL, 'label', { group: 0, binding: 1 });
+const GLYPH_WGSL = createStorageLoader(LABEL_GLYPH_LAYOUT, 'glyph', { group: 0, binding: 2 });
+
 // eslint-disable-next-line max-lines-per-function -- Shared color and picking WGSL stays together to preserve identical glyph geometry.
-function createLabelShader(pass: 'color' | 'pick'): string {
+function createLabelShader(pass: LabelPass): string {
   const pick = pass === 'pick';
   return /* wgsl */ `
 struct Scene {
@@ -510,8 +481,6 @@ struct Scene {
   pickId: u32,
   opacity: f32,
 }
-struct Label { position: vec3f, scale: f32, color: vec4f }
-struct Glyph { labelIndex: u32, xy: vec2f, size: vec2f, uv1: vec2f, uv2: vec2f }
 struct Output {
   @builtin(position) position: vec4f,
   @location(0) color: vec4f,
@@ -520,31 +489,21 @@ struct Output {
 }
 ${pick ? PICK_OUTPUT_WGSL : OIT_WGSL}
 ${SRGB_TO_LINEAR_WGSL}
-${UNPACK_RGBA8_WGSL}
+${LABEL_WGSL}
+${GLYPH_WGSL}
 @group(0) @binding(0) var<uniform> scene: Scene;
-@group(0) @binding(1) var<storage, read> labelWords: array<u32>;
-@group(0) @binding(2) var<storage, read> glyphWords: array<u32>;
 @group(0) @binding(3) var atlasSampler: sampler;
 @group(0) @binding(4) var atlasTexture: texture_2d<f32>;
-fn loadLabel(index: u32) -> Label {
-  let offset = index * 6u;
-  let packed = labelWords[offset + 4u];
-  let encoded = nve_unpack_unorm8x4(packed);
-  let linear = srgbToLinear(encoded.rgb);
-  let color = select(vec4f(linear, encoded.a), scene.currentColor, labelWords[offset + 5u] != 0u);
-  return Label(vec3f(bitcast<f32>(labelWords[offset]), bitcast<f32>(labelWords[offset + 1u]), bitcast<f32>(labelWords[offset + 2u])), bitcast<f32>(labelWords[offset + 3u]), color);
-}
-fn loadGlyph(index: u32) -> Glyph {
-  let offset = index * 9u;
-  return Glyph(glyphWords[offset], vec2f(bitcast<f32>(glyphWords[offset + 1u]), bitcast<f32>(glyphWords[offset + 2u])), vec2f(bitcast<f32>(glyphWords[offset + 3u]), bitcast<f32>(glyphWords[offset + 4u])), vec2f(bitcast<f32>(glyphWords[offset + 5u]), bitcast<f32>(glyphWords[offset + 6u])), vec2f(bitcast<f32>(glyphWords[offset + 7u]), bitcast<f32>(glyphWords[offset + 8u])));
-}
 fn corner(index: u32) -> vec2f {
   const values = array<vec2f, 6>(vec2f(0.0,0.0),vec2f(1.0,0.0),vec2f(1.0,1.0),vec2f(0.0,0.0),vec2f(1.0,1.0),vec2f(0.0,1.0));
   return values[index];
 }
 @vertex fn vertexMain(@builtin(vertex_index) index: u32) -> Output {
-  let glyph = loadGlyph(index / 6u);
-  let label = loadLabel(glyph.labelIndex);
+  let glyph = nve_load_glyph(index / 6u);
+  let label = nve_load_label(glyph.labelIndex);
+  let encoded = label.color;
+  let linear = srgbToLinear(encoded.rgb);
+  let color = select(vec4f(linear, encoded.a), scene.currentColor, label.useCurrentColor != 0u);
   let shape = corner(index % 6u);
   let local = (glyph.xy + glyph.size * shape) * (label.scale / ${String(LABEL_REFERENCE_LINE_HEIGHT)}.0);
   let anchor = scene.viewProjection * scene.frame * vec4f(label.position, 1.0);
@@ -559,7 +518,7 @@ fn corner(index: u32) -> vec2f {
   }
   var output: Output;
   output.position = anchor + vec4f(offset, 0.0, 0.0);
-  output.color = vec4f(label.color.rgb * label.color.a, label.color.a) * scene.opacity;
+  output.color = vec4f(color.rgb * color.a, color.a) * scene.opacity;
   output.uv = mix(glyph.uv1, glyph.uv2, shape);
   output.labelIndex = glyph.labelIndex;
   return output;
@@ -571,7 +530,10 @@ fn coverage(input: Output) -> f32 {
 }
 ${
   pick
-    ? '@fragment fn fragmentMain(input: Output) -> NvePickOutput { if (coverage(input) <= 0.5 || input.color.a <= 0.0) { discard; } let id = scene.pickId + input.labelIndex; return nve_pick_output(id, input.position.z); }'
+    ? createPickFragment({
+        discard: 'coverage(input) <= 0.5 || input.color.a <= 0.0',
+        id: 'scene.pickId + input.labelIndex'
+      })
     : '@fragment fn fragmentMain(input: Output) -> NveOitOutput { let alpha = input.color.a * coverage(input); if (alpha <= 0.0) { discard; } return nve_oit(vec4f(input.color.rgb * alpha / max(input.color.a, 0.00001), alpha), input.position.z); }'
 }
 `;
@@ -594,23 +556,16 @@ function labelGlyphWorkIsBounded(texts: readonly string[], count: number): boole
   return true;
 }
 
-function writeLabelTransforms(uniforms: Float32Array, projection: Matrix4, frame: Matrix4): void {
-  uniforms.fill(0);
-  writeMat4ToFloat32(uniforms, projection);
-  writeMat4ToFloat32(uniforms, frame, 16);
-}
-
-function writeLayerCurrentColor(uniforms: Float32Array, resources: LabelLayerResources, layer: HTMLElement): void {
+function writeLayerCurrentColor(resources: LabelLayerResources, layer: HTMLElement): void {
   const source = getInheritedColorSource(layer);
-  if (resources.currentColorSource !== source) {
-    const color = parseCSSColor(source) ?? [0, 0, 0, 1];
-    resources.currentColor[0] = srgbToLinear(color[0]);
-    resources.currentColor[1] = srgbToLinear(color[1]);
-    resources.currentColor[2] = srgbToLinear(color[2]);
-    resources.currentColor[3] = color[3];
-    resources.currentColorSource = source;
-  }
-  uniforms.set(resources.currentColor, 36);
+  if (resources.currentColorSource === source) return;
+  const color = parseCSSColor(source) ?? [0, 0, 0, 1];
+  const uniforms = resources.uniformValues;
+  uniforms[36] = srgbToLinear(color[0]);
+  uniforms[37] = srgbToLinear(color[1]);
+  uniforms[38] = srgbToLinear(color[2]);
+  uniforms[39] = color[3];
+  resources.currentColorSource = source;
 }
 
 function getInheritedColorSource(layer: HTMLElement): string {
@@ -621,10 +576,4 @@ function getInheritedColorSource(layer: HTMLElement): string {
     element = element.parentElement;
   }
   return '';
-}
-
-function destroyLayerResources(resources: LabelLayerResources): void {
-  resources.glyph.destroy();
-  resources.label.destroy();
-  resources.uniform.destroy();
 }

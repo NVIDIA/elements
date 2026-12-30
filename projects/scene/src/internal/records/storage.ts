@@ -1,15 +1,26 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LAYOUT_STRIDE_MISMATCH, LAYOUT_VALUE_INVALID } from '../diagnostics/errors.js';
 import { CopyOnWriteBytes } from '../structures/copy-on-write-bytes.js';
 import { FlagPrefixIndex } from '../structures/flag-prefix-index.js';
 import { RangeSet, type RangeInterval } from '../structures/range-set.js';
-import type { RecordPublicationRange } from './packed-record-source.js';
+import { isRecordCount, type RecordPublicationRange } from './packed-record-source.js';
 import type { PackedSourcePublication } from './packed-source-publication.js';
 
 export const INVALID_RECORD = 1;
-export type RecordIssue = typeof LAYOUT_STRIDE_MISMATCH | typeof LAYOUT_VALUE_INVALID;
+export const TRANSPARENT_RECORD = 2;
+export const OPAQUE_RECORD = 4;
+export type RecordIssue = 'layout-stride-mismatch' | 'layout-value-invalid';
+
+/** Visible record counts and pending transfers at a layer snapshot boundary. */
+export interface RecordRenderData {
+  readonly bytes: Uint8Array | null;
+  readonly count: number;
+  readonly opaque: boolean;
+  readonly ready: boolean;
+  readonly transparent: boolean;
+  readonly uploadRanges: readonly RangeInterval[];
+}
 
 export interface PreparedRecords {
   readonly bytes: Uint8Array;
@@ -37,7 +48,7 @@ export abstract class RecordStorage {
 
   abstract get ready(): boolean;
   protected abstract commitRange(source: ArrayBufferView, range: RecordPublicationRange): void;
-  protected abstract validateRecords(reused: boolean): void;
+  protected abstract validateRecords(): void;
 
   get source(): ArrayBufferView | null {
     return this.#source;
@@ -52,7 +63,7 @@ export abstract class RecordStorage {
   }
 
   setSourceCount(value: number | undefined): void {
-    if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > this.capacity)) {
+    if (value !== undefined && !isRecordCount(value, this.capacity)) {
       throw new RangeError(`The ${this.#label} source count must be a nonnegative integer within capacity.`);
     }
     if (this.#sourceCount === value) return;
@@ -86,9 +97,8 @@ export abstract class RecordStorage {
 
   #copy(source: ArrayBufferView): void {
     this.detachIndexes();
-    const reused = this.storage.replace(getArrayBufferViewBytes(source));
-    if (!reused) this.summary.reset(this.capacity);
-    this.validateRecords(reused);
+    if (!this.storage.replace(getArrayBufferViewBytes(source))) this.summary.reset(this.capacity);
+    this.validateRecords();
   }
 
   protected captureRecords(): PreparedRecords | null {
@@ -164,8 +174,8 @@ export abstract class RecordStorage {
 
   protected recordIssues(): Set<RecordIssue> {
     const issues = new Set<RecordIssue>();
-    if (this.strideMismatch) issues.add(LAYOUT_STRIDE_MISMATCH);
-    if (this.summary.has(INVALID_RECORD, this.effectiveCount)) issues.add(LAYOUT_VALUE_INVALID);
+    if (this.strideMismatch) issues.add('layout-stride-mismatch');
+    if (this.summary.has(INVALID_RECORD, this.effectiveCount)) issues.add('layout-value-invalid');
     return issues;
   }
 }
@@ -177,10 +187,10 @@ export function getArrayBufferViewBytes(view: ArrayBufferView): Uint8Array {
 
 /** Validates a changed record range against its allocation capacity. */
 export function assertCommitRange(start: number, count: number | undefined, capacity: number): void {
-  if (!Number.isInteger(start) || start < 0 || start > capacity) {
+  if (!isRecordCount(start, capacity)) {
     throw new RangeError('Commit start must be a nonnegative integer within capacity.');
   }
-  if (count !== undefined && (!Number.isInteger(count) || count < 0 || start + count > capacity)) {
+  if (count !== undefined && (!isRecordCount(count) || start + count > capacity)) {
     throw new RangeError('Commit count must be a nonnegative integer within capacity.');
   }
 }

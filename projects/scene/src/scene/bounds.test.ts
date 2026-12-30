@@ -2,36 +2,37 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { Scene } from './scene.js';
-import { SceneFrame } from '../frame/frame.js';
-import { CubeBuffer, SceneCubes } from '../cubes/cubes.js';
+
+import { createExternalRecordFixture } from '../../test/records.js';
 import { ArrowBuffer, SceneArrows } from '../arrows/arrows.js';
-import { SceneCones, ConeBuffer } from '../cones/cones.js';
-import { SceneCylinders, CylinderBuffer } from '../cylinders/cylinders.js';
-import { ScenePyramids, PyramidBuffer } from '../pyramids/pyramids.js';
-import { SceneSpheres, SphereBuffer } from '../spheres/spheres.js';
-import { ScenePoints } from '../points/points.js';
-import { SceneLines } from '../lines/lines.js';
-import { SceneTriangles } from '../triangles/triangles.js';
-import { SceneLabels } from '../labels/labels.js';
-import { SceneMesh } from '../mesh/mesh.js';
 import { SceneBody } from '../body/body.js';
-import { ScenePolygon } from '../polygon/polygon.js';
+import { SceneCones, ConeBuffer } from '../cones/cones.js';
+import { CubeBuffer, SceneCubes } from '../cubes/cubes.js';
+import { SceneCylinders, CylinderBuffer } from '../cylinders/cylinders.js';
+import { SceneFrame } from '../frame/frame.js';
 import { SceneHeightfield } from '../heightfield/heightfield.js';
-import { getMarkerLayerRenderData, takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
-import { takeLabelLayerRenderData } from '../internal/layers/labels/layer-state.js';
-import { takeMeshLayerRenderData } from '../internal/layers/mesh/layer-state.js';
-import { writePoint } from '../internal/records/layouts/codecs.js';
-import { POINT } from '../internal/records/layouts/built-ins.js';
-import { PointBuffer } from '../internal/layers/points/buffer.js';
-import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
-import { TriangleVertexBuffer } from '../internal/layers/triangles/buffer.js';
 import { LabelBuffer } from '../internal/layers/labels/buffer.js';
+import { labelLayers } from '../internal/layers/labels/layer-state.js';
+import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
+import { markerLayers } from '../internal/layers/markers/layer-state.js';
+import { meshLayers } from '../internal/layers/mesh/layer-state.js';
+import { PointBuffer } from '../internal/layers/points/buffer.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
+import { TriangleVertexBuffer } from '../internal/layers/triangles/buffer.js';
 import { PreparedAffineTransform } from '../internal/math/affine-transform.js';
 import { BoundsAccumulator } from '../internal/math/bounds.js';
 import { PRIMITIVE_BOUNDS } from '../internal/math/primitive-bounds.js';
+import { POINT } from '../internal/records/layouts/built-ins.js';
+import { writePoint } from '../internal/records/layouts/codecs.js';
+import { SceneLabels } from '../labels/labels.js';
+import { SceneLines } from '../lines/lines.js';
+import { SceneMesh } from '../mesh/mesh.js';
+import { ScenePoints } from '../points/points.js';
+import { ScenePolygon } from '../polygon/polygon.js';
+import { ScenePyramids, PyramidBuffer } from '../pyramids/pyramids.js';
+import { SceneSpheres, SphereBuffer } from '../spheres/spheres.js';
+import { SceneTriangles } from '../triangles/triangles.js';
 import './define.js';
 import '../frame/define.js';
 import '../cubes/define.js';
@@ -49,7 +50,7 @@ import '../body/define.js';
 import '../body/define.js';
 import '../polygon/define.js';
 import '../heightfield/define.js';
-import { createExternalRecordFixture } from '../../test/records.js';
+import { Scene } from './scene.js';
 
 describe('published scene bounds', () => {
   it('reuses exact layer bounds across queries and independent point and marker publications', ({ onTestFinished }) => {
@@ -371,12 +372,12 @@ describe('published scene bounds', () => {
     triangles.source = new TriangleVertexBuffer({ records: [{}, { position: [1, 0, 0] }, { position: [0, 1, 0] }] });
     scene.append(cubes, points, labels, mesh, triangles);
     expect(scene.getBounds({ content: [scene] })).not.toBeNull();
-    expect(getMarkerLayerRenderData(cubes).uploadRanges).toEqual([]);
-    expect(takeMarkerLayerRenderData(cubes).uploadRanges).not.toHaveLength(0);
-    expect(takeStreamingLayerRenderData(points).uploadRanges).not.toHaveLength(0);
-    expect(takeStreamingLayerRenderData(triangles).uploadRanges).not.toHaveLength(0);
-    expect(takeLabelLayerRenderData(labels).uploadRanges).not.toHaveLength(0);
-    expect(takeMeshLayerRenderData(mesh).geometryUploadRanges).not.toHaveLength(0);
+    expect(markerLayers.read(cubes).uploadRanges).toEqual([]);
+    expect(markerLayers.take(cubes).uploadRanges).not.toHaveLength(0);
+    expect(streamingLayers.take(points).uploadRanges).not.toHaveLength(0);
+    expect(streamingLayers.take(triangles).uploadRanges).not.toHaveLength(0);
+    expect(labelLayers.take(labels).uploadRanges).not.toHaveLength(0);
+    expect(meshLayers.take(mesh).geometryUploadRanges).not.toHaveLength(0);
   });
 
   it('updates warmed mesh bounds when positions shrink or indices change and preserves rejected publications', () => {

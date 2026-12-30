@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { bindSceneAccessor } from '../../dom/bind-accessor.js';
 import { notifyOwningScene } from '../scene/notifications.js';
 
 const values = new WeakMap<HTMLElement, number>();
@@ -23,3 +24,5 @@ export function setLocalOpacity(element: HTMLElement, value: number): void {
   else values.set(element, next);
   notifyOwningScene(element);
 }
+
+export const sceneOpacity = bindSceneAccessor<'opacity', number>(getLocalOpacity, setLocalOpacity);

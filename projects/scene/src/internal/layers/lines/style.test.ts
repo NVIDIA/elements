@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { LineVertexBuffer } from './buffer.js';
-import { lineRecordIsValid } from './data.js';
-import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { writeLineVertex } from '../../records/layouts/codecs.js';
-import type { Vec3 } from '../../math/types.js';
+
+import { getFieldOffset } from '../../../../test/fixtures/playback/scene-fixture.js';
 import { readLineVertex } from '../../../../test/records.js';
+import type { Vec3 } from '../../math/types.js';
+import { LINE_VERTEX } from '../../records/layouts/built-ins.js';
+import { writeLineVertex } from '../../records/layouts/codecs.js';
+import { INVALID_RECORD } from '../../records/storage.js';
+import { LineVertexBuffer } from './buffer.js';
+import { lineRecordFlags } from './data.js';
 
 const DIMENSION_ERROR = 'Line width, dash, and gap must be nonnegative, with a positive dash before a gap.';
 const NORMAL_ERROR = 'Line normal length must be greater than zero.';
@@ -96,7 +98,7 @@ describe('line style boundaries', () => {
     style.normal.forEach((value, component) =>
       view.setFloat32(getFieldOffset(LINE_VERTEX, 'normal') + component * 4, value, true)
     );
-    expect(lineRecordIsValid(view)).toBe(!style.handleError);
+    expect((lineRecordFlags(view) & INVALID_RECORD) === 0).toBe(!style.handleError);
     if (!style.handleError) expect(readLineVertex(bytes, 0).normal).toEqual(style.normal);
   });
 });

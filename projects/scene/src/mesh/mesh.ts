@@ -4,40 +4,26 @@
 import type { PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
 import { PartProperties } from '../body/part-properties.js';
-import { MESH_GEOMETRY, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
+import { reportError, reportWarning } from '../internal/diagnostics/reporter.service.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
+import { featureId } from '../internal/interaction/element-feature-id.js';
 import { notifyOwningBodyPart } from '../internal/layers/body/part-notifications.js';
 import { MarkerBuffer, type MarkerInit, type MarkerSource } from '../internal/layers/markers/buffer.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import { MeshAssetLoader } from '../internal/layers/mesh/asset-loader.js';
 import { prepareMeshGeometryCapture } from '../internal/layers/mesh/capture.js';
-import { MESH_FLOAT_ATTRIBUTES, MESH_GEOMETRY_ATTRIBUTES } from '../internal/layers/mesh/geometry.js';
 import {
-  applyCapturedMeshGeometry,
-  captureMeshTexture,
-  hasMeshTexture,
-  publishMeshGeometry,
-  registerMeshLayer,
-  replaceMeshGeometry,
-  setMeshColor,
-  setMeshGeometryProperty
-} from '../internal/layers/mesh/layer-state.js';
+  EMPTY_MESH_GEOMETRY,
+  MESH_FLOAT_ATTRIBUTES,
+  MESH_GEOMETRY_ATTRIBUTES
+} from '../internal/layers/mesh/geometry.js';
+import { meshLayers } from '../internal/layers/mesh/layer-state.js';
 import type { SceneTextureCaptureResult } from '../internal/layers/mesh/layer-state.js';
 import type { SceneMeshGeometry } from '../internal/layers/mesh/types.js';
 import { isSceneBodyPart } from '../internal/layers/registry.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
 import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
-import styles from '../internal/dom/host.css?inline';
 
 interface SceneMeshGeometryPublishRange {
   /** Number of vertices, or number of scalar indices for the indices attribute. */
@@ -66,7 +52,9 @@ export type SceneMeshGeometryAttribute = 'positions' | 'normals' | 'uvs' | 'colo
 
 export type { SceneTextureCaptureResult };
 export type MeshInstanceSource = MarkerSource;
-type MeshProducer = { -readonly [Key in keyof SceneMeshGeometry]?: NonNullable<SceneMeshGeometry[Key]> };
+type MeshProducer = {
+  -readonly [Key in keyof SceneMeshGeometry]?: NonNullable<SceneMeshGeometry[Key]>;
+};
 
 /**
  * @element nve-scene-mesh
@@ -77,16 +65,12 @@ type MeshProducer = { -readonly [Key in keyof SceneMeshGeometry]?: NonNullable<S
  * @stable false
  */
 export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit> {
-  static styles = useStyles([styles]);
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
   static readonly metadata = { tag: 'nve-scene-mesh', version: '0.0.0' };
 
   #geometry: SceneMeshGeometry | null = null;
   readonly #capture = new SnapshotCapture(error =>
-    diagnosticReporterService.update(this, MESH_GEOMETRY, {
-      active: true,
-      message: error instanceof Error ? error.message : String(error)
-    })
+    reportError(this, 'mesh-geometry', error instanceof Error ? error.message : String(error))
   );
   readonly #loader = new MeshAssetLoader(this, (geometry, signal) =>
     geometry ? this.#prepareGeometry(geometry, signal) : this.#applyGeometry(null)
@@ -151,14 +135,9 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 
   /** Stable application identity returned when picking the uninstanced mesh. */
-  @property({ attribute: 'feature-id', converter: sceneFeatureIdConverter })
-  get featureId(): number | undefined {
-    return getElementFeatureId(this);
-  }
-
-  set featureId(value: number | undefined) {
-    setElementFeatureId(this, value);
-  }
+  @property({ attribute: 'feature-id', converter: featureId.converter })
+  @featureId.accessor()
+  accessor featureId!: number | undefined;
 
   /**
    * Complete geometry snapshot; omitted arrays clear prior fields, and null clears geometry.
@@ -187,7 +166,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
         const captured = await prepareMeshGeometryCapture(value, context);
         if (!captured || !context.isCurrent()) return;
         const previous = this.#geometry;
-        applyCapturedMeshGeometry(this, captured);
+        meshLayers.applyCapturedGeometry(this, captured);
         this.#storeProducerGeometry(value);
         this.requestUpdate('geometry', previous);
       },
@@ -202,7 +181,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
    * until a valid replacement or clear.
    */
   setTexture(source: ImageBitmap | null): Promise<SceneTextureCaptureResult> {
-    return captureMeshTexture(this, source).then(result => {
+    return meshLayers.captureTexture(this, source).then(result => {
       this.#updateInactiveDiagnostic();
       return result;
     });
@@ -215,24 +194,22 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
    * await loadComplete to replace large arrays.
    */
   publishGeometry(options: SceneMeshGeometryPublishOptions): void {
-    if (!hasGeometryAttribute(options)) {
-      throw new TypeError('Mesh geometry publication requires a supported attribute.');
-    }
-    const source = options.source === undefined ? (this.#producer[options.attribute] ?? null) : options.source;
+    const attribute = geometryAttribute(options);
+    const { start, count, source: replacement } = options;
+    const source = replacement === undefined ? (this.#producer[attribute] ?? null) : replacement;
     let applied = true;
-    if (options.source !== undefined && options.start === undefined && options.count === undefined) {
-      setMeshGeometryProperty(this, options.attribute, source);
+    if (replacement !== undefined && start === undefined && count === undefined) {
+      meshLayers.setGeometryProperty(this, attribute, replacement);
     } else {
-      applied =
-        publishMeshGeometry(this, {
-          attribute: options.attribute,
-          count: options.count,
-          source,
-          start: options.start
-        }) === 'applied';
+      applied = meshLayers.publishGeometry(this, { attribute, count, source, start }) === 'applied';
     }
     this.#capture.cancel();
-    if (options.source !== undefined) this.#setProducerGeometry(options.attribute, source);
+    if (replacement !== undefined) {
+      // Both publication paths validate the typed array before changing the producer.
+      if (replacement === null) Reflect.deleteProperty(this.#producer, attribute);
+      else Reflect.set(this.#producer, attribute, replacement);
+      this.#updateGeometry();
+    }
     if (applied) notifyOwningBodyPart(this);
   }
 
@@ -242,9 +219,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
 
   #applyGeometry(value: SceneMeshGeometry | null): void {
     const previous = this.#geometry;
-    const replacement =
-      value === null ? { colors: null, indices: null, normals: null, positions: null, uvs: null } : value;
-    replaceMeshGeometry(this, replacement);
+    meshLayers.replaceGeometry(this, value === null ? EMPTY_MESH_GEOMETRY : value);
     this.#capture.cancel();
     this.#storeProducerGeometry(value);
     this.requestUpdate('geometry', previous);
@@ -264,15 +239,16 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
         this.featureId !== undefined ||
         this.interactive ||
         this.shading !== 'lit' ||
-        hasMeshTexture(this)
+        meshLayers.hasTexture(this)
       : !isIdentityTransform(this.#part.values.position, this.#part.values.orientation, this.#part.values.scale);
-    diagnosticReporterService.update(this, MESH_PROPERTY_INACTIVE, {
-      active,
-      message: part
-        ? 'The body controls source, frame, feature-id, interactive, and shading for its mesh parts. Parts ignore textures.'
-        : 'Mesh position, orientation, and scale apply only to direct nve-scene-body children.',
-      severity: 'warning'
-    });
+    reportWarning(
+      this,
+      'mesh-property-inactive',
+      active &&
+        (part
+          ? 'The body controls source, frame, feature-id, interactive, and shading for its mesh parts. Parts ignore textures.'
+          : 'Mesh position, orientation, and scale apply only to direct nve-scene-body children.')
+    );
   }
 
   #storeProducerGeometry(geometry: SceneMeshGeometry | null): void {
@@ -287,18 +263,6 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
     this.#updateGeometry();
   }
 
-  #setProducerGeometry(attribute: SceneMeshGeometryAttribute, source: Float32Array | Uint32Array | null): void {
-    if (source === null) Reflect.deleteProperty(this.#producer, attribute);
-    else if (attribute === 'indices') {
-      if (!(source instanceof Uint32Array)) throw new TypeError('Mesh indices must be a Uint32Array or null.');
-      this.#producer.indices = source;
-    } else {
-      if (!(source instanceof Float32Array)) throw new TypeError(`Mesh ${attribute} must be a Float32Array or null.`);
-      this.#producer[attribute] = source;
-    }
-    this.#updateGeometry();
-  }
-
   #updateGeometry(): void {
     const { positions } = this.#producer;
     this.#geometry = positions ? { positions, ...this.#producer } : null;
@@ -306,20 +270,13 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
 
   constructor() {
     super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker' });
-    registerElementFeatureId(this);
-    registerMeshLayer(this);
+    featureId.register(this);
+    meshLayers.register(this);
   }
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has('color')) setMeshColor(this, this.color);
-    if (
-      changed.has('color') ||
-      changed.has('opacity') ||
-      changed.has('geometry') ||
-      changed.has('position') ||
-      changed.has('orientation') ||
-      changed.has('scale')
-    )
-      notifyOwningBodyPart(this);
+    if (changed.has('color')) meshLayers.setColor(this, this.color);
+    const partInputs = ['color', 'opacity', 'geometry', 'position', 'orientation', 'scale'] as const;
+    if (partInputs.some(input => changed.has(input))) notifyOwningBodyPart(this);
     this.#updateInactiveDiagnostic();
   }
   override connectedCallback(): void {
@@ -334,9 +291,11 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 }
 
-function isMeshGeometryAttribute(value: unknown): value is SceneMeshGeometryAttribute {
-  const name = String(value);
-  return MESH_GEOMETRY_ATTRIBUTES.some(attribute => attribute === name);
+function geometryAttribute(options: unknown): SceneMeshGeometryAttribute {
+  const name = options && typeof options === 'object' && 'attribute' in options ? String(options.attribute) : undefined;
+  const attribute = MESH_GEOMETRY_ATTRIBUTES.find(key => key === name);
+  if (!attribute) throw new TypeError('Mesh geometry publication requires a supported attribute.');
+  return attribute;
 }
 
 function isIdentityTransform(
@@ -352,11 +311,5 @@ function isIdentityTransform(
     rotation[2] === 0 &&
     rotation[3] === 1 &&
     scale.every(value => value === 1)
-  );
-}
-
-function hasGeometryAttribute(value: unknown): boolean {
-  return (
-    typeof value === 'object' && value !== null && 'attribute' in value && isMeshGeometryAttribute(value.attribute)
   );
 }

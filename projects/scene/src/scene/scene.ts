@@ -16,8 +16,7 @@ import { getSceneBounds, type SceneBoundsQueryOptions } from '../internal/compos
 import { SceneContent } from '../internal/composition/scene/content.js';
 import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
 import { createSceneSubmission, type SceneSubmission } from '../internal/composition/scene/submission.js';
-import { DEVICE_LOST, WEBGPU_UNAVAILABLE, type SceneErrorCode } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+import { reportError } from '../internal/diagnostics/reporter.service.js';
 import { getDevicePixelSize } from '../internal/dom/viewport-size.js';
 import { scenePlatform, type SceneGPUDeviceLostInfo } from '../internal/gpu/platform.js';
 import {
@@ -65,7 +64,8 @@ export type {
 } from '../internal/composition/camera/math.js';
 export type { ScenePose } from '../internal/math/types.js';
 
-type SceneState = 'disconnected' | 'initializing' | 'ready' | 'failed';
+type RenderRequest = 'none' | 'identity' | 'geometry';
+type DeviceInitialization = { resumedLease?: Promise<SharedDeviceLease> } | { recoveredLease: SharedDeviceLease };
 
 export interface SceneClientPoint {
   readonly clientX: number;
@@ -118,16 +118,15 @@ export class Scene extends LitElement {
   readonly #content: SceneContent;
   #hasConnected = false;
   #mutationObserver?: MutationObserver;
-  #needsIdentityRefresh = false;
-  #needsRender = true;
+  #renderRequest: RenderRequest = 'geometry';
   readonly #picking: PickController;
   readonly #interactionSource: SceneInteractionSource;
   #readyCycle: SceneSubmission = createSceneSubmission();
   readonly #renderer: SceneRenderer;
   readonly #renderWaits = new Set<SceneSubmission>();
-  readonly #preparedWaits = new Set<SceneSubmission>();
+  #preparedWaits = new Set<SceneSubmission>();
   #resizeObserver?: ResizeObserver;
-  #state: SceneState = 'disconnected';
+  #showFallback = false;
   #tickHandle?: number;
   #unsubscribeDevice?: () => void;
 
@@ -162,12 +161,7 @@ export class Scene extends LitElement {
       this.#content.resolvePendingLayer(source);
       if (kind === 'composition') this.#content.resolveReferences();
       else if (kind === 'frame-validity') this.#content.invalidateComposition();
-      if (kind === 'identity') {
-        this.#needsIdentityRefresh = true;
-        this.#scheduleTick();
-      } else {
-        this.#requestRender();
-      }
+      this.#requestRender(kind === 'identity' ? 'identity' : 'geometry');
     });
   }
 
@@ -240,22 +234,21 @@ export class Scene extends LitElement {
   }
 
   #finishRenderWaits(): void {
-    if (this.#needsRender || !this.#preparedWaits.size) return;
+    if (this.#renderRequest === 'geometry' || !this.#preparedWaits.size) return;
     const work = this.#renderer.submittedWork();
     if (!work) return;
-    for (const wait of this.#preparedWaits) {
-      void work.then(
-        () => {
-          this.#renderWaits.delete(wait);
-          wait.resolve();
-        },
-        (error: unknown) => {
-          this.#renderWaits.delete(wait);
-          wait.reject(error);
-        }
-      );
-    }
-    this.#preparedWaits.clear();
+    const waits = this.#preparedWaits;
+    this.#preparedWaits = new Set();
+    const settle = (finish: (wait: SceneSubmission) => void) => {
+      for (const wait of waits) {
+        this.#renderWaits.delete(wait);
+        finish(wait);
+      }
+    };
+    void work.then(
+      () => settle(wait => wait.resolve()),
+      (error: unknown) => settle(wait => wait.reject(error))
+    );
   }
 
   #abortRenderWaits(error: DOMException): void {
@@ -323,7 +316,7 @@ export class Scene extends LitElement {
       <div internal-host>
         <canvas aria-hidden="true"></canvas>
         <span data-interaction-source aria-hidden="true" hidden></span>
-        <slot name="fallback" ?hidden=${this.#state !== 'failed'}></slot>
+        <slot name="fallback" ?hidden=${!this.#showFallback}></slot>
         <slot hidden></slot>
       </div>
     `;
@@ -341,12 +334,12 @@ export class Scene extends LitElement {
     const resumedLease = this.#hasConnected ? sharedDeviceService.resumeRecoveryAfterReconnect() : undefined;
     if (this.#hasConnected) this.#readyCycle = createSceneSubmission();
     this.#hasConnected = true;
-    this.#state = 'initializing';
+    this.#showFallback = false;
     this.#requestRender();
     this.#unsubscribeDevice = sharedDeviceService.subscribe(this.#deviceListener);
     this.requestUpdate();
     void resumedLease?.catch(() => undefined);
-    void this.#initialize(resumedLease);
+    void this.#initialize({ resumedLease });
   }
 
   override disconnectedCallback(): void {
@@ -361,16 +354,22 @@ export class Scene extends LitElement {
     this.#renderer.disconnect();
     this.#readyCycle.reject(new DOMException('The scene disconnected before it became ready.', 'AbortError'));
     this.#abortRenderWaits(new DOMException('The scene disconnected during rendering.', 'AbortError'));
-    this.#state = 'disconnected';
+    this.#showFallback = false;
   }
 
-  async #initialize(resumedLease?: Promise<SharedDeviceLease>): Promise<void> {
-    const token = ++this.#connectionToken;
+  async #initialize(cycle: DeviceInitialization): Promise<void> {
+    const recovering = 'recoveredLease' in cycle;
+    const token = recovering ? this.#connectionToken : ++this.#connectionToken;
     try {
       await this.updateComplete;
       if (!this.#isCurrentConnection(token)) return;
-      this.#bindShadowDOM();
-      const lease = await (resumedLease ?? sharedDeviceService.acquire());
+      let lease: SharedDeviceLease;
+      if (recovering) {
+        lease = cycle.recoveredLease;
+      } else {
+        this.#bindShadowDOM();
+        lease = await (cycle.resumedLease ?? sharedDeviceService.acquire());
+      }
       if (this.#isCurrentConnection(token)) this.#initializeRenderer(lease);
     } catch (error) {
       if (this.#isCurrentConnection(token)) this.#failWebGPU(error);
@@ -408,9 +407,10 @@ export class Scene extends LitElement {
     this.#observeResize();
     this.#resizeFromRect();
     this.#sampleBackground();
-    this.#trackRuntimeChanges();
-    this.#needsRender = true;
-    this.#renderIfNeeded();
+    this.#content.sampleStyles();
+    this.#camera.trackChanges();
+    this.#renderRequest = 'geometry';
+    this.#renderIfNeeded('initial');
   }
 
   #startObservers(): void {
@@ -475,82 +475,78 @@ export class Scene extends LitElement {
   #resizeFromRect(): void {
     const rect = this.getBoundingClientRect();
     const ratio = scenePlatform.getDevicePixelRatio();
-    if (this.#renderer.resize(rect.width * ratio, rect.height * ratio)) this.#needsRender = true;
+    if (this.#renderer.resize(rect.width * ratio, rect.height * ratio)) this.#renderRequest = 'geometry';
   }
 
   #sampleBackground(): void {
     const background = scenePlatform.getComputedStyle(this).backgroundColor;
-    if (this.#renderer.setBackgroundColor(background)) this.#needsRender = true;
+    if (this.#renderer.setBackgroundColor(background)) this.#renderRequest = 'geometry';
   }
 
   #scheduleTick(): void {
     if (this.#tickHandle !== undefined || !this.isConnected) return;
-    this.#tickHandle = scenePlatform.requestAnimationFrame(() => this.#tick());
+    this.#tickHandle = scenePlatform.requestAnimationFrame(this.#tick);
   }
 
-  #requestRender(): void {
-    this.#needsRender = true;
+  #requestRender(request: 'geometry' | 'identity' = 'geometry'): void {
+    if (request === 'geometry' || this.#renderRequest === 'none') this.#renderRequest = request;
     this.#scheduleTick();
   }
 
-  #tick(): void {
+  readonly #tick = (): void => {
     this.#tickHandle = undefined;
     if (!this.isConnected) return;
     this.#sampleBackground();
-    this.#trackRuntimeChanges();
+    this.#content.sampleStyles();
+    if (this.#camera.trackChanges()) this.#renderRequest = 'geometry';
     // ResizeObserver runs after animation callbacks. Preserve an already measured device-pixel size.
     if (this.#preparedWaits.size && !this.#renderer.getSubmittedProjection()) this.#resizeFromRect();
-    this.#renderIfNeeded();
-    this.#refreshIdentityIfNeeded();
+    this.#renderIfNeeded('tick');
     this.#finishRenderWaits();
     if (this.#renderer.active && this.#content.hasStyleSamplers) this.#scheduleTick();
-  }
+  };
 
-  #trackRuntimeChanges(): void {
-    this.#content.sampleStyles();
-    if (this.#camera.trackChanges()) this.#needsRender = true;
-  }
-
-  #renderIfNeeded(): void {
-    if (!this.#needsRender || !this.#renderer.active) return;
-    // Requests raised during this attempt belong to a later frame.
-    this.#needsRender = false;
+  #renderIfNeeded(phase: 'initial' | 'tick'): void {
     try {
-      this.#content.resolveFrames();
-      this.#camera.resolve();
-      const viewProjection = this.#camera.viewProjection();
-      const { items, frameTransforms } = this.#content.prepareRenderFrame();
-      this.#picking.reconcileInteractionAvailability();
-      if (this.#renderer.render(items, viewProjection, frameTransforms)) this.#completeSubmission();
-      else this.#needsRender = true;
+      if (this.#renderRequest === 'geometry' && this.#renderer.active) this.#renderGeometry();
+      if (phase === 'tick' && this.#renderRequest === 'identity' && this.#renderer.active) {
+        this.#renderer.updateFeatureIdentity(this.#content.compileRenderItems());
+        this.#picking.reconcileInteractionAvailability();
+        this.#completeIdentityRequest();
+      }
     } catch (error) {
       this.#failWebGPU(error);
     }
   }
 
+  #renderGeometry(): void {
+    // Requests raised during this attempt belong to a later frame.
+    this.#renderRequest = 'none';
+    this.#content.resolveFrames();
+    this.#camera.resolve();
+    const viewProjection = this.#camera.viewProjection();
+    const { items, frameTransforms } = this.#content.prepareRenderFrame();
+    this.#picking.reconcileInteractionAvailability();
+    if (this.#renderer.render(items, viewProjection, frameTransforms)) this.#completeSubmission();
+    else this.#renderRequest = 'geometry';
+  }
+
   #completeSubmission(): void {
-    this.#needsIdentityRefresh = false;
+    this.#completeIdentityRequest();
     this.#interactionSource.refresh();
     this.#completeReadyCycle();
     this.#camera.dispatchPendingChange();
   }
 
-  #refreshIdentityIfNeeded(): void {
-    if (!this.#needsIdentityRefresh || this.#needsRender || !this.#renderer.active) return;
-    try {
-      this.#renderer.updateFeatureIdentity(this.#content.compileRenderItems());
-      this.#picking.reconcileInteractionAvailability();
-      this.#needsIdentityRefresh = false;
-    } catch (error) {
-      this.#failWebGPU(error);
-    }
+  #completeIdentityRequest(): void {
+    if (this.#renderRequest === 'identity') this.#renderRequest = 'none';
   }
 
   #completeReadyCycle(): void {
     if (this.#readyCycle.settled) return;
-    this.#state = 'ready';
-    this.#reportError(WEBGPU_UNAVAILABLE);
-    this.#reportError(DEVICE_LOST);
+    this.#showFallback = false;
+    reportError(this, 'webgpu-unavailable');
+    reportError(this, 'device-lost');
     this.#readyCycle.resolve();
     this.dispatchEvent(new CustomEvent('nve-scene-ready', { bubbles: true, composed: true, cancelable: false }));
     this.requestUpdate();
@@ -563,35 +559,29 @@ export class Scene extends LitElement {
     this.#abortRenderWaits(error);
     this.#readyCycle.reject(error);
     this.#readyCycle = createSceneSubmission();
-    this.#state = 'failed';
+    this.#showFallback = true;
     this.#requestRender();
-    this.#reportError(DEVICE_LOST, info.message ?? 'The WebGPU device was lost.');
+    reportError(this, 'device-lost', info.message ?? 'The WebGPU device was lost.');
     this.requestUpdate();
   }
 
   #handleDeviceRecovered(lease: SharedDeviceLease): void {
     if (!this.isConnected) return;
-    this.#state = 'initializing';
+    this.#showFallback = false;
     this.requestUpdate();
-    void this.updateComplete
-      .then(() => {
-        if (this.isConnected) this.#initializeRenderer(lease);
-      })
-      .catch((error: unknown) => {
-        if (this.isConnected) this.#failWebGPU(error);
-      });
+    void this.#initialize({ recoveredLease: lease });
   }
 
   #handleRecoveryFailure(error: unknown): void {
     if (!this.isConnected) return;
-    this.#state = 'failed';
+    this.#showFallback = true;
     this.#rejectWebGPUWaits(error);
   }
 
   #failWebGPU(error: unknown): void {
     this.#renderer.disconnect();
-    this.#state = 'failed';
-    this.#reportError(WEBGPU_UNAVAILABLE, getErrorMessage(error));
+    this.#showFallback = true;
+    reportError(this, 'webgpu-unavailable', getErrorMessage(error));
     this.#rejectWebGPUWaits(error);
   }
 
@@ -600,10 +590,6 @@ export class Scene extends LitElement {
     this.#abortRenderWaits(failure);
     this.#readyCycle.reject(failure);
     this.requestUpdate();
-  }
-
-  #reportError(code: SceneErrorCode, message?: string): void {
-    diagnosticReporterService.update(this, code, { active: message !== undefined, message: message ?? '' });
   }
 
   #isCurrentConnection(token: number): boolean {

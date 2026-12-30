@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from './dense-array.js';
+import { readInBounds, readFloat64 } from './dense-array.js';
 import { assertRangeInterval } from './range-interval.js';
 
 export interface ByteTransferSpan {
@@ -60,7 +60,7 @@ export class ByteTransferIndex {
       this.#visit(0, this.#sorted.length, offset, end, visit);
     } else {
       const matches: IndexedSpan[] = [];
-      this.#collect(0, this.#sorted.length, offset, end, matches);
+      this.#visit(0, this.#sorted.length, offset, end, matches);
       matches.sort((left, right) => left.ordinal - right.ordinal);
       for (const entry of matches) visitIntersection(entry, offset, end, visit);
     }
@@ -79,24 +79,15 @@ export class ByteTransferIndex {
   }
 
   // eslint-disable-next-line max-params -- @hotpath Numeric traversal bounds avoid per-node query allocations.
-  #visit(low: number, high: number, start: number, end: number, visit: ByteTransferVisitor): void {
+  #visit(low: number, high: number, start: number, end: number, visit: ByteTransferVisitor | IndexedSpan[]): void {
     if (low >= high) return;
     const middle = Math.floor((low + high) / 2);
-    if (readInBounds(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
+    if (readFloat64(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
     this.#visit(low, middle, start, end, visit);
-    visitIntersection(readInBounds(this.#sorted, middle), start, end, visit);
-    this.#visit(middle + 1, high, start, end, visit);
-  }
-
-  // eslint-disable-next-line max-params -- @hotpath Numeric traversal bounds avoid per-node query allocations.
-  #collect(low: number, high: number, start: number, end: number, matches: IndexedSpan[]): void {
-    if (low >= high) return;
-    const middle = Math.floor((low + high) / 2);
-    if (readInBounds(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
-    this.#collect(low, middle, start, end, matches);
     const entry = readInBounds(this.#sorted, middle);
-    if (entry.sourceOffset < end && entry.end > start) matches.push(entry);
-    this.#collect(middle + 1, high, start, end, matches);
+    if (typeof visit === 'function') visitIntersection(entry, start, end, visit);
+    else if (entry.sourceOffset < end && entry.end > start) visit.push(entry);
+    this.#visit(middle + 1, high, start, end, visit);
   }
 }
 

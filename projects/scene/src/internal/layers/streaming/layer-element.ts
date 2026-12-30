@@ -4,23 +4,17 @@
 import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../../composition/frame/opacity.js';
-import { getFrameReference, setFrameReference } from '../../composition/frame/state.js';
+import { sceneOpacity, opacityConverter } from '../../composition/frame/opacity.js';
+import { sceneLayerFrameReference } from '../../composition/frame/state.js';
 import { notifyOwningScene } from '../../composition/scene/notifications.js';
-import { getLayerInteractive, registerInteractiveLayer, setLayerInteractive } from '../../interaction/layer-state.js';
+import { bindCountLimit } from '../../dom/bind-accessor.js';
+import { sceneInteractive, registerInteractiveLayer } from '../../interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../../interaction/target.js';
 import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
 import type { LineTopology, LineWidthUnit } from '../lines/data.js';
 import type * as layers from './layer-state.js';
-import {
-  getStreamingLayerCount,
-  getStreamingLayerSource,
-  publishStreamingLayer,
-  registerStreamingLayer,
-  setStreamingLayerCount,
-  setStreamingLayerSource
-} from './layer-state.js';
+import { streamingLayers, publishStreamingLayer, registerStreamingLayer } from './layer-state.js';
 
 /**
  * Shared Lit host for streamed point, line, and triangle layers.
@@ -39,13 +33,8 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
    * Finite values clamp to [0, 1]. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
-  get opacity(): number {
-    return getLocalOpacity(this);
-  }
-
-  set opacity(value: number) {
-    setLocalOpacity(this, value);
-  }
+  @sceneOpacity()
+  accessor opacity!: number;
 
   /**
    * Names the owning coordinate frame instead of the nearest DOM ancestor frame.
@@ -55,15 +44,8 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
    * corrected. Hidden or invalid resolved ancestors also suppress it.
    */
   @property({ type: String })
-  get frame(): string | null {
-    return getFrameReference(this);
-  }
-
-  set frame(value: string | null) {
-    const previous = this.frame;
-    setFrameReference(this, value);
-    this.requestUpdate('frame', previous);
-  }
+  @sceneLayerFrameReference()
+  accessor frame!: string | null;
 
   protected constructor(
     kind: layers.StreamingLayerKind | 'triangles',
@@ -76,8 +58,7 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
       countDivisor: kind === 'triangles' ? 3 : undefined,
       kind: kind === 'triangles' ? 'triangle' : kind,
       layout,
-      topology: options.topology,
-      widthUnit: options.widthUnit
+      ...options
     });
   }
 
@@ -88,13 +69,8 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
    * event.detail.featureId for application identity. Explicit scene.pick() ignores this setting.
    */
   @property({ type: Boolean })
-  get interactive(): boolean {
-    return getLayerInteractive(this);
-  }
-
-  set interactive(value: boolean) {
-    setLayerInteractive(this, value);
-  }
+  @sceneInteractive()
+  accessor interactive!: boolean;
 
   /**
    * PointBuffer, LineVertexBuffer, TriangleVertexBuffer, or compatible external source;
@@ -103,11 +79,11 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
    * consumer. Direct byte access disables prepared-source caching; record APIs advance version.
    */
   get source(): Source | null {
-    return getStreamingLayerSource(this) as Source | null;
+    return streamingLayers.getSource(this) as Source | null;
   }
 
   set source(value: Source | null) {
-    setStreamingLayerSource(this, value);
+    streamingLayers.setSource(this, value);
   }
 
   /**
@@ -115,13 +91,8 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
    * active prefix. Shrinking clamps effective draw count while preserving this authored
    * limit, so regrowing can restore records without rewriting it.
    */
-  get countLimit(): number | undefined {
-    return getStreamingLayerCount(this);
-  }
-
-  set countLimit(value: number | undefined) {
-    setStreamingLayerCount(this, value);
-  }
+  @bindCountLimit(streamingLayers)
+  accessor countLimit!: number | undefined;
 
   /**
    * Synchronously captures changed vertex or point records for this layer. Start and count

@@ -33,6 +33,7 @@ describe('partition uniform resources', () => {
     ).toThrow('allocation failed');
     expect(first.destroy).toHaveBeenCalledOnce();
     expect(release).toHaveBeenCalledOnce();
+    expect(first.destroy).toHaveBeenCalledBefore(release);
   });
 
   it('creates and releases exactly one uniform for every partition', () => {

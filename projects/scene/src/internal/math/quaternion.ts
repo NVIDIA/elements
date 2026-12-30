@@ -55,21 +55,28 @@ export function normalizeQuaternionInto<T extends Quaternion | Float64Array>(
   quaternion: Readonly<Quaternion>,
   result: T
 ): T {
-  return writeNormalizedQuaternion(quaternion, quaternionSquaredLength(quaternion), result);
+  assertFiniteQuaternionComponents(quaternion);
+  return writeNormalizedQuaternion(quaternion, result);
 }
 
 function writeNormalizedQuaternion<T extends Quaternion | Float64Array>(
   quaternion: Readonly<Quaternion>,
-  squaredLength: number,
   result: T
 ): T {
-  const source =
-    squaredLength === 0 || !Number.isFinite(squaredLength) ? normalizeExtremeQuaternion(quaternion) : quaternion;
-  const inverseLength = source !== quaternion || squaredLength === 1 ? 1 : 1 / Math.sqrt(squaredLength);
-  const x = source[0],
-    y = source[1],
-    z = source[2],
-    w = source[3];
+  let x = quaternion[0],
+    y = quaternion[1],
+    z = quaternion[2],
+    w = quaternion[3];
+  let squaredLength = x * x + y * y + z * z + w * w;
+  if (squaredLength === 0 || !Number.isFinite(squaredLength)) {
+    const scale = quaternionScale(quaternion);
+    x /= scale;
+    y /= scale;
+    z /= scale;
+    w /= scale;
+    squaredLength = x * x + y * y + z * z + w * w;
+  }
+  const inverseLength = squaredLength === 1 ? 1 : 1 / Math.sqrt(squaredLength);
   result[0] = x * inverseLength;
   result[1] = y * inverseLength;
   result[2] = z * inverseLength;
@@ -78,12 +85,12 @@ function writeNormalizedQuaternion<T extends Quaternion | Float64Array>(
 }
 
 export function multiplyQuaternions(left: Readonly<Quaternion>, right: Readonly<Quaternion>): Quaternion {
-  const leftSquaredLength = quaternionSquaredLength(left);
-  const rightSquaredLength = quaternionSquaredLength(right);
+  assertFiniteQuaternionComponents(left);
+  assertFiniteQuaternionComponents(right);
   // Use the output tuple as scratch and capture each operand before overwriting it.
   const result: Quaternion = [0, 0, 0, 0];
-  const [lx, ly, lz, lw] = writeNormalizedQuaternion(left, leftSquaredLength, result);
-  const [rx, ry, rz, rw] = writeNormalizedQuaternion(right, rightSquaredLength, result);
+  const [lx, ly, lz, lw] = writeNormalizedQuaternion(left, result);
+  const [rx, ry, rz, rw] = writeNormalizedQuaternion(right, result);
   const x = lw * rx + lx * rw + ly * rz - lz * ry,
     y = lw * ry - lx * rz + ly * rw + lz * rx,
     z = lw * rz + lx * ry - ly * rx + lz * rw,
@@ -95,16 +102,6 @@ export function multiplyQuaternions(left: Readonly<Quaternion>, right: Readonly<
   result[2] = z * inverseLength;
   result[3] = w * inverseLength;
   return result;
-}
-
-function quaternionSquaredLength(quaternion: Readonly<Quaternion>): number {
-  assertFiniteQuaternionComponents(quaternion);
-  return (
-    quaternion[0] * quaternion[0] +
-    quaternion[1] * quaternion[1] +
-    quaternion[2] * quaternion[2] +
-    quaternion[3] * quaternion[3]
-  );
 }
 
 function assertFiniteQuaternionComponents(quaternion: ArrayLike<number>): void {
@@ -119,22 +116,13 @@ function assertFiniteQuaternionComponents(quaternion: ArrayLike<number>): void {
   }
 }
 
-function normalizeExtremeQuaternion(quaternion: Readonly<Quaternion>): Quaternion {
-  const maximumComponent = Math.max(
+function quaternionScale(quaternion: Readonly<Quaternion>): number {
+  const scale = Math.max(
     Math.abs(quaternion[0]),
     Math.abs(quaternion[1]),
     Math.abs(quaternion[2]),
     Math.abs(quaternion[3])
   );
-  if (maximumComponent === 0) {
-    throw new RangeError('Quaternion length must be greater than zero.');
-  }
-
-  const x = quaternion[0] / maximumComponent,
-    y = quaternion[1] / maximumComponent,
-    z = quaternion[2] / maximumComponent,
-    w = quaternion[3] / maximumComponent,
-    inverseLength = 1 / Math.sqrt(x * x + y * y + z * z + w * w);
-
-  return [x * inverseLength, y * inverseLength, z * inverseLength, w * inverseLength];
+  if (scale === 0) throw new RangeError('Quaternion length must be greater than zero.');
+  return scale;
 }

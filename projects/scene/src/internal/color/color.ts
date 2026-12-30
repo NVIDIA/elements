@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { copyRGBA } from './rgba.js';
-import { decodeUnorm8, writeRGBA8 } from './rgba8.js';
+import { decodeUnorm8, readRGBA8, writeRGBA8 } from './rgba8.js';
 import { decodeSrgbChannel } from './transfer.js';
 import type { RGBA, SceneColor } from './types.js';
 
@@ -25,11 +25,7 @@ export function parseCSSColor(source: string): RGBA | null {
   colorContext.fillStyle = source;
   colorContext.fillRect(0, 0, 1, 1);
   const pixels = colorContext.getImageData(0, 0, 1, 1).data;
-  const red = pixels[0] as number;
-  const green = pixels[1] as number;
-  const blue = pixels[2] as number;
-  const alpha = pixels[3] as number;
-  return [decodeUnorm8(red), decodeUnorm8(green), decodeUnorm8(blue), decodeUnorm8(alpha)];
+  return readRGBA8(new DataView(pixels.buffer, pixels.byteOffset, pixels.byteLength), 0);
 }
 
 /** Resolves supported CSS colors or captures a strictly normalized RGBA tuple. */

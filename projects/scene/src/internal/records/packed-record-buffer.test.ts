@@ -1,13 +1,38 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from 'vitest';
-import { MarkerBuffer } from '../layers/markers/buffer.js';
-import { getPackedRecordState } from './packed-record-source.js';
-import { MutableVector3View, resolveRecordBufferOptions } from './packed-record-buffer.js';
+
 import { resolveSceneColor, writePackedColor } from '../color/color.js';
 import { readRGBA8 } from '../color/rgba8.js';
+import { LabelBuffer } from '../layers/labels/buffer.js';
+import { LineVertexBuffer } from '../layers/lines/buffer.js';
+import { MarkerBuffer } from '../layers/markers/buffer.js';
+import { ArrowBuffer, CubeBuffer } from '../layers/markers/semantic-buffer.js';
+import { PointBuffer } from '../layers/points/buffer.js';
+import { TriangleVertexBuffer } from '../layers/triangles/buffer.js';
+import { MutableVector3View, resolveRecordBufferOptions } from './packed-record-buffer.js';
+import { getPackedRecordState } from './packed-record-source.js';
 
 describe('packed record buffer ownership', () => {
+  it('initializes spare capacity with the same bytes as newly appended records', () => {
+    for (const BufferType of [
+      MarkerBuffer,
+      ArrowBuffer,
+      CubeBuffer,
+      LineVertexBuffer,
+      LabelBuffer,
+      PointBuffer,
+      TriangleVertexBuffer
+    ]) {
+      expect(new BufferType({ capacity: 0 }).mutableBytes).toHaveLength(0);
+      const buffer = new BufferType({ capacity: 7 });
+      const defaults = buffer.mutableBytes.slice();
+      for (let index = 0; index < buffer.capacity; index++) buffer.add();
+      expect(buffer.mutableBytes).toEqual(defaults);
+      expect(defaults.slice(-defaults.length / 7)).toEqual(defaults.slice(0, defaults.length / 7));
+    }
+  });
+
   it('keeps handles stable across active-prefix edits and invalidates caching when mutable bytes escape', () => {
     const buffer = new MarkerBuffer({ capacity: 2 });
     buffer.add();
@@ -38,11 +63,8 @@ describe('packed record buffer ownership', () => {
   it('validates vectors before changing any component or notifying observers', () => {
     const view = new DataView(new ArrayBuffer(24));
     const notifyMutation = vi.fn();
-    const vector = new MutableVector3View(view, 8, {
-      notifyMutation,
-      validate: value => {
-        if (value[0] < 0) throw new RangeError('negative x');
-      }
+    const vector = new MutableVector3View({ view, offset: 0, notifyMutation }, 8, value => {
+      if (value[0] < 0) throw new RangeError('negative x');
     });
     vector.set(1, 2, 3);
     expect(vector.toArray()).toEqual([1, 2, 3]);

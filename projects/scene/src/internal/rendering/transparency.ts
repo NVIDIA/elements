@@ -26,6 +26,34 @@ fn nve_oit(premultiplied: vec4f, depth: f32) -> NveOitOutput {
 }
 `;
 
+/** Builds complementary opaque and weighted-transparent entry points from the same fragment color. */
+export function createAlphaFragments({
+  input = 'Output',
+  setup = '',
+  color = 'value',
+  alpha = `${color}.a`,
+  entries = { opaque: 'fragmentMain', transparent: 'fragmentOit' }
+}: {
+  readonly input?: 'Output' | 'VertexOutput';
+  readonly setup?: string;
+  readonly color?: string;
+  readonly alpha?: string;
+  readonly entries?: { readonly opaque: string; readonly transparent: string };
+}): string {
+  return /* wgsl */ `
+@fragment fn ${entries.opaque}(input: ${input}) -> @location(0) vec4f {
+  ${setup}
+  if (!nve_alpha_is_opaque(${alpha})) { discard; }
+  return ${color};
+}
+@fragment fn ${entries.transparent}(input: ${input}) -> NveOitOutput {
+  ${setup}
+  if (${alpha} <= 0.0 || nve_alpha_is_opaque(${alpha})) { discard; }
+  return nve_oit(${color}, input.position.z);
+}
+`;
+}
+
 export function oitTargetStates(): readonly gpu.SceneGPUColorTargetState[] {
   return [
     {

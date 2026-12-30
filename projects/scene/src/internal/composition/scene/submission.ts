@@ -1,23 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-export interface SceneSubmission {
-  readonly promise: Promise<void>;
-  readonly settled: boolean;
-  resolve(): void;
-  reject(reason: unknown): void;
-}
+export type SceneSubmission = ReturnType<typeof createSceneSubmission>;
 
-export function createSceneSubmission(): SceneSubmission {
-  let resolvePromise: () => void = () => undefined;
-  let rejectPromise: (reason: unknown) => void = () => undefined;
-  let settled = false;
-  const promise = new Promise<void>((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
+export function createSceneSubmission() {
+  const { promise, resolve, reject }: PromiseWithResolvers<void> = Promise.withResolvers();
   void promise.catch(() => undefined);
-
+  let settled = false;
   return {
     promise,
     get settled() {
@@ -25,11 +14,11 @@ export function createSceneSubmission(): SceneSubmission {
     },
     resolve() {
       settled = true;
-      resolvePromise();
+      resolve();
     },
     reject(reason: unknown) {
       settled = true;
-      rejectPromise(reason);
+      reject(reason);
     }
   };
 }

@@ -10,32 +10,15 @@ import type {
   SceneGPUTextureDescriptor
 } from '../src/internal/gpu/platform.js';
 import { LabelBuffer } from '../src/internal/layers/labels/buffer.js';
-import {
-  registerLabelLayer,
-  setLabelLayerSource,
-  takeLabelLayerRenderData
-} from '../src/internal/layers/labels/layer-state.js';
+import { registerLabelLayer, labelLayers } from '../src/internal/layers/labels/layer-state.js';
 import { LineVertexBuffer } from '../src/internal/layers/lines/buffer.js';
 import type { LineTopology } from '../src/internal/layers/lines/data.js';
 import { MarkerBuffer } from '../src/internal/layers/markers/buffer.js';
-import {
-  registerMarkerLayer,
-  setLayerInstances,
-  takeMarkerLayerRenderData
-} from '../src/internal/layers/markers/layer-state.js';
+import { markerLayers } from '../src/internal/layers/markers/layer-state.js';
 import { prepareMeshGeometryCapture } from '../src/internal/layers/mesh/capture.js';
-import {
-  applyCapturedMeshGeometry,
-  registerMeshLayer,
-  replaceMeshGeometry,
-  getMeshRenderData
-} from '../src/internal/layers/mesh/layer-state.js';
+import { meshLayers } from '../src/internal/layers/mesh/layer-state.js';
 import type { MeshRendererDevice } from '../src/internal/layers/mesh/renderer.js';
-import {
-  registerStreamingLayer,
-  setStreamingLayerSource,
-  takeStreamingLayerRenderData
-} from '../src/internal/layers/streaming/layer-state.js';
+import { registerStreamingLayer, streamingLayers } from '../src/internal/layers/streaming/layer-state.js';
 import { identityMat4 } from '../src/internal/math/mat4.js';
 import { LINE_VERTEX } from '../src/internal/records/layouts/built-ins.js';
 import type { GeometryDevice } from '../src/internal/rendering/geometry-renderer.js';
@@ -113,14 +96,14 @@ export function createGpu(): TestGpu {
 
 export function createMeshItem(): MeshRenderItem {
   const layer = document.createElement('div');
-  registerMarkerLayer(layer, 'cube');
-  registerMeshLayer(layer);
-  replaceMeshGeometry(layer, {
+  markerLayers.register(layer, 'cube');
+  meshLayers.register(layer);
+  meshLayers.replaceGeometry(layer, {
     positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
     normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1])
   });
   return {
-    data: getMeshRenderData(layer),
+    data: meshLayers.read(layer),
     frameMatrix: identityMat4(),
     instances: undefined,
     interactive: true,
@@ -131,10 +114,10 @@ export function createMeshItem(): MeshRenderItem {
 
 export function createMarkerItem(count = 1): MarkerRenderItem {
   const layer = document.createElement('div');
-  registerMarkerLayer(layer, 'cube');
-  setLayerInstances(layer, new MarkerBuffer({ records: Array.from({ length: count }, () => ({})) }));
+  markerLayers.register(layer, 'cube');
+  markerLayers.setSource(layer, new MarkerBuffer({ records: Array.from({ length: count }, () => ({})) }));
   return {
-    data: takeMarkerLayerRenderData(layer),
+    data: markerLayers.take(layer),
     frameMatrix: identityMat4(),
     interactive: true,
     layer,
@@ -148,9 +131,9 @@ export function createLineItem(count: number, topology: LineTopology = 'strip'):
   const source = new LineVertexBuffer({
     records: Array.from({ length: count }, (_, index) => ({ position: [index, 0, 0] as const }))
   });
-  setStreamingLayerSource(layer, source);
+  streamingLayers.setSource(layer, source);
   return {
-    data: takeStreamingLayerRenderData(layer),
+    data: streamingLayers.take(layer),
     frameMatrix: identityMat4(),
     interactive: true,
     layer,
@@ -163,9 +146,9 @@ export function createLineItem(count: number, topology: LineTopology = 'strip'):
 export function createLabelItem(text = 'robot'): LabelRenderItem {
   const layer = document.createElement('div');
   registerLabelLayer(layer);
-  setLabelLayerSource(layer, new LabelBuffer({ records: [{ text }] }));
+  labelLayers.setSource(layer, new LabelBuffer({ records: [{ text }] }));
   return {
-    data: takeLabelLayerRenderData(layer),
+    data: labelLayers.take(layer),
     frameMatrix: identityMat4(),
     interactive: true,
     layer,
@@ -181,5 +164,5 @@ export async function captureTestMeshGeometry(layer: HTMLElement, input: unknown
     createPreparationContext(() => true)
   );
   if (!captured) throw new Error('Expected a completed test geometry capture.');
-  applyCapturedMeshGeometry(layer, captured);
+  meshLayers.applyCapturedGeometry(layer, captured);
 }

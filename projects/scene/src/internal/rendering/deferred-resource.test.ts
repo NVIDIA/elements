@@ -36,7 +36,7 @@ describe(DeferredModuleLoad.name, () => {
     expect(loader.start(() => second.promise, activate)).toBe(current);
     first.resolve(1);
     await expect(obsolete).resolves.toBeUndefined();
-    expect(loader.pending).toBe(current);
+    expect(loader.start(() => second.promise, activate)).toBe(current);
     second.resolve(2);
     await expect(current).resolves.toBe(2);
     expect(activate).toHaveBeenCalledExactlyOnceWith(2);

@@ -4,50 +4,19 @@
 import { nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
-import { createCSSColorConverter, normalizeCSSColor, type CSSColor } from '../internal/color/color.js';
-import { HEIGHTFIELD_GRID } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
-import {
-  getElementFeatureId,
-  registerElementFeatureId,
-  sceneFeatureIdConverter,
-  setElementFeatureId
-} from '../internal/interaction/element-feature-id.js';
-import {
-  getLayerInteractive,
-  registerInteractiveLayer,
-  setLayerInteractive
-} from '../internal/interaction/layer-state.js';
+import { reportError } from '../internal/diagnostics/reporter.service.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
+import { featureId } from '../internal/interaction/element-feature-id.js';
+import { sceneInteractive, registerInteractiveLayer } from '../internal/interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../internal/interaction/target.js';
-import { prepareHeightfieldCapture } from '../internal/layers/heightfield/capture.js';
-import {
-  applyCapturedHeightfieldGrid,
-  connectHeightfieldLayer,
-  disconnectHeightfieldLayer,
-  getHeightfieldLayerSampler,
-  getHeightfieldShading,
-  publishHeightfieldLayer,
-  registerHeightfieldLayer,
-  setHeightfieldLayerColor,
-  setHeightfieldLayerGrid,
-  setHeightfieldShading
-} from '../internal/layers/heightfield/layer-state.js';
-import { drape, drapeToSurface, heightAt, surfaceHeightAt } from '../internal/layers/heightfield/query.js';
+import { prepareHeightfieldCapture } from '../internal/layers/heightfield/compile.js';
+import { heightfieldLayers } from '../internal/layers/heightfield/layer-state.js';
+import { drape } from '../internal/layers/heightfield/query.js';
 import type { HeightfieldGrid, HeightfieldRegion } from '../internal/layers/heightfield/types.js';
 import { FramedElement } from '../internal/layers/layer-element.js';
 import type { Vec3 } from '../internal/math/types.js';
 import { SnapshotCapture, SynchronousCaptureLimitError } from '../internal/rendering/capture.js';
 import { normalizeShading, type SceneShading } from '../internal/rendering/lighting.js';
-import styles from '../internal/dom/host.css?inline';
-
-const DEFAULT_COLOR = {
-  rgba: [128 / 255, 128 / 255, 128 / 255, 1],
-  source: '#808080'
-} satisfies CSSColor;
-
-const colorConverter = createCSSColorConverter(DEFAULT_COLOR);
 
 /**
  * @element nve-scene-heightfield
@@ -67,44 +36,30 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    */
   @property({ type: String })
   get shading(): SceneShading {
-    return getHeightfieldShading(this);
+    return heightfieldLayers.getShading(this);
   }
 
   set shading(value: SceneShading) {
-    setHeightfieldShading(this, normalizeShading(value));
+    heightfieldLayers.setShading(this, normalizeShading(value));
   }
 
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
   static readonly metadata = { tag: 'nve-scene-heightfield', version: '0.0.0' };
 
-  #color = DEFAULT_COLOR.source;
   #grid: HeightfieldGrid | null = null;
   readonly #capture = new SnapshotCapture(error =>
-    diagnosticReporterService.update(this, HEIGHTFIELD_GRID, {
-      active: true,
-      message: error instanceof Error ? error.message : String(error)
-    })
+    reportError(this, 'heightfield-grid', error instanceof Error ? error.message : String(error))
   );
 
   /** Stable application identity returned when picking this heightfield. */
-  @property({ attribute: 'feature-id', converter: sceneFeatureIdConverter })
-  get featureId(): number | undefined {
-    return getElementFeatureId(this);
-  }
-
-  set featureId(value: number | undefined) {
-    setElementFeatureId(this, value);
-  }
+  @property({ attribute: 'feature-id', converter: featureId.converter })
+  @featureId.accessor()
+  accessor featureId!: number | undefined;
 
   /** Enables automatic pointer hit testing and routed interaction events for this layer. */
   @property({ type: Boolean })
-  get interactive(): boolean {
-    return getLayerInteractive(this);
-  }
-
-  set interactive(value: boolean) {
-    setLayerInteractive(this, value);
-  }
+  @sceneInteractive()
+  accessor interactive!: boolean;
 
   /**
    * The uniformly spaced elevation data to capture, or null to render nothing.
@@ -119,7 +74,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
   set grid(value: HeightfieldGrid | null) {
     const previous = this.#grid;
     try {
-      setHeightfieldLayerGrid(this, value);
+      heightfieldLayers.setGrid(this, value);
     } catch (error) {
       if (value === null || !(error instanceof SynchronousCaptureLimitError)) throw error;
       void this.#prepareGrid(value);
@@ -137,7 +92,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * A successful publication supersedes a pending grid replacement.
    */
   publish(region?: HeightfieldRegion): void {
-    publishHeightfieldLayer(this, this.#grid, region);
+    heightfieldLayers.publish(this, this.#grid, region);
     this.#capture.cancel();
   }
 
@@ -151,32 +106,22 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
       const captured = await prepareHeightfieldCapture(value, context);
       if (!captured || !context.isCurrent()) return;
       const previous = this.#grid;
-      applyCapturedHeightfieldGrid(this, captured);
+      heightfieldLayers.applyCapturedGrid(this, captured);
       this.#grid = value;
       this.requestUpdate('grid', previous);
     });
   }
 
   /** CSS base color multiplied by optional per-sample colors. */
-  @property({ converter: colorConverter })
-  get color(): string {
-    return this.#color;
-  }
-
-  set color(value: string) {
-    const next = normalizeCSSColor(value, DEFAULT_COLOR);
-    const previous = this.#color;
-    if (next.source === previous) return;
-    this.#color = next.source;
-    setHeightfieldLayerColor(this, next.rgba);
-    this.requestUpdate('color', previous);
-  }
+  @property({ converter: heightfieldLayers.colorConverter })
+  @heightfieldLayers.colorAccessor()
+  accessor color!: string;
 
   constructor() {
     super();
     registerInteractiveLayer(this);
-    registerElementFeatureId(this);
-    registerHeightfieldLayer(this, DEFAULT_COLOR.rgba);
+    featureId.register(this);
+    heightfieldLayers.register(this);
   }
 
   render() {
@@ -185,28 +130,28 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
 
   override connectedCallback(): void {
     super.connectedCallback();
-    connectHeightfieldLayer(this);
+    heightfieldLayers.connect(this);
   }
 
   override disconnectedCallback(): void {
     this.#capture.cancel();
-    disconnectHeightfieldLayer(this);
+    heightfieldLayers.disconnect(this);
     super.disconnectedCallback();
   }
 
   /** Returns bilinear elevation at frame-local XY, including grid origin and spacing, or undefined outside the grid. */
   heightAt(x: number, y: number): number | undefined {
-    return heightAt(getHeightfieldLayerSampler(this), x, y);
+    return heightfieldLayers.getSampler(this)?.heightAt(x, y);
   }
 
   /** Returns the continuous bilinear field's unit normal at frame-local XY, or undefined outside the grid. */
   normalAt(x: number, y: number): Vec3 | undefined {
-    return getHeightfieldLayerSampler(this)?.normalAt(x, y);
+    return heightfieldLayers.getSampler(this)?.normalAt(x, y);
   }
 
   /** Returns bilinear field inclination from horizontal in radians at frame-local XY, or undefined outside the grid. */
   slopeAt(x: number, y: number): number | undefined {
-    return getHeightfieldLayerSampler(this)?.slopeAt(x, y);
+    return heightfieldLayers.getSampler(this)?.slopeAt(x, y);
   }
 
   /**
@@ -215,7 +160,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * containing top-left. Outer-edge queries use the adjacent interior cell.
    */
   surfaceHeightAt(x: number, y: number): number | undefined {
-    return surfaceHeightAt(getHeightfieldLayerSampler(this), x, y);
+    return heightfieldLayers.getSampler(this)?.heightAt(x, y, 'triangle');
   }
 
   /**
@@ -223,7 +168,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * grid. Geometric face normals can change abruptly across cell edges and diagonals.
    */
   surfaceNormalAt(x: number, y: number): Vec3 | undefined {
-    return getHeightfieldLayerSampler(this)?.normalAt(x, y, 'triangle');
+    return heightfieldLayers.getSampler(this)?.normalAt(x, y, 'triangle');
   }
 
   /**
@@ -231,7 +176,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * or undefined outside the grid. Slopes can change abruptly across edges and diagonals.
    */
   surfaceSlopeAt(x: number, y: number): number | undefined {
-    return getHeightfieldLayerSampler(this)?.slopeAt(x, y, 'triangle');
+    return heightfieldLayers.getSampler(this)?.slopeAt(x, y, 'triangle');
   }
 
   /**
@@ -239,7 +184,7 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * lift (default zero). Coordinates include grid origin and spacing; input remains unchanged.
    */
   drape(points: Float32Array, lift?: number): Float32Array {
-    return drape(getHeightfieldLayerSampler(this), points, lift);
+    return drape(heightfieldLayers.getSampler(this), points, { lift });
   }
 
   /**
@@ -247,6 +192,6 @@ export class SceneHeightfield extends FramedElement implements SceneInteractionT
    * Only in-bounds Z values change; out-of-grid triples and the producer array remain unchanged.
    */
   drapeToSurface(points: Float32Array, lift?: number): Float32Array {
-    return drapeToSurface(getHeightfieldLayerSampler(this), points, lift);
+    return drape(heightfieldLayers.getSampler(this), points, { lift, interpolation: 'triangle' });
   }
 }

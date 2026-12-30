@@ -7,12 +7,13 @@ import {
   assertLineDimensions,
   assertLineNormal,
   DEFAULT_LINE_NORMAL,
-  DEFAULT_LINE_WIDTH
+  DEFAULT_LINE_WIDTH,
+  type LineVertexStyle
 } from '../../layers/lines/style.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import type { Quaternion, Vec3 } from '../../math/types.js';
-import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from './built-ins.js';
-import { getFieldOffset, type LayoutDescriptor } from './define-layout.js';
+import { LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX, markerOffset, vertexOffset, lineOffset } from './built-ins.js';
+import { type LayoutDescriptor } from './define-layout.js';
 
 interface MarkerFields extends PointFields {
   orientation?: Quaternion;
@@ -25,68 +26,62 @@ interface PointFields {
   color?: RGBA;
 }
 
-interface LineVertexFields extends PointFields {
-  /** Frame-local ribbon normal. Ignored by pixel-width lines. */
-  normal?: Vec3;
-  /** Full width of the outgoing segment. Set to zero to hide the segment. */
-  width?: number;
-  /** Visible length in each dash period. */
-  dash?: number;
-  /** Hidden length in each dash period. Zero renders a solid segment. */
-  gap?: number;
-}
+type LineVertexFields = PointFields & LineVertexStyle;
 
+const IDENTITY: Quaternion = [0, 0, 0, 1];
 const DEFAULT_COLOR: RGBA = [1, 1, 1, 1];
 const DEFAULT_OUTLINE_COLOR: RGBA = [0, 0, 0, 0];
 const DEFAULT_SCALE: Vec3 = [1, 1, 1];
-const MARKER_POSITION_OFFSET = getFieldOffset(MARKER, 'position');
-const MARKER_ORIENTATION_OFFSET = getFieldOffset(MARKER, 'orientation');
-const MARKER_SCALE_OFFSET = getFieldOffset(MARKER, 'scale');
-const MARKER_COLOR_OFFSET = getFieldOffset(MARKER, 'color');
-const MARKER_OUTLINE_COLOR_OFFSET = getFieldOffset(MARKER, 'outline-color');
 const dataViews = new WeakMap<ArrayBufferView, DataView>();
 
 export function writeMarker(view: ArrayBufferView, index: number, fields: MarkerFields): void {
   const offset = getRecordOffset(view, index, MARKER);
-  const records = getDataView(view);
-  const orientation = fields.orientation;
+  encodeMarker(getDataView(view), offset, fields);
+}
 
-  writeFloat3(records, offset + MARKER_POSITION_OFFSET, fields.position);
-  if (orientation === undefined) {
-    writeIdentityQuaternion(records, offset + MARKER_ORIENTATION_OFFSET);
-  } else {
-    writeFloat4(records, offset + MARKER_ORIENTATION_OFFSET, normalizeQuaternion(orientation));
-  }
-  writeFloat3(records, offset + MARKER_SCALE_OFFSET, fields.scale ?? DEFAULT_SCALE);
-  writeColor(records, offset + MARKER_COLOR_OFFSET, fields.color ?? DEFAULT_COLOR);
-  writeColor(records, offset + MARKER_OUTLINE_COLOR_OFFSET, fields.outlineColor ?? DEFAULT_OUTLINE_COLOR);
+/** Encodes a marker into a record slot whose bounds the caller already checked. */
+export function encodeMarker(records: DataView, offset: number, fields: MarkerFields): void {
+  writeFloat3(records, offset + markerOffset.position, fields.position);
+  writeMarkerQuaternion(records, offset + markerOffset.orientation, fields.orientation);
+  writeFloat3(records, offset + markerOffset.scale, fields.scale ?? DEFAULT_SCALE);
+  writeColor(records, offset + markerOffset.color, fields.color ?? DEFAULT_COLOR);
+  writeColor(records, offset + markerOffset['outline-color'], fields.outlineColor ?? DEFAULT_OUTLINE_COLOR);
 }
 
 export function writePoint(view: ArrayBufferView, index: number, fields: PointFields): void {
-  writeVertexPrefix(getRecordView(view, index, POINT), fields);
+  encodeVertexPrefix(getRecordView(view, index, POINT), 0, fields);
 }
 
 export function writeLineVertex(view: ArrayBufferView, index: number, fields: LineVertexFields): void {
-  const record = getRecordView(view, index, LINE_VERTEX);
-  const width = fields.width ?? DEFAULT_LINE_WIDTH;
-  const dash = fields.dash ?? 0;
-  const gap = fields.gap ?? 0;
-  const normal = fields.normal ?? DEFAULT_LINE_NORMAL;
-  assertLineStyle({ dash, gap, normal, width });
-  writeVertexPrefix(record, fields);
-  writeFloatTuple(record, getFieldOffset(LINE_VERTEX, 'normal'), normal);
-  record.setFloat32(getFieldOffset(LINE_VERTEX, 'width'), width, true);
-  record.setFloat32(getFieldOffset(LINE_VERTEX, 'dash'), dash, true);
-  record.setFloat32(getFieldOffset(LINE_VERTEX, 'gap'), gap, true);
+  encodeLineVertex(getRecordView(view, index, LINE_VERTEX), 0, fields);
+}
+
+export function encodeLineVertex(record: DataView, offset: number, fields: LineVertexFields): void {
+  const style = {
+    width: fields.width ?? DEFAULT_LINE_WIDTH,
+    dash: fields.dash ?? 0,
+    gap: fields.gap ?? 0,
+    normal: fields.normal ?? DEFAULT_LINE_NORMAL
+  };
+  assertLineStyle(style);
+  encodeVertexPrefix(record, offset, fields);
+  encodeLineStyle(record, offset, style);
+}
+
+export function encodeLineStyle(record: DataView, offset: number, style: Required<LineVertexStyle>): void {
+  writeFloatTuple(record, offset + lineOffset.normal, style.normal);
+  record.setFloat32(offset + lineOffset.width, style.width, true);
+  record.setFloat32(offset + lineOffset.dash, style.dash, true);
+  record.setFloat32(offset + lineOffset.gap, style.gap, true);
 }
 
 export function writeTriangleVertex(view: ArrayBufferView, index: number, fields: PointFields): void {
-  writeVertexPrefix(getRecordView(view, index, TRIANGLE_VERTEX), fields);
+  encodeVertexPrefix(getRecordView(view, index, TRIANGLE_VERTEX), 0, fields);
 }
 
-function writeVertexPrefix(record: DataView, fields: PointFields): void {
-  writeFloatTuple(record, getFieldOffset(POINT, 'position'), fields.position);
-  writeColor(record, getFieldOffset(POINT, 'color'), fields.color ?? DEFAULT_COLOR);
+export function encodeVertexPrefix(record: DataView, offset: number, fields: PointFields): void {
+  writeFloatTuple(record, offset + vertexOffset.position, fields.position);
+  writeColor(record, offset + vertexOffset.color, fields.color ?? DEFAULT_COLOR);
 }
 
 function getRecordView(view: ArrayBufferView, index: number, layout: LayoutDescriptor): DataView {
@@ -143,29 +138,17 @@ function writeFloat3(record: DataView, offset: number, values: readonly number[]
   record.setFloat32(offset + 8, z, true);
 }
 
-function writeFloat4(record: DataView, offset: number, values: readonly number[]): void {
-  const x = values[0];
-  const y = values[1];
-  const z = values[2];
-  const w = values[3];
-  assertFinite(x);
-  assertFinite(y);
-  assertFinite(z);
-  assertFinite(w);
-  record.setFloat32(offset, x, true);
-  record.setFloat32(offset + 4, y, true);
-  record.setFloat32(offset + 8, z, true);
-  record.setFloat32(offset + 12, w, true);
-}
-
-function writeIdentityQuaternion(record: DataView, offset: number): void {
-  record.setFloat32(offset, 0, true);
-  record.setFloat32(offset + 4, 0, true);
-  record.setFloat32(offset + 8, 0, true);
-  record.setFloat32(offset + 12, 1, true);
+export function writeMarkerQuaternion(record: DataView, offset: number, value?: Readonly<Quaternion>): void {
+  const components = value === undefined ? IDENTITY : normalizeQuaternion(value);
+  record.setFloat32(offset, components[0], true);
+  record.setFloat32(offset + 4, components[1], true);
+  record.setFloat32(offset + 8, components[2], true);
+  record.setFloat32(offset + 12, components[3], true);
 }
 
 function writeColor(record: DataView, offset: number, color: readonly number[]): void {
+  if (color === DEFAULT_COLOR || color === DEFAULT_OUTLINE_COLOR)
+    return record.setUint32(offset, color === DEFAULT_COLOR ? 0xffffffff : 0);
   for (let channel = 0; channel < 4; channel += 1) {
     const value = color[channel];
     assertFinite(value);
@@ -179,7 +162,7 @@ function assertFinite(value: unknown): asserts value is number {
   }
 }
 
-function assertLineStyle(fields: Pick<Required<LineVertexFields>, 'dash' | 'gap' | 'normal' | 'width'>): void {
+function assertLineStyle(fields: Required<LineVertexStyle>): void {
   const { dash, gap, normal, width } = fields;
   [width, dash, gap, ...normal].forEach(assertFinite);
   assertLineDimensions(width, dash, gap);

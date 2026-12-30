@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { EMPTY_ALPHA_SUMMARY, summarizeRGBAAlpha } from '../../color/alpha.js';
+import { EMPTY_MESH_GEOMETRY } from './geometry.js';
 import { createConstructedMeshRenderData } from './render-data.js';
 
 const triangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
@@ -12,15 +14,15 @@ describe(createConstructedMeshRenderData.name, () => {
     const data = createConstructedMeshRenderData({
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       color: [1, 1, 1, 1],
-      colors: null,
+      geometry: {
+        ...EMPTY_MESH_GEOMETRY,
+        normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+        positions: triangle
+      },
       geometryError: false,
       identityInstance: true,
-      indices: null,
-      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
-      positions: triangle,
       texture: null,
       topologyVersion: 3,
-      uvs: null,
       version: 7
     });
 
@@ -48,15 +50,11 @@ describe(createConstructedMeshRenderData.name, () => {
     const data = createConstructedMeshRenderData({
       alphaSummary,
       color: [1, 1, 1, 1],
-      colors: unreadable,
+      geometry: { ...EMPTY_MESH_GEOMETRY, colors: unreadable, positions: triangle },
       geometryError: false,
       identityInstance: true,
-      indices: null,
-      normals: null,
-      positions: triangle,
       texture: null,
       topologyVersion: 1,
-      uvs: null,
       version: 1
     });
 
@@ -68,16 +66,12 @@ describe(createConstructedMeshRenderData.name, () => {
     const data = createConstructedMeshRenderData({
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       color: [1, 1, 1, 1],
-      colors: null,
+      geometry: { ...EMPTY_MESH_GEOMETRY, positions: triangle },
       geometryError: false,
       identityInstance: true,
-      indices: null,
-      normals: null,
-      positions: triangle,
       shading: 'unlit',
       texture: null,
       topologyVersion: 1,
-      uvs: null,
       version: 1
     });
 
@@ -89,22 +83,18 @@ describe(createConstructedMeshRenderData.name, () => {
     const withoutUvs = createConstructedMeshRenderData({
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       color: [1, 1, 1, 1],
-      colors: null,
+      geometry: { ...EMPTY_MESH_GEOMETRY, positions: triangle },
       geometryError: false,
       identityInstance: true,
-      indices: null,
-      normals: null,
-      positions: triangle,
       texture,
       topologyVersion: 1,
-      uvs: null,
       version: 1
     });
     const withUvs = createConstructedMeshRenderData({
       ...withoutUvs,
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       texture,
-      uvs: new Float32Array([0, 0, 1, 0, 0, 1])
+      geometry: { ...EMPTY_MESH_GEOMETRY, positions: triangle, uvs: new Float32Array([0, 0, 1, 0, 0, 1]) }
     });
 
     expect(withoutUvs).toMatchObject({ texture: null, transparent: false });
@@ -115,15 +105,10 @@ describe(createConstructedMeshRenderData.name, () => {
     const data = createConstructedMeshRenderData({
       alphaSummary: EMPTY_ALPHA_SUMMARY,
       color: [1, 1, 1, 1],
-      colors: null,
       geometryError: true,
       identityInstance: true,
-      indices: null,
-      normals: null,
-      positions: null,
       texture: null,
       topologyVersion: 1,
-      uvs: null,
       version: 1
     });
 

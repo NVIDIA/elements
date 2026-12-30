@@ -8,8 +8,8 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { readLineVertex } from '../../test/records.js';
 import { SceneContent } from '../internal/composition/scene/content.js';
 import { createSceneLayerRenderItem, resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
-import { getGridlinesStyleSampler } from '../internal/layers/gridlines.js';
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import { gridlineSamplers } from '../internal/layers/gridlines.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { SceneGridlines } from './gridlines.js';
 import './define.js';
 import '../frame/define.js';
@@ -27,7 +27,7 @@ describe(SceneGridlines.metadata.tag, () => {
     await elementIsStable(grid);
 
     expect(customElements.get(SceneGridlines.metadata.tag)).toBe(SceneGridlines);
-    expect(takeStreamingLayerRenderData(grid)).toMatchObject({
+    expect(streamingLayers.take(grid)).toMatchObject({
       count: 84,
       depthBias: true,
       kind: 'line',
@@ -39,7 +39,7 @@ describe(SceneGridlines.metadata.tag, () => {
     expect(grid.pattern).toBe('lines');
     expect('color' in grid).toBe(false);
     expect('alternateColor' in grid).toBe(false);
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
       162 / 255,
       162 / 255,
       162 / 255,
@@ -60,7 +60,7 @@ describe(SceneGridlines.metadata.tag, () => {
     await elementIsStable(grid);
 
     expect(grid).toMatchObject({ count: 2, spacing: 0.5, width: 4 });
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0)).toEqual({
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0)).toEqual({
       color: [1, 128 / 255, 0, 128 / 255],
       dash: 0,
       gap: 0,
@@ -77,7 +77,7 @@ describe(SceneGridlines.metadata.tag, () => {
     expect(grid.getAttribute('spacing')).toBe('0.5');
     expect(grid.getAttribute('count')).toBe('2');
     expect(grid.getAttribute('width')).toBe('4');
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).position).toEqual([
       -2, -2, 0
     ]);
 
@@ -118,7 +118,7 @@ describe(SceneGridlines.metadata.tag, () => {
     grid.append(child);
     await elementIsStable(grid);
     expect(child.assignedSlot).toBeNull();
-    expect(takeStreamingLayerRenderData(grid)).toMatchObject({ count: 84, ready: true });
+    expect(streamingLayers.take(grid)).toMatchObject({ count: 84, ready: true });
   });
 
   it('is hidden by the standard hidden state', async () => {
@@ -138,7 +138,7 @@ describe(SceneGridlines.metadata.tag, () => {
     if (!grid) throw new Error('Expected grid layer.');
     await elementIsStable(grid);
     expect(grid.pattern).toBe('checkerboard');
-    const initial = takeStreamingLayerRenderData(grid);
+    const initial = streamingLayers.take(grid);
     expect(initial).toMatchObject({ count: 2, depthBias: true, pickable: false, ready: true });
     expect(readLineVertex(required(initial.bytes, 'Expected bytes.'), 0)).toMatchObject({
       position: [-1, -1, 0],
@@ -151,10 +151,10 @@ describe(SceneGridlines.metadata.tag, () => {
 
     grid.width = 8;
     await elementIsStable(grid);
-    expect(takeStreamingLayerRenderData(grid).bytes).toBe(initial.bytes);
+    expect(streamingLayers.take(grid).bytes).toBe(initial.bytes);
     grid.count = MAX_GRID_COUNT;
     await elementIsStable(grid);
-    const largest = takeStreamingLayerRenderData(grid);
+    const largest = streamingLayers.take(grid);
     expect(largest.bytes?.byteLength).toBe(initial.bytes?.byteLength);
     expect(readLineVertex(required(largest.bytes, 'Expected bytes.'), 1).position).toEqual([
       MAX_GRID_COUNT / 2,
@@ -175,14 +175,14 @@ describe(SceneGridlines.metadata.tag, () => {
     grid.style.setProperty('--alternate-color', 'rebeccapurple');
     grid.width = 3;
     await elementIsStable(grid);
-    expect(takeStreamingLayerRenderData(grid).count).toBe(84);
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).width).toBe(3);
+    expect(streamingLayers.take(grid).count).toBe(84);
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).width).toBe(3);
     expect(grid.getAttribute('pattern')).toBe('checkerboard');
 
     grid.pattern = 'checkerboard';
     await elementIsStable(grid);
-    expect(takeStreamingLayerRenderData(grid).count).toBe(2);
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
+    expect(streamingLayers.take(grid).count).toBe(2);
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
       0.4, 0.2, 0.6, 1
     ]);
     grid.setAttribute('pattern', 'unsupported');
@@ -205,31 +205,31 @@ describe(SceneGridlines.metadata.tag, () => {
     const parent = grid?.parentElement;
     if (!grid || !parent) throw new Error('Expected styled grid.');
     await elementIsStable(grid);
-    const sample = getGridlinesStyleSampler(grid);
+    const sample = gridlineSamplers.get(grid);
     if (!sample) throw new Error('Expected grid style sampler.');
-    const before = takeStreamingLayerRenderData(grid);
+    const before = streamingLayers.take(grid);
     expect(readLineVertex(required(before.bytes, 'Expected bytes.'), 0).color).toEqual([1, 0, 0, 1]);
     expect(readLineVertex(required(before.bytes, 'Expected bytes.'), 1).color).toEqual([0, 0, 1, 1]);
     sample();
-    expect(takeStreamingLayerRenderData(grid).bytes).toBe(before.bytes);
+    expect(streamingLayers.take(grid).bytes).toBe(before.bytes);
     parent.style.setProperty('--grid-primary', 'lime');
     sample();
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
       0, 1, 0, 1
     ]);
     grid.style.setProperty('--alternate-color', 'currentColor');
     sample();
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
       0.4, 0.2, 0.6, 1
     ]);
     grid.style.setProperty('--color', '  CURRENTcolor  ');
     sample();
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
       0.4, 0.2, 0.6, 1
     ]);
     grid.style.color = 'lime';
     sample();
-    const changed = takeStreamingLayerRenderData(grid);
+    const changed = streamingLayers.take(grid);
     expect(readLineVertex(required(changed.bytes, 'Expected bytes.'), 0).color).toEqual([0, 1, 0, 1]);
     expect(readLineVertex(required(changed.bytes, 'Expected bytes.'), 1).color).toEqual([0, 1, 0, 1]);
   });
@@ -246,25 +246,25 @@ describe(SceneGridlines.metadata.tag, () => {
     await elementIsStable(grid);
     const content = new SceneContent(parent);
     content.refresh();
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
       1, 0, 0, 1
     ]);
     parent.style.setProperty('--nve-ref-border-color', 'lime');
     content.sampleStyles();
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 0).color).toEqual([
       0, 1, 0, 1
     ]);
     grid.pattern = 'checkerboard';
     await elementIsStable(grid);
-    expect(readLineVertex(required(takeStreamingLayerRenderData(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(grid).bytes, 'Expected bytes.'), 1).color).toEqual([
       0, 0, 1, 1
     ]);
-    const beforeRemoval = takeStreamingLayerRenderData(grid).bytes;
+    const beforeRemoval = streamingLayers.take(grid).bytes;
     grid.remove();
     content.refresh();
     grid.style.setProperty('--color', 'red');
     content.sampleStyles();
-    expect(takeStreamingLayerRenderData(grid).bytes).toBe(beforeRemoval);
+    expect(streamingLayers.take(grid).bytes).toBe(beforeRemoval);
   });
 
   it.each([

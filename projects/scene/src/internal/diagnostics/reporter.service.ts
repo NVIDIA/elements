@@ -3,32 +3,27 @@
 
 import type { SceneErrorCode, SceneErrorDetail } from './errors.js';
 
-class DiagnosticReporterService {
-  readonly #active = new WeakMap<Element, Set<string>>();
+const activeEpisodes = new WeakMap<Element, Set<string>>();
+type Diagnostic = SceneErrorCode | { code: SceneErrorCode; episodeKey: string };
 
-  update(
-    element: Element,
-    code: SceneErrorCode,
-    options: {
-      active: boolean;
-      message: string;
-      severity?: SceneErrorDetail['severity'];
-      /** Distinguishes simultaneous episodes that intentionally share one public diagnostic code. */
-      episodeKey?: string;
-    }
-  ): void {
-    const { active, episodeKey, message, severity = 'error' } = options;
-    const key = episodeKey ?? code;
-    const activeEpisodes = this.#active.get(element);
-    if (!active) {
-      if (!activeEpisodes) return;
-      activeEpisodes.delete(key);
-      if (activeEpisodes.size === 0) this.#active.delete(element);
+export const reportError = createReporter('error');
+export const reportWarning = createReporter('warning');
+
+/** A false or absent message ends the diagnostic episode. Empty strings remain active. */
+function createReporter(severity: SceneErrorDetail['severity']) {
+  return (element: Element, diagnostic: Diagnostic, message?: string | false): void => {
+    const code = typeof diagnostic === 'string' ? diagnostic : diagnostic.code;
+    const key = typeof diagnostic === 'string' ? diagnostic : diagnostic.episodeKey;
+    const current = activeEpisodes.get(element);
+    if (typeof message !== 'string') {
+      if (!current) return;
+      current.delete(key);
+      if (current.size === 0) activeEpisodes.delete(element);
       return;
     }
-    const episodes = activeEpisodes ?? new Set<string>();
+    const episodes = current ?? new Set<string>();
     if (episodes.has(key)) return;
-    this.#active.set(element, episodes.add(key));
+    activeEpisodes.set(element, episodes.add(key));
     const log = severity === 'error' ? console.error : console.warn;
     log(`[${code}] ${message}`, element);
     element.dispatchEvent(
@@ -39,7 +34,5 @@ class DiagnosticReporterService {
         detail: { code, element, message, severity }
       })
     );
-  }
+  };
 }
-
-export const diagnosticReporterService = new DiagnosticReporterService();

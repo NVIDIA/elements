@@ -2,22 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, type BenchRunOptions } from 'vitest';
+
 import { captureTestMeshGeometry } from '../../../../test/rendering.js';
-import { prepareHeightfieldCapture } from '../heightfield/capture.js';
 import { createPreparationContext } from '../../rendering/preparation.js';
-import {
-  registerHeightfieldLayer,
-  applyCapturedHeightfieldGrid,
-  takeHeightfieldLayerRenderData
-} from '../heightfield/layer-state.js';
-import { registerMarkerLayer } from '../markers/layer-state.js';
-import {
-  registerBodyLayer,
-  setBodyLayerGeometry,
-  getBodyLayerLoadComplete,
-  takeBodyLayerRenderData
-} from '../body/layer-state.js';
-import { getMeshRenderData, registerMeshLayer } from './layer-state.js';
+import { bodyLayers } from '../body/layer-state.js';
+import { prepareHeightfieldCapture } from '../heightfield/compile.js';
+import { heightfieldLayers } from '../heightfield/layer-state.js';
+import { markerLayers } from '../markers/layer-state.js';
+import { meshLayers } from './layer-state.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
 const BATCH = 4096;
@@ -35,7 +27,7 @@ async function snapshotReader(kind: 'mesh' | 'body' | 'heightfield', side: numbe
   const layer = document.createElement('div');
   const vertexCount = side * side;
   if (kind === 'heightfield') {
-    registerHeightfieldLayer(layer, [1, 1, 1, 1]);
+    heightfieldLayers.register(layer, [1, 1, 1, 1]);
     const captured = await prepareHeightfieldCapture(
       {
         columns: side,
@@ -47,19 +39,19 @@ async function snapshotReader(kind: 'mesh' | 'body' | 'heightfield', side: numbe
       createPreparationContext(() => true)
     );
     if (!captured) throw new Error('Expected a captured heightfield.');
-    applyCapturedHeightfieldGrid(layer, captured);
-    return () => takeHeightfieldLayerRenderData(layer);
+    heightfieldLayers.applyCapturedGrid(layer, captured);
+    return () => heightfieldLayers.take(layer);
   }
-  registerMarkerLayer(layer, 'cube');
+  markerLayers.register(layer, 'cube');
   if (kind === 'body') {
-    registerBodyLayer(layer);
-    setBodyLayerGeometry(layer, [{ geometry: geometry(vertexCount) }]);
-    await getBodyLayerLoadComplete(layer);
-    return () => takeBodyLayerRenderData(layer);
+    bodyLayers.register(layer);
+    bodyLayers.setGeometry(layer, [{ geometry: geometry(vertexCount) }]);
+    await bodyLayers.getLoadComplete(layer);
+    return () => bodyLayers.take(layer);
   }
-  registerMeshLayer(layer);
+  meshLayers.register(layer);
   await captureTestMeshGeometry(layer, geometry(vertexCount));
-  return () => getMeshRenderData(layer);
+  return () => meshLayers.read(layer);
 }
 
 describe('mesh color snapshot classification', () => {

@@ -1,16 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import {
-  ArrowBuffer,
-  type Arrow,
-  type ArrowInit,
-  type ArrowSource
-} from '../internal/layers/markers/semantic-buffer.js';
-import styles from '../internal/dom/host.css?inline';
+import { ArrowBuffer, type ArrowInit, type ArrowSource } from '../internal/layers/markers/semantic-buffer.js';
 
 /**
  * @element nve-scene-arrows
@@ -21,9 +14,7 @@ import styles from '../internal/dom/host.css?inline';
  * @stable false
  */
 export class SceneArrows extends MarkerLayerElement<ArrowSource, ArrowInit> {
-  static styles = useStyles([styles]);
-
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-arrows',
@@ -36,4 +27,4 @@ export class SceneArrows extends MarkerLayerElement<ArrowSource, ArrowInit> {
 }
 
 export { ArrowBuffer };
-export type { Arrow, ArrowInit, ArrowSource };
+export type { Arrow, ArrowInit, ArrowSource } from '../internal/layers/markers/semantic-buffer.js';

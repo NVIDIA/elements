@@ -28,25 +28,10 @@ export function runPreparationSync<Result>(steps: Iterator<void, Result, void>):
  * Traversals allocate inside next(), yield after bounded work, and return their result on completion.
  * Cancellation closes the traversal and discards its result, including a completed obsolete result.
  */
-export function runPreparation<Result>(
-  steps: Iterator<void, Result, void>,
-  context: PreparationContext
-): Promise<Result | undefined> {
-  return runPreparationSteps(steps, context, 'yield');
-}
-
-/** Runs a traversal inside an enclosing task that has already passed its initial yield. */
-export function resumePreparation<Result>(
-  steps: Iterator<void, Result, void>,
-  context: PreparationContext
-): Promise<Result | undefined> {
-  return runPreparationSteps(steps, context, 'continue');
-}
-
-async function runPreparationSteps<Result>(
+export async function runPreparation<Result>(
   steps: Iterator<void, Result, void>,
   context: PreparationContext,
-  start: 'yield' | 'continue'
+  start: 'yield' | 'continue' = 'yield'
 ): Promise<Result | undefined> {
   let complete = false;
   try {
@@ -61,6 +46,11 @@ async function runPreparationSteps<Result>(
   } finally {
     if (!complete) steps.return?.();
   }
+}
+
+/** Continues inside an enclosing task that has passed its initial yield. */
+export function resumePreparation<Result>(steps: Iterator<void, Result, void>, context: PreparationContext) {
+  return runPreparation(steps, context, 'continue');
 }
 
 /** Yields to the browser before or between chunks, then checks for cancellation. */

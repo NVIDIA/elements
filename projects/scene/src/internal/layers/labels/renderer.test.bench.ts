@@ -11,7 +11,7 @@ import '../../../labels/define.js';
 import { identityMat4 } from '../../math/mat4.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
 import { LabelBuffer } from './buffer.js';
-import { takeLabelLayerRenderData } from './layer-state.js';
+import { labelLayers } from './layer-state.js';
 import { LabelRenderer } from './renderer.js';
 
 const options = { iterations: 10, throws: true, time: 750, warmupTime: 200 } satisfies BenchRunOptions;
@@ -55,7 +55,7 @@ describe('label renderer CPU preparation', () => {
             });
             await elementIsStable(layer);
             const initial: LabelRenderItem = {
-              data: { ...takeLabelLayerRenderData(layer), uploadRanges: [] },
+              data: { ...labelLayers.take(layer), uploadRanges: [] },
               frameMatrix: projection,
               interactive: true,
               layer,

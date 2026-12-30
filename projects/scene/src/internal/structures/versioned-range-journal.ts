@@ -10,12 +10,7 @@ export interface VersionedRangeSnapshot {
   readonly ranges: readonly Readonly<RangeInterval>[];
 }
 
-type VersionedRangeChanges =
-  | { readonly kind: 'ranges'; readonly ranges: readonly Readonly<RangeInterval>[] }
-  | { readonly kind: 'unknown' };
-
-const UNKNOWN_CHANGES: VersionedRangeChanges = Object.freeze({ kind: 'unknown' });
-const NO_CHANGES: VersionedRangeChanges = Object.freeze({ kind: 'ranges', ranges: Object.freeze([]) });
+const EMPTY_RANGES = Object.freeze([]);
 const COMPACT_AFTER_RANGES = 256;
 
 /** Stores one covered version window and a conservative byte-range union. */
@@ -51,16 +46,6 @@ export class VersionedRangeJournal {
     if (window)
       return (this.#snapshot ??= freezeSnapshot(window.baseVersion, window.version, window.ranges.snapshot()));
     return undefined;
-  }
-
-  /** Returns known conservative changes, or an explicit missing-history result. */
-  changesSince(version: number): VersionedRangeChanges {
-    validateVersion(version);
-    const window = this.#window;
-    if (!window || !hasVersionedRangeCoverage(window.baseVersion, window.version, version)) return UNKNOWN_CHANGES;
-    if (version === window.version) return NO_CHANGES;
-    const snapshot = this.snapshot();
-    return snapshot ? { kind: 'ranges', ranges: snapshot.ranges } : UNKNOWN_CHANGES;
   }
 
   drain(): VersionedRangeSnapshot | undefined {
@@ -116,10 +101,7 @@ export function mergeVersionedRangeSnapshots(
   return freezeSnapshot(baseVersion, version, ranges);
 }
 
-function mergeRanges(
-  left: readonly Readonly<RangeInterval>[],
-  right: readonly Readonly<RangeInterval>[]
-): RangeInterval[] {
+function mergeRanges(left: VersionedRangeSnapshot['ranges'], right: VersionedRangeSnapshot['ranges']): RangeInterval[] {
   if (!areRangesNormalized(left) || !areRangesNormalized(right)) {
     const ranges = new RangeSet();
     ranges.addAll(left);
@@ -127,25 +109,19 @@ function mergeRanges(
     return ranges.drain();
   }
   const merged: RangeInterval[] = [];
-  let leftIndex = 0,
-    rightIndex = 0,
-    leftRange = left[0],
-    rightRange = right[0];
-  while (leftRange || rightRange) {
-    if (leftRange && (!rightRange || leftRange.offset <= rightRange.offset)) {
-      appendRange(merged, leftRange);
-      leftRange = left[++leftIndex];
-    } else if (rightRange) {
-      appendRange(merged, rightRange);
-      rightRange = right[++rightIndex];
-    }
+  let index = 0;
+  let next = left[index];
+  for (const range of right) {
+    for (; next && next.offset <= range.offset; next = left[++index]) appendRange(merged, next);
+    appendRange(merged, range);
   }
+  for (; next; next = left[++index]) appendRange(merged, next);
   return merged;
 }
 
 function freezeSnapshot(baseVersion: number, version: number, ranges: RangeInterval[]): VersionedRangeSnapshot {
   for (const range of ranges) Object.freeze(range);
-  return Object.freeze({ baseVersion, version, ranges: Object.freeze(ranges) });
+  return Object.freeze({ baseVersion, version, ranges: ranges.length ? Object.freeze(ranges) : EMPTY_RANGES });
 }
 
 function validateWindow(window: VersionedRangeSnapshot): void {

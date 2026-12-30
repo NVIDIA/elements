@@ -10,16 +10,9 @@ interface CheckerboardStyle {
 }
 
 const checkerboards = new WeakMap<HTMLElement, CheckerboardStyle>();
-const styleSamplers = new WeakMap<HTMLElement, () => void>();
-
-/** Lets the owning scene sample resolved CSS colors during its existing animation tick. */
-export function registerGridlinesStyleSampler(layer: HTMLElement, sample: () => void): void {
-  styleSamplers.set(layer, sample);
-}
-
-export function getGridlinesStyleSampler(layer: HTMLElement): (() => void) | undefined {
-  return styleSamplers.get(layer);
-}
+export const getGridlinesCheckerboard = checkerboards.get.bind(checkerboards);
+/** The scene polls inherited grid colors on its existing animation tick. */
+export const gridlineSamplers = new WeakMap<HTMLElement, () => void>();
 
 /** Captures procedural grid settings alongside the two packed corner records. */
 export function setGridlinesCheckerboard(
@@ -38,8 +31,4 @@ export function setGridlinesCheckerboard(
     // Filtering between different alpha values also produces translucent fragments.
     transparent: Math.max(alpha, alternateAlpha) > 0 && Math.min(alpha, alternateAlpha) < 1
   });
-}
-
-export function getGridlinesCheckerboard(layer: HTMLElement): CheckerboardStyle | undefined {
-  return checkerboards.get(layer);
 }

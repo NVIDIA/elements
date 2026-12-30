@@ -13,7 +13,7 @@ import type { PointShape, PointSizeUnit } from '../layers/points/data.js';
 import type { StreamingLayerRenderData as StreamLayerRenderData } from '../layers/streaming/layer-state.js';
 import type { Matrix4 } from '../math/types.js';
 
-interface RenderItemBase {
+export interface RenderItemBase {
   /** Effective frame and layer opacity. Omission preserves the original source alpha. */
   readonly opacity?: number;
   readonly featureIds?: SceneFeatureIdSnapshot;
@@ -80,30 +80,14 @@ export function withOpacity(item: SceneRenderItem, opacity: number): SceneRender
   return opacity >= 1 - 2 * OPAQUE_ALPHA_TOLERANCE ? item : { ...item, opacity };
 }
 
-export function isLabelRenderItem(item: SceneRenderItem): item is LabelRenderItem {
-  return item.type === 'label';
-}
-
-export function isMarkerRenderItem(item: SceneRenderItem): item is MarkerRenderItem {
-  return item.type === 'marker';
-}
-
-export function markerOutlinePassIsVisible(item: MarkerRenderItem, transparent: boolean): boolean {
-  if (item.opacity === 0) return false;
+export function markerOutlinePassIsVisible(item: SceneRenderItem, transparent: boolean): item is MarkerRenderItem {
+  if (item.type !== 'marker' || item.data.kind !== 'cube' || item.opacity === 0) return false;
   if ((item.opacity ?? 1) < 1) return transparent && item.data.outlineVisible;
   return transparent ? item.data.outlineTransparent : item.data.outlineOpaque;
 }
 
-export function isCubeMarkerRenderItem(item: SceneRenderItem): item is MarkerRenderItem {
-  return isMarkerRenderItem(item) && item.data.kind === 'cube';
-}
-
-export function isMeshRenderItem(item: SceneRenderItem): item is MeshRenderItem {
-  return item.type === 'mesh';
-}
-
 function isPickableItem(item: SceneRenderItem): boolean {
-  return item.opacity !== 0 && (isMarkerRenderItem(item) || isMeshRenderItem(item) || item.data.pickable);
+  return item.opacity !== 0 && (item.type === 'marker' || item.type === 'mesh' || item.data.pickable);
 }
 
 export function isInteractiveItem(item: SceneRenderItem): boolean {
@@ -116,22 +100,23 @@ export function hasPickTargets(items: readonly SceneRenderItem[]): boolean {
 
 export function isTransparentItem(item: SceneRenderItem): boolean {
   if (item.opacity === 0) return false;
-  return hasTranslucentPointEdge(item) || hasAttenuatedOpaqueSource(item) || hasTransparentSource(item);
+  const faded = (item.opacity ?? 1) < 1;
+  if (faded && hasOpaqueSource(item)) return true;
+  if (item.type === 'marker')
+    return item.data.transparent || item.data.outlineTransparent || (faded && item.data.outlineOpaque);
+  if (hasTranslucentPointEdge(item)) return true;
+  return hasTransparentSource(item);
 }
 
 function hasTranslucentPointEdge(item: SceneRenderItem): boolean {
   return item.type === 'point' && item.data.opaque && (item.softness ?? 0) > 0;
 }
 
-function hasAttenuatedOpaqueSource(item: SceneRenderItem): boolean {
-  return (item.opacity ?? 1) < 1 && (hasOpaqueSource(item) || (isMarkerRenderItem(item) && item.data.outlineOpaque));
-}
-
 function hasTransparentSource(item: SceneRenderItem): boolean {
-  if (isMeshRenderItem(item) && !item.data.identityInstance) {
+  if (item.type === 'mesh' && !item.data.identityInstance) {
     return item.instances?.transparent === true || (item.instances?.opaque === true && item.data.transparent);
   }
-  return item.data.transparent || (isMarkerRenderItem(item) && item.data.outlineTransparent);
+  return item.data.transparent;
 }
 
 /** Texture and material alpha can reduce instance opacity but cannot increase it. */
@@ -140,7 +125,7 @@ export function isOpaqueItem(item: SceneRenderItem): boolean {
 }
 
 function hasOpaqueSource(item: SceneRenderItem): boolean {
-  return isMeshRenderItem(item) ? item.data.identityInstance || item.instances?.opaque === true : item.data.opaque;
+  return item.type === 'mesh' ? item.data.identityInstance || item.instances?.opaque === true : item.data.opaque;
 }
 
 export function pointPipeline(item: PointRenderItem): 'point' | 'styledPoint' | 'sizedPoint' {
@@ -153,12 +138,8 @@ export function getStreamSize(item: PointRenderItem | LineRenderItem | TriangleR
   return item.type === 'line' ? (item.checkerboard ?? 0) : 0;
 }
 
-export function isCheckerboardRenderItem(item: SceneRenderItem): item is LineRenderItem & { checkerboard: number } {
-  return item.type === 'line' && item.checkerboard !== undefined;
-}
-
 export function getPickItemCount(item: SceneRenderItem): number {
-  if (isMeshRenderItem(item)) return item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
+  if (item.type === 'mesh') return item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
   if (item.type === 'line') return lineSegmentCount(item.data.count, item.topology);
   return item.type === 'triangle' ? item.data.count / 3 : item.data.count;
 }

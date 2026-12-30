@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
 import { resolveSceneColor } from '../../color/color.js';
 import { PreparedRGBAModulation } from '../../color/modulation.js';
 import type { RGBA } from '../../color/types.js';
-import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
+import { identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { MeshAssembly, type MeshAssemblyPart } from '../../math/mesh-assembly.js';
 import type { Matrix4 } from '../../math/types.js';
 import {
@@ -16,11 +17,11 @@ import {
   type PreparationContext
 } from '../../rendering/preparation.js';
 import { MESH_GEOMETRY_ATTRIBUTES, validateMeshGeometrySteps, type MeshGeometryInput } from '../mesh/geometry.js';
-import { continueMeshGeometryPreparation, processMeshGeometry } from '../mesh/processing.js';
+import { processMeshCore, processMeshCoreSteps } from '../mesh/processing.js';
 import type { SceneMeshGeometry } from '../mesh/types.js';
 import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
 import { MAX_BODY_NODES, MAX_GEOMETRY_BYTES } from './limits.js';
-import { normalizeBodyTransform } from './transform.js';
+import { bodyTransformMatrix, normalizeBodyTransform } from './transform.js';
 import type { SceneBodyGeometry, SceneBodyMeshNode, SceneBodyNode, SceneBodyPrimitiveNode } from './types.js';
 
 const DEFAULT_COLOR: Readonly<RGBA> = [1, 1, 1, 1];
@@ -40,8 +41,9 @@ interface Piece {
 export function compileBodyGeometry(geometry: SceneBodyGeometry): CompiledBodyGeometry {
   validateBodyGeometry(geometry);
   if (geometry.every(isSimplePrimitive)) return compileShapes(geometry);
-  const pieces = runPreparationSync(collectPieces(geometry, Number.MAX_SAFE_INTEGER));
-  return concatenatePieces(pieces);
+  const compiled = runPreparationSync(assemblePieces(geometry, Number.MAX_SAFE_INTEGER));
+  if (!compiled) throw new TypeError('Body piece must contain mesh positions.');
+  return compiled;
 }
 
 /** Bounds synchronous property assignments before traversing or reading their complete payload. */
@@ -89,35 +91,31 @@ export async function prepareBodyGeometry(
   const primitives = await resumePreparation(simplePrimitives(geometry), context);
   if (primitives === undefined) return undefined;
   if (primitives) return prepareBodyShapes(geometry as readonly SceneBodyPrimitiveNode[], context);
-  const compiled = await prepareBodyPieces(geometry, context);
+  const compiled = await resumePreparation(assemblePieces(geometry, PREPARATION_CHUNK_SIZE), context);
   return compiled ? resumePreparation(summarizeBodyAlpha(compiled), context) : undefined;
 }
 
-async function prepareBodyPieces(
+function* assemblePieces(
   geometry: SceneBodyGeometry,
-  context: PreparationContext
-): Promise<CompiledBodyGeometry | undefined> {
-  const pieces = await resumePreparation(collectPieces(geometry), context);
-  if (!pieces) return undefined;
+  chunkSize: number
+): Generator<void, CompiledBodyGeometry | undefined> {
+  const pieces = yield* collectPieces(geometry, chunkSize);
+  const synchronous = chunkSize === Number.MAX_SAFE_INTEGER;
   const parts: MeshAssemblyPart[] = [];
   for (const piece of pieces) {
-    const processed = await continueMeshGeometryPreparation(piece.geometry, context);
+    const processed = synchronous ? processMeshCore(piece.geometry) : yield* processMeshCoreSteps(piece.geometry);
     if (!processed) return undefined;
     parts.push(piecePart(piece, processed));
-    if (parts.length % 64 === 0 && !(await yieldPreparation(context))) return undefined;
+    if (!synchronous && parts.length % 64 === 0) yield;
   }
-  return resumePreparation(new MeshAssembly(parts, { includeUvs: true }).assembleSteps(BODY_ASSEMBLY_OPTIONS), context);
+  return yield* new MeshAssembly(parts, { includeUvs: true }).assembleSteps(BODY_ASSEMBLY_OPTIONS, chunkSize);
 }
 
 function* summarizeBodyAlpha(compiled: CompiledBodyGeometry): Generator<void, CompiledBodyGeometry> {
   let alphaSummary = EMPTY_ALPHA_SUMMARY;
-  for (let start = 0; start < compiled.colors.length; start += PREPARATION_CHUNK_SIZE) {
-    alphaSummary = mergeAlphaSummaries(
-      alphaSummary,
-      summarizeRGBAAlpha(compiled.colors.subarray(start, start + PREPARATION_CHUNK_SIZE))
-    );
-    if (start + PREPARATION_CHUNK_SIZE <= compiled.colors.length) yield;
-  }
+  yield* visitChunks(compiled.colors.length, PREPARATION_CHUNK_SIZE, (start, end) => {
+    alphaSummary = mergeAlphaSummaries(alphaSummary, summarizeRGBAAlpha(compiled.colors.subarray(start, end)));
+  });
   return { ...compiled, alphaSummary };
 }
 
@@ -153,7 +151,7 @@ function* collectPieces(roots: SceneBodyGeometry, chunkSize = PREPARATION_CHUNK_
       if (++nodeCount > MAX_BODY_NODES || ancestors.has(node))
         throw new RangeError('body hierarchy exceeds its node limit or contains a cycle.');
       validateNode(node);
-      const matrix = multiplyPreciseMat4(parent, localMatrix(node));
+      const matrix = multiplyPreciseMat4(parent, bodyTransformMatrix(normalizeBodyTransform(node, 'node')));
       if (node.children !== undefined) {
         ancestors.add(node);
         yield* visit(node.children, matrix, depth + 1);
@@ -202,11 +200,6 @@ function isNode(value: unknown): value is SceneBodyNode {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function localMatrix(node: SceneBodyNode): Matrix4 {
-  const transform = normalizeBodyTransform(node, 'node');
-  return composePreciseMat4(transform.position, transform.orientation, transform.scale);
-}
-
 function compiledByteLength(source: SceneMeshGeometry): number {
   if (!(source.positions instanceof Float32Array)) throw new TypeError('body mesh positions must be a Float32Array.');
   const expanded = !source.normals && source.indices;
@@ -215,18 +208,7 @@ function compiledByteLength(source: SceneMeshGeometry): number {
   return vertices * 12 * Float32Array.BYTES_PER_ELEMENT + indices * Uint32Array.BYTES_PER_ELEMENT;
 }
 
-function concatenatePieces(pieces: readonly Piece[]): CompiledBodyGeometry {
-  const assembly = new MeshAssembly(pieces.map(preparePiece), { includeUvs: true });
-  return assembly.assemble(BODY_ASSEMBLY_OPTIONS);
-}
-
-function preparePiece(piece: Piece): MeshAssemblyPart {
-  const processed = processMeshGeometry(piece.geometry);
-  if (!processed) throw new TypeError('Body piece must contain mesh positions.');
-  return piecePart(piece, processed);
-}
-
-function piecePart(piece: Piece, processed: NonNullable<ReturnType<typeof processMeshGeometry>>): MeshAssemblyPart {
+function piecePart(piece: Piece, processed: NonNullable<ReturnType<typeof processMeshCore>>): MeshAssemblyPart {
   return {
     positions: { values: processed.positions, offset: 0, stride: 3 },
     normals: { values: processed.normals, offset: 0, stride: 3 },

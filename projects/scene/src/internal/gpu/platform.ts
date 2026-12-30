@@ -1,11 +1,24 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Keep usage flags available to test devices and SSR without accessing browser globals.
+export const BUFFER_USAGE = {
+  MAP_READ: 0x01,
+  COPY_DST: 0x08,
+  INDEX: 0x10,
+  VERTEX: 0x20,
+  UNIFORM: 0x40,
+  STORAGE: 0x80,
+  INDIRECT: 0x100
+};
+
+export const TEXTURE_USAGE = { COPY_SRC: 0x01, COPY_DST: 0x02, TEXTURE_BINDING: 0x04, RENDER_ATTACHMENT: 0x10 };
+
 export interface SceneGPUAdapter {
   requestDevice(): Promise<SceneGPUDevice>;
 }
 
-export interface SceneGPUCanvasContext {
+export interface SceneGPUCanvasContext extends Pick<GPUCanvasContext, 'unconfigure'> {
   configure(configuration: {
     device: SceneGPUDevice;
     format: string;
@@ -13,7 +26,6 @@ export interface SceneGPUCanvasContext {
     colorSpace?: 'srgb';
     viewFormats?: readonly string[];
   }): void;
-  unconfigure(): void;
   getCurrentTexture(): SceneGPUTexture;
 }
 
@@ -35,17 +47,13 @@ type ExtensibleGPUDescriptor<Fields> = Readonly<Fields> & Readonly<Record<string
 
 export type SceneGPUShaderModuleDescriptor = ExtensibleGPUDescriptor<Pick<GPUShaderModuleDescriptor, 'code'>>;
 
-export interface SceneGPUVertexBufferLayout {
-  readonly stepMode?: 'vertex' | 'instance';
-  readonly arrayStride: number;
-  readonly attributes: readonly { readonly format: string; readonly offset: number; readonly shaderLocation: number }[];
-}
+export type SceneGPUVertexBufferLayout = Readonly<Pick<GPUVertexBufferLayout, 'stepMode' | 'arrayStride'>> & {
+  readonly attributes: readonly Readonly<GPUVertexAttribute>[];
+};
 
-export interface SceneGPUColorTargetState {
-  readonly blend?: object;
+export type SceneGPUColorTargetState = Readonly<Pick<GPUColorTargetState, 'blend' | 'writeMask'>> & {
   readonly format: string;
-  readonly writeMask?: number;
-}
+};
 
 interface SceneGPUProgrammableStage {
   readonly entryPoint: string;
@@ -53,21 +61,15 @@ interface SceneGPUProgrammableStage {
 }
 
 export interface SceneGPURenderPipelineDescriptor {
-  readonly depthStencil?: {
-    readonly depthCompare: 'always' | 'less' | 'less-equal';
-    readonly depthWriteEnabled: boolean;
-    readonly format: string;
-    readonly depthBias?: number;
-    readonly depthBiasClamp?: number;
-    readonly depthBiasSlopeScale?: number;
-  };
+  readonly depthStencil?: Readonly<
+    Required<Pick<GPUDepthStencilState, 'depthCompare' | 'depthWriteEnabled' | 'format'>> &
+      Pick<GPUDepthStencilState, 'depthBias' | 'depthBiasClamp' | 'depthBiasSlopeScale'>
+  >;
   readonly fragment?: SceneGPUProgrammableStage & { readonly targets: readonly SceneGPUColorTargetState[] };
-  readonly layout: 'auto';
-  readonly primitive?: {
-    readonly cullMode?: 'back' | 'none';
-    readonly frontFace?: 'ccw';
-    readonly topology: 'line-list' | 'triangle-list';
-  };
+  readonly layout: GPUAutoLayoutMode;
+  readonly primitive?: Readonly<
+    Required<Pick<GPUPrimitiveState, 'topology'>> & Pick<GPUPrimitiveState, 'cullMode' | 'frontFace'>
+  >;
   readonly vertex: SceneGPUProgrammableStage & { readonly buffers?: readonly SceneGPUVertexBufferLayout[] };
 }
 
@@ -75,27 +77,27 @@ export type SceneGPUBufferDescriptor = ExtensibleGPUDescriptor<Pick<GPUBufferDes
 
 export type SceneGPUComputePipelineDescriptor = ExtensibleGPUDescriptor<{
   readonly compute: SceneGPUProgrammableStage;
-  readonly layout: 'auto';
+  readonly layout: GPUAutoLayoutMode;
 }>;
 
 type SceneGPUQuerySetDescriptor = Readonly<Pick<GPUQuerySetDescriptor, 'count' | 'type'>>;
 
 export type SceneGPUSamplerDescriptor = ExtensibleGPUDescriptor<Pick<GPUSamplerDescriptor, 'magFilter' | 'minFilter'>>;
 
+type SceneGPUImageExtent = Required<Pick<GPUExtent3DDict, 'width' | 'height'>>;
+type SceneGPUVolumeExtent = SceneGPUImageExtent & Pick<GPUExtent3DDict, 'depthOrArrayLayers'>;
+type SceneGPUTextureTarget = { texture: SceneGPUTexture };
+type SceneGPUImageLayout = Required<Pick<GPUTexelCopyBufferLayout, 'bytesPerRow'>>;
+
 export interface SceneGPUTextureDescriptor {
   readonly format?: string;
-  readonly size?:
-    | readonly [width: number, height: number]
-    | { readonly depthOrArrayLayers?: number; readonly height: number; readonly width: number };
-  readonly usage?: number;
+  readonly size?: readonly [width: number, height: number] | Readonly<SceneGPUVolumeExtent>;
+  readonly usage?: GPUTextureDescriptor['usage'];
   readonly [property: string]: unknown;
 }
 
 export interface SceneGPUBindGroupDescriptor {
-  readonly entries: readonly {
-    readonly binding: number;
-    readonly resource: SceneGPUBindGroupResource;
-  }[];
+  readonly entries: readonly Readonly<Pick<GPUBindGroupEntry, 'binding'> & { resource: SceneGPUBindGroupResource }>[];
   readonly layout: SceneGPUBindGroupLayout;
   readonly [property: string]: unknown;
 }
@@ -103,23 +105,17 @@ export interface SceneGPUBindGroupDescriptor {
 type SceneGPUBindGroupResource =
   | SceneGPUSampler
   | SceneGPUTextureView
-  | { readonly buffer: SceneGPUBuffer; readonly offset?: number; readonly size?: number };
+  | Readonly<Pick<GPUBufferBinding, 'offset' | 'size'> & { buffer: SceneGPUBuffer }>;
 
-type SceneGPUColor = Readonly<GPUColorDict>;
-
-interface SceneGPURenderPassColorAttachment {
-  readonly clearValue?: SceneGPUColor;
-  readonly loadOp: GPULoadOp;
-  readonly storeOp: GPUStoreOp;
+type SceneGPURenderPassColorAttachment = Readonly<Pick<GPURenderPassColorAttachment, 'loadOp' | 'storeOp'>> & {
+  readonly clearValue?: Readonly<GPUColorDict>;
   readonly view: SceneGPUTextureView;
-}
+};
 
-interface SceneGPURenderPassDepthStencilAttachment {
-  readonly depthClearValue?: number;
-  readonly depthLoadOp: GPULoadOp;
-  readonly depthStoreOp: GPUStoreOp;
-  readonly view: SceneGPUTextureView;
-}
+type SceneGPURenderPassDepthStencilAttachment = Readonly<
+  Required<Pick<GPURenderPassDepthStencilAttachment, 'depthLoadOp' | 'depthStoreOp'>> &
+    Pick<GPURenderPassDepthStencilAttachment, 'depthClearValue'>
+> & { readonly view: SceneGPUTextureView };
 
 export interface SceneGPURenderPassDescriptor {
   readonly colorAttachments: readonly (SceneGPURenderPassColorAttachment | null)[];
@@ -138,9 +134,9 @@ export interface SceneGPUCommandEncoder {
     size: number
   ): void;
   copyTextureToBuffer?(
-    source: { texture: SceneGPUTexture; origin: { x: number; y: number; z?: number } },
-    destination: { buffer: SceneGPUBuffer; bytesPerRow: number; offset?: number },
-    copySize: { width: number; height: number; depthOrArrayLayers?: number }
+    source: SceneGPUTextureTarget & { origin: { x: number; y: number; z?: number } },
+    destination: SceneGPUImageLayout & { buffer: SceneGPUBuffer; offset?: GPUTexelCopyBufferLayout['offset'] },
+    copySize: SceneGPUVolumeExtent
   ): void;
   resolveQuerySet?(
     querySet: SceneGPUQuerySet,
@@ -155,16 +151,10 @@ export interface SceneGPUCommandEncoder {
 export type SceneGPUBindGroup = SceneGPUResource<'bind-group'>;
 export type SceneGPUSampler = SceneGPUResource<'sampler'>;
 
-export interface SceneGPUBuffer {
-  destroy(): void;
-  getMappedRange?(): ArrayBuffer;
-  mapAsync?(mode: number, offset?: number, size?: number): Promise<void>;
-  unmap?(): void;
-}
+export type SceneGPUBuffer = Pick<GPUBuffer, 'destroy'> &
+  Partial<Pick<GPUBuffer, 'getMappedRange' | 'mapAsync' | 'unmap'>>;
 
-export interface SceneGPUQuerySet {
-  destroy?(): void;
-}
+export type SceneGPUQuerySet = Partial<Pick<GPUQuerySet, 'destroy'>>;
 
 interface SceneGPUPipeline {
   getBindGroupLayout(index: number): SceneGPUBindGroupLayout;
@@ -173,14 +163,14 @@ interface SceneGPUPipeline {
 export type SceneGPUComputePipeline = SceneGPUPipeline;
 export type SceneGPURenderPipeline = SceneGPUPipeline;
 
-export interface SceneGPUComputePass {
-  dispatchWorkgroups(x: number, y?: number, z?: number): void;
-  end(): void;
+interface SceneGPUPassBindings {
   setBindGroup(index: number, bindGroup: SceneGPUBindGroup): void;
-  setPipeline(pipeline: SceneGPUComputePipeline): void;
+  setPipeline(pipeline: SceneGPUPipeline): void;
 }
 
-export interface SceneGPUDevice {
+export type SceneGPUComputePass = Pick<GPUComputePassEncoder, 'dispatchWorkgroups' | 'end'> & SceneGPUPassBindings;
+
+export interface SceneGPUDevice extends Pick<GPUDevice, 'destroy'> {
   readonly lost: Promise<SceneGPUDeviceLostInfo>;
   readonly limits?: SceneGPUSupportedLimits;
   readonly queue: SceneGPUQueue;
@@ -193,107 +183,156 @@ export interface SceneGPUDevice {
   createSampler?(descriptor?: SceneGPUSamplerDescriptor): SceneGPUSampler;
   createShaderModule?(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
   createTexture?(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
-  destroy(): void;
   pushErrorScope?(filter: 'validation'): void;
   popErrorScope?(): Promise<unknown>;
 }
 
-type SceneGPUSupportedLimits = Readonly<
-  Partial<
-    Pick<
-      GPUSupportedLimits,
-      | 'maxBufferSize'
-      | 'maxComputeWorkgroupsPerDimension'
-      | 'maxStorageBufferBindingSize'
-      | 'minStorageBufferOffsetAlignment'
-    >
-  >
->;
+type SceneLimit =
+  | 'maxBufferSize'
+  | 'maxComputeWorkgroupsPerDimension'
+  | 'maxStorageBufferBindingSize'
+  | 'minStorageBufferOffsetAlignment';
+type SceneGPUSupportedLimits = Partial<Pick<GPUSupportedLimits, SceneLimit>>;
 
-export interface SceneGPUDeviceLostInfo {
-  readonly message?: string;
-  readonly reason?: string;
-}
+export type SceneGPUDeviceLostInfo = Readonly<Partial<Record<'message' | 'reason', string>>>;
 
-export interface SceneGPUQueue {
-  onSubmittedWorkDone?(): Promise<void>;
+export interface SceneGPUQueue extends Partial<Pick<GPUQueue, 'onSubmittedWorkDone'>> {
   submit(commandBuffers: readonly SceneGPUCommandBuffer[]): void;
   copyExternalImageToTexture?(
     source: { source: ImageBitmap },
-    destination: { texture: SceneGPUTexture },
-    copySize: { width: number; height: number }
+    destination: SceneGPUTextureTarget,
+    copySize: SceneGPUImageExtent
   ): void;
   writeBuffer?(buffer: SceneGPUBuffer, bufferOffset: number, data: ArrayBufferView): void;
   writeTexture?(
-    destination: { texture: SceneGPUTexture },
+    destination: SceneGPUTextureTarget,
     data: ArrayBufferView,
-    layout: { bytesPerRow: number },
-    size: { width: number; height: number }
+    layout: SceneGPUImageLayout,
+    size: SceneGPUImageExtent
   ): void;
 }
 
-type DeviceMethods<Keys extends keyof SceneGPUDevice> = Required<Pick<SceneGPUDevice, Keys>>;
+type WithMethods<Shape, Keys extends keyof Shape> = Shape & Required<Pick<Shape, Keys>>;
+type UploadQueue<Operation extends keyof SceneGPUQueue> = { readonly queue: Required<Pick<SceneGPUQueue, Operation>> };
 
 /** Required operations for allocating and populating GPU buffers. */
-export type SceneGPUBufferUploadDevice = DeviceMethods<'createBuffer'> & {
-  readonly queue: Required<Pick<SceneGPUQueue, 'writeBuffer'>>;
-};
+export type SceneGPUBufferUploadDevice = Required<Pick<SceneGPUDevice, 'createBuffer'>> & UploadQueue<'writeBuffer'>;
 
 /** Required operations for creating render pipelines. */
-export type SceneGPURenderPipelineDevice = SceneGPUDevice &
-  DeviceMethods<'createRenderPipeline' | 'createShaderModule'>;
+export type SceneGPURenderPipelineDevice = WithMethods<SceneGPUDevice, 'createRenderPipeline' | 'createShaderModule'>;
 
 /** Required operations for compute-backed scene features. */
-export type SceneGPUComputeDevice = SceneGPUDevice &
-  SceneGPUBufferUploadDevice &
-  DeviceMethods<'createBindGroup' | 'createComputePipeline' | 'createShaderModule'>;
+export type SceneGPUComputeDevice = WithMethods<
+  SceneGPUDevice,
+  'createBindGroup' | 'createComputePipeline' | 'createShaderModule'
+> &
+  SceneGPUBufferUploadDevice;
 
 /** Narrows a device to the operations shared by Scene's compute-backed features. */
 export function supportsSceneGPUCompute(device: SceneGPUDevice): device is SceneGPUComputeDevice {
   return (
-    typeof device.createBindGroup === 'function' &&
-    typeof device.createBuffer === 'function' &&
-    typeof device.createComputePipeline === 'function' &&
-    typeof device.createShaderModule === 'function' &&
+    hasMethods(device, 'createBindGroup', 'createBuffer', 'createComputePipeline', 'createShaderModule') &&
     typeof device.queue.writeBuffer === 'function'
   );
 }
 
-/** Required base-rendering operations that Scene checks once while it initializes a device. */
-export type SceneGeometryDevice = SceneGPURenderPipelineDevice &
-  SceneGPUBufferUploadDevice &
-  DeviceMethods<'createBindGroup' | 'createTexture'>;
+export function createComputePipeline(device: SceneGPUComputeDevice, code: string): SceneGPUComputePipeline {
+  return device.createComputePipeline({
+    layout: 'auto',
+    compute: { module: device.createShaderModule({ code }), entryPoint: 'main' }
+  });
+}
 
-/** Narrows a device to the operations required by Scene's lazily loaded geometry renderer. */
+export function bindComputeBuffers(
+  device: SceneGPUComputeDevice,
+  layout: SceneGPUBindGroupLayout,
+  buffers: readonly SceneGPUBuffer[]
+): SceneGPUBindGroup {
+  return device.createBindGroup({
+    layout,
+    entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } }))
+  });
+}
+
+interface PendingComputeState {
+  readonly bindGroup: SceneGPUBindGroup;
+  pending: number;
+}
+
+interface ComputeBatchOptions<State> {
+  readonly workgroupSize: number;
+  readonly maxWorkgroups: number;
+  readonly prepare?: (state: State) => number;
+}
+
+/** Encodes pending 2D dispatches in one pass, opening it only when a state has work. */
+export class PendingComputeBatch<State extends PendingComputeState> {
+  readonly pipeline: SceneGPUComputePipeline;
+  readonly #options: ComputeBatchOptions<State>;
+
+  constructor(device: SceneGPUComputeDevice, code: string, options: ComputeBatchOptions<State>) {
+    this.pipeline = createComputePipeline(device, code);
+    this.#options = options;
+  }
+
+  encode(encoder: SceneGPUCommandEncoder, states: Iterable<State>): void {
+    if (!encoder.beginComputePass) return;
+    const { maxWorkgroups, prepare, workgroupSize } = this.#options;
+    let pass: SceneGPUComputePass | undefined;
+    for (const state of states) {
+      if (!state.pending) continue;
+      const count = prepare ? prepare(state) : state.pending;
+      pass ??= encoder.beginComputePass();
+      pass.setPipeline(this.pipeline);
+      pass.setBindGroup(0, state.bindGroup);
+      const groups = Math.ceil(count / workgroupSize);
+      const width = Math.min(Math.ceil(Math.sqrt(groups)), maxWorkgroups);
+      pass.dispatchWorkgroups(width, Math.ceil(groups / width));
+      state.pending = 0;
+    }
+    pass?.end();
+  }
+}
+
+export type SceneRenderTargetDevice = WithMethods<SceneGPURenderPipelineDevice, 'createBindGroup' | 'createTexture'>;
+
+/** Narrows to device methods shared by texture targets and geometry rendering. */
+export function supportsSceneRenderTargets(device: SceneGPUDevice): device is SceneRenderTargetDevice {
+  return hasMethods(device, 'createBindGroup', 'createRenderPipeline', 'createShaderModule', 'createTexture');
+}
+
+export type SceneGeometryDevice = SceneRenderTargetDevice & SceneGPUBufferUploadDevice;
+
 export function supportsSceneGeometryRendering(device: SceneGPUDevice): device is SceneGeometryDevice {
   return (
-    typeof device.createBindGroup === 'function' &&
+    supportsSceneRenderTargets(device) &&
     typeof device.createBuffer === 'function' &&
-    typeof device.createRenderPipeline === 'function' &&
-    typeof device.createShaderModule === 'function' &&
-    typeof device.createTexture === 'function' &&
     typeof device.queue.writeBuffer === 'function'
   );
 }
 
-export interface SceneGPURenderPass {
-  beginOcclusionQuery?(queryIndex: number): void;
-  draw?(vertexCount: number, instanceCount?: number): void;
-  drawIndexed?(indexCount: number, instanceCount?: number): void;
-  drawIndexedIndirect?(indirectBuffer: SceneGPUBuffer, indirectOffset: number): void;
-  endOcclusionQuery?(): void;
-  end(): void;
-  setBindGroup?(index: number, bindGroup: SceneGPUBindGroup): void;
-  setIndexBuffer?(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
-  setPipeline?(pipeline: SceneGPURenderPipeline): void;
-  setScissorRect?(x: number, y: number, width: number, height: number): void;
-  setVertexBuffer?(slot: number, buffer: SceneGPUBuffer): void;
+export type SceneTextureUploadDevice = WithMethods<SceneGeometryDevice, 'createSampler'> & UploadQueue<'writeTexture'>;
+
+export function supportsSceneTextureUpload(device: SceneGPUDevice): device is SceneTextureUploadDevice {
+  return (
+    supportsSceneGeometryRendering(device) &&
+    typeof device.createSampler === 'function' &&
+    typeof device.queue.writeTexture === 'function'
+  );
 }
 
-type RenderPassMethods<Keys extends keyof SceneGPURenderPass> = Required<Pick<SceneGPURenderPass, Keys>>;
+export type SceneGPURenderPass = Pick<GPURenderPassEncoder, 'end'> &
+  Partial<SceneGPUPassBindings> &
+  Partial<
+    Pick<GPURenderPassEncoder, 'draw' | 'drawIndexed' | 'beginOcclusionQuery' | 'endOcclusionQuery' | 'setScissorRect'>
+  > & {
+    drawIndexedIndirect?(indirectBuffer: SceneGPUBuffer, indirectOffset: number): void;
+    setIndexBuffer?(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
+    setVertexBuffer?(slot: number, buffer: SceneGPUBuffer): void;
+  };
 
 /** Render-pass operations shared by non-indexed Scene draw paths. */
-export type SceneGPUDrawPass = SceneGPURenderPass & RenderPassMethods<'draw' | 'setBindGroup' | 'setPipeline'>;
+export type SceneGPUDrawPass = WithMethods<SceneGPURenderPass, 'draw' | 'setBindGroup' | 'setPipeline'>;
 
 /** Narrows a render pass to the operations required by non-indexed Scene draws. */
 export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is SceneGPUDrawPass {
@@ -302,8 +341,10 @@ export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is Scen
   );
 }
 
-export type SceneGPUIndexedDrawPass = SceneGPUDrawPass &
-  RenderPassMethods<'drawIndexed' | 'setIndexBuffer' | 'setVertexBuffer'>;
+export type SceneGPUIndexedDrawPass = WithMethods<
+  SceneGPUDrawPass,
+  'drawIndexed' | 'setIndexBuffer' | 'setVertexBuffer'
+>;
 
 export function supportsSceneGPUIndexedDrawPass(pass: SceneGPURenderPass): pass is SceneGPUIndexedDrawPass {
   return (
@@ -314,20 +355,17 @@ export function supportsSceneGPUIndexedDrawPass(pass: SceneGPURenderPass): pass 
   );
 }
 
-export interface SceneGPUTexture {
+export interface SceneGPUTexture extends Partial<Pick<GPUTexture, 'destroy'>> {
   /** A texture produces a typed view suitable for attachments and bindings. */
   createView(descriptor?: { format?: string }): SceneGPUTextureView;
-  destroy?(): void;
 }
 
-export interface ScenePlatform {
+export interface ScenePlatform extends Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'> {
   requestAdapter(): Promise<SceneGPUAdapter | null>;
   getPreferredCanvasFormat(): string;
   getCanvasContext(canvas: HTMLCanvasElement): SceneGPUCanvasContext | null;
   createMutationObserver(callback: MutationCallback): MutationObserver;
   createResizeObserver(callback: ResizeObserverCallback): ResizeObserver;
-  requestAnimationFrame(callback: FrameRequestCallback): number;
-  cancelAnimationFrame(handle: number): void;
   getComputedStyle(element: Element): CSSStyleDeclaration;
   getDevicePixelRatio(): number;
   now(): number;
@@ -337,9 +375,30 @@ export interface ScenePlatform {
 }
 
 export const scenePlatform: ScenePlatform = {
-  requestAdapter: requestPlatformAdapter,
-  getPreferredCanvasFormat: getPlatformCanvasFormat,
-  getCanvasContext: getPlatformCanvasContext,
+  async requestAdapter() {
+    const gpu = getNavigatorGPU();
+    if (!gpu) return null;
+    const adapter = await gpu.requestAdapter();
+    if (!hasMethods(adapter, 'requestDevice')) return null;
+    return {
+      async requestDevice() {
+        const device = await adapter.requestDevice();
+        if (!isSceneGPUDevice(device)) throw new TypeError('The WebGPU adapter returned an invalid device.');
+        return device;
+      }
+    };
+  },
+  getPreferredCanvasFormat() {
+    const gpu = getNavigatorGPU();
+    if (!gpu) throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
+    const format = gpu.getPreferredCanvasFormat();
+    if (typeof format !== 'string') throw new TypeError('WebGPU returned an invalid preferred canvas format.');
+    return format;
+  },
+  getCanvasContext(canvas) {
+    const context = canvas.getContext('webgpu');
+    return isSceneGPUCanvasContext(context) ? context : null;
+  },
   createMutationObserver: callback => new MutationObserver(callback),
   createResizeObserver: callback => new ResizeObserver(callback),
   requestAnimationFrame: callback => globalThis.requestAnimationFrame(callback),
@@ -356,11 +415,10 @@ const preparationYields: Array<() => void> = [];
 
 function yieldForPreparation(): Promise<void> {
   const scheduler: unknown = Reflect.get(globalThis, 'scheduler');
-  if (isObject(scheduler)) {
-    const yieldMethod = getPlatformMethod(scheduler, 'yield');
-    if (yieldMethod) {
+  if (typeof scheduler === 'object' && scheduler !== null) {
+    const yieldMethod: unknown = Reflect.get(scheduler, 'yield');
+    if (typeof yieldMethod === 'function')
       return Promise.resolve(Reflect.apply(yieldMethod, scheduler, [])).then(() => undefined);
-    }
   }
   if (typeof globalThis.MessageChannel === 'function') return yieldWithMessageChannel();
   return new Promise(resolve => globalThis.setTimeout(resolve, 0));
@@ -382,105 +440,33 @@ function createPreparationChannel(): MessageChannel {
 
 /** Returns the sRGB render-target view compatible with a preferred canvas format. */
 export function getSrgbCanvasViewFormat(format: string): 'bgra8unorm-srgb' | 'rgba8unorm-srgb' {
-  if (format === 'bgra8unorm' || format === 'rgba8unorm') {
-    return `${format}-srgb`;
+  if (format !== 'bgra8unorm' && format !== 'rgba8unorm') {
+    throw new TypeError(`Unsupported WebGPU canvas format: ${format}`);
   }
-  throw new TypeError(`Unsupported WebGPU canvas format: ${format}`);
+  return `${format}-srgb`;
 }
 
-async function requestPlatformAdapter(): Promise<SceneGPUAdapter | null> {
-  const gpu = getNavigatorGPU();
-  if (!gpu) {
-    return null;
-  }
-
-  const adapter: unknown = await Reflect.apply(gpu.requestAdapter, gpu.target, []);
-  if (!isObject(adapter)) {
-    return null;
-  }
-
-  const requestDevice = getPlatformMethod(adapter, 'requestDevice');
-  if (!requestDevice) {
-    return null;
-  }
-
-  return {
-    async requestDevice() {
-      const device: unknown = await Reflect.apply(requestDevice, adapter, []);
-      if (!isSceneGPUDevice(device)) {
-        throw new TypeError('The WebGPU adapter returned an invalid device.');
-      }
-      return device;
-    }
-  };
-}
-
-function getPlatformCanvasFormat(): string {
-  const gpu = getNavigatorGPU();
-  if (!gpu) {
-    throw new DOMException('WebGPU is unavailable.', 'NotSupportedError');
-  }
-  const format: unknown = Reflect.apply(gpu.getPreferredCanvasFormat, gpu.target, []);
-  if (typeof format !== 'string') {
-    throw new TypeError('WebGPU returned an invalid preferred canvas format.');
-  }
-  return format;
-}
-
-function getPlatformCanvasContext(canvas: HTMLCanvasElement): SceneGPUCanvasContext | null {
-  const context = canvas.getContext('webgpu');
-  return isSceneGPUCanvasContext(context) ? context : null;
-}
-
-function getNavigatorGPU(): {
-  target: object;
-  requestAdapter: PlatformMethod;
-  getPreferredCanvasFormat: PlatformMethod;
-} | null {
+function getNavigatorGPU() {
   const gpu: unknown = Reflect.get(navigator, 'gpu');
-  if (!isObject(gpu)) {
-    return null;
-  }
-
-  const requestAdapter = getPlatformMethod(gpu, 'requestAdapter');
-  const getPreferredCanvasFormat = getPlatformMethod(gpu, 'getPreferredCanvasFormat');
-  return requestAdapter && getPreferredCanvasFormat ? { target: gpu, requestAdapter, getPreferredCanvasFormat } : null;
-}
-
-type PlatformMethod = (this: object) => unknown;
-
-function getPlatformMethod(target: object, key: string): PlatformMethod | undefined {
-  const method: unknown = Reflect.get(target, key);
-  return isPlatformMethod(method) ? method : undefined;
-}
-
-function isPlatformMethod(value: unknown): value is PlatformMethod {
-  return typeof value === 'function';
+  return hasMethods(gpu, 'requestAdapter', 'getPreferredCanvasFormat') ? gpu : undefined;
 }
 
 function isSceneGPUCanvasContext(value: unknown): value is SceneGPUCanvasContext {
-  return (
-    isObject(value) &&
-    typeof Reflect.get(value, 'configure') === 'function' &&
-    typeof Reflect.get(value, 'unconfigure') === 'function' &&
-    typeof Reflect.get(value, 'getCurrentTexture') === 'function'
-  );
+  return hasMethods(value, 'configure', 'unconfigure', 'getCurrentTexture');
 }
 
 function isSceneGPUDevice(value: unknown): value is SceneGPUDevice {
-  if (!isObject(value)) {
-    return false;
-  }
-  const queue: unknown = Reflect.get(value, 'queue');
   return (
-    isObject(queue) &&
-    typeof Reflect.get(queue, 'submit') === 'function' &&
-    Reflect.get(value, 'lost') instanceof Promise &&
-    typeof Reflect.get(value, 'createCommandEncoder') === 'function' &&
-    typeof Reflect.get(value, 'destroy') === 'function'
+    hasMethods(value, 'createCommandEncoder', 'destroy') &&
+    'lost' in value &&
+    value.lost instanceof Promise &&
+    'queue' in value &&
+    hasMethods(value.queue, 'submit')
   );
 }
 
-function isObject(value: unknown): value is object {
-  return typeof value === 'object' && value !== null;
+function hasMethods<Key extends string>(value: unknown, ...names: Key[]): value is Record<Key, () => unknown> {
+  return (
+    typeof value === 'object' && value !== null && names.every(name => typeof Reflect.get(value, name) === 'function')
+  );
 }

@@ -2,21 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { getSceneBounds } from './bounds.js';
-import { registerFrameState, setFrameTransform } from '../frame/state.js';
+
 import { MarkerBuffer } from '../../layers/markers/buffer.js';
-import {
-  publishLayerInstances,
-  registerMarkerLayer,
-  setLayerInstances,
-  takeMarkerLayerRenderData
-} from '../../layers/markers/layer-state.js';
+import { markerLayers } from '../../layers/markers/layer-state.js';
+import { registerFrameState, setFrameTransform } from '../frame/local-state.js';
+import { getSceneBounds } from './bounds.js';
 
 function cube(x: number) {
   const layer = document.createElement('nve-scene-cubes');
-  registerMarkerLayer(layer, 'cube');
+  markerLayers.register(layer, 'cube');
   const source = new MarkerBuffer({ records: [{ position: [x, 0, 0], scale: [2, 4, 6] }] });
-  setLayerInstances(layer, source);
+  markerLayers.setSource(layer, source);
   return { layer, source };
 }
 
@@ -31,10 +27,10 @@ describe('internal scene bounds selection', () => {
     frame.append(layer);
     const expected = { minimum: [11, -2, -3], maximum: [13, 2, 3] };
     expect(getSceneBounds(scene, { content: [frame, layer, frame] })).toEqual(expected);
-    expect(takeMarkerLayerRenderData(layer).uploadRanges.length).toBeGreaterThan(0);
+    expect(markerLayers.take(layer).uploadRanges.length).toBeGreaterThan(0);
     source.at(0).position.x = 20;
     expect(getSceneBounds(scene, { content: [frame] })).toEqual(expected);
-    publishLayerInstances(layer);
+    markerLayers.publish(layer);
     expect(getSceneBounds(scene, { content: [frame] })).toEqual({ minimum: [29, -2, -3], maximum: [31, 2, 3] });
   });
 

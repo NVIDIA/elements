@@ -4,27 +4,23 @@
 import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
-import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../internal/composition/frame/opacity.js';
-import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
-import { validateFrameName } from '../internal/composition/frame/registry.js';
 import {
   captureFramePose,
+  trackPoseInputs,
   clearFrameTransform,
   getFramePose,
-  getFrameReference,
-  getFrameWorldMatrix,
   invalidateFrameTransform,
   notifyFrameStateChange,
   registerFrameState,
-  setFrameReference,
   setFrameTransform
-} from '../internal/composition/frame/state.js';
-import { FRAME_TRANSFORM } from '../internal/diagnostics/errors.js';
-import { diagnosticReporterService } from '../internal/diagnostics/reporter.service.js';
+} from '../internal/composition/frame/local-state.js';
+import { sceneOpacity, opacityConverter } from '../internal/composition/frame/opacity.js';
+import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
+import { validateFrameName } from '../internal/composition/frame/registry.js';
+import { getFrameReference, setFrameReference, getFrameWorldMatrix } from '../internal/composition/frame/state.js';
+import { reportError } from '../internal/diagnostics/reporter.service.js';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import type { Quaternion, ScenePose, Vec3 } from '../internal/math/types.js';
-import styles from '../internal/dom/host.css?inline';
 
 /**
  * @element nve-scene-frame
@@ -42,13 +38,8 @@ export class SceneFrame extends LitElement {
    * Finite values clamp to [0, 1]. Invalid values restore 1. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
-  get opacity(): number {
-    return getLocalOpacity(this);
-  }
-
-  set opacity(value: number) {
-    setLocalOpacity(this, value);
-  }
+  @sceneOpacity()
+  accessor opacity!: number;
 
   /**
    * Named transform parent for position and orientation; omission uses DOM
@@ -66,7 +57,7 @@ export class SceneFrame extends LitElement {
     setFrameReference(this, value);
   }
 
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-frame',
@@ -86,34 +77,20 @@ export class SceneFrame extends LitElement {
    * synchronously, so the next query sees it. Invalid input reports frame-transform and
    * suppresses this chain without substituting identity; a valid assignment recovers it.
    */
-  @property({ type: Array })
-  get position(): Vec3 | null {
-    return this.#position;
-  }
-
-  set position(value: Vec3 | null) {
-    this.#position = value ?? null;
-    this.#applyTransform();
-  }
-
-  #position: Vec3 | null = null;
+  @property({ type: Array, noAccessor: true })
+  accessor position: Vec3 | null = null;
 
   /**
    * Parent-from-local XYZW quaternion. Null uses the identity rotation. Assignment applies
    * synchronously and normalizes finite, nonzero values. Invalid input reports
    * frame-transform and suppresses this chain until a valid assignment.
    */
-  @property({ type: Array })
-  get orientation(): Quaternion | null {
-    return this.#orientation;
-  }
+  @property({ type: Array, noAccessor: true })
+  accessor orientation: Quaternion | null = null;
 
-  set orientation(value: Quaternion | null) {
-    this.#orientation = value ?? null;
-    this.#applyTransform();
+  static {
+    trackPoseInputs(this.prototype, frame => frame.#applyTransform());
   }
-
-  #orientation: Quaternion | null = null;
 
   constructor() {
     super();
@@ -169,14 +146,15 @@ export class SceneFrame extends LitElement {
   }
 
   #applyTransform(): void {
-    const unauthored = this.#position === null && this.#orientation === null;
-    const pose = captureFramePose(this.#position, this.#orientation);
+    const unauthored = this.position === null && this.orientation === null;
+    const pose = captureFramePose(this.position, this.orientation);
     if (unauthored) clearFrameTransform(this);
     else if (pose) setFrameTransform(this, pose);
     else invalidateFrameTransform(this);
-    diagnosticReporterService.update(this, FRAME_TRANSFORM, {
-      active: !pose,
-      message: 'Scene frame position and orientation must contain finite values and a nonzero quaternion.'
-    });
+    reportError(
+      this,
+      'frame-transform',
+      !pose && 'Scene frame position and orientation must contain finite values and a nonzero quaternion.'
+    );
   }
 }

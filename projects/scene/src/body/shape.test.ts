@@ -4,7 +4,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import type { SceneBody } from './body.js';
 import './define.js';
 import type { SceneShape } from './shape.js';
@@ -22,9 +22,9 @@ describe('scene shape declarations', () => {
     const body = required(fixture.querySelector<SceneBody>('nve-scene-body'), 'Expected nve-scene-body.');
     await elementIsStable(shape);
     await elementIsStable(body);
-    const topology = takeBodyLayerRenderData(body).topologyVersion;
+    const topology = bodyLayers.take(body).topologyVersion;
     shape.position = [1, 2, 3];
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(topology);
+    expect(bodyLayers.take(body).topologyVersion).toBe(topology);
     shape.position = [4, 5, 6];
     expect(body.geometry?.[0]?.position).toEqual([4, 5, 6]);
     shape.removeAttribute('position');

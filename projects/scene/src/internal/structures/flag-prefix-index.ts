@@ -1,38 +1,36 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-const BLOCK_SIZE = 256;
+const BLOCK_SIZE = 32;
+const WORDS_PER_BLOCK = BLOCK_SIZE / Uint32Array.BYTES_PER_ELEMENT;
+const ALL_BYTES = 0x01010101;
+const EVEN_BYTES = new Uint32Array(new Uint8Array([1, 0, 1, 0]).buffer)[0] ?? 0;
 
-/** Mutable bit flags with blocked Fenwick indexes for prefix queries. */
+/**
+ * Queries need presence, not counts. Each tree node stores the bitwise union of
+ * its four-byte words, keeping even and odd records in separate byte lanes.
+ * The final partial block stays in the byte array and needs no padding.
+ */
 export class FlagPrefixIndex {
   readonly #bitCount: number;
-  readonly #channelCount: number;
-  readonly #flagMask: number;
-  #blockCount = 0;
-  #fenwick = new Uint32Array();
   #flags = new Uint8Array();
-  #deltas = new Int32Array();
-  #dirtyBlocks = new Uint32Array();
-  #dirtyMasks = new Uint8Array();
-  #dirtyCount = 0;
-  #dirtyMask = 0;
+  #words = new Uint32Array();
+  #tree = new Uint32Array();
+  #pending = -1;
 
   constructor(bitCount: number) {
     if (!Number.isInteger(bitCount) || bitCount < 1 || bitCount > 8) {
       throw new RangeError('Flag prefix indexes support between one and eight flags.');
     }
     this.#bitCount = bitCount;
-    this.#channelCount = bitCount * 2;
-    this.#flagMask = (1 << bitCount) - 1;
   }
 
-  /** Creates an independent copy with identical flags and prefix indexes. */
   clone(): FlagPrefixIndex {
-    this.#flushUpdates();
     const clone = new FlagPrefixIndex(this.#bitCount);
-    clone.#blockCount = this.#blockCount;
-    clone.#fenwick = this.#fenwick.slice();
-    clone.#flags = this.#flags.slice();
+    clone.reset(this.#flags.length);
+    clone.#flags.set(this.#flags);
+    clone.#tree.set(this.#tree);
+    clone.#pending = this.#pending;
     return clone;
   }
 
@@ -40,18 +38,16 @@ export class FlagPrefixIndex {
     if (!Number.isInteger(recordCount) || recordCount < 0) {
       throw new RangeError('Flag prefix index length must be a nonnegative integer.');
     }
-    const blockCount = Math.ceil(recordCount / BLOCK_SIZE);
-    this.#discardUpdates();
-    if (this.#flags.length !== recordCount) {
-      this.#flags = new Uint8Array(recordCount);
-    } else this.#flags.fill(0);
-    if (this.#blockCount !== blockCount) {
-      this.#fenwick = new Uint32Array((blockCount + 1) * this.#channelCount);
-      this.#deltas = new Int32Array();
-      this.#dirtyBlocks = new Uint32Array();
-      this.#dirtyMasks = new Uint8Array();
-    } else this.#fenwick.fill(0);
-    this.#blockCount = blockCount;
+    this.#pending = -1;
+    if (recordCount === this.#flags.length) {
+      this.#flags.fill(0);
+      this.#tree.fill(0);
+      return;
+    }
+    const blocks = Math.floor(recordCount / BLOCK_SIZE);
+    this.#flags = new Uint8Array(recordCount);
+    this.#words = new Uint32Array(this.#flags.buffer, 0, blocks * WORDS_PER_BLOCK);
+    this.#tree = new Uint32Array(blocks * 2);
   }
 
   setInitialFlags(index: number, flags: number): void {
@@ -59,259 +55,111 @@ export class FlagPrefixIndex {
   }
 
   finishInitialFlags(uniformFlags?: number): void {
-    this.#discardUpdates();
-    this.#fenwick.fill(0);
-    if (uniformFlags === undefined) this.#buildInitialFenwickLeaves();
-    else this.#buildUniformFenwickLeaves(uniformFlags);
-    this.#buildInitialFenwickTree();
+    this.#pending = -1;
+    if (uniformFlags !== undefined) {
+      const flags = uniformFlags & ((1 << this.#bitCount) - 1);
+      this.#flags.fill(flags);
+      this.#tree.fill(flags * ALL_BYTES);
+      return;
+    }
+    const blocks = this.#tree.length / 2;
+    for (let index = 0; index < blocks; index++) this.#tree[blocks + index] = this.#blockFlags(index);
+    for (let node = blocks - 1; node > 0; node--) this.#tree[node] = this.#childFlags(node);
   }
 
-  #buildUniformFenwickLeaves(flags: number): void {
-    const resolvedFlags = flags & this.#flagMask;
-    this.#flags.fill(resolvedFlags);
-    const stride = this.#blockCount + 1;
-    let remaining = resolvedFlags;
-    while (remaining !== 0) {
-      const mask = remaining & -remaining;
-      const bitIndex = 31 - Math.clz32(mask);
-      const allOffset = bitIndex * 2 * stride;
-      const evenOffset = (bitIndex * 2 + 1) * stride;
-      for (let block = 0; block < this.#blockCount; block += 1) {
-        const start = block * BLOCK_SIZE;
-        const count = Math.min(BLOCK_SIZE, this.#flags.length - start);
-        this.#fenwick[allOffset + block + 1] = count;
-        this.#fenwick[evenOffset + block + 1] = Math.floor((count + (start % 2 === 0 ? 1 : 0)) / 2);
-      }
-      remaining &= remaining - 1;
-    }
+  #blockFlags(block: number): number {
+    const start = block * WORDS_PER_BLOCK;
+    let flags = 0;
+    for (let index = start; index < start + WORDS_PER_BLOCK; index++) flags |= this.#words[index] ?? 0;
+    return flags >>> 0;
   }
 
-  #buildInitialFenwickLeaves(): void {
-    const stride = this.#blockCount + 1;
-    for (let index = 0; index < this.#flags.length; index += 1) {
-      const block = Math.floor(index / BLOCK_SIZE) + 1;
-      let remaining = (this.#flags[index] ?? 0) & this.#flagMask;
-      while (remaining !== 0) {
-        const mask = remaining & -remaining;
-        const bitIndex = 31 - Math.clz32(mask);
-        const allIndex = bitIndex * 2 * stride + block;
-        this.#fenwick[allIndex] = (this.#fenwick[allIndex] ?? 0) + 1;
-        if (index % 2 === 0) {
-          const evenIndex = (bitIndex * 2 + 1) * stride + block;
-          this.#fenwick[evenIndex] = (this.#fenwick[evenIndex] ?? 0) + 1;
-        }
-        remaining &= remaining - 1;
-      }
-    }
-  }
-
-  #buildInitialFenwickTree(): void {
-    for (let channel = 0; channel < this.#channelCount; channel += 1) {
-      this.#buildFenwickChannel(channel);
-    }
-  }
-
-  #buildFenwickChannel(channel: number): void {
-    const treeOffset = channel * (this.#blockCount + 1);
-    for (let block = 1; block <= this.#blockCount; block += 1) {
-      const parent = block + (block & -block);
-      if (parent <= this.#blockCount) {
-        this.#fenwick[treeOffset + parent] =
-          (this.#fenwick[treeOffset + parent] ?? 0) + (this.#fenwick[treeOffset + block] ?? 0);
-      }
-    }
+  #childFlags(node: number): number {
+    return ((this.#tree[node * 2] ?? 0) | (this.#tree[node * 2 + 1] ?? 0)) >>> 0;
   }
 
   updateFlags(index: number, flags: number): boolean {
-    const previous = this.#flags[index] ?? 0;
-    if (previous === flags) return false;
-    if (this.#dirtyCount !== 0) this.#flushUpdates();
+    if (this.#flags[index] === flags) return false;
     this.#flags[index] = flags;
     const block = Math.floor(index / BLOCK_SIZE);
-    for (let bitIndex = 0; bitIndex < this.#bitCount; bitIndex += 1) {
-      const mask = 1 << bitIndex;
-      const before = (previous & mask) === 0 ? 0 : 1;
-      const after = (flags & mask) === 0 ? 0 : 1;
-      const delta = after - before;
-      if (delta === 0) continue;
-      this.#adjustChannel(bitIndex * 2, block, delta);
-      if (index % 2 === 0) this.#adjustChannel(bitIndex * 2 + 1, block, delta);
+    if (block !== this.#pending) {
+      this.#flush();
+      this.#pending = block;
     }
     return true;
   }
 
-  /** Updates flags immediately and batches tree deltas until a query, clone, or eager update. */
-  updateFlagsBatched(index: number, flags: number): boolean {
-    const previous = this.#flags[index] ?? 0;
-    if (previous === flags) return false;
-    this.#flags[index] = flags;
-    const changedMask = (previous ^ flags) & this.#flagMask;
-    if (changedMask !== 0) this.#queueDeltas(index, changedMask, flags);
-    return true;
-  }
-
-  #queueDeltas(index: number, changedMask: number, flags: number): void {
-    if (this.#deltas.length === 0) this.#allocateBatchStorage();
-    const block = Math.floor(index / BLOCK_SIZE);
-    if (this.#dirtyMasks[block] === 0) this.#dirtyBlocks[this.#dirtyCount++] = block;
-    this.#dirtyMasks[block] = (this.#dirtyMasks[block] ?? 0) | changedMask;
-    this.#dirtyMask |= changedMask;
-    this.#accumulateDeltas(index, changedMask, flags);
-  }
-
-  #allocateBatchStorage(): void {
-    this.#deltas = new Int32Array(this.#fenwick.length);
-    this.#dirtyBlocks = new Uint32Array(this.#blockCount);
-    this.#dirtyMasks = new Uint8Array(this.#blockCount);
-  }
-
-  #accumulateDeltas(index: number, changedMask: number, flags: number): void {
-    const stride = this.#blockCount + 1;
-    const block = Math.floor(index / BLOCK_SIZE);
-    let remaining = changedMask;
-    while (remaining !== 0) {
-      const mask = remaining & -remaining;
-      const bitIndex = 31 - Math.clz32(mask);
-      const allIndex = bitIndex * 2 * stride + block + 1;
-      const delta = (flags & mask) === 0 ? -1 : 1;
-      this.#deltas[allIndex] = (this.#deltas[allIndex] ?? 0) + delta;
-      if (index % 2 === 0) {
-        const evenIndex = allIndex + stride;
-        this.#deltas[evenIndex] = (this.#deltas[evenIndex] ?? 0) + delta;
-      }
-      remaining &= remaining - 1;
+  // Adjacent writes rebuild one block, stopping at the first unchanged ancestor.
+  #flush(): void {
+    const block = this.#pending;
+    if (block < 0) return;
+    this.#pending = -1;
+    const blocks = this.#tree.length / 2;
+    if (block === blocks) return;
+    let node = blocks + block;
+    let flags = this.#blockFlags(block);
+    while (this.#tree[node] !== flags) {
+      this.#tree[node] = flags;
+      if (node === 1) break;
+      node >>>= 1;
+      flags = this.#childFlags(node);
     }
-  }
-
-  #flushUpdates(): void {
-    if (this.#dirtyCount === 0) return;
-    // Compare the sparse traversal bound with two linear passes over each affected channel.
-    const sparseCost = this.#dirtyCount * (32 - Math.clz32(this.#blockCount));
-    if (sparseCost > this.#blockCount * 2) this.#rebuildDirtyChannels();
-    else this.#applyDirtyBlocks();
-    this.#clearDirtyBlocks();
-  }
-
-  #applyDirtyBlocks(): void {
-    const stride = this.#blockCount + 1;
-    for (let item = 0; item < this.#dirtyCount; item += 1) {
-      const block = this.#dirtyBlocks[item] ?? 0;
-      let remaining = this.#dirtyMasks[block] ?? 0;
-      while (remaining !== 0) {
-        const mask = remaining & -remaining;
-        const bitIndex = 31 - Math.clz32(mask);
-        const allIndex = bitIndex * 2 * stride + block + 1;
-        const allDelta = this.#deltas[allIndex] ?? 0;
-        const evenDelta = this.#deltas[allIndex + stride] ?? 0;
-        this.#deltas[allIndex] = 0;
-        this.#deltas[allIndex + stride] = 0;
-        if (allDelta !== 0) this.#adjustChannel(bitIndex * 2, block, allDelta);
-        if (evenDelta !== 0) this.#adjustChannel(bitIndex * 2 + 1, block, evenDelta);
-        remaining &= remaining - 1;
-      }
-    }
-  }
-
-  #rebuildDirtyChannels(): void {
-    let remaining = this.#dirtyMask;
-    while (remaining !== 0) {
-      const mask = remaining & -remaining;
-      const bitIndex = 31 - Math.clz32(mask);
-      this.#rebuildChannel(bitIndex * 2);
-      this.#rebuildChannel(bitIndex * 2 + 1);
-      remaining &= remaining - 1;
-    }
-  }
-
-  #rebuildChannel(channel: number): void {
-    const treeOffset = channel * (this.#blockCount + 1);
-    // Reverse the linear Fenwick build to recover leaves without scanning record flags.
-    for (let block = this.#blockCount; block > 0; block -= 1) {
-      const parent = block + (block & -block);
-      if (parent <= this.#blockCount) {
-        this.#fenwick[treeOffset + parent] =
-          (this.#fenwick[treeOffset + parent] ?? 0) - (this.#fenwick[treeOffset + block] ?? 0);
-      }
-    }
-    for (let item = 0; item < this.#dirtyCount; item += 1) {
-      const index = treeOffset + (this.#dirtyBlocks[item] ?? 0) + 1;
-      this.#fenwick[index] = (this.#fenwick[index] ?? 0) + (this.#deltas[index] ?? 0);
-      this.#deltas[index] = 0;
-    }
-    this.#buildFenwickChannel(channel);
-  }
-
-  #discardUpdates(): void {
-    if (this.#dirtyCount !== 0) this.#deltas.fill(0);
-    this.#clearDirtyBlocks();
-  }
-
-  #clearDirtyBlocks(): void {
-    for (let item = 0; item < this.#dirtyCount; item += 1) {
-      const block = this.#dirtyBlocks[item] ?? 0;
-      this.#dirtyMasks[block] = 0;
-    }
-    this.#dirtyCount = 0;
-    this.#dirtyMask = 0;
   }
 
   has(mask: number, count: number, evenOnly = false): boolean {
-    const resolvedCount = Math.min(Math.max(0, count), this.#flags.length);
-    if (resolvedCount === 0) return false;
-    const bitIndex = maskToIndex(mask, this.#bitCount);
-    if (this.#dirtyCount !== 0) this.#flushUpdates();
-    const channel = bitIndex * 2 + (evenOnly ? 1 : 0);
-    const fullBlocks = Math.floor(resolvedCount / BLOCK_SIZE);
-    if (this.#prefixSum(channel, fullBlocks) > 0) return true;
-    const step = evenOnly ? 2 : 1;
-    for (let index = fullBlocks * BLOCK_SIZE; index < resolvedCount; index += step) {
+    const end = Math.min(count, this.#flags.length);
+    if (end <= 0) return false;
+    this.#prepareQuery(mask);
+    const lanes = mask * (evenOnly ? EVEN_BYTES : ALL_BYTES);
+    const last = Math.floor(end / BLOCK_SIZE);
+    if (this.#hasBlock(lanes, 0, last)) return true;
+    for (let index = last * BLOCK_SIZE; index < end; index += evenOnly ? 2 : 1) {
       if (((this.#flags[index] ?? 0) & mask) !== 0) return true;
     }
     return false;
   }
 
-  /** Queries a contiguous interval using the existing prefix counts. */
   hasInRange(mask: number, start: number, count: number): boolean {
-    const end = Math.min(Math.max(0, start + count), this.#flags.length);
-    const first = Math.min(Math.max(0, start), end);
-    if (end === first) return false;
-    const channel = maskToIndex(mask, this.#bitCount) * 2;
-    if (this.#dirtyCount !== 0) this.#flushUpdates();
-    return this.#countPrefix(channel, mask, end) > this.#countPrefix(channel, mask, first);
-  }
-
-  #countPrefix(channel: number, mask: number, count: number): number {
-    const fullBlocks = Math.floor(count / BLOCK_SIZE);
-    let sum = this.#prefixSum(channel, fullBlocks);
-    for (let index = fullBlocks * BLOCK_SIZE; index < count; index += 1) {
-      if (((this.#flags[index] ?? 0) & mask) !== 0) sum += 1;
+    const end = Math.min(start + count, this.#flags.length);
+    let index = Math.max(0, start);
+    if (end <= index) return false;
+    this.#prepareQuery(mask);
+    while (index < end && index % BLOCK_SIZE !== 0) {
+      if (((this.#flags[index++] ?? 0) & mask) !== 0) return true;
     }
-    return sum;
+    const last = Math.floor(end / BLOCK_SIZE);
+    if (this.#hasBlock(mask * ALL_BYTES, index / BLOCK_SIZE, last)) return true;
+    return this.#scan(mask, Math.max(index, last * BLOCK_SIZE), end);
   }
 
-  #adjustChannel(channel: number, block: number, delta: number): void {
-    const stride = this.#blockCount + 1;
-    const treeOffset = channel * stride;
-    for (let cursor = block + 1; cursor <= this.#blockCount; cursor += cursor & -cursor) {
-      this.#fenwick[treeOffset + cursor] = (this.#fenwick[treeOffset + cursor] ?? 0) + delta;
+  #scan(mask: number, start: number, end: number): boolean {
+    for (let index = start; index < end; index++) {
+      if (((this.#flags[index] ?? 0) & mask) !== 0) return true;
     }
+    return false;
   }
 
-  #prefixSum(channel: number, blockCount: number): number {
-    const treeOffset = channel * (this.#blockCount + 1);
-    let sum = 0;
-    for (let cursor = blockCount; cursor > 0; cursor -= cursor & -cursor) {
-      sum += this.#fenwick[treeOffset + cursor] ?? 0;
+  #prepareQuery(mask: number): void {
+    if (!Number.isInteger(mask) || mask < 1 || (mask & (mask - 1)) !== 0) {
+      throw new RangeError('A flag prefix query requires one flag bit.');
     }
-    return sum;
+    if (31 - Math.clz32(mask) >= this.#bitCount) throw new RangeError('The queried flag is out of range.');
+    this.#flush();
   }
-}
 
-function maskToIndex(mask: number, bitCount: number): number {
-  if (!Number.isInteger(mask) || mask < 1 || (mask & (mask - 1)) !== 0) {
-    throw new RangeError('A flag prefix query requires one flag bit.');
+  #hasBlock(mask: number, first: number, end: number): boolean {
+    const blocks = this.#tree.length / 2;
+    if (((this.#tree[1] ?? 0) & mask) === 0) return false;
+    if (first === 0 && end === blocks) return true;
+    let left = blocks + first;
+    let right = blocks + end;
+    let flags = 0;
+    while (left < right) {
+      if (left % 2) flags |= this.#tree[left++] ?? 0;
+      if (right % 2) flags |= this.#tree[--right] ?? 0;
+      left >>>= 1;
+      right >>>= 1;
+    }
+    return (flags & mask) !== 0;
   }
-  const index = 31 - Math.clz32(mask);
-  if (index >= bitCount) throw new RangeError('The queried flag is out of range.');
-  return index;
 }

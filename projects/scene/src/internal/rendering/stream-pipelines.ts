@@ -8,17 +8,15 @@ import { POLYLINE_JOIN_VERTEX_COUNT, POLYLINE_WGSL } from '../math/polyline.js';
 import { LINE_WGSL, STREAM_WGSL } from '../records/layouts/wgsl.js';
 import { CHECKERBOARD_SHADER } from './checkerboard-shader.js';
 import { createColorPipelines, type PipelinePair } from './geometry-pipelines.js';
-import { PICK_OUTPUT_WGSL } from './picking/wgsl.js';
-import { OIT_WGSL } from './transparency.js';
+import { createPickFragment, PICK_OUTPUT_WGSL } from './picking/wgsl.js';
+import { createAlphaFragments, OIT_WGSL } from './transparency.js';
 import { POINT_SIZE_LAYOUTS } from './vertex-layouts.js';
 
 export interface StreamPipelines {
   readonly checkerboard: PipelinePair;
   readonly biasedLine: PipelinePair;
   readonly line: PipelinePair;
-  readonly point: PipelinePair;
-  readonly styledPoint: PipelinePair;
-  readonly sizedPoint: PipelinePair;
+  readonly point: PointPipelines<PipelinePair>;
   readonly triangle: PipelinePair;
 }
 
@@ -27,8 +25,6 @@ export const GRID_DEPTH_BIAS = 3000;
 
 export function createStreamPipelines(device: SceneGPURenderPipelineDevice, format: string): StreamPipelines {
   let checkerboard: PipelinePair | undefined;
-  let styledPoint: PipelinePair | undefined;
-  let sizedPoint: PipelinePair | undefined;
   const create = (
     code: string,
     options?: { readonly buffers?: typeof POINT_SIZE_LAYOUTS; readonly depthBias?: number }
@@ -39,18 +35,28 @@ export function createStreamPipelines(device: SceneGPURenderPipelineDevice, form
       return (checkerboard ??= create(CHECKERBOARD_SHADER, { depthBias: GRID_DEPTH_BIAS }));
     },
     line: create(LINE_SHADER),
-    point: create(POINT_SHADER),
-    get styledPoint() {
-      return (styledPoint ??= create(createPointShader({ pass: 'color', variant: 'styledPoint' })));
-    },
-    get sizedPoint() {
-      return (sizedPoint ??= create(createPointShader({ pass: 'color', variant: 'sizedPoint' }), {
-        buffers: POINT_SIZE_LAYOUTS
-      }));
-    },
+    point: createPointPipelines('color', create),
     triangle: create(TRIANGLE_SHADER),
     biasedLine: create(LINE_SHADER, { depthBias: GRID_DEPTH_BIAS })
   };
+}
+
+type PointVariant = 'styledPoint' | 'sizedPoint';
+export type PointPipelines<Pipeline> = (variant: PointVariant | 'point') => Pipeline;
+
+export function createPointPipelines<Pipeline>(
+  pass: 'color' | 'pick',
+  create: (code: string, options?: { readonly buffers: typeof POINT_SIZE_LAYOUTS }) => Pipeline
+): PointPipelines<Pipeline> {
+  const plain = create(pass === 'color' ? POINT_SHADER : createPointShader({ pass }));
+  const variants: Partial<Record<PointVariant, Pipeline>> = {};
+  return variant =>
+    variant === 'point'
+      ? plain
+      : (variants[variant] ??= create(
+          createPointShader({ pass, variant }),
+          variant === 'sizedPoint' ? { buffers: POINT_SIZE_LAYOUTS } : undefined
+        ));
 }
 
 const VIEWPORT_FIELDS = 'pixelRatio: f32, viewportWidth: f32, viewportHeight: f32, size: f32, count: f32';
@@ -67,7 +73,7 @@ fn color(value: vec4f) -> vec4f { return vec4f(srgbToLinear(value.rgb) * value.a
 /** Composes stream color and ID/depth variants from their shared vertex calculations. */
 export function createPointShader(options: {
   readonly pass: 'color' | 'pick';
-  readonly variant?: 'styledPoint' | 'sizedPoint';
+  readonly variant?: PointVariant;
 }): string {
   const styled = options.variant !== undefined;
   const sized = options.variant === 'sizedPoint';
@@ -130,10 +136,9 @@ function streamUniforms(pick: boolean, styled = false): string {
   return /* wgsl */ `
 struct Scene { ${fields}, planar: f32, worldUnit: f32${pick ? ', pickId: u32' : ''} }
 @group(0) @binding(0) var<uniform> scene: Scene;
-${pick ? PICK_OUTPUT_WGSL : ''}
+${pick ? PICK_OUTPUT_WGSL : OIT_WGSL}
 struct Output { @builtin(position) position: vec4f, @location(0) color: vec4f ${styled ? ', @location(2) corner: vec2f' : ''} ${pick ? ', @interpolate(flat) @location(1) id: u32' : ''} }
 ${COLOR_WGSL}
-${OIT_WGSL}
 `;
 }
 
@@ -150,25 +155,8 @@ fn pointColor(input: Output) -> vec4f {
 `
     : '';
   const value = styled ? 'pointColor(input)' : 'input.color';
-  if (pick)
-    return /* wgsl */ `
-${coverage}
-@fragment fn fragmentMain(input: Output) -> NvePickOutput {
-  if (${value}.a <= 0.0) { discard; }
-  return nve_pick_output(input.id, input.position.z);
-}`;
-  return /* wgsl */ `
-${coverage}
-@fragment fn fragmentMain(input: Output) -> @location(0) vec4f {
-  let value = ${value};
-  if (!nve_alpha_is_opaque(value.a)) { discard; }
-  return value;
-}
-@fragment fn fragmentOit(input: Output) -> NveOitOutput {
-  let value = ${value};
-  if (value.a <= 0.0 || nve_alpha_is_opaque(value.a)) { discard; }
-  return nve_oit(value, input.position.z);
-}`;
+  if (pick) return coverage + createPickFragment({ discard: `${value}.a <= 0.0` });
+  return coverage + createAlphaFragments({ setup: `let value = ${value};` });
 }
 
 const LINE_BODY = /* wgsl */ `
@@ -176,7 +164,6 @@ ${LINE_WGSL}
 ${LINE_TOPOLOGY_WGSL}
 ${POLYLINE_WGSL}
 ${COLOR_WGSL}
-${OIT_WGSL}
 struct LineOutput {
   @builtin(position) position: vec4f,
   @location(0) color: vec4f,
@@ -205,11 +192,14 @@ fn lineVisible(input: LineOutput) -> bool { if (input.color.a <= 0.0) { return f
 function createLineShader(pick: boolean): string {
   const pickField = pick ? ', pickId: u32' : '';
   const fragment = pick
-    ? /* wgsl */ `
-${PICK_OUTPUT_WGSL}
-@fragment fn fragmentMain(input: LineOutput) -> NvePickOutput { if (!lineVisible(input)) { discard; } let id = scene.pickId + input.segmentIndex; return nve_pick_output(id, input.position.z); }
-`
+    ? PICK_OUTPUT_WGSL +
+      createPickFragment({
+        input: 'LineOutput',
+        discard: '!lineVisible(input)',
+        id: 'scene.pickId + input.segmentIndex'
+      })
     : /* wgsl */ `
+${OIT_WGSL}
 @fragment fn fragmentMain(input: LineOutput) -> @location(0) vec4f { if (!lineVisible(input) || !nve_alpha_is_opaque(input.color.a)) { discard; } return input.color; }
 @fragment fn fragmentOit(input: LineOutput) -> NveOitOutput { if (!lineVisible(input) || nve_alpha_is_opaque(input.color.a)) { discard; } return nve_oit(input.color, input.position.z); }
 `;

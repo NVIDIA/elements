@@ -2,26 +2,30 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expectTypeOf, it } from 'vitest';
+
 import type { SceneGPUDevice, SceneGPUIndexedDrawPass, SceneGPUDrawPass } from '../../gpu/platform.js';
+import type { HeightfieldGPUState } from '../heightfield/gpu.js';
 import type { MeshGPUState } from './gpu.js';
 import type { ProcessedMeshGeometry } from './processing.js';
 import type {
   CPUMeshLayerResources,
-  HeightfieldLayerResources,
-  MeshAttributeUploadOptions,
   MeshInstanceSource,
   MeshLayerResources,
   MeshRendererDevice,
   RenderableMeshResources
-} from './renderer-types.js';
+} from './renderer.js';
+import type { uploadMeshAttribute } from './resources.js';
+
+type MeshAttributeUploadOptions = Parameters<typeof uploadMeshAttribute>[0];
 
 describe('mesh renderer types', () => {
   it('separates CPU-processed geometry from computed GPU geometry', () => {
     expectTypeOf<CPUMeshLayerResources['processed']>().toEqualTypeOf<ProcessedMeshGeometry>();
-    expectTypeOf<CPUMeshLayerResources['computation']>().toEqualTypeOf<undefined>();
-    expectTypeOf<Extract<MeshLayerResources, { computation: MeshGPUState }>['processed']>().toEqualTypeOf<undefined>();
-    expectTypeOf<CPUMeshLayerResources & { computation: MeshGPUState }>().toEqualTypeOf<never>();
-    expectTypeOf<RenderableMeshResources>().toEqualTypeOf<MeshLayerResources | HeightfieldLayerResources>();
+    expectTypeOf<'computation'>().not.toExtend<keyof CPUMeshLayerResources>();
+    expectTypeOf<Extract<MeshLayerResources, { kind: 'compute' }>>().toEqualTypeOf<MeshGPUState>();
+    expectTypeOf<'processed'>().not.toExtend<keyof MeshGPUState>();
+    expectTypeOf<CPUMeshLayerResources & MeshGPUState>().toEqualTypeOf<never>();
+    expectTypeOf<RenderableMeshResources>().toEqualTypeOf<MeshLayerResources | HeightfieldGPUState>();
   });
 
   it('extends the scene GPU boundary with required mesh rendering operations', () => {

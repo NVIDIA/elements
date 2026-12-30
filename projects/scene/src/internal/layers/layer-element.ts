@@ -4,8 +4,8 @@
 import { LitElement } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../composition/frame/opacity.js';
-import { getFrameReference, setFrameReference } from '../composition/frame/state.js';
+import { sceneOpacity, opacityConverter } from '../composition/frame/opacity.js';
+import { sceneFrameReference } from '../composition/frame/state.js';
 
 /** Scene elements with an optional named parent and inherited opacity. */
 export abstract class FramedElement extends LitElement {
@@ -15,13 +15,8 @@ export abstract class FramedElement extends LitElement {
    * Finite values clamp to [0, 1]. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
-  get opacity(): number {
-    return getLocalOpacity(this);
-  }
-
-  set opacity(value: number) {
-    setLocalOpacity(this, value);
-  }
+  @sceneOpacity()
+  accessor opacity!: number;
 
   /**
    * Names the owning coordinate frame instead of the nearest DOM ancestor frame.
@@ -31,11 +26,6 @@ export abstract class FramedElement extends LitElement {
    * corrected. Hidden or invalid resolved ancestors also suppress it.
    */
   @property({ type: String })
-  get frame(): string | null {
-    return getFrameReference(this);
-  }
-
-  set frame(value: string | null) {
-    setFrameReference(this, value);
-  }
+  @sceneFrameReference()
+  accessor frame!: string | null;
 }

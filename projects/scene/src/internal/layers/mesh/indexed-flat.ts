@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import { writeTriangleNormal } from '../../math/triangle-normal.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import { CompressedAdjacencyIndex } from '../../structures/compressed-adjacency-index.js';
 import { readInBounds } from '../../structures/dense-array.js';
 import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
 import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
-import type { MeshGeometryInput } from './geometry.js';
+import { MESH_GEOMETRY_WIDTHS, type MeshGeometryInput } from './geometry.js';
 import type { ProcessedMeshGeometry } from './processing.js';
 import type { MeshGeometryUploadRange, MeshRenderData } from './render-data.js';
 
@@ -54,11 +55,11 @@ export function* indexedFlatGeometry(options: {
   const baseline = reusable ? previous : undefined;
   const uploads: MeshGeometryUploadRange[] = [];
   const update = { state, previous: baseline, uploads, triangles: new RangeSet(), indices };
-  const positions = yield* updateAttribute({ ...update, attribute: 'positions', width: 3 });
+  const positions = yield* updateAttribute(update, 'positions');
   if (!positions) throw new TypeError('Indexed flat geometry requires expanded positions.');
   const normals = yield* updateNormals({ positions, previous: baseline, triangles: update.triangles, uploads });
-  const uvs = yield* updateAttribute({ ...update, attribute: 'uvs', width: 2 });
-  const colors = yield* updateAttribute({ ...update, attribute: 'colors', width: 4 });
+  const uvs = yield* updateAttribute(update, 'uvs');
+  const colors = yield* updateAttribute(update, 'colors');
   return {
     positions,
     normals,
@@ -73,10 +74,9 @@ export function* indexedFlatGeometry(options: {
 
 function* copyValues(values: Float32Array): Generator<void, Float32Array> {
   const result = new Float32Array(values.length);
-  for (let start = 0; start < values.length; start += PREPARATION_CHUNK_SIZE) {
-    result.set(values.subarray(start, start + PREPARATION_CHUNK_SIZE), start);
-    if (start + PREPARATION_CHUNK_SIZE <= values.length) yield;
-  }
+  yield* visitChunks(values.length, PREPARATION_CHUNK_SIZE, (start, end) =>
+    result.set(values.subarray(start, end), start)
+  );
   return result;
 }
 
@@ -99,29 +99,26 @@ function sourceRanges(update: AttributeUpdate): readonly MeshGeometryUploadRange
   return source.geometryUploadRanges?.filter(range => range.attribute === update.attribute);
 }
 
-function* updateAttribute(update: AttributeUpdate): Generator<void, Float32Array | null> {
-  const { source } = update.state;
-  const { attribute, previous } = update;
+function* updateAttribute(
+  base: Omit<AttributeUpdate, 'attribute' | 'width'>,
+  attribute: Attribute
+): Generator<void, Float32Array | null> {
+  const width = MESH_GEOMETRY_WIDTHS[attribute];
+  const update = { ...base, attribute, width };
   const unchanged = reuseUnchangedAttribute(update);
   if (unchanged !== undefined) return unchanged;
-  const values = source[attribute];
-  if (values === null) return removeAttribute(update);
-  const ranges = sourceRanges(update);
-  const before = previous?.[attribute];
-  if (ranges?.length === 0 && before) return before;
-  if (ranges && before && !coversAll(values, ranges)) return yield* patchAttribute(update, ranges, { before, values });
-  return yield* expandAttribute(update, values);
-}
-
-function removeAttribute(update: AttributeUpdate): null {
-  if (update.previous?.[update.attribute]) {
-    update.uploads.push({
-      attribute: update.attribute,
-      offset: 0,
-      size: update.indices.length * update.width * 4
-    });
+  const values = base.state.source[attribute];
+  const before = base.previous?.[attribute];
+  if (values === null) {
+    if (before) base.uploads.push({ attribute, offset: 0, size: base.indices.length * width * 4 });
+    return null;
   }
-  return null;
+  const ranges = sourceRanges(update);
+  if (ranges && before) {
+    if (ranges.length === 0) return before;
+    if (!coversAll(values, ranges)) return yield* patchAttribute(update, ranges, { before, values });
+  }
+  return yield* expandAttribute(update, values);
 }
 
 function* expandAttribute(update: AttributeUpdate, values: Float32Array): Generator<void, Float32Array> {
@@ -200,10 +197,11 @@ function* updateNormals(options: {
     previous && !coversAll(positions, ranges)
       ? yield* copyValues(previous.normals)
       : new Float32Array(positions.length);
+  const geometry = { positions, normals };
   let work = 0;
   for (const range of ranges) {
     for (let offset = range.offset / 4; offset < (range.offset + range.size) / 4; offset += 9) {
-      writeTriangleNormal({ positions, normals }, offset);
+      writeTriangleNormal(geometry, offset);
       work += 3;
       if (work >= PREPARATION_CHUNK_SIZE) {
         work = 0;

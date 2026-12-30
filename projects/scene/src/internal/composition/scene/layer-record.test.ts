@@ -1,30 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { registerFrameState } from '../frame/state.js';
 import { describe, expect, it } from 'vitest';
-import { registerHeightfieldLayer } from '../../layers/heightfield/layer-state.js';
-import { POINT, LINE_VERTEX, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
-import { registerLabelLayer } from '../../layers/labels/layer-state.js';
-import { LineVertexBuffer } from '../../layers/lines/buffer.js';
-import { registerMarkerLayer } from '../../layers/markers/layer-state.js';
-import { registerMeshLayer } from '../../layers/mesh/layer-state.js';
-import { registerBodyLayer, setBodyLayerGeometry } from '../../layers/body/layer-state.js';
-import { registerPolygonLayer } from '../../layers/polygon/layer-state.js';
-import {
-  publishStreamingLayer,
-  registerStreamingLayer,
-  setStreamingLayerSource
-} from '../../layers/streaming/layer-state.js';
+
 import {
   publishSceneFeatureIds,
   registerSceneFeatureIdSource,
   resolveSceneFeatureId
 } from '../../interaction/feature-ids.js';
+import { bodyLayers } from '../../layers/body/layer-state.js';
+import { heightfieldLayers } from '../../layers/heightfield/layer-state.js';
+import { registerLabelLayer } from '../../layers/labels/layer-state.js';
+import { LineVertexBuffer } from '../../layers/lines/buffer.js';
+import { markerLayers } from '../../layers/markers/layer-state.js';
+import { meshLayers } from '../../layers/mesh/layer-state.js';
 import { PointBuffer } from '../../layers/points/buffer.js';
-import { TriangleVertexBuffer } from '../../layers/triangles/buffer.js';
-import { createSceneLayerRenderItem, isTechnicallyPickableLayer, resolveSceneLayer } from './layer-record.js';
+import { polygonLayers } from '../../layers/polygon/layer-state.js';
 import type { SceneLayerKind } from '../../layers/registry.js';
+import { publishStreamingLayer, registerStreamingLayer, streamingLayers } from '../../layers/streaming/layer-state.js';
+import { TriangleVertexBuffer } from '../../layers/triangles/buffer.js';
+import { POINT, LINE_VERTEX, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
+import { registerFrameState } from '../frame/local-state.js';
+import { createSceneLayerRenderItem, resolveSceneLayer } from './layer-record.js';
 
 describe('resolveSceneLayer', () => {
   it.each([
@@ -64,13 +61,12 @@ describe('resolveSceneLayer', () => {
     registerLayer(layer, kind);
     if (kind === 'body') {
       registerFrameState(layer);
-      setBodyLayerGeometry(layer, [{ type: 'cube' }]);
+      bodyLayers.setGeometry(layer, [{ type: 'cube' }]);
     }
     const record = resolveSceneLayer(layer);
 
     expect(record).toEqual(expect.objectContaining({ kind, layer, status: 'registered' }));
     if (!record || record.status !== 'registered') throw new Error('The layer must resolve as registered.');
-    expect(isTechnicallyPickableLayer(record)).toBe(true);
     expect(createSceneLayerRenderItem(record)).toEqual(expect.objectContaining({ layer, type: renderType }));
   });
 
@@ -79,7 +75,7 @@ describe('resolveSceneLayer', () => {
     registerStreamingLayer(layer, { kind: 'point', layout: POINT });
     const source = new PointBuffer({ capacity: 1 });
     const point = source.add({ featureId: 1842 });
-    setStreamingLayerSource(layer, source);
+    streamingLayers.setSource(layer, source);
     const record = resolveSceneLayer(layer);
     if (!record || record.status !== 'registered') throw new Error('The point layer must resolve as registered.');
 
@@ -100,7 +96,7 @@ describe('resolveSceneLayer', () => {
     const layers = [document.createElement('nve-scene-points'), document.createElement('nve-scene-points')];
     layers.forEach(layer => {
       registerStreamingLayer(layer, { kind: 'point', layout: POINT });
-      setStreamingLayerSource(layer, source);
+      streamingLayers.setSource(layer, source);
     });
     const items = layers.map(layer => {
       const record = resolveSceneLayer(layer);
@@ -121,7 +117,7 @@ describe('resolveSceneLayer', () => {
     const source = new LineVertexBuffer({ capacity: vertexCount });
     for (let index = 0; index < vertexCount; index += 1) source.add({ position: [index, 0, 0] });
     source.featureIds = Uint32Array.from({ length: segmentCount }, (_, index) => 1842 + index);
-    setStreamingLayerSource(layer, source);
+    streamingLayers.setSource(layer, source);
     const record = resolveSceneLayer(layer);
     if (!record) throw new Error('Expected a registered line layer.');
 
@@ -138,7 +134,7 @@ describe('resolveSceneLayer', () => {
     const source = new TriangleVertexBuffer({ capacity: 6 });
     for (let index = 0; index < 6; index += 1) source.add({ position: [index, 0, 0] });
     source.featureIds = new Uint32Array([1842, 2710]);
-    setStreamingLayerSource(layer, source);
+    streamingLayers.setSource(layer, source);
     const record = resolveSceneLayer(layer);
     if (!record) throw new Error('Expected a registered triangle layer.');
 
@@ -161,7 +157,7 @@ function registerLayer(layer: HTMLElement, kind: SceneLayerKind): void {
     return;
   }
   if (kind === 'marker') {
-    registerMarkerLayer(layer, 'cube');
+    markerLayers.register(layer, 'cube');
     return;
   }
   if (kind === 'point') {
@@ -177,25 +173,25 @@ function registerLayer(layer: HTMLElement, kind: SceneLayerKind): void {
     return;
   }
   if (kind === 'mesh') {
-    registerMarkerLayer(layer, 'cube');
+    markerLayers.register(layer, 'cube');
     registerElementIdentity(layer);
-    registerMeshLayer(layer);
+    meshLayers.register(layer);
     return;
   }
   if (kind === 'body') {
-    registerMarkerLayer(layer, 'cube');
+    markerLayers.register(layer, 'cube');
     registerElementIdentity(layer);
-    registerBodyLayer(layer);
+    bodyLayers.register(layer);
     return;
   }
   if (kind === 'polygon') {
-    registerMarkerLayer(layer, 'cube');
+    markerLayers.register(layer, 'cube');
     registerElementIdentity(layer);
-    registerPolygonLayer(layer, [1, 1, 1, 1]);
+    polygonLayers.register(layer, [1, 1, 1, 1]);
     return;
   }
   registerElementIdentity(layer);
-  registerHeightfieldLayer(layer, [1, 1, 1, 1]);
+  heightfieldLayers.register(layer, [1, 1, 1, 1]);
 }
 
 function registerElementIdentity(layer: HTMLElement): void {

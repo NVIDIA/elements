@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneGPUBuffer, SceneGPUCommandEncoder, SceneGPUDevice, SceneGPUTexture } from '../../gpu/platform.js';
+import type * as gpu from '../../gpu/platform.js';
+import { BUFFER_USAGE } from '../../gpu/platform.js';
 import { reconstructWorldPosition } from '../../interaction/picking/coordinates.js';
 import type { Matrix4, Vec3 } from '../../math/types.js';
 
@@ -22,12 +23,19 @@ interface PickPixelResult<T> {
   readonly worldPosition: Vec3;
 }
 
-interface PickReadbackDevice extends SceneGPUDevice {
-  createBuffer(descriptor: { size: number; usage: number }): SceneGPUBuffer;
+type PickReadbackDevice = gpu.SceneGPUDevice & Pick<gpu.SceneGPUBufferUploadDevice, 'createBuffer'>;
+
+export interface PickTextures {
+  readonly depth: gpu.SceneGPUTexture;
+  readonly id: gpu.SceneGPUTexture;
 }
 
-const BUFFER_COPY_DST = 0x08;
-const BUFFER_MAP_READ = 0x01;
+interface PickReadbackRequest<T> {
+  readonly frame: PickFrame<T>;
+  readonly pixel: { readonly x: number; readonly y: number };
+  readonly size: { readonly height: number; readonly width: number };
+}
+
 const MAP_READ = 0x01;
 const PIXEL_ROW_BYTES = 256;
 const READBACK_BYTES = PIXEL_ROW_BYTES * 2;
@@ -41,7 +49,7 @@ const READBACK_POOL_CAPACITY = 4;
  * render path or allowing concurrent maps to share a buffer.
  */
 export class PickReadback<T> {
-  #available: SceneGPUBuffer[] = [];
+  #available: gpu.SceneGPUBuffer[] = [];
   readonly #device: PickReadbackDevice;
   #disposed = false;
 
@@ -56,27 +64,21 @@ export class PickReadback<T> {
     this.#available = [];
   }
 
-  copy(options: {
-    readonly encoder: SceneGPUCommandEncoder;
-    readonly frame: PickFrame<T>;
-    readonly pixel: { readonly x: number; readonly y: number };
-    readonly size: { readonly height: number; readonly width: number };
-    readonly textures: { readonly depth: SceneGPUTexture; readonly id: SceneGPUTexture };
-  }): Promise<PickPixelResult<T> | null> {
-    const { encoder, frame, pixel, size, textures } = options;
+  copy(
+    options: PickReadbackRequest<T> & {
+      readonly encoder: gpu.SceneGPUCommandEncoder;
+      readonly textures: PickTextures;
+    }
+  ): Promise<PickPixelResult<T> | null> {
+    const { encoder, pixel, textures } = options;
     if (!encoder.copyTextureToBuffer) return Promise.resolve(null);
     const buffer = this.#acquireBuffer();
     try {
-      encoder.copyTextureToBuffer(
-        { texture: textures.id, origin: { x: pixel.x, y: pixel.y } },
-        { buffer, bytesPerRow: PIXEL_ROW_BYTES },
-        { width: 1, height: 1 }
-      );
-      encoder.copyTextureToBuffer(
-        { texture: textures.depth, origin: { x: pixel.x, y: pixel.y } },
-        { buffer, bytesPerRow: PIXEL_ROW_BYTES, offset: PIXEL_ROW_BYTES },
-        { width: 1, height: 1 }
-      );
+      const extent = { width: 1, height: 1 };
+      const origin = { x: pixel.x, y: pixel.y };
+      const layout = { buffer, bytesPerRow: PIXEL_ROW_BYTES };
+      encoder.copyTextureToBuffer({ texture: textures.id, origin }, layout, extent);
+      encoder.copyTextureToBuffer({ texture: textures.depth, origin }, { ...layout, offset: PIXEL_ROW_BYTES }, extent);
     } catch (error) {
       this.#releaseBuffer(buffer, false);
       throw error;
@@ -84,16 +86,13 @@ export class PickReadback<T> {
     // Mapping before the caller submits the encoder leaves the buffer mapped
     // during submit, which WebGPU rejects. A microtask lets the caller submit
     // the recorded copies before mapAsync begins without waiting for GPU work.
-    return Promise.resolve().then(() => this.#map({ buffer, frame, pixel, size }));
+    return Promise.resolve().then(() => this.#map(buffer, options));
   }
 
-  async #map(options: {
-    readonly buffer: SceneGPUBuffer;
-    readonly frame: PickFrame<T>;
-    readonly pixel: { readonly x: number; readonly y: number };
-    readonly size: { readonly height: number; readonly width: number };
-  }): Promise<PickPixelResult<T> | null> {
-    const { buffer, frame, pixel, size } = options;
+  async #map(
+    buffer: gpu.SceneGPUBuffer,
+    { frame, pixel, size }: PickReadbackRequest<T>
+  ): Promise<PickPixelResult<T> | null> {
     let reusable = false;
     try {
       if (!buffer.mapAsync || !buffer.getMappedRange) return null;
@@ -101,35 +100,33 @@ export class PickReadback<T> {
       const bytes = new Uint8Array(buffer.getMappedRange());
       const sample = decodePickPixel(bytes);
       const target = sample.id === 0 ? undefined : frame.decodeTarget(sample.id);
-      const result =
-        target === undefined || !Number.isFinite(sample.depth)
-          ? null
-          : {
-              target,
-              worldPosition: reconstructWorldPosition({
-                inverseViewProjection: frame.inverseViewProjection,
-                pixel,
-                depth: sample.depth,
-                size
-              })
-            };
+      if (target === undefined || !Number.isFinite(sample.depth)) {
+        reusable = true;
+        return null;
+      }
+      const worldPosition = reconstructWorldPosition({
+        inverseViewProjection: frame.inverseViewProjection,
+        pixel,
+        depth: sample.depth,
+        size
+      });
       reusable = true;
-      return result;
+      return { target, worldPosition };
     } finally {
       buffer.unmap?.();
       this.#releaseBuffer(buffer, reusable);
     }
   }
 
-  #acquireBuffer(): SceneGPUBuffer {
+  #acquireBuffer(): gpu.SceneGPUBuffer {
     if (this.#disposed) throw new DOMException('The pick readback is disposed.', 'InvalidStateError');
     return (
       this.#available.pop() ??
-      this.#device.createBuffer({ size: READBACK_BYTES, usage: BUFFER_COPY_DST | BUFFER_MAP_READ })
+      this.#device.createBuffer({ size: READBACK_BYTES, usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.MAP_READ })
     );
   }
 
-  #releaseBuffer(buffer: SceneGPUBuffer, reusable: boolean): void {
+  #releaseBuffer(buffer: gpu.SceneGPUBuffer, reusable: boolean): void {
     if (!reusable || this.#disposed || this.#available.length >= READBACK_POOL_CAPACITY) {
       buffer.destroy();
       return;

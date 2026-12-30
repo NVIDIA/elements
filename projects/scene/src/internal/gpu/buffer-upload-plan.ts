@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { coalesceRanges } from '../algorithms/range-coalescing.js';
+import { coalesceRanges, limitRangeCount } from '../algorithms/range-coalescing.js';
 import { assertRangeInterval, type RangeInterval } from '../structures/range-interval.js';
 import { RangeSet } from '../structures/range-set.js';
 
@@ -24,10 +24,11 @@ export interface BufferUploadPlanOptions {
 export function planBufferUploads(options: BufferUploadPlanOptions): readonly Readonly<RangeInterval>[] {
   const { byteLength, ranges, callOverheadBytes = 0, maxWrites = Number.MAX_SAFE_INTEGER } = options;
   validateOptions(byteLength, callOverheadBytes, maxWrites);
-  const normalized = isNormalized(ranges, byteLength, callOverheadBytes);
-  if (normalized && ranges.length <= maxWrites) return ranges;
+  if (isNormalized(ranges, byteLength, callOverheadBytes)) {
+    return ranges.length <= maxWrites ? ranges : limitRangeCount(ranges, maxWrites);
+  }
   return coalesceRanges({
-    ranges: normalized ? ranges : normalize(ranges, byteLength),
+    ranges: normalize(ranges, byteLength),
     rangeOverhead: callOverheadBytes,
     maxRanges: maxWrites
   });

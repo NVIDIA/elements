@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from '../structures/dense-array.js';
-import { assertMat4, invertPreciseMat4 } from './mat4.js';
+import { assertMat4, identityPreciseMat4, invertPreciseMat4 } from './mat4.js';
 import type { Mat4Components, Matrix4, Vec3 } from './types.js';
 
+const IDENTITY = identityPreciseMat4();
+
 type VectorStorage = Float32Array | Float64Array | Vec3;
-type PositionRows = readonly [...Vec3, number, ...Vec3, number, ...Vec3, number];
-type NormalRows = readonly [...Vec3, ...Vec3, ...Vec3];
 
 /**
  * Captures a finite column-major affine matrix for repeated position transforms.
@@ -16,24 +15,12 @@ type NormalRows = readonly [...Vec3, ...Vec3, ...Vec3];
  * Singular matrices are valid for positions. Perspective matrices require transformPointMat4.
  */
 export class PreparedAffineTransform {
-  readonly #positions: PositionRows;
+  readonly #positions: Float64Array & Mat4Components;
 
   constructor(matrix: Matrix4) {
-    assertAffineMatrix(matrix);
-    this.#positions = [
-      matrix[0],
-      matrix[4],
-      matrix[8],
-      matrix[12],
-      matrix[1],
-      matrix[5],
-      matrix[9],
-      matrix[13],
-      matrix[2],
-      matrix[6],
-      matrix[10],
-      matrix[14]
-    ];
+    const positions = new Float64Array(matrix);
+    assertAffineMatrix(positions);
+    this.#positions = positions;
   }
 
   /**
@@ -48,37 +35,33 @@ export class PreparedAffineTransform {
     target: T,
     targetOffset: number
   ): T {
-    const x = readInBounds(source, sourceOffset),
-      y = readInBounds(source, sourceOffset + 1),
-      z = readInBounds(source, sourceOffset + 2);
+    const x = readComponent(source, sourceOffset),
+      y = readComponent(source, sourceOffset + 1),
+      z = readComponent(source, sourceOffset + 2);
     const values = this.#positions;
-    target[targetOffset] = values[0] * x + values[1] * y + values[2] * z + values[3];
-    target[targetOffset + 1] = values[4] * x + values[5] * y + values[6] * z + values[7];
-    target[targetOffset + 2] = values[8] * x + values[9] * y + values[10] * z + values[11];
+    target[targetOffset] = values[0] * x + values[4] * y + values[8] * z + values[12];
+    target[targetOffset + 1] = values[1] * x + values[5] * y + values[9] * z + values[13];
+    target[targetOffset + 2] = values[2] * x + values[6] * y + values[10] * z + values[14];
     return target;
   }
 }
 
 /** Adds a captured inverse-transpose normal transform and reflection classification for mesh preparation. */
 export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
-  readonly #normals: NormalRows;
+  readonly #normals: Float64Array & Mat4Components;
   readonly mirrored: boolean;
 
   constructor(matrix: Matrix4) {
     super(matrix);
+    // Translation leaves every normal and the winding order unchanged.
+    if (hasIdentityBasis(matrix)) {
+      this.#normals = IDENTITY;
+      this.mirrored = false;
+      return;
+    }
     const inverse = invertPreciseMat4(matrix);
     if (!inverse) throw new RangeError('Normal transforms require a nonsingular matrix with a finite inverse.');
-    this.#normals = [
-      inverse[0],
-      inverse[1],
-      inverse[2],
-      inverse[4],
-      inverse[5],
-      inverse[6],
-      inverse[8],
-      inverse[9],
-      inverse[10]
-    ];
+    this.#normals = inverse;
     this.mirrored = isMirrored(matrix);
   }
 
@@ -94,13 +77,13 @@ export class PreparedAffineGeometryTransform extends PreparedAffineTransform {
     target: T,
     targetOffset: number
   ): T {
-    const x = readInBounds(source, sourceOffset),
-      y = readInBounds(source, sourceOffset + 1),
-      z = readInBounds(source, sourceOffset + 2);
+    const x = readComponent(source, sourceOffset),
+      y = readComponent(source, sourceOffset + 1),
+      z = readComponent(source, sourceOffset + 2);
     const values = this.#normals;
     const nx = values[0] * x + values[1] * y + values[2] * z;
-    const ny = values[3] * x + values[4] * y + values[5] * z;
-    const nz = values[6] * x + values[7] * y + values[8] * z;
+    const ny = values[4] * x + values[5] * y + values[6] * z;
+    const nz = values[8] * x + values[9] * y + values[10] * z;
     const length = Math.hypot(nx, ny, nz);
     target[targetOffset] = length === 0 ? 0 : nx / length;
     target[targetOffset + 1] = length === 0 ? 0 : ny / length;
@@ -117,28 +100,27 @@ export function assertAffineMatrix(matrix: Matrix4): asserts matrix is Matrix4 &
   }
 }
 
+function hasIdentityBasis(matrix: Matrix4): boolean {
+  for (let index = 0; index < 12; index++) if (matrix[index] !== IDENTITY[index]) return false;
+  return true;
+}
+
 // Positive column scaling preserves determinant sign without overflowing or underflowing uniform scales.
 function isMirrored(matrix: Matrix4): boolean {
-  const x0 = readInBounds(matrix, 0),
-    x1 = readInBounds(matrix, 1),
-    x2 = readInBounds(matrix, 2),
-    y0 = readInBounds(matrix, 4),
-    y1 = readInBounds(matrix, 5),
-    y2 = readInBounds(matrix, 6),
-    z0 = readInBounds(matrix, 8),
-    z1 = readInBounds(matrix, 9),
-    z2 = readInBounds(matrix, 10);
-  const sx = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
-  const sy = Math.max(Math.abs(y0), Math.abs(y1), Math.abs(y2));
-  const sz = Math.max(Math.abs(z0), Math.abs(z1), Math.abs(z2));
-  const xx = x0 / sx,
-    xy = x1 / sx,
-    xz = x2 / sx;
-  const yx = y0 / sy,
-    yy = y1 / sy,
-    yz = y2 / sy;
-  const zx = z0 / sz,
-    zy = z1 / sz,
-    zz = z2 / sz;
+  const [xx, xy, xz] = scaledColumn(matrix, 0);
+  const [yx, yy, yz] = scaledColumn(matrix, 4);
+  const [zx, zy, zz] = scaledColumn(matrix, 8);
   return xx * (yy * zz - zy * yz) - yx * (xy * zz - zy * xz) + zx * (xy * yz - yy * xz) < 0;
+}
+
+function scaledColumn(matrix: Matrix4, offset: number): Vec3 {
+  const x = readComponent(matrix, offset);
+  const y = readComponent(matrix, offset + 1);
+  const z = readComponent(matrix, offset + 2);
+  const scale = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return [x / scale, y / scale, z / scale];
+}
+
+function readComponent(source: ArrayLike<number>, index: number): number {
+  return source[index] ?? NaN;
 }

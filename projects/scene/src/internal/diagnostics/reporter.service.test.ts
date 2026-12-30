@@ -3,21 +3,19 @@
 
 import { describe, expect, test, vi } from 'vitest';
 
-import { LAYER_CHILD, LAYER_SOURCE_INVALID } from './errors.js';
-import { diagnosticReporterService } from './reporter.service.js';
+import { reportError, reportWarning } from './reporter.service.js';
 
-describe('DiagnosticReporterService', () => {
+describe(reportError.name, () => {
   test('reports one active episode, recovers silently, and reports its recurrence', () => {
     const element = document.createElement('div');
     const errors: CustomEvent[] = [];
     element.addEventListener('nve-scene-error', event => errors.push(event as CustomEvent));
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const update = (active: boolean) =>
-      diagnosticReporterService.update(element, LAYER_SOURCE_INVALID, { active, message: 'test message' });
+    const update = (active: boolean) => reportError(element, 'layer-source-invalid', active && 'test message');
 
     update(true);
     update(true);
-    expect(errors[0]?.detail).toMatchObject({ severity: 'error', code: LAYER_SOURCE_INVALID });
+    expect(errors[0]?.detail).toMatchObject({ severity: 'error', code: 'layer-source-invalid' });
     expect(errors).toHaveLength(1);
     expect(error).toHaveBeenCalledTimes(1);
 
@@ -31,17 +29,27 @@ describe('DiagnosticReporterService', () => {
     expect(error).toHaveBeenCalledTimes(2);
   });
 
+  test('treats empty messages as active until the episode clears', () => {
+    const element = document.createElement('div');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    reportError(element, 'mesh-geometry', '');
+    reportError(element, 'mesh-geometry', 'ignored');
+    expect(error).toHaveBeenCalledTimes(1);
+    reportError(element, 'mesh-geometry');
+    reportError(element, 'mesh-geometry', '');
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
   test('keeps elements independent', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const options = { active: true, message: 'warning', severity: 'warning' } as const;
 
-    diagnosticReporterService.update(first, LAYER_CHILD, options);
-    diagnosticReporterService.update(second, LAYER_CHILD, options);
-    diagnosticReporterService.update(first, LAYER_CHILD, { ...options, active: false });
-    diagnosticReporterService.update(second, LAYER_CHILD, options);
-    diagnosticReporterService.update(first, LAYER_CHILD, options);
+    reportWarning(first, 'layer-child', 'warning');
+    reportWarning(second, 'layer-child', 'warning');
+    reportWarning(first, 'layer-child', false);
+    reportWarning(second, 'layer-child', 'warning');
+    reportWarning(first, 'layer-child', 'warning');
 
     expect(warning).toHaveBeenCalledTimes(3);
   });
@@ -49,11 +57,10 @@ describe('DiagnosticReporterService', () => {
   test('keeps episode keys independent on one element', () => {
     const element = document.createElement('div');
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const options = { active: true, message: 'warning', severity: 'warning' } as const;
 
-    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'first' });
-    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'second' });
-    diagnosticReporterService.update(element, LAYER_CHILD, { ...options, episodeKey: 'first' });
+    reportWarning(element, { code: 'layer-child', episodeKey: 'first' }, 'warning');
+    reportWarning(element, { code: 'layer-child', episodeKey: 'second' }, 'warning');
+    reportWarning(element, { code: 'layer-child', episodeKey: 'first' }, 'warning');
 
     expect(warning).toHaveBeenCalledTimes(2);
   });

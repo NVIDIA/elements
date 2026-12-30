@@ -12,12 +12,14 @@ import { isCollinearBetween, type Point2 } from './geometry-2d.js';
  * Takes linear time and space: each removal queues at most its two remaining neighbors.
  */
 export function removeCollinearVertices<T extends Point2>(points: readonly T[]): T[] {
-  if (points.length < 3 || !hasCollinearVertex(points)) return points.slice();
+  const first = firstCollinearVertex(points);
+  if (first === -1) return points.slice();
   const remaining = new ArrayBackedLinkedList(points.length);
-  const pending = Array.from({ length: points.length }, (_, index) => index);
-  const queued = new Uint8Array(points.length).fill(1);
-  for (let head = 0; head < pending.length && remaining.size >= 3; head += 1) {
-    const index = readInBounds(pending, head);
+  // Earlier vertices already passed the initial scan. Revisit them only when a neighbor changes.
+  const pending: number[] = [];
+  const queued = new Uint8Array(points.length).fill(1, first);
+  for (let head = first; head < points.length + pending.length && remaining.size >= 3; head += 1) {
+    const index = head < points.length ? head : readInBounds(pending, head - points.length);
     queued[index] = 0;
     const previous = remaining.previous(index);
     const next = remaining.next(index);
@@ -30,13 +32,14 @@ export function removeCollinearVertices<T extends Point2>(points: readonly T[]):
   return points.filter((_, index) => remaining.next(index) !== -1);
 }
 
-function hasCollinearVertex(points: readonly Point2[]): boolean {
+function firstCollinearVertex(points: readonly Point2[]): number {
+  if (points.length < 3) return -1;
   for (let index = 0; index < points.length; index += 1) {
     const previous = readInBounds(points, (index - 1 + points.length) % points.length);
     const next = readInBounds(points, (index + 1) % points.length);
-    if (isCollinearBetween(previous, readInBounds(points, index), next)) return true;
+    if (isCollinearBetween(previous, readInBounds(points, index), next)) return index;
   }
-  return false;
+  return -1;
 }
 
 function enqueue(index: number, pending: number[], queued: Uint8Array): void {

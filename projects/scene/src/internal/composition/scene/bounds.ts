@@ -2,20 +2,27 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lineJoinCount, lineSegmentCount } from '../../algorithms/line-topology.js';
-import { getLabelLayerRenderData } from '../../layers/labels/layer-state.js';
-import { getMarkerLayerRenderData, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
+import { labelLayers } from '../../layers/labels/layer-state.js';
+import { markerLayers, type MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
 import { getMeshLocalBounds } from '../../layers/mesh/bounds.js';
 import { getPointSizes } from '../../layers/points/data.js';
 import { SCENE_LAYER_SELECTOR, type MeshSceneLayerKind, type StreamSceneLayerKind } from '../../layers/registry.js';
-import { getStreamingLayerRenderData, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
+import { streamingLayers, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
 import { PreparedAffineTransform } from '../../math/affine-transform.js';
 import { BoundsAccumulator, type SceneBounds } from '../../math/bounds.js';
 import { composeMat4Into, multiplyMat4Into } from '../../math/mat4.js';
 import { POLYLINE_MITER_LIMIT } from '../../math/polyline.js';
 import { PRIMITIVE_BOUNDS } from '../../math/primitive-bounds.js';
 import type { Matrix4, PreciseMat4, Quaternion, Vec3 } from '../../math/types.js';
-import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
+import {
+  LABEL,
+  LINE_VERTEX,
+  MARKER,
+  POINT,
+  TRIANGLE_VERTEX,
+  markerOffset,
+  lineOffset
+} from '../../records/layouts/built-ins.js';
 import { FrameEvaluation } from '../frame/state.js';
 import { layerNumber, layerUnit, readMeshLayerData, resolveSceneLayer, type SceneLayerRecord } from './layer-record.js';
 
@@ -28,33 +35,30 @@ export interface SceneBoundsQueryOptions {
   readonly includeHidden?: boolean;
 }
 
-interface LayerBoundsCacheEntry {
+interface LayerBoundsParameters {
   readonly sizes?: Float32Array;
   readonly divisor?: number;
-  readonly bounds: BoundsAccumulator;
   readonly frame: PreciseMat4;
   readonly radius: number;
+}
+
+interface LayerBoundsCacheEntry extends LayerBoundsParameters {
+  readonly bounds: BoundsAccumulator;
   readonly version: number;
 }
 
 const layerBoundsCache = new WeakMap<HTMLElement, LayerBoundsCacheEntry>();
-const WIDTH_OFFSET = getFieldOffset(LINE_VERTEX, 'width');
-const POSITION_OFFSET = getFieldOffset(MARKER, 'position');
-const ORIENTATION_OFFSET = getFieldOffset(MARKER, 'orientation');
-const SCALE_OFFSET = getFieldOffset(MARKER, 'scale');
+const STREAM_STRIDES = { point: POINT.stride, line: LINE_VERTEX.stride, triangle: TRIANGLE_VERTEX.stride };
 
 /** Queries published captures without taking a renderer snapshot or draining uploads. */
 export function getSceneBounds(scene: HTMLElement, options: SceneBoundsQueryOptions): SceneBounds | null {
-  const selection = {
-    scene,
-    content: ownedElements(scene, options.content),
-    excluded: ownedElements(scene, options.exclude ?? []),
-    includeHidden: options.includeHidden ?? false
-  };
+  const content = ownedElements(scene, options.content);
+  const excluded = ownedElements(scene, options.exclude);
   const frames = new FrameEvaluation();
   const bounds = new BoundsAccumulator();
   for (const layer of scene.querySelectorAll<HTMLElement>(SCENE_LAYER_SELECTOR)) {
-    if (!layerMatchesSelection(layer, selection)) continue;
+    if (layer.closest('nve-scene') !== scene || (!options.includeHidden && layer.closest('[hidden]'))) continue;
+    if (!content.some(root => root.contains(layer)) || excluded.some(root => root.contains(layer))) continue;
     const record = resolveSceneLayer(layer);
     if (record?.status !== 'registered') continue;
     const matrix = frames.getWorldMatrix(layer);
@@ -63,24 +67,7 @@ export function getSceneBounds(scene: HTMLElement, options: SceneBoundsQueryOpti
   return bounds.bounds;
 }
 
-function layerMatchesSelection(
-  layer: HTMLElement,
-  selection: {
-    readonly scene: HTMLElement;
-    readonly content: readonly Element[];
-    readonly excluded: readonly Element[];
-    readonly includeHidden: boolean;
-  }
-): boolean {
-  return (
-    layer.closest('nve-scene') === selection.scene &&
-    selection.content.some(root => root.contains(layer)) &&
-    !selection.excluded.some(root => root.contains(layer)) &&
-    (selection.includeHidden || !layer.closest('[hidden]'))
-  );
-}
-
-function ownedElements(scene: HTMLElement, elements: Iterable<Element>): Element[] {
+function ownedElements(scene: HTMLElement, elements: Iterable<Element> = []): Element[] {
   const result = new Set<Element>();
   for (const element of elements) {
     if (!(element instanceof Element) || element.closest('nve-scene') !== scene) {
@@ -94,7 +81,7 @@ function ownedElements(scene: HTMLElement, elements: Iterable<Element>): Element
 function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame: PreciseMat4): void {
   const { layer, kind } = record;
   if (kind === 'marker') {
-    const data = getMarkerLayerRenderData(layer);
+    const data = markerLayers.read(layer);
     includeCachedLayerBounds(bounds, layer, {
       data,
       frame,
@@ -102,8 +89,10 @@ function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame
       scan: target => includeInstances(target, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] })
     });
   } else if (kind === 'label') {
-    const data = getLabelLayerRenderData(layer);
-    if (data.ready && data.bytes) includePositions(bounds, { ...data, frame, stride: LABEL.stride, radius: 0 });
+    const data = labelLayers.read(layer);
+    if (data.ready && data.bytes) {
+      includePositions(bounds, { bytes: data.bytes, count: data.count, frame, stride: LABEL.stride, radius: 0 });
+    }
   } else if (kind === 'point' || kind === 'line' || kind === 'triangle') {
     includeStream(bounds, record, frame);
   } else includeMesh(bounds, record, frame);
@@ -114,49 +103,53 @@ function includeStream(
   record: Extract<SceneLayerRecord, { kind: StreamSceneLayerKind }>,
   frame: PreciseMat4
 ): void {
-  const data = getStreamingLayerRenderData(record.layer);
+  const data = streamingLayers.read(record.layer);
   if (!data.ready || !data.bytes) return;
-  if (record.kind === 'line' && lineSegmentCount(data.count, data.topology) === 0) return;
-  const stride =
-    record.kind === 'point' ? POINT.stride : record.kind === 'line' ? LINE_VERTEX.stride : TRIANGLE_VERTEX.stride;
-  const radius = streamRadius(record, data);
-  const positions = { bytes: data.bytes, count: data.count, frame, stride: data.planar ? 12 : stride, radius };
-  if (record.kind === 'point') {
-    const sizes = radius > 0 ? getPointSizes(record.layer) : undefined;
-    const divisor = pointRadiusDivisor(record.layer);
-    includeCachedLayerBounds(bounds, record.layer, {
-      data,
-      frame,
-      radius,
-      sizes,
-      divisor,
-      scan: target =>
-        sizes ? includeSizedPoints(target, { ...positions, sizes, divisor }) : includePositions(target, positions)
-    });
-  } else includePositions(bounds, positions);
+  const { layer, kind } = record;
+  const stride = data.planar ? 12 : STREAM_STRIDES[kind];
+  const positions = { bytes: data.bytes, count: data.count, frame, stride, radius: 0 };
+  if (kind !== 'point') {
+    if (kind === 'line') {
+      if (!lineSegmentCount(data.count, data.topology)) return;
+      positions.radius = lineRadius(data);
+    }
+    return includePositions(bounds, positions);
+  }
+  const divisor = Reflect.get(layer, 'shape') === 'circle' ? 2 : Math.SQRT2;
+  if (layerUnit(layer, 'sizeUnit') === 'world') positions.radius = layerNumber(layer, 'size', 3) / divisor;
+  const sizes = pointSizes(layer, positions.radius);
+  includeCachedLayerBounds(bounds, layer, {
+    data,
+    frame,
+    radius: positions.radius,
+    sizes,
+    divisor,
+    scan: target =>
+      sizes ? includeSizedPoints(target, { ...positions, sizes, divisor }) : includePositions(target, positions)
+  });
+}
+
+function pointSizes(layer: HTMLElement, radius: number) {
+  return radius > 0 ? getPointSizes(layer) : undefined;
 }
 
 function includeCachedLayerBounds(
   bounds: BoundsAccumulator,
   layer: HTMLElement,
-  options: {
+  options: LayerBoundsParameters & {
     readonly data: MarkerLayerRenderData | StreamingLayerRenderData;
-    readonly frame: PreciseMat4;
-    readonly radius: number;
-    readonly sizes?: Float32Array;
-    readonly divisor?: number;
     readonly scan: (target: BoundsAccumulator) => void;
   }
 ): void {
-  const { data, frame, radius, scan } = options;
+  const { data, frame, radius, sizes, divisor, scan } = options;
   if (!data.ready || !data.bytes || data.count === 0) return;
   const cached = layerBoundsCache.get(layer);
   if (
     cached &&
     cached.version === data.version &&
     cached.radius === radius &&
-    cached.sizes === options.sizes &&
-    cached.divisor === options.divisor &&
+    cached.sizes === sizes &&
+    cached.divisor === divisor &&
     frame.every((value, index) => Object.is(value, cached.frame[index]))
   ) {
     bounds.merge(cached.bounds);
@@ -165,50 +158,31 @@ function includeCachedLayerBounds(
   const layerBounds = new BoundsAccumulator();
   scan(layerBounds);
   // Published versions cover source replacements and count changes without retaining captured bytes.
-  layerBoundsCache.set(layer, {
-    bounds: layerBounds,
-    frame,
-    radius,
-    sizes: options.sizes,
-    divisor: options.divisor,
-    version: data.version
-  });
+  layerBoundsCache.set(layer, { bounds: layerBounds, frame, radius, sizes, divisor, version: data.version });
   bounds.merge(layerBounds);
 }
 
-function streamRadius(
-  record: Extract<SceneLayerRecord, { kind: StreamSceneLayerKind }>,
-  data: StreamingLayerRenderData
-): number {
-  if (record.kind === 'point') return pointRadius(record.layer);
-  if (record.kind !== 'line' || data.widthUnit !== 'world' || !data.bytes) return 0;
+function lineRadius(data: StreamingLayerRenderData): number {
+  if (data.widthUnit !== 'world' || !data.bytes) return 0;
   const view = new DataView(data.bytes.buffer, data.bytes.byteOffset, data.bytes.byteLength);
   let width = 0;
   for (let index = 0; index < data.count; index++)
-    width = Math.max(width, view.getFloat32(index * LINE_VERTEX.stride + WIDTH_OFFSET, true));
+    width = Math.max(width, view.getFloat32(index * LINE_VERTEX.stride + lineOffset.width, true));
   const halfWidth = width * 0.5;
   return halfWidth * (lineJoinCount(data.count, data.topology) > 0 ? POLYLINE_MITER_LIMIT : 1);
 }
 
-function pointRadius(layer: HTMLElement): number {
-  return layerUnit(layer, 'sizeUnit') === 'world' ? layerNumber(layer, 'size', 3) / pointRadiusDivisor(layer) : 0;
-}
-
-function pointRadiusDivisor(layer: HTMLElement): number {
-  return Reflect.get(layer, 'shape') === 'circle' ? 2 : Math.SQRT2;
+interface PackedPositions {
+  readonly bytes: Uint8Array;
+  readonly count: number;
+  readonly frame: Matrix4;
+  readonly stride: number;
+  readonly radius: number;
 }
 
 function includeSizedPoints(
   bounds: BoundsAccumulator,
-  options: {
-    readonly bytes: Uint8Array;
-    readonly count: number;
-    readonly frame: Matrix4;
-    readonly stride: number;
-    readonly radius: number;
-    readonly sizes: Float32Array;
-    readonly divisor: number;
-  }
+  options: PackedPositions & { readonly sizes: Float32Array; readonly divisor: number }
 ): void {
   const { bytes, sizes, stride, count, frame, divisor, radius } = options;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -222,18 +196,10 @@ function includeSizedPoints(
   }
 }
 
-function includePositions(
-  bounds: BoundsAccumulator,
-  options: {
-    readonly bytes: Uint8Array | null;
-    readonly count: number;
-    readonly frame: Matrix4;
-    readonly stride: number;
-    readonly radius: number;
-  }
-): void {
-  if (!options.bytes || options.count === 0) return;
-  const view = new DataView(options.bytes.buffer, options.bytes.byteOffset, options.bytes.byteLength);
+function includePositions(bounds: BoundsAccumulator, options: PackedPositions): void {
+  const { bytes } = options;
+  if (!options.count) return;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const transform = new PreparedAffineTransform(options.frame);
   // Transform each vertex for tight rotated bounds. The common radius only needs to expand the extrema.
   const { minimum, maximum } = scanPositions(view, transform, options);
@@ -282,9 +248,9 @@ function includeInstances(
   const world = new Float64Array(16);
   for (let index = 0; index < data.count; index++) {
     const offset = index * MARKER.stride;
-    readFloats(view, offset + POSITION_OFFSET, position);
-    readFloats(view, offset + ORIENTATION_OFFSET, orientation);
-    readFloats(view, offset + SCALE_OFFSET, scale);
+    readFloats(view, offset + markerOffset.position, position);
+    readFloats(view, offset + markerOffset.orientation, orientation);
+    readFloats(view, offset + markerOffset.scale, scale);
     composeMat4Into(position, orientation, scale, local);
     bounds.includeBox(geometry, multiplyMat4Into(frame, local, world));
   }
@@ -304,5 +270,5 @@ function includeMesh(
   const geometry = getMeshLocalBounds(data);
   if (!geometry) return;
   if (data.identityInstance) bounds.includeBox(geometry, frame);
-  else includeInstances(bounds, { data: getMarkerLayerRenderData(layer), geometry, frame });
+  else includeInstances(bounds, { data: markerLayers.read(layer), geometry, frame });
 }

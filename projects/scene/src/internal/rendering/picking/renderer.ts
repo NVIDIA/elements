@@ -2,144 +2,113 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lineSegmentEnd, lineSegmentStart } from '../../algorithms/line-topology.js';
-import type { SceneGPURenderPass, SceneGPURenderPassDescriptor, SceneGPUTextureView } from '../../gpu/platform.js';
-import { resolveSceneFeatureId, type SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
-import type { PickScope, ScenePickRequest, ScenePickResult } from '../../interaction/picking/routing.js';
+import type * as gpu from '../../gpu/platform.js';
+import { TEXTURE_USAGE } from '../../gpu/platform.js';
+import { withResourceRollback } from '../../gpu/uploaded-buffer.js';
+import { resolveSceneFeatureId } from '../../interaction/feature-ids.js';
+import type { ScenePickRequest, ScenePickResult } from '../../interaction/picking/routing.js';
 import type { ScenePickTarget } from '../../interaction/picking/types.js';
 import { invertPreciseMat4 } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
 import { DeferredModuleLoad } from '../deferred-resource.js';
-import type { GeometryDevice } from '../geometry-renderer.js';
-import { forEachPickRange, isMarkerRenderItem, isMeshRenderItem, type SceneRenderItem } from '../render-items.js';
-import { createColorAttachment, createDepthAttachment, createRenderPassDescriptor } from '../render-pass.js';
+import { forEachPickRange, type SceneRenderItem } from '../render-items.js';
+import {
+  clearColorPair,
+  createDepthAttachment,
+  createFrameTexture,
+  createRenderPassDescriptor
+} from '../render-pass.js';
 import type { PickPipelines } from './pipelines.js';
-import { PickReadback } from './readback.js';
+import { PickReadback, type PickTextures } from './readback.js';
 
 const PICK_ATTEMPTS = 2;
 const PICK_FRAME_CHANGED = Symbol('pick-frame-changed');
-const TEXTURE_COPY_SRC = 0x01;
-const TEXTURE_RENDER_ATTACHMENT = 0x10;
 
-interface PickFrameSnapshot {
+interface PickResources {
   readonly canvas: HTMLCanvasElement;
-  readonly device: GeometryDevice;
-  readonly frameGeneration: number;
-  readonly generation: number;
-  readonly height: number;
-  readonly items: readonly SceneRenderItem[];
-  readonly projection: Matrix4;
+  readonly device: gpu.SceneGeometryDevice;
+  readonly readback: PickReadback<PickTarget>;
+}
+
+type PickPixel = Pick<ScenePickRequest, 'pixelX' | 'pixelY'>;
+
+interface PickTargets extends PickTextures {
   readonly width: number;
+  readonly height: number;
+  frame?: PickFrameUpdate;
+  /** Null marks a complete render that can answer any pixel in this frame. */
+  pixel?: PickPixel | null;
 }
 
 interface PickFrameUpdate {
   readonly frameGeneration: number;
   readonly items: readonly SceneRenderItem[];
   readonly projection: Matrix4 | undefined;
-  readonly scope?: PickScope;
 }
 
-interface PickTarget {
-  readonly featureId?: number;
-  readonly instanceIndex: number;
-  readonly layer: HTMLElement;
-  readonly target: ScenePickTarget;
-}
-
-interface PickTargetMetadata {
-  readonly featureIds?: SceneFeatureIdSnapshot;
-  readonly layer: HTMLElement;
-  readonly targetAt: (index: number) => ScenePickTarget;
-}
-
-type PickTextures = {
-  readonly depth: ReturnType<GeometryDevice['createTexture']>;
-  readonly id: ReturnType<GeometryDevice['createTexture']>;
-};
+type PickTarget = Omit<ScenePickResult, 'clientX' | 'clientY' | 'worldPosition'>;
+type PickDecoder = (id: number) => PickTarget | undefined;
 
 interface PreparedPickFrame {
   readonly inverseViewProjection: Matrix4;
-  readonly readback: PickReadback<PickTarget>;
-  readonly snapshot: PickFrameSnapshot;
-  readonly targetRanges: RangeMap<PickTargetMetadata>;
-  readonly textures: PickTextures;
+  readonly frame: PickFrameUpdate;
+  readonly resources: PickResources;
+  readonly decodeTarget: PickDecoder;
+  readonly targets: PickTargets;
 }
 
-type PickSnapshotStatus = 'current' | 'frame-changed' | 'unavailable';
+interface PickRendererOptions {
+  readonly drawPickItems: (
+    pass: gpu.SceneGPURenderPass,
+    items: readonly SceneRenderItem[],
+    pipelines: PickPipelines
+  ) => void;
+  readonly getDepthView: () => gpu.SceneGPUTextureView | null;
+}
 
 export class PickRenderer {
-  #canvas?: HTMLCanvasElement;
-  #depthTexture?: ReturnType<GeometryDevice['createTexture']>;
-  #device?: GeometryDevice;
-  #frameGeneration = 0;
-  #idTexture?: ReturnType<GeometryDevice['createTexture']>;
-  #items: readonly SceneRenderItem[] = [];
+  #resources?: PickResources;
+  #frame?: PickFrameUpdate;
+  #targets?: PickTargets;
   readonly #load = new DeferredModuleLoad();
   #pipelines?: PickPipelines;
-  #projection?: Matrix4;
-  #readback?: PickReadback<PickTarget>;
-  #renderedPixelKey?: string | null;
-  #resourceGeneration = 0;
-  #scope: PickScope = 'all';
-  #targetRanges?: RangeMap<PickTargetMetadata>;
-  readonly #draw: {
-    drawPickItems(pass: SceneGPURenderPass, items: readonly SceneRenderItem[], pipelines: PickPipelines): void;
-  };
-  readonly #getDepthView: () => SceneGPUTextureView | null;
+  #decodeTarget?: PickDecoder | null;
+  readonly #options: PickRendererOptions;
 
-  constructor(options: {
-    readonly draw: {
-      drawPickItems(pass: SceneGPURenderPass, items: readonly SceneRenderItem[], pipelines: PickPipelines): void;
-    };
-    readonly getDepthView: () => SceneGPUTextureView | null;
-  }) {
-    this.#draw = options.draw;
-    this.#getDepthView = options.getDepthView;
+  constructor(options: PickRendererOptions) {
+    this.#options = options;
   }
 
-  initialize(canvas: HTMLCanvasElement, device: GeometryDevice | undefined): void {
+  initialize(canvas: HTMLCanvasElement, device: gpu.SceneGeometryDevice | undefined): void {
     this.disconnect();
-    this.#canvas = canvas;
-    this.#device = device;
-    if (device?.createBuffer) this.#readback = new PickReadback(device);
+    if (device?.createBuffer) this.#resources = { canvas, device, readback: new PickReadback(device) };
   }
 
   disconnect(): void {
     this.invalidateSize();
-    this.#readback?.dispose();
-    this.#readback = undefined;
-    this.#canvas = undefined;
-    this.#device = undefined;
-    this.#items = [];
+    this.#resources?.readback.dispose();
+    this.#resources = undefined;
     this.#load.reset();
     this.#pipelines = undefined;
   }
 
   invalidateSize(): void {
-    this.#depthTexture?.destroy?.();
-    this.#idTexture?.destroy?.();
-    this.#depthTexture = undefined;
-    this.#idTexture = undefined;
-    this.#projection = undefined;
-    this.#renderedPixelKey = undefined;
-    this.#resourceGeneration += 1;
+    this.#destroyTargets();
+    this.#frame = undefined;
+    this.#decodeTarget = undefined;
   }
 
   updateFrame(update: PickFrameUpdate): void {
-    const { frameGeneration, items, projection, scope = 'all' } = update;
+    const previous = this.#frame;
     if (
-      frameGeneration === this.#frameGeneration &&
-      items === this.#items &&
-      projection === this.#projection &&
-      scope === this.#scope
+      previous?.frameGeneration === update.frameGeneration &&
+      previous.items === update.items &&
+      previous.projection === update.projection
     )
       return;
-    this.#frameGeneration = frameGeneration;
-    this.#items = items;
-    this.#projection = projection;
-    this.#scope = scope;
-    this.#renderedPixelKey = undefined;
-    this.#targetRanges = undefined;
+    this.#frame = update;
+    this.#decodeTarget = undefined;
   }
 
   async pick(request: ScenePickRequest): Promise<ScenePickResult | null> {
@@ -155,219 +124,167 @@ export class PickRenderer {
     if (!prepared) return null;
     try {
       await this.#loadPipelines();
-      return await this.#submitPickFrame(request, prepared);
+      const pipelines = this.#pipelines;
+      if (!pipelines || !this.#resourcesAreCurrent(prepared)) return null;
+      if (prepared.frame.frameGeneration !== this.#frame?.frameGeneration) return PICK_FRAME_CHANGED;
+      const hit = await this.#submitReadback(request, prepared, pipelines);
+      // The submitted command owns its target table until the underlying resources change.
+      if (!hit || !this.#resourcesAreCurrent(prepared)) return null;
+      return { ...hit.target, clientX: request.clientX, clientY: request.clientY, worldPosition: hit.worldPosition };
     } catch (error) {
-      if (!this.#resourcesAreCurrent(prepared.snapshot)) return null;
+      if (!this.#resourcesAreCurrent(prepared)) return null;
       throw error;
     }
   }
 
   #preparePickFrame(request: ScenePickRequest): PreparedPickFrame | undefined {
-    const snapshot = this.#createSnapshot(request);
-    if (!snapshot) return undefined;
-    const targetRanges = this.#getTargetRanges(snapshot);
-    const inverseViewProjection = invertPreciseMat4(snapshot.projection);
-    const readback = this.#readback;
-    if (targetRanges.size === 0 || !inverseViewProjection || !readback) return undefined;
-    const textures = this.#getTextures(snapshot);
-    return textures ? { inverseViewProjection, readback, snapshot, targetRanges, textures } : undefined;
-  }
-
-  async #submitPickFrame(
-    request: ScenePickRequest,
-    prepared: PreparedPickFrame
-  ): Promise<ScenePickResult | null | typeof PICK_FRAME_CHANGED> {
-    const pipelines = this.#pipelines;
-    if (!pipelines) return null;
-    const readyStatus = this.#getSnapshotStatus(prepared.snapshot);
-    if (readyStatus !== 'current') return readyStatus === 'frame-changed' ? PICK_FRAME_CHANGED : null;
-    const hit = await this.#submitReadback(request, prepared, pipelines);
-    // The submitted command owns a coherent target table. Only replacement of its resources invalidates the result.
-    if (!this.#resourcesAreCurrent(prepared.snapshot)) return null;
-    return hit === null
-      ? null
-      : {
-          ...hit.target,
-          clientX: request.clientX,
-          clientY: request.clientY,
-          worldPosition: hit.worldPosition
-        };
+    const resources = this.#resources;
+    const frame = this.#frame;
+    if (!resources || !frame?.projection || request.canvas !== resources.canvas) return undefined;
+    const { width, height } = resources.canvas;
+    if (pixelOutside(request, width, height)) return undefined;
+    if (this.#decodeTarget === undefined) this.#decodeTarget = createPickDecoder(frame.items);
+    const decodeTarget = this.#decodeTarget;
+    if (!decodeTarget) return undefined;
+    const inverseViewProjection = invertPreciseMat4(frame.projection);
+    if (!inverseViewProjection) return undefined;
+    const targets = this.#getTargets({ device: resources.device, width, height });
+    return { inverseViewProjection, resources, frame, decodeTarget, targets };
   }
 
   #submitReadback(request: ScenePickRequest, prepared: PreparedPickFrame, pipelines: PickPipelines) {
-    const { inverseViewProjection, readback, snapshot, targetRanges, textures } = prepared;
-    const encoder = snapshot.device.createCommandEncoder();
+    const {
+      inverseViewProjection,
+      frame,
+      resources: { device, readback },
+      decodeTarget,
+      targets
+    } = prepared;
+    const encoder = device.createCommandEncoder();
     const renderedPixel = this.#renderPickPass({ encoder, pipelines, prepared, request });
     const result = readback.copy({
       encoder,
-      frame: { decodeTarget: id => decodePickTarget(targetRanges, id), inverseViewProjection },
+      frame: { decodeTarget, inverseViewProjection },
       pixel: { x: request.pixelX, y: request.pixelY },
-      size: { height: snapshot.height, width: snapshot.width },
-      textures
+      size: targets,
+      textures: targets
     });
-    snapshot.device.queue.submit([encoder.finish()]);
-    if (renderedPixel !== undefined) this.#renderedPixelKey = renderedPixel;
+    device.queue.submit([encoder.finish()]);
+    if (renderedPixel !== undefined) {
+      targets.frame = frame;
+      targets.pixel = renderedPixel;
+    }
     return result;
   }
 
   #renderPickPass(options: {
-    readonly encoder: ReturnType<GeometryDevice['createCommandEncoder']>;
+    readonly encoder: gpu.SceneGPUCommandEncoder;
     readonly pipelines: PickPipelines;
     readonly prepared: PreparedPickFrame;
     readonly request: ScenePickRequest;
-  }): string | null | undefined {
-    const { encoder, pipelines, prepared, request } = options;
-    const { snapshot, textures } = prepared;
-    const pixelKey = `${request.pixelX}:${request.pixelY}`;
-    const lastRenderedPixel = this.#renderedPixelKey;
-    if (lastRenderedPixel === null || lastRenderedPixel === pixelKey) return undefined;
-    const pass = encoder.beginRenderPass(this.#createPassDescriptor(textures));
-    let renderedPixel: string | null = null;
-    if (lastRenderedPixel === undefined && pass.setScissorRect) {
+  }): PickPixel | null | undefined {
+    const {
+      encoder,
+      pipelines,
+      prepared: { frame, targets },
+      request
+    } = options;
+    const previous = targets.frame === frame ? targets.pixel : undefined;
+    if (previous === null || (previous?.pixelX === request.pixelX && previous.pixelY === request.pixelY))
+      return undefined;
+    const depthView = this.#options.getDepthView();
+    const pass = encoder.beginRenderPass(
+      createRenderPassDescriptor(
+        clearColorPair(targets.id.createView(), targets.depth.createView()),
+        createDepthAttachment(depthView, 'clear', 'discard')
+      )
+    );
+    let rendered: PickPixel | null = null;
+    if (!previous && pass.setScissorRect) {
       pass.setScissorRect(request.pixelX, request.pixelY, 1, 1);
-      renderedPixel = pixelKey;
+      rendered = request;
     }
-    this.#draw.drawPickItems(pass, snapshot.items, pipelines);
+    this.#options.drawPickItems(pass, frame.items, pipelines);
     pass.end();
-    return renderedPixel;
+    return rendered;
   }
 
-  #createSnapshot(request: ScenePickRequest): PickFrameSnapshot | undefined {
-    const device = this.#device;
-    const canvas = this.#canvas;
-    const projection = this.#projection;
-    if (!device || !canvas || request.canvas !== canvas || !projection || typeof device.createBuffer !== 'function')
-      return undefined;
-    const { width, height } = canvas;
-    if (request.pixelX < 0 || request.pixelY < 0 || request.pixelX >= width || request.pixelY >= height)
-      return undefined;
-    return {
-      canvas,
-      device,
-      frameGeneration: this.#frameGeneration,
-      generation: this.#resourceGeneration,
-      height,
-      items: this.#items,
-      projection,
-      width
-    };
-  }
-
-  #getSnapshotStatus(snapshot: PickFrameSnapshot): PickSnapshotStatus {
-    if (!this.#resourcesAreCurrent(snapshot)) {
-      return 'unavailable';
-    }
-    return snapshot.frameGeneration === this.#frameGeneration ? 'current' : 'frame-changed';
-  }
-
-  #resourcesAreCurrent(snapshot: PickFrameSnapshot): boolean {
-    return !(
-      snapshot.generation !== this.#resourceGeneration ||
-      snapshot.canvas !== this.#canvas ||
-      snapshot.device !== this.#device ||
-      snapshot.width !== snapshot.canvas.width ||
-      snapshot.height !== snapshot.canvas.height
+  #resourcesAreCurrent({ resources, targets }: PreparedPickFrame): boolean {
+    return (
+      resources === this.#resources &&
+      targets === this.#targets &&
+      targets.width === resources.canvas.width &&
+      targets.height === resources.canvas.height
     );
   }
 
-  #getTextures(snapshot: PickFrameSnapshot): PickTextures | undefined {
-    if (this.#getSnapshotStatus(snapshot) !== 'current') return undefined;
-    if (!this.#idTexture || !this.#depthTexture) {
-      this.#idTexture = snapshot.device.createTexture({
-        size: [snapshot.width, snapshot.height],
-        format: 'rgba8uint',
-        usage: TEXTURE_COPY_SRC | TEXTURE_RENDER_ATTACHMENT
-      });
-      this.#depthTexture = snapshot.device.createTexture({
-        size: [snapshot.width, snapshot.height],
-        format: 'r32float',
-        usage: TEXTURE_COPY_SRC | TEXTURE_RENDER_ATTACHMENT
-      });
-    }
-    return { depth: this.#depthTexture, id: this.#idTexture };
+  #getTargets(size: Parameters<typeof createFrameTexture>[0]): PickTargets {
+    const previous = this.#targets;
+    if (previous?.width === size.width && previous.height === size.height) return previous;
+    this.#destroyTargets();
+    return (this.#targets = withResourceRollback(track => {
+      const id = createFrameTexture(size, 'rgba8uint', TEXTURE_USAGE.COPY_SRC);
+      track({ destroy: () => id.destroy?.() });
+      const depth = createFrameTexture(size, 'r32float', TEXTURE_USAGE.COPY_SRC);
+      return { id, depth, width: size.width, height: size.height };
+    }));
   }
 
-  #getTargetRanges(snapshot: PickFrameSnapshot): RangeMap<PickTargetMetadata> {
-    if (this.#targetRanges) return this.#targetRanges;
-    const ranges = createPickTargetRanges(snapshot.items);
-    this.#targetRanges = ranges;
-    return ranges;
-  }
-
-  #createPassDescriptor(textures: PickTextures): SceneGPURenderPassDescriptor {
-    const depthView = this.#getDepthView();
-    return createRenderPassDescriptor(
-      [
-        createColorAttachment(textures.id.createView(), { r: 0, g: 0, b: 0, a: 0 }),
-        createColorAttachment(textures.depth.createView(), { r: 1, g: 0, b: 0, a: 0 })
-      ],
-      createDepthAttachment(depthView, 'clear', 'discard')
-    );
+  #destroyTargets(): void {
+    this.#targets?.depth.destroy?.();
+    this.#targets?.id.destroy?.();
+    this.#targets = undefined;
   }
 
   async #loadPipelines(): Promise<void> {
-    const device = this.#device;
+    const device = this.#resources?.device;
     if (!device || this.#pipelines) return;
-    await (this.#load.pending ??
-      this.#load.start(
-        () => import('./pipelines.js'),
-        ({ createPickPipelines }) => {
-          this.#pipelines = createPickPipelines(device);
-        }
-      ));
-  }
-}
-
-function createPickTargetRanges(items: readonly SceneRenderItem[]): RangeMap<PickTargetMetadata> {
-  const ranges: RangeMapEntry<PickTargetMetadata>[] = [];
-  forEachPickRange(items, (item, firstId, count) => {
-    if (count === 0) return;
-    ranges.push({
-      end: firstId + count,
-      start: firstId,
-      value: {
-        featureIds: item.featureIds,
-        layer: item.layer,
-        targetAt: createPickTargetDecoder(item)
+    await this.#load.start(
+      () => import('./pipelines.js'),
+      ({ createPickPipelines }) => {
+        this.#pipelines = createPickPipelines(device);
       }
-    });
-  });
-  return new RangeMap(ranges);
-}
-
-function decodePickTarget(ranges: RangeMap<PickTargetMetadata>, id: number): PickTarget | undefined {
-  const range = ranges.get(id);
-  if (!range) return undefined;
-  const instanceIndex = id - range.start;
-  const featureId = resolveSceneFeatureId(range.value.featureIds, instanceIndex);
-  return {
-    ...(featureId === undefined ? {} : { featureId }),
-    instanceIndex,
-    layer: range.value.layer,
-    target: range.value.targetAt(instanceIndex)
-  };
-}
-
-export function createPickTargetDecoder(item: SceneRenderItem): (index: number) => ScenePickTarget {
-  if (isMeshRenderItem(item) && item.data.heightfield) return () => Object.freeze({ kind: 'surface' });
-  if (isMarkerRenderItem(item) || isMeshRenderItem(item)) return index => Object.freeze({ index, kind: 'instance' });
-  if (item.type === 'label') return index => Object.freeze({ index, kind: 'label' });
-  if (item.type === 'point') return index => Object.freeze({ index, kind: 'point' });
-  if (item.type === 'triangle') {
-    return index =>
-      Object.freeze({
-        index,
-        kind: 'triangle',
-        vertexIndices: Object.freeze([index * 3, index * 3 + 1, index * 3 + 2] as [number, number, number])
-      });
+    );
   }
-  return index => {
-    const first = lineSegmentStart(index, item.topology);
-    const second = lineSegmentEnd(index, item.data.count, item.topology);
-    return Object.freeze({
-      index,
-      kind: 'segment',
-      vertexIndices: Object.freeze([first, second] as [number, number])
-    });
+}
+
+function pixelOutside({ pixelX, pixelY }: PickPixel, width: number, height: number): boolean {
+  return pixelX < 0 || pixelY < 0 || pixelX >= width || pixelY >= height;
+}
+
+function createPickDecoder(items: readonly SceneRenderItem[]): PickDecoder | null {
+  const ranges: RangeMapEntry<SceneRenderItem>[] = [];
+  forEachPickRange(items, (item, firstId, count) => {
+    if (count > 0) ranges.push({ end: firstId + count, start: firstId, value: item });
+  });
+  if (!ranges.length) return null;
+  const targets = new RangeMap(ranges);
+  return id => {
+    const range = targets.get(id);
+    if (!range) return undefined;
+    const { value: item } = range;
+    const instanceIndex = id - range.start;
+    const featureId = resolveSceneFeatureId(item.featureIds, instanceIndex);
+    return {
+      ...(featureId === undefined ? {} : { featureId }),
+      instanceIndex,
+      layer: item.layer,
+      target: decodePickItem(item, instanceIndex)
+    };
   };
+}
+
+export function decodePickItem(item: SceneRenderItem, index: number): ScenePickTarget {
+  if (item.type === 'mesh' && item.data.heightfield) return Object.freeze({ kind: 'surface' });
+  if (item.type === 'marker' || item.type === 'mesh') return Object.freeze({ index, kind: 'instance' });
+  if (item.type === 'label' || item.type === 'point') return Object.freeze({ index, kind: item.type });
+  if (item.type === 'triangle') {
+    const vertexIndices: [number, number, number] = [index * 3, index * 3 + 1, index * 3 + 2];
+    return Object.freeze({ index, kind: 'triangle', vertexIndices: Object.freeze(vertexIndices) });
+  }
+  const vertexIndices: [number, number] = [
+    lineSegmentStart(index, item.topology),
+    lineSegmentEnd(index, item.data.count, item.topology)
+  ];
+  return Object.freeze({ index, kind: 'segment', vertexIndices: Object.freeze(vertexIndices) });
 }

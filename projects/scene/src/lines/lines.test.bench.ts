@@ -5,8 +5,8 @@ import { describe, test, type BenchRunOptions } from 'vitest';
 
 import { LineVertexBuffer, SceneLines } from '@nvidia-elements/scene/lines';
 
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
-import { getFieldOffset } from '../internal/records/layouts/define-layout.js';
+import { getFieldOffset } from '../../test/fixtures/playback/scene-fixture.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import type { RecordPublicationRange } from '../internal/records/packed-record-source.js';
 import './define.js';
 
@@ -62,7 +62,7 @@ function createTrajectory(vertices: number, range: RecordPublicationRange) {
   const layer = new SceneLines();
   layer.widthUnit = 'pixel';
   layer.source = source;
-  takeStreamingLayerRenderData(layer);
+  streamingLayers.take(layer);
 
   // The final record in every edit has a base Y of zero in the playback path.
   const probeOffset = (range.start + range.count - 1) * stride + positionOffset + 4;
@@ -83,7 +83,7 @@ function createTrajectory(vertices: number, range: RecordPublicationRange) {
       if (append) source.setCount(vertices);
     },
     finishPublication() {
-      const { bytes, count, ready, uploadRanges } = takeStreamingLayerRenderData(layer);
+      const { bytes, count, ready, uploadRanges } = streamingLayers.take(layer);
       const [upload] = uploadRanges;
       if (
         !ready ||

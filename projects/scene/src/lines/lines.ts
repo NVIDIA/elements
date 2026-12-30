@@ -3,8 +3,7 @@
 
 import { property } from 'lit/decorators/property.js';
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
-
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import type { LineVertexSource } from '../internal/layers/lines/buffer.js';
 import {
   normalizeLineTopology,
@@ -13,14 +12,8 @@ import {
   type LineWidthUnit
 } from '../internal/layers/lines/data.js';
 import { StreamingLayerElement } from '../internal/layers/streaming/layer-element.js';
-import {
-  getStreamingLineTopology,
-  getStreamingLineWidthUnit,
-  setStreamingLineTopology,
-  setStreamingLineWidthUnit
-} from '../internal/layers/streaming/layer-state.js';
+import { lineTopology, lineWidthUnit } from '../internal/layers/streaming/layer-state.js';
 import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import styles from '../internal/dom/host.css?inline';
 
 const topologyConverter = { fromAttribute: normalizeLineTopology };
 const widthUnitConverter = { fromAttribute: normalizeLineWidthUnit };
@@ -34,7 +27,7 @@ const widthUnitConverter = { fromAttribute: normalizeLineWidthUnit };
  * @stable false
  */
 export class SceneLines extends StreamingLayerElement<LineVertexSource> {
-  static styles = useStyles([styles]);
+  static styles = createSceneHostStyles();
 
   static readonly layout = LINE_VERTEX;
 
@@ -45,35 +38,15 @@ export class SceneLines extends StreamingLayerElement<LineVertexSource> {
 
   /** Vertex connectivity used to form line segments. */
   @property({ converter: topologyConverter })
-  get topology(): LineTopology {
-    return getStreamingLineTopology(this);
-  }
-
-  set topology(value: LineTopology) {
-    const previous = this.topology;
-    const next = normalizeLineTopology(value);
-    if (next !== previous) {
-      setStreamingLineTopology(this, next);
-      this.requestUpdate('topology', previous);
-    }
-  }
+  @lineTopology()
+  accessor topology!: LineTopology;
 
   /** Unit used by record width, dash, and gap values. Defaults to world units. */
   @property({ attribute: 'width-unit', converter: widthUnitConverter })
-  get widthUnit(): LineWidthUnit {
-    return getStreamingLineWidthUnit(this);
-  }
-
-  set widthUnit(value: LineWidthUnit) {
-    const previous = this.widthUnit;
-    const next = normalizeLineWidthUnit(value);
-    if (next !== previous) {
-      setStreamingLineWidthUnit(this, next);
-      this.requestUpdate('widthUnit', previous);
-    }
-  }
+  @lineWidthUnit()
+  accessor widthUnit!: LineWidthUnit;
 
   constructor() {
-    super('line', LINE_VERTEX, { topology: 'strip', widthUnit: 'world' });
+    super('line', LINE_VERTEX);
   }
 }

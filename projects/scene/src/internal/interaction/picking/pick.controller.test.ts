@@ -104,20 +104,20 @@ describe(PickController.name, () => {
     layer.addEventListener('pointerdown', event => received.push(`down:${event.isTrusted}`));
     layer.addEventListener('nve-scene-click', () => received.push('scene-click'));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointerdown', {
+    picking.handleUnhandledPointer(
+      new PointerEvent('pointerdown', {
         bubbles: true,
         cancelable: true,
         clientX: 10,
         clientY: 10,
         pointerId: 7
       }),
-      kind: 'pointerdown'
-    });
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, pointerId: 7 }),
-      kind: 'click'
-    });
+      'pointerdown'
+    );
+    picking.handleUnhandledPointer(
+      new PointerEvent('click', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, pointerId: 7 }),
+      'click'
+    );
 
     await vi.waitFor(() => expect(received).toEqual(['down:false', 'scene-click']));
   });
@@ -165,7 +165,7 @@ describe(PickController.name, () => {
       screenY: 200,
       shiftKey: true
     });
-    picking.handleUnhandledPointer({ event, kind: 'pointerdown' });
+    picking.handleUnhandledPointer(event, 'pointerdown');
     await vi.waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({
       altKey: event.altKey,
@@ -261,14 +261,8 @@ describe(PickController.name, () => {
     layer.addEventListener('nve-scene-pointerenter', () => events.push('enter'));
     layer.addEventListener('nve-scene-pointerleave', () => events.push('leave'));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 10, clientY: 10 }),
-      kind: 'pointermove'
-    });
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 20, clientY: 10 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 10, clientY: 10 }), 'pointermove');
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 20, clientY: 10 }), 'pointermove');
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     pending.shift()?.(createResult(layer));
     await vi.waitFor(() => expect(pending).toHaveLength(1));
@@ -295,10 +289,7 @@ describe(PickController.name, () => {
     const received: string[] = [];
     host.addEventListener('click', () => received.push('click'));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { clientX: 10, clientY: 10 }),
-      kind: 'click'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 10, clientY: 10 }), 'click');
     await vi.waitFor(() => expect(resolvePending).toBeTypeOf('function'));
     interactive = false;
     picking.reconcileInteractionAvailability();
@@ -322,14 +313,11 @@ describe(PickController.name, () => {
     await expect(programmatic).resolves.toMatchObject({ element: layer, layer });
     expect(events).toEqual([]);
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointerdown', { clientX: 10, clientY: 10, pointerId: 4 }),
-      kind: 'pointerdown'
-    });
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { clientX: 10, clientY: 10, pointerId: 4 }),
-      kind: 'click'
-    });
+    picking.handleUnhandledPointer(
+      new PointerEvent('pointerdown', { clientX: 10, clientY: 10, pointerId: 4 }),
+      'pointerdown'
+    );
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 10, clientY: 10, pointerId: 4 }), 'click');
     await vi.waitFor(() => expect(pending).toHaveLength(2));
     pending.shift()?.(createResult(layer));
     pending.shift()?.(createResult(layer));
@@ -355,10 +343,7 @@ describe(PickController.name, () => {
       received = event;
     });
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { clientX: 10, clientY: 10 }),
-      kind: 'click'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 10, clientY: 10 }), 'click');
 
     await vi.waitFor(() => expect(received).toBeDefined());
     expect(updateClickSource).toHaveBeenCalledOnce();
@@ -378,10 +363,7 @@ describe(PickController.name, () => {
       updateClickSource
     );
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { clientX: 10, clientY: 10 }),
-      kind: 'click'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 10, clientY: 10 }), 'click');
 
     await vi.waitFor(() => expect(updateClickSource).toHaveBeenCalledWith(null));
   });
@@ -410,10 +392,7 @@ describe(PickController.name, () => {
     layer.addEventListener('nve-scene-pointerenter', enter);
 
     for (const clientX of [10, 20, 30, 40]) {
-      picking.handleUnhandledPointer({
-        event: new PointerEvent('pointermove', { clientX, clientY: 10 }),
-        kind: 'pointermove'
-      });
+      picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX, clientY: 10 }), 'pointermove');
     }
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     expect(pending[0]?.requestX).toBe(10);
@@ -441,26 +420,23 @@ describe(PickController.name, () => {
       events.push(`leave:${target.index}`);
     });
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { buttons: 1, clientX: 4, clientY: 5, pointerId: 9 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(
+      new PointerEvent('pointermove', { buttons: 1, clientX: 4, clientY: 5, pointerId: 9 }),
+      'pointermove'
+    );
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     pending[0]?.resolve(createResult(layer));
     await vi.waitFor(() => expect(events).toEqual(['enter']));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 7, clientY: 8, pointerId: 10 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(
+      new PointerEvent('pointermove', { clientX: 7, clientY: 8, pointerId: 10 }),
+      'pointermove'
+    );
     await vi.waitFor(() => expect(pending).toHaveLength(2));
     pending[1]?.resolve({ ...createResult(layer), instanceIndex: 1, target: { index: 1, kind: 'instance' } });
     await vi.waitFor(() => expect(events).toEqual(['enter', 'leave:0', 'enter']));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 8, clientY: 9 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 8, clientY: 9 }), 'pointermove');
     await vi.waitFor(() => expect(pending).toHaveLength(3));
     pending[2]?.reject(new Error('readback failed'));
     await Promise.resolve();
@@ -513,17 +489,11 @@ describe(PickController.name, () => {
     layer.addEventListener('nve-scene-pointerenter', () => events.push('enter'));
     layer.addEventListener('nve-scene-pointerleave', () => events.push('leave'));
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 10, clientY: 10 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 10, clientY: 10 }), 'pointermove');
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     pending[0]?.(createResult(layer));
     await vi.waitFor(() => expect(events).toEqual(['enter']));
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 20, clientY: 20 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 20, clientY: 20 }), 'pointermove');
     await vi.waitFor(() => expect(pending).toHaveLength(2));
     canvas.dispatchEvent(new PointerEvent('pointerleave'));
     expect(events).toEqual(['enter', 'leave']);
@@ -531,10 +501,7 @@ describe(PickController.name, () => {
     await Promise.resolve();
     expect(events).toEqual(['enter', 'leave']);
 
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('pointermove', { clientX: 30, clientY: 30 }),
-      kind: 'pointermove'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX: 30, clientY: 30 }), 'pointermove');
     await vi.waitFor(() => expect(pending).toHaveLength(3));
     pending[2]?.(createResult(layer));
     await vi.waitFor(() => expect(events).toEqual(['enter', 'leave', 'enter']));
@@ -545,10 +512,7 @@ describe(PickController.name, () => {
     const { layer, picking } = createInteractiveController(() => new Promise(resolve => (resolvePick = resolve)));
     const click = vi.fn();
     layer.addEventListener('click', click);
-    picking.handleUnhandledPointer({
-      event: new PointerEvent('click', { clientX: 10, clientY: 10 }),
-      kind: 'click'
-    });
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 10, clientY: 10 }), 'click');
     await vi.waitFor(() => expect(resolvePick).toBeTypeOf('function'));
     vi.spyOn(layer, 'closest').mockReturnValue(null);
     resolvePick(createResult(layer));
@@ -615,10 +579,7 @@ function canvasWithRect(): HTMLCanvasElement {
 }
 
 function requestHover(picking: PickController, clientX: number): void {
-  picking.handleUnhandledPointer({
-    event: new PointerEvent('pointermove', { clientX, clientY: 10 }),
-    kind: 'pointermove'
-  });
+  picking.handleUnhandledPointer(new PointerEvent('pointermove', { clientX, clientY: 10 }), 'pointermove');
 }
 
 function createResult(layer: HTMLElement): ScenePickResult {

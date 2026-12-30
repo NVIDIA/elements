@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { BUFFER_USAGE, bindComputeBuffers, createComputePipeline } from '../../gpu/platform.js';
 import type * as gpu from '../../gpu/platform.js';
 import { SCALED_ENCLOSING_RADIUS_WGSL } from '../../math/bounds.js';
 import { FRUSTUM_WGSL } from '../../math/frustum.js';
@@ -9,9 +10,6 @@ import type { PrimitiveKind } from '../../math/primitive-geometry.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { MARKER_UNIFORMS_WGSL } from '../../records/layouts/wgsl.js';
 
-const BUFFER_COPY_DST = 0x08;
-const BUFFER_STORAGE = 0x80;
-const BUFFER_INDIRECT = 0x100;
 const MARKER_WORDS = MARKER.stride / Uint32Array.BYTES_PER_ELEMENT;
 const MARKER_BYTES = MARKER.stride;
 const WORKGROUP_SIZE = 64;
@@ -38,10 +36,7 @@ export class MarkerCompactor {
 
   constructor(device: gpu.SceneGPUComputeDevice) {
     this.#device = device;
-    this.#pipeline = device.createComputePipeline({
-      layout: 'auto',
-      compute: { module: device.createShaderModule({ code: MARKER_COMPACTION_SHADER }), entryPoint: 'main' }
-    });
+    this.#pipeline = createComputePipeline(device, MARKER_COMPACTION_SHADER);
   }
 
   createResources(
@@ -54,25 +49,19 @@ export class MarkerCompactor {
     let transparent: gpu.SceneGPUBuffer | undefined;
     let argumentsBuffer: gpu.SceneGPUBuffer | undefined;
     try {
-      opaque = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_STORAGE });
-      transparent = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_STORAGE });
+      opaque = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE });
+      transparent = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE });
       argumentsBuffer = this.#device.createBuffer({
         size: this.#argumentsScratch.byteLength,
-        usage: BUFFER_COPY_DST | BUFFER_STORAGE | BUFFER_INDIRECT
+        usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE | BUFFER_USAGE.INDIRECT
       });
-      const bindGroup = this.#device.createBindGroup({
-        layout: this.#pipeline.getBindGroupLayout(1),
-        entries: [
-          { binding: 0, resource: { buffer: source } },
-          { binding: 1, resource: { buffer: opaque } },
-          { binding: 2, resource: { buffer: transparent } },
-          { binding: 3, resource: { buffer: argumentsBuffer } }
-        ]
-      });
-      const sceneBindGroup = this.#device.createBindGroup({
-        layout: this.#pipeline.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: { buffer: uniform } }]
-      });
+      const bindGroup = bindComputeBuffers(this.#device, this.#pipeline.getBindGroupLayout(1), [
+        source,
+        opaque,
+        transparent,
+        argumentsBuffer
+      ]);
+      const sceneBindGroup = bindComputeBuffers(this.#device, this.#pipeline.getBindGroupLayout(0), [uniform]);
       return { arguments: argumentsBuffer, bindGroup, opaque, sceneBindGroup, transparent };
     } catch (error) {
       argumentsBuffer?.destroy();

@@ -93,8 +93,8 @@ export function getPackedRecordState(value: unknown): PackedRecordState | undefi
   const external = externalSources.get(value);
   if (external) return external.state;
   const readState: unknown = Reflect.get(value, PACKED_RECORD_STATE);
-  if (!isStateReader(readState)) return undefined;
-  const state = Reflect.apply(readState, value, []);
+  if (typeof readState !== 'function') return undefined;
+  const state: unknown = Reflect.apply(readState, value, []);
   if (typeof state !== 'object' || state === null) return undefined;
   const bytes: unknown = Reflect.get(state, 'bytes');
   const cacheable: unknown = Reflect.get(state, 'cacheable');
@@ -104,10 +104,6 @@ export function getPackedRecordState(value: unknown): PackedRecordState | undefi
     : undefined;
 }
 
-function isStateReader(value: unknown): value is (this: object) => unknown {
-  return typeof value === 'function';
-}
-
 export function isPackedRecordSource(value: unknown): value is AnyPackedRecordSource {
   if (typeof value !== 'object' || value === null) return false;
   const external = externalSources.get(value);
@@ -115,7 +111,7 @@ export function isPackedRecordSource(value: unknown): value is AnyPackedRecordSo
   const count: unknown = Reflect.get(value, 'count');
   const bytes: unknown = getPackedRecordState(value)?.bytes ?? Reflect.get(value, 'bytes');
   const recognized = external !== undefined || typeof Reflect.get(value, PACKED_RECORD_SOURCE) === 'string';
-  return recognized && bytes instanceof Uint8Array && isValidRecordRange(capacity, count);
+  return recognized && bytes instanceof Uint8Array && isRecordCount(capacity) && isRecordCount(count, capacity);
 }
 
 export function getPackedRecordKind(source: AnyPackedRecordSource): PackedRecordKind {
@@ -131,16 +127,8 @@ function sourceKind(source: AnyPackedRecordSource): PackedRecordKind {
   return Reflect.get(source, PACKED_RECORD_SOURCE) as PackedRecordKind;
 }
 
-function isValidRecordRange(capacity: unknown, count: unknown): boolean {
-  return (
-    typeof capacity === 'number' &&
-    Number.isInteger(capacity) &&
-    capacity >= 0 &&
-    typeof count === 'number' &&
-    Number.isInteger(count) &&
-    count >= 0 &&
-    count <= capacity
-  );
+export function isRecordCount(value: unknown, capacity = Infinity): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= capacity;
 }
 
 interface RecordPublicationOptions {
@@ -162,7 +150,7 @@ export function resolvePublishOptions(options: RecordPublicationOptions): Resolv
 function resolveSingleRange(options: RecordPublicationOptions): ResolvedRecordPublication {
   const { capacity, currentActiveCount, requested = {}, sourceActiveCount } = options;
   const activeCount = requested.activeCount ?? sourceActiveCount;
-  assertRecordCount(activeCount, capacity, 'Published active count');
+  assertActiveCount(activeCount, capacity);
   const start = requested.start ?? 0;
   const count = requested.count ?? activeCount - start;
   assertRecordRange(start, count, capacity);
@@ -192,7 +180,7 @@ function resolveMarkerBatch(
     throw new TypeError('Publish options must select either ranges or start and count.');
   }
   const activeCount = requested.activeCount === undefined ? sourceActiveCount : requested.activeCount;
-  assertRecordCount(activeCount, capacity, 'Published active count');
+  assertActiveCount(activeCount, capacity);
 
   const ranges = collectMarkerRanges(requested.ranges, capacity);
   if (activeCount > currentActiveCount) ranges.add(currentActiveCount, activeCount - currentActiveCount);
@@ -217,14 +205,13 @@ function collectMarkerRanges(input: unknown, capacity: number): RangeSet {
   return ranges;
 }
 
-function assertRecordCount(value: number, capacity: number, label: string): void {
-  if (!Number.isInteger(value) || value < 0 || value > capacity) {
-    throw new RangeError(`${label} must be a nonnegative integer within capacity.`);
-  }
+function assertActiveCount(value: number, capacity: number): void {
+  if (!isRecordCount(value, capacity))
+    throw new RangeError('Published active count must be a nonnegative integer within capacity.');
 }
 
 function assertRecordRange(start: number, count: number, capacity: number): void {
-  if (!Number.isInteger(start) || start < 0 || !Number.isInteger(count) || count < 0 || start + count > capacity) {
+  if (!isRecordCount(start) || !isRecordCount(count) || start + count > capacity) {
     throw new RangeError('Published records must describe a nonnegative range within capacity.');
   }
 }

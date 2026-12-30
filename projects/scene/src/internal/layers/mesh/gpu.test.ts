@@ -48,11 +48,11 @@ describe('GPU flat mesh preparation', () => {
     const state = gpu.compiler.create(source());
     expect(gpu.writes.mock.calls.map(([, , data]) => data.byteLength)).toEqual([36, 12]);
     expect(state.geometry.vertexCount).toBe(3);
-    expect(state.geometry.index).toBeUndefined();
-    gpu.compiler.encode(gpu.encoder, [state]);
+    expect(state.geometry.indices).toBeUndefined();
+    gpu.compiler.batch.encode(gpu.encoder, [state]);
     expect(gpu.computePass.dispatchWorkgroups).toHaveBeenCalledExactlyOnceWith(1, 1);
     expect(state.pending).toBe(0);
-    gpu.compiler.encode(gpu.encoder, [state]);
+    gpu.compiler.batch.encode(gpu.encoder, [state]);
     expect(getMock(gpu.encoder, 'beginComputePass')).toHaveBeenCalledOnce();
     gpu.compiler.destroy(state);
     destroyMeshGeometryResources(state.geometry);
@@ -63,7 +63,7 @@ describe('GPU flat mesh preparation', () => {
     const gpu = createCompiler();
     const first = source();
     const state = gpu.compiler.create(first);
-    gpu.compiler.encode(gpu.encoder, [state]);
+    gpu.compiler.batch.encode(gpu.encoder, [state]);
     gpu.writes.mockClear();
     const updated = {
       ...first,
@@ -100,7 +100,7 @@ describe('GPU flat mesh preparation', () => {
     const gpu = createCompiler();
     const first = source();
     const state = gpu.compiler.create(first);
-    gpu.compiler.encode(gpu.encoder, [state]);
+    gpu.compiler.batch.encode(gpu.encoder, [state]);
     gpu.writes.mockClear();
     gpu.compiler.update(state, {
       ...first,
@@ -108,7 +108,7 @@ describe('GPU flat mesh preparation', () => {
       geometryUploadBaseVersions: { positions: 0 },
       geometryUploadRanges: []
     });
-    gpu.compiler.encode(gpu.encoder, [state]);
+    gpu.compiler.batch.encode(gpu.encoder, [state]);
     expect(gpu.writes).not.toHaveBeenCalled();
     expect(getMock(gpu.encoder, 'beginComputePass')).toHaveBeenCalledOnce();
   });
@@ -116,7 +116,7 @@ describe('GPU flat mesh preparation', () => {
   it('retains pending work if no compute pass is available', () => {
     const gpu = createCompiler();
     const state = gpu.compiler.create(source());
-    gpu.compiler.encode({ ...gpu.encoder, beginComputePass: undefined }, [state]);
+    gpu.compiler.batch.encode({ ...gpu.encoder, beginComputePass: undefined }, [state]);
     expect(state.pending).toBe(7);
   });
 
@@ -188,7 +188,7 @@ describe('GPU flat mesh preparation', () => {
       owner.prepare({ ...item, data }, identityMat4());
       expect(owner.readyFor({ ...item, data })).toBe(true);
       owner.encodeCompute(gpu.encoder);
-      owner.draw(gpu.pass, { ...item, data }, false);
+      owner.draw(gpu.pass, { ...item, data }, 'opaque');
       expect(gpu.pass.draw).toHaveBeenCalledWith(16_386, 1);
       const generated = gpu.buffers.slice(0, 9);
       const small = { ...source(), topologyVersion: 1 };
@@ -228,7 +228,7 @@ describe('GPU flat mesh preparation', () => {
       owner.prepare(terrainItem, identityMat4());
       for (const buffer of generated) expect(buffer.destroy).toHaveBeenCalledOnce();
       owner.encodeCompute(gpu.encoder);
-      owner.draw(gpu.pass, terrainItem, false);
+      owner.draw(gpu.pass, terrainItem, 'opaque');
       expect(gpu.pass.drawIndexed).toHaveBeenCalledWith(6, 1);
       const heightfield = gpu.buffers.slice(firstHeightfieldBuffer);
       expect(heightfield).toHaveLength(8);

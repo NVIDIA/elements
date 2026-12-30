@@ -31,66 +31,41 @@ interface SignedDistanceFieldWorkspace {
   readonly transform: DistanceTransformWorkspace;
 }
 
-interface SignedDistanceFieldOptions {
-  readonly cutoff: number;
-  readonly height: number;
-  readonly radius: number;
-  readonly width: number;
-}
-
-interface DistanceFieldOptions extends SignedDistanceFieldOptions {
-  readonly alpha: Uint8ClampedArray;
-  readonly workspace: SignedDistanceFieldWorkspace;
-}
-
 /** Rasterizes browser font glyphs into signed-distance fields for GPU sampling. */
 export class GlyphSDFRasterizer {
-  readonly #buffer: number;
+  readonly #options: GlyphSDFRasterizerOptions;
   readonly #context: CanvasRenderingContext2D;
-  readonly #cutoff: number;
-  readonly #radius: number;
   readonly #size: number;
   readonly #workspace: SignedDistanceFieldWorkspace;
 
   constructor(options: GlyphSDFRasterizerOptions) {
-    this.#buffer = options.buffer;
-    this.#cutoff = options.cutoff;
-    this.#radius = options.radius;
+    this.#options = { ...options };
     this.#size = Math.ceil(options.fontSize + options.buffer * 4);
     this.#context = createRasterContext(this.#size);
     this.#context.font = `${options.fontSize}px ${options.fontFamily}`;
     this.#context.textAlign = 'left';
     this.#context.textBaseline = 'alphabetic';
     this.#context.fillStyle = 'black';
-    const maximumFieldSize = this.#size + this.#buffer;
+    const maximumFieldSize = this.#size + options.buffer;
     this.#workspace = createWorkspace(maximumFieldSize);
   }
 
   rasterize(character: string): RasterizedGlyphSDF {
+    const { buffer } = this.#options;
     const metrics = this.#context.measureText(character);
     const top = Math.ceil(metrics.actualBoundingBoxAscent);
     const glyphWidth = Math.max(
       0,
-      Math.min(this.#size - this.#buffer, Math.ceil(metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft))
+      Math.min(this.#size - buffer, Math.ceil(metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft))
     );
-    const glyphHeight = Math.max(
-      0,
-      Math.min(this.#size - this.#buffer, top + Math.ceil(metrics.actualBoundingBoxDescent))
-    );
-    const width = glyphWidth + this.#buffer * 2;
-    const height = glyphHeight + this.#buffer * 2;
+    const glyphHeight = Math.max(0, Math.min(this.#size - buffer, top + Math.ceil(metrics.actualBoundingBoxDescent)));
+    const width = glyphWidth + buffer * 2;
+    const height = glyphHeight + buffer * 2;
     const data = new Uint8ClampedArray(width * height);
 
     if (glyphWidth > 0 && glyphHeight > 0) {
       this.#rasterizeAlpha(character, data, { glyphHeight, glyphWidth, top, width });
-      encodeSignedDistanceField({
-        alpha: data,
-        cutoff: this.#cutoff,
-        height,
-        radius: this.#radius,
-        width,
-        workspace: this.#workspace
-      });
+      encodeSignedDistanceField({ data, width, height }, this.#options, this.#workspace);
     }
 
     return { advance: metrics.width, data, height, top, width };
@@ -101,13 +76,14 @@ export class GlyphSDFRasterizer {
     data: Uint8ClampedArray,
     metrics: { readonly glyphHeight: number; readonly glyphWidth: number; readonly top: number; readonly width: number }
   ): void {
+    const { buffer } = this.#options;
     const { glyphHeight, glyphWidth, top, width } = metrics;
     this.#context.clearRect(0, 0, this.#size, this.#size);
-    this.#context.fillText(character, this.#buffer, this.#buffer + top);
-    const pixels = this.#context.getImageData(this.#buffer, this.#buffer, glyphWidth, glyphHeight).data;
+    this.#context.fillText(character, buffer, buffer + top);
+    const pixels = this.#context.getImageData(buffer, buffer, glyphWidth, glyphHeight).data;
     for (let y = 0; y < glyphHeight; y += 1) {
       for (let x = 0; x < glyphWidth; x += 1) {
-        data[(y + this.#buffer) * width + x + this.#buffer] = Number(pixels[(y * glyphWidth + x) * 4 + 3]);
+        data[(y + buffer) * width + x + buffer] = Number(pixels[(y * glyphWidth + x) * 4 + 3]);
       }
     }
   }
@@ -135,22 +111,16 @@ function createWorkspace(maximumFieldSize: number): SignedDistanceFieldWorkspace
   };
 }
 
-function encodeSignedDistanceField(options: DistanceFieldOptions): void {
-  const { alpha, cutoff, height, radius, width, workspace } = options;
+function encodeSignedDistanceField(
+  { data: alpha, width, height }: Pick<RasterizedGlyphSDF, 'data' | 'width' | 'height'>,
+  { cutoff, radius }: GlyphSDFRasterizerOptions,
+  workspace: SignedDistanceFieldWorkspace
+): void {
   const length = width * height;
   initializeDistanceGrids(alpha, length, workspace);
-  squaredEuclideanDistanceTransform({
-    distances: workspace.outer,
-    height,
-    width,
-    workspace: workspace.transform
-  });
-  squaredEuclideanDistanceTransform({
-    distances: workspace.inner,
-    height,
-    width,
-    workspace: workspace.transform
-  });
+  for (const distances of [workspace.outer, workspace.inner]) {
+    squaredEuclideanDistanceTransform({ distances, height, width, workspace: workspace.transform });
+  }
   for (let index = 0; index < length; index += 1) {
     const signedDistance = Math.sqrt(Number(workspace.outer[index])) - Math.sqrt(Number(workspace.inner[index]));
     alpha[index] = Math.round(255 - 255 * (signedDistance / radius + cutoff));

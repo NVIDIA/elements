@@ -1,11 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useStyles } from '@nvidia-elements/foundations/internal/styles';
+import { createSceneHostStyles } from '../internal/dom/host-styles.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { MARKER } from '../internal/records/layouts/built-ins.js';
-import { CubeBuffer, type Cube, type CubeInit, type CubeSource } from '../internal/layers/markers/semantic-buffer.js';
-import styles from '../internal/dom/host.css?inline';
+import { CubeBuffer, type CubeInit, type CubeSource } from '../internal/layers/markers/semantic-buffer.js';
 
 /**
  * @element nve-scene-cubes
@@ -16,9 +14,7 @@ import styles from '../internal/dom/host.css?inline';
  * @stable false
  */
 export class SceneCubes extends MarkerLayerElement<CubeSource, CubeInit> {
-  static styles = useStyles([styles]);
-
-  static readonly layout = MARKER;
+  static styles = createSceneHostStyles();
 
   static readonly metadata = {
     tag: 'nve-scene-cubes',
@@ -31,4 +27,4 @@ export class SceneCubes extends MarkerLayerElement<CubeSource, CubeInit> {
 }
 
 export { CubeBuffer };
-export type { Cube, CubeInit, CubeSource };
+export type { Cube, CubeInit, CubeSource } from '../internal/layers/markers/semantic-buffer.js';

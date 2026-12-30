@@ -18,34 +18,33 @@ interface ParentEvaluationOptions<Node, Value> {
  * Results retain their identity; create a new evaluation after input changes.
  */
 export class ParentEvaluation<Node extends object | string | number | bigint | boolean | symbol, Value> {
-  readonly #getParent: ParentEvaluationOptions<Node, Value>['getParent'];
-  readonly #rootValue: Value;
-  readonly #invalidValue: Value;
-  readonly #reduce: ParentEvaluationOptions<Node, Value>['reduce'];
+  readonly #options: ParentEvaluationOptions<Node, Value>;
   readonly #values = new Map<Node, Value>();
 
   constructor(options: ParentEvaluationOptions<Node, Value>) {
-    this.#getParent = options.getParent;
-    this.#rootValue = options.rootValue;
-    this.#invalidValue = options.invalidValue;
-    this.#reduce = options.reduce;
+    this.#options = { ...options };
   }
 
   get(node: Node): Value {
-    const path: Node[] = [];
-    let current: Node | null | undefined = node;
+    const { getParent, reduce, invalidValue, rootValue } = this.#options;
+    if (this.#values.has(node)) return readCached(this.#values, node);
+    let current = getParent(node);
+    const path = [node];
     while (current !== null && current !== undefined && !this.#values.has(current)) {
       path.push(current);
-      current = this.#getParent(current);
+      current = getParent(current);
     }
-    let value =
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Traversal only stops at a concrete node when its value is cached.
-      current === null ? this.#invalidValue : current === undefined ? this.#rootValue : this.#values.get(current)!;
+    let value = current === null ? invalidValue : current === undefined ? rootValue : readCached(this.#values, current);
     for (let index = path.length - 1; index >= 0; index -= 1) {
       const ancestor = readInBounds(path, index);
-      value = this.#reduce(ancestor, value);
+      value = reduce(ancestor, value);
       this.#values.set(ancestor, value);
     }
     return value;
   }
+}
+
+function readCached<Node, Value>(values: Map<Node, Value>, node: Node): Value {
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- The caller checked map membership, including cached undefined values.
+  return values.get(node)!;
 }

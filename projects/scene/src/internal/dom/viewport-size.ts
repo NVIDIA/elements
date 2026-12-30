@@ -7,16 +7,12 @@ export function getDevicePixelSize(
     height: entry.contentRect.height * devicePixelRatio
   };
   const devicePixels = entry.devicePixelContentBoxSize?.[0];
-  return devicePixels && sizesApproximatelyEqual(devicePixels, fallback)
-    ? { width: devicePixels.inlineSize, height: devicePixels.blockSize }
-    : fallback;
-}
-
-function sizesApproximatelyEqual(
-  devicePixels: ResizeObserverSize,
-  fallback: { width: number; height: number }
-): boolean {
-  return (
-    Math.abs(devicePixels.inlineSize - fallback.width) <= 1 && Math.abs(devicePixels.blockSize - fallback.height) <= 1
-  );
+  if (
+    devicePixels &&
+    Math.abs(devicePixels.inlineSize - fallback.width) <= 1 &&
+    Math.abs(devicePixels.blockSize - fallback.height) <= 1
+  ) {
+    return { width: devicePixels.inlineSize, height: devicePixels.blockSize };
+  }
+  return fallback;
 }

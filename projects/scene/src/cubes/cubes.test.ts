@@ -13,7 +13,7 @@ import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
 import './define.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
-import { takeMarkerLayerRenderData, takeMarkerLayerFeatureIdSnapshot } from '../internal/layers/markers/layer-state.js';
+import { markerLayers } from '../internal/layers/markers/layer-state.js';
 import { SphereBuffer } from '../internal/layers/markers/semantic-buffer.js';
 import { CubeBuffer, SceneCubes } from './cubes.js';
 
@@ -133,8 +133,8 @@ describe(SceneCubes.metadata.tag, () => {
     const records = new CubeBuffer({ records: [{}, {}, {}, {}, {}, {}] });
     layer.source = records;
     other.source = records;
-    takeMarkerLayerRenderData(layer);
-    takeMarkerLayerRenderData(other);
+    markerLayers.take(layer);
+    markerLayers.take(other);
     const notify = vi.fn();
     const unobserve = registerSceneRenderNotifications(scene, notify);
 
@@ -150,8 +150,8 @@ describe(SceneCubes.metadata.tag, () => {
     });
     unobserve();
 
-    const changed = takeMarkerLayerRenderData(layer);
-    const retained = takeMarkerLayerRenderData(other);
+    const changed = markerLayers.take(layer);
+    const retained = markerLayers.take(other);
     expect(notify).toHaveBeenCalledExactlyOnceWith(layer, 'render');
     expect(changed.uploadRanges).toEqual([
       { offset: 0, size: 3 * MARKER.stride },
@@ -168,22 +168,22 @@ describe(SceneCubes.metadata.tag, () => {
     await elementIsStable(layer);
     const records = new CubeBuffer({ records: [{}, {}, {}, { featureId: 31 }] });
     layer.source = records;
-    takeMarkerLayerRenderData(layer);
+    markerLayers.take(layer);
 
     layer.publish({ ranges: [], activeCount: 2 });
-    expect(takeMarkerLayerRenderData(layer)).toMatchObject({ count: 2, uploadRanges: [] });
+    expect(markerLayers.take(layer)).toMatchObject({ count: 2, uploadRanges: [] });
     for (const index of [0, 1, 2, 3]) records.at(index).position.x = index + 10;
     records.at(3).featureId = 42;
     layer.publish({ ranges: [{ start: 0, count: 1 }] });
 
-    const regrown = takeMarkerLayerRenderData(layer);
+    const regrown = markerLayers.take(layer);
     expect(regrown.count).toBe(4);
     expect(regrown.uploadRanges).toEqual([
       { offset: 0, size: MARKER.stride },
       { offset: 2 * MARKER.stride, size: 2 * MARKER.stride }
     ]);
     expect(readPositions(regrown)).toEqual([10, 0, 12, 13]);
-    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 4), 3)).toBe(42);
+    expect(resolveSceneFeatureId(markerLayers.takeFeatureIds(layer, 4), 3)).toBe(42);
   });
 
   it('rejects malformed batches before changing a published snapshot', async () => {
@@ -192,7 +192,7 @@ describe(SceneCubes.metadata.tag, () => {
     await elementIsStable(layer);
     const records = new CubeBuffer({ records: [{}, {}, {}, {}] });
     layer.source = records;
-    const initial = takeMarkerLayerRenderData(layer);
+    const initial = markerLayers.take(layer);
     records.at(0).position.x = 10;
 
     for (const ranges of [undefined, null, {}, [{ start: 0 }], [{ start: '1', count: 1 }], [null]]) {
@@ -213,7 +213,7 @@ describe(SceneCubes.metadata.tag, () => {
       expect(() => layer.publish({ ranges: [{ start: 0, count: 1 }, invalid], activeCount: 1 })).toThrow(RangeError);
     }
     expect(() => layer.publish({ ranges: [], activeCount: 5 })).toThrow(RangeError);
-    const current = takeMarkerLayerRenderData(layer);
+    const current = markerLayers.take(layer);
     expect(current).toMatchObject({ count: 4, ready: true, uploadRanges: [], version: initial.version });
     expect(readPositions(current)).toEqual([0, 0, 0, 0]);
   });
@@ -225,7 +225,7 @@ describe(SceneCubes.metadata.tag, () => {
     await elementIsStable(layer);
     const records = new CubeBuffer({ records: [{}, {}, { featureId: 3 }] });
     layer.source = records;
-    takeMarkerLayerRenderData(layer);
+    markerLayers.take(layer);
     records.at(0).position.x = 10;
     records.at(2).featureId = 33;
     records.mutableBytes.fill(0, 2 * MARKER.stride + 12, 2 * MARKER.stride + 28);
@@ -236,26 +236,26 @@ describe(SceneCubes.metadata.tag, () => {
         { start: 2, count: 1 }
       ]
     });
-    const failed = takeMarkerLayerRenderData(layer);
+    const failed = markerLayers.take(layer);
     expect(failed).toMatchObject({ count: 0, ready: false, uploadRanges: [] });
     expect(readPositions(failed)).toEqual([0, 0, 0]);
-    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 3), 2)).toBe(3);
+    expect(resolveSceneFeatureId(markerLayers.takeFeatureIds(layer, 3), 2)).toBe(3);
     expect(error).toHaveBeenCalledOnce();
 
     records.at(2).orientation.set(0, 0, 0, 1);
     layer.publish({ ranges: [{ start: 2, count: 1 }] });
-    const recovered = takeMarkerLayerRenderData(layer);
+    const recovered = markerLayers.take(layer);
     expect(recovered).toMatchObject({
       count: 3,
       ready: true,
       uploadRanges: [{ offset: 2 * MARKER.stride, size: MARKER.stride }]
     });
     expect(readPositions(recovered)).toEqual([0, 0, 0]);
-    expect(resolveSceneFeatureId(takeMarkerLayerFeatureIdSnapshot(layer, 3), 2)).toBe(33);
+    expect(resolveSceneFeatureId(markerLayers.takeFeatureIds(layer, 3), 2)).toBe(33);
   });
 });
 
-function readPositions(snapshot: ReturnType<typeof takeMarkerLayerRenderData>): number[] {
+function readPositions(snapshot: ReturnType<typeof markerLayers.take>): number[] {
   const bytes = required(snapshot.bytes, 'Expected a marker snapshot.');
   return Array.from({ length: bytes.length / MARKER.stride }, (_, index) => readMarker(bytes, index).position[0]);
 }

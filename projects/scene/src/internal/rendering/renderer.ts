@@ -26,6 +26,18 @@ import {
 import type { OitResources, RenderTargets } from './render-targets.js';
 
 export type { SceneRenderItem } from './render-items.js';
+interface RenderContext {
+  readonly canvas: HTMLCanvasElement;
+  readonly context: gpu.SceneGPUCanvasContext;
+  readonly device: gpu.SceneGPUDevice;
+  readonly format: string;
+}
+
+interface RenderingSubsystems {
+  readonly geometry: GeometryRenderer;
+  readonly targets: RenderTargets;
+}
+
 interface PreparedFrame {
   readonly colorView: gpu.SceneGPUTextureView;
   readonly depthView: gpu.SceneGPUTextureView | null;
@@ -46,25 +58,21 @@ interface SubmittedProjectionSnapshot {
 }
 
 export class SceneRenderer {
-  #canvas?: HTMLCanvasElement;
   #clearColor: LinearColor = { r: 0, g: 0, b: 0, a: 0 };
   #clearColorSource?: string;
-  #context?: gpu.SceneGPUCanvasContext;
-  #device?: gpu.SceneGPUDevice;
+  #renderContext?: RenderContext;
   #frameGeneration = 0;
   #frameItems: readonly SceneRenderItem[] = [];
   #interactiveFrameItems: SceneRenderItem[] = [];
   #frameProjection?: Matrix4;
-  #hasSubmittedFrame = false;
-  #initialFrameItems?: readonly SceneRenderItem[];
-  #geometry?: GeometryRenderer;
+  /** Retains the first frame's geometry until submission. Null marks a completed first frame. */
+  #initialFrameItems?: readonly SceneRenderItem[] | null;
+  #rendering?: RenderingSubsystems;
   #picking?: PickRenderer;
   readonly #pickingLoad = new DeferredModuleLoad<PickRenderer>();
-  #renderFormat?: string;
   readonly #renderingLoad = new DeferredModuleLoad();
   #renderingFailure?: unknown;
   #submittedProjection?: SubmittedProjectionSnapshot;
-  #targets?: RenderTargets;
   readonly #onRenderingFailure: (error: unknown) => void;
   readonly #requestRender: () => void;
 
@@ -77,12 +85,12 @@ export class SceneRenderer {
   }
 
   get active(): boolean {
-    return this.#context !== undefined && this.#device !== undefined;
+    return this.#renderContext !== undefined;
   }
 
   getSubmittedProjection(): (SubmittedProjectionSnapshot & { readonly rect: DOMRect }) | null {
     const snapshot = this.#submittedProjection;
-    const canvas = this.#canvas;
+    const canvas = this.#renderContext?.canvas;
     if (!snapshot || !canvas || snapshot.canvas !== canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (
@@ -100,14 +108,14 @@ export class SceneRenderer {
     if (!hasPickTargets(items)) return null;
     const [, picking] = await Promise.all([this.#loadRenderingSubsystems(), this.#loadPicking()]);
     if (!picking) return null;
-    picking.updateFrame({ frameGeneration: this.#frameGeneration, items, projection: this.#frameProjection, scope });
+    picking.updateFrame({ frameGeneration: this.#frameGeneration, items, projection: this.#frameProjection });
     return picking.pick(request);
   }
 
   initialize(canvas: HTMLCanvasElement, lease: SharedDeviceLease): void {
     const context = scenePlatform.getCanvasContext(canvas);
     if (!context) throw new DOMException('A WebGPU canvas context is unavailable.', 'NotSupportedError');
-    if (this.#device) this.#disconnectSubsystems();
+    if (this.#renderContext) this.#disconnectSubsystems();
     const renderFormat = getSrgbCanvasViewFormat(lease.format);
     context.configure({
       device: lease.device,
@@ -116,23 +124,17 @@ export class SceneRenderer {
       colorSpace: 'srgb',
       viewFormats: [renderFormat]
     });
-    this.#canvas = canvas;
-    this.#context = context;
-    this.#device = lease.device;
-    this.#renderFormat = renderFormat;
+    this.#renderContext = { canvas, context, device: lease.device, format: renderFormat };
   }
 
   disconnect(): void {
-    this.#context?.unconfigure();
+    this.#renderContext?.context.unconfigure();
     this.#disconnectSubsystems();
-    this.#canvas = undefined;
-    this.#context = undefined;
-    this.#device = undefined;
-    this.#renderFormat = undefined;
+    this.#renderContext = undefined;
   }
 
   resize(width: number, height: number): boolean {
-    const canvas = this.#canvas;
+    const canvas = this.#renderContext?.canvas;
     if (!canvas) return false;
     const pixelWidth = normalizeCanvasDimension(width);
     const pixelHeight = normalizeCanvasDimension(height);
@@ -140,7 +142,7 @@ export class SceneRenderer {
     canvas.width = pixelWidth;
     canvas.height = pixelHeight;
     this.#picking?.invalidateSize();
-    this.#targets?.invalidateSize();
+    this.#rendering?.targets.invalidateSize();
     return true;
   }
 
@@ -161,21 +163,21 @@ export class SceneRenderer {
     this.#encodeOpaquePass(frame);
     if (frame.oit) this.#encodeTransparentPass(frame, frame.oit);
     frame.device.queue.submit([frame.encoder.finish()]);
-    this.#hasSubmittedFrame = true;
-    this.#initialFrameItems = undefined;
+    this.#initialFrameItems = null;
     this.#captureSubmittedProjection(frameTransforms);
     return true;
   }
 
   /** Deferred pipelines and geometry request another render when their current generation is ready. */
   submittedWork(): Promise<void> | undefined {
-    if (!this.#hasSubmittedFrame) return undefined;
-    if (this.#frameItems.some(itemRequiresGeometry) && !this.#geometry?.readyFor(this.#frameItems)) return undefined;
+    if (this.#initialFrameItems !== null) return undefined;
+    if (this.#frameItems.some(itemRequiresGeometry) && !this.#rendering?.geometry.readyFor(this.#frameItems))
+      return undefined;
     return this.#waitForQueue();
   }
 
   async #waitForQueue(): Promise<void> {
-    const queue = this.#device?.queue;
+    const queue = this.#renderContext?.device.queue;
     if (!queue?.onSubmittedWorkDone)
       throw new DOMException('WebGPU queue completion is unavailable.', 'NotSupportedError');
     return queue.onSubmittedWorkDone();
@@ -205,52 +207,48 @@ export class SceneRenderer {
   }
 
   #prepareFrame(items: readonly SceneRenderItem[], viewProjection: Matrix4 | undefined): PreparedFrame | undefined {
-    const context = this.#context;
-    const device = this.#device;
-    if (!context || !device) return undefined;
-    this.#initialFrameItems ??= items;
-    const projection = this.#prepareGeometry(items, viewProjection);
-    if (this.#isInitialGeometryPending(items, projection)) return undefined;
+    if (!this.#renderContext) return undefined;
+    const { context, device, format } = this.#renderContext;
+    if (this.#initialFrameItems === undefined) this.#initialFrameItems = items;
+    this.#prepareGeometry(items, viewProjection);
+    if (this.#isInitialGeometryPending(items)) return undefined;
     const encoder = device.createCommandEncoder();
-    this.#geometry?.encodeCompaction(encoder, items);
-    const colorView = context.getCurrentTexture().createView({ format: this.#renderFormat });
-    const { depthView, oit } = this.#prepareTargets(items);
-    return { colorView, depthView, device, encoder, items, oit };
+    this.#rendering?.geometry.encodeCompaction(encoder, items);
+    const targets = this.#rendering?.targets;
+    return {
+      colorView: context.getCurrentTexture().createView({ format }),
+      depthView: targets?.getDepthView() ?? null,
+      device,
+      encoder,
+      items,
+      oit: targets && items.some(isTransparentItem) ? targets.getOitResources() : undefined
+    };
   }
 
-  #isInitialGeometryPending(items: readonly SceneRenderItem[], projection: Matrix4 | undefined): boolean {
-    const initialItems = this.#initialFrameItems ?? items;
+  #isInitialGeometryPending(items: readonly SceneRenderItem[]): boolean {
+    const initialItems = this.#initialFrameItems;
     return (
-      !this.#hasSubmittedFrame &&
-      initialItems.some(itemRequiresGeometry) &&
-      (!this.#geometry?.readyFor(initialItems, items) || !this.#targets || !projection)
+      initialItems?.some(itemRequiresGeometry) === true &&
+      (!this.#rendering?.geometry.readyFor(initialItems, items) || !this.#frameProjection)
     );
   }
 
-  #prepareGeometry(items: readonly SceneRenderItem[], viewProjection: Matrix4 | undefined): Matrix4 | undefined {
+  #prepareGeometry(items: readonly SceneRenderItem[], viewProjection: Matrix4 | undefined): void {
     this.#setFrameItems(items);
     this.#frameProjection = viewProjection;
     if (items.length > 0) void this.#loadRenderingSubsystems();
-    const projection = this.#geometry?.prepare(items, viewProjection) ?? viewProjection;
-    this.#frameProjection = projection;
+    this.#frameProjection = this.#rendering?.geometry.prepare(items, viewProjection) ?? viewProjection;
     this.#updatePicking();
-    return projection;
-  }
-
-  #prepareTargets(items: readonly SceneRenderItem[]): Pick<PreparedFrame, 'depthView' | 'oit'> {
-    const depthView = this.#targets?.getDepthView() ?? null;
-    const oit = items.some(isTransparentItem) ? this.#targets?.getOitResources() : undefined;
-    return { depthView, oit };
   }
 
   #captureSubmittedProjection(frameTransforms?: WeakMap<HTMLElement, PreciseMat4>): void {
-    const canvas = this.#canvas;
+    const canvas = this.#renderContext?.canvas;
     const projection = this.#frameProjection;
     if (!canvas || !projection || canvas.width <= 0 || canvas.height <= 0) {
       this.#submittedProjection = undefined;
       return;
     }
-    const rect = this.#geometry?.getPreparedCssViewport() ?? canvas.getBoundingClientRect();
+    const rect = this.#rendering?.geometry.getPreparedCssViewport() ?? canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
       this.#submittedProjection = undefined;
       return;
@@ -273,15 +271,16 @@ export class SceneRenderer {
         createDepthAttachment(options.depthView, 'clear')
       )
     );
-    this.#geometry?.drawItems(pass, options.items, false);
+    this.#rendering?.geometry.drawItems(pass, options.items, false);
     pass.end();
   }
 
   #encodeTransparentPass(options: PreparedFrame, oit: OitResources): void {
-    const targets = this.#targets;
-    if (!targets) return;
+    const rendering = this.#rendering;
+    if (!rendering) return;
+    const { geometry, targets } = rendering;
     const transparentPass = options.encoder.beginRenderPass(targets.createOitPassDescriptor(oit, options.depthView));
-    this.#geometry?.drawItems(transparentPass, options.items, true);
+    geometry.drawItems(transparentPass, options.items, true);
     transparentPass.end();
     const compositePass = options.encoder.beginRenderPass(
       targets.createCompositePassDescriptor({
@@ -295,17 +294,14 @@ export class SceneRenderer {
 
   #loadPicking(): Promise<PickRenderer | undefined> {
     if (this.#picking) return Promise.resolve(this.#picking);
-    if (this.#pickingLoad.pending) return this.#pickingLoad.pending;
-    const resources = this.#getResourceContext();
+    const resources = this.#renderContext;
     if (!resources) return Promise.resolve(undefined);
     return this.#pickingLoad.start(
       () => import('./picking/renderer.js'),
       ({ PickRenderer }) => {
         const picking = new PickRenderer({
-          draw: {
-            drawPickItems: (pass, items, pipelines) => this.#geometry?.drawPickItems(pass, items, pipelines)
-          },
-          getDepthView: () => this.#targets?.getDepthView() ?? null
+          drawPickItems: (pass, items, pipelines) => this.#rendering?.geometry.drawPickItems(pass, items, pipelines),
+          getDepthView: () => this.#rendering?.targets.getDepthView() ?? null
         });
         const { canvas, device } = resources;
         picking.initialize(canvas, supportsSceneGeometryRendering(device) ? device : undefined);
@@ -318,9 +314,8 @@ export class SceneRenderer {
   }
 
   #loadRenderingSubsystems(): Promise<void> {
-    if (this.#geometry && this.#targets) return Promise.resolve();
-    if (this.#renderingLoad.pending) return this.#renderingLoad.pending;
-    const resources = this.#getResourceContext();
+    if (this.#rendering) return Promise.resolve();
+    const resources = this.#renderContext;
     if (!resources) return Promise.resolve();
     return this.#renderingLoad.start(
       () => Promise.all([import('./geometry-renderer.js'), import('./render-targets.js')]),
@@ -333,8 +328,7 @@ export class SceneRenderer {
         if ((this.#initialFrameItems ?? this.#frameItems).some(itemRequiresGeometry) && !geometry.active) {
           throw new DOMException('Scene geometry rendering is unavailable.', 'NotSupportedError');
         }
-        this.#geometry = geometry;
-        this.#targets = targets;
+        this.#rendering = { geometry, targets };
         this.#frameProjection = geometry.prepare(this.#frameItems, this.#frameProjection);
         geometry.readyFor(this.#initialFrameItems ?? this.#frameItems, this.#frameItems);
         this.#updatePicking();
@@ -344,28 +338,14 @@ export class SceneRenderer {
     );
   }
 
-  #getResourceContext():
-    | {
-        readonly canvas: HTMLCanvasElement;
-        readonly device: gpu.SceneGPUDevice;
-        readonly format: string;
-      }
-    | undefined {
-    const canvas = this.#canvas;
-    const device = this.#device;
-    const format = this.#renderFormat;
-    return canvas && device && format ? { canvas, device, format } : undefined;
-  }
-
   #disconnectSubsystems(): void {
     this.#pickingLoad.reset();
     this.#renderingLoad.reset();
     this.#picking?.disconnect();
     this.#picking = undefined;
-    this.#geometry?.disconnect();
-    this.#geometry = undefined;
-    this.#targets?.disconnect();
-    this.#targets = undefined;
+    this.#rendering?.geometry.disconnect();
+    this.#rendering?.targets.disconnect();
+    this.#rendering = undefined;
     this.#resetFrameState();
     this.#renderingFailure = undefined;
   }
@@ -375,7 +355,6 @@ export class SceneRenderer {
     this.#frameItems = [];
     this.#interactiveFrameItems = [];
     this.#frameProjection = undefined;
-    this.#hasSubmittedFrame = false;
     this.#initialFrameItems = undefined;
     this.#submittedProjection = undefined;
   }

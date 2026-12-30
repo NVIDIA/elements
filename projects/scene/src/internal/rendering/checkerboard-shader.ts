@@ -3,7 +3,7 @@
 
 import { SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
 import { LINE_WGSL } from '../records/layouts/wgsl.js';
-import { OIT_WGSL } from './transparency.js';
+import { createAlphaFragments, OIT_WGSL } from './transparency.js';
 
 /** Evaluates a filtered checkerboard on a finite quad using two packed corner records. */
 export const CHECKERBOARD_SHADER = /* wgsl */ `
@@ -51,14 +51,5 @@ fn checkerColor(input: Output) -> vec4f {
   let coverage = clamp(0.5 + 0.5 * average.x * average.y, 0.0, 1.0);
   return mix(input.alternateColor, input.color, coverage);
 }
-@fragment fn fragmentMain(input: Output) -> @location(0) vec4f {
-  let value = checkerColor(input);
-  if (!nve_alpha_is_opaque(value.a)) { discard; }
-  return value;
-}
-@fragment fn fragmentOit(input: Output) -> NveOitOutput {
-  let value = checkerColor(input);
-  if (value.a <= 0.0 || nve_alpha_is_opaque(value.a)) { discard; }
-  return nve_oit(value, input.position.z);
-}
+${createAlphaFragments({ setup: 'let value = checkerColor(input);' })}
 `;

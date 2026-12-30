@@ -6,35 +6,23 @@ import { describe, expect, it } from 'vitest';
 import { required } from '@internals/testing';
 import { requiredAt } from '../../../../test/values.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
-import { registerMarkerLayer } from '../markers/layer-state.js';
-import {
-  publishMeshGeometry,
-  registerMeshLayer,
-  replaceMeshGeometry,
-  setMeshGeometryProperty,
-  takeMeshLayerRenderData
-} from './layer-state.js';
-import {
-  prepareFlatGeometryUpdate,
-  prepareMeshGeometry,
-  processMeshGeometry,
-  updateFlatGeometry,
-  type ProcessedMeshGeometry
-} from './processing.js';
+import { markerLayers } from '../markers/layer-state.js';
+import { meshLayers } from './layer-state.js';
+import { prepareMeshGeometry, processMeshGeometry, type ProcessedMeshGeometry } from './processing.js';
 import type { MeshRenderData } from './render-data.js';
 
 function fixture() {
   const layer = document.createElement('div');
-  registerMarkerLayer(layer, 'cube');
-  registerMeshLayer(layer);
+  markerLayers.register(layer, 'cube');
+  meshLayers.register(layer);
   const source = {
     positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 2, 1, 0, 2, 2, 0, 8, 8, 8]),
     indices: new Uint32Array([0, 1, 2, 2, 1, 3, 3, 4, 5, 5, 5, 5]),
     uvs: new Float32Array(14),
     colors: new Float32Array(28).fill(1)
   };
-  replaceMeshGeometry(layer, source);
-  const data = takeMeshLayerRenderData(layer);
+  meshLayers.replaceGeometry(layer, source);
+  const data = meshLayers.take(layer);
   return { layer, source, data, processed: required(processMeshGeometry(data), 'Expected process mesh geometry.') };
 }
 
@@ -49,16 +37,13 @@ describe('indexed flat mesh updates', () => {
   it('rebuilds adjacency after same-size topology edits and maps subsequent updates through the new corners', () => {
     const { layer, source, processed } = fixture();
     source.indices[1] = 4;
-    publishMeshGeometry(layer, { attribute: 'indices', source: source.indices });
-    const replacement = required(
-      processMeshGeometry(takeMeshLayerRenderData(layer)),
-      'Expected process mesh geometry.'
-    );
+    meshLayers.publishGeometry(layer, { attribute: 'indices', source: source.indices });
+    const replacement = required(processMeshGeometry(meshLayers.take(layer)), 'Expected process mesh geometry.');
     expect(replacement.indexedFlat?.adjacency).not.toBe(processed.indexedFlat?.adjacency);
     source.positions[14] = 2;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 4, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, replacement), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 4, count: 1 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, replacement), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.geometryUploadRanges).toEqual([
       { attribute: 'positions', offset: 12, size: 12 },
@@ -73,9 +58,9 @@ describe('indexed flat mesh updates', () => {
     const positions = processed.positions.slice();
     const normals = processed.normals.slice();
     source.positions[5] = 2;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.indexedFlat?.adjacency).toBe(processed.indexedFlat?.adjacency);
     expect(result.geometryUploadRanges).toEqual([
@@ -93,20 +78,31 @@ describe('indexed flat mesh updates', () => {
   it('reuses normals and emits no writes for unused source vertices', () => {
     const { layer, source, processed } = fixture();
     source.positions[18] = 4;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 6, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 6, count: 1 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.geometryUploadRanges).toEqual([]);
     expect(result.normals).toBe(processed.normals);
   });
 
+  it('skips expansion and drops old writes when taking an unchanged generation', () => {
+    const { layer, processed } = fixture();
+    const next = meshLayers.take(layer);
+    const result = required(processMeshGeometry(next, processed), 'Expected an unchanged mesh.');
+    for (const field of ['positions', 'normals', 'colors', 'uvs'] as const)
+      expect(result[field]).toBe(processed[field]);
+    expect(result.geometryUploadRanges).toEqual([]);
+    expect(result.indexedFlat?.source).toBe(next);
+    expect(result.indexedFlat?.adjacency).toBe(processed.indexedFlat?.adjacency);
+  });
+
   it('reuses every expanded array after a known empty publication', () => {
     const { layer, source, processed } = fixture();
     source.positions[0] = 100;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 0, count: 0 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 0, count: 0 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.geometryUploadRanges).toEqual([]);
     for (const attribute of ['positions', 'normals', 'uvs', 'colors'] as const) {
@@ -117,9 +113,9 @@ describe('indexed flat mesh updates', () => {
   it('updates repeated triangle corners and degenerate normals', () => {
     const { layer, source, processed } = fixture();
     source.positions[17] = 3;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 5, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 5, count: 1 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.geometryUploadRanges).toEqual([
       { attribute: 'positions', offset: 96, size: 48 },
@@ -131,10 +127,10 @@ describe('indexed flat mesh updates', () => {
     const { layer, source, processed } = fixture();
     source.colors[4] = 0.25;
     source.uvs[2] = 0.75;
-    publishMeshGeometry(layer, { attribute: 'colors', source: source.colors, start: 1, count: 1 });
-    publishMeshGeometry(layer, { attribute: 'uvs', source: source.uvs, start: 1, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'colors', source: source.colors, start: 1, count: 1 });
+    meshLayers.publishGeometry(layer, { attribute: 'uvs', source: source.uvs, start: 1, count: 1 });
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.positions).toBe(processed.positions);
     expect(result.normals).toBe(processed.normals);
@@ -148,9 +144,9 @@ describe('indexed flat mesh updates', () => {
 
   it('uploads complete default colors after removing supplied colors', () => {
     const { layer, processed } = fixture();
-    setMeshGeometryProperty(layer, 'colors', null);
-    const data = takeMeshLayerRenderData(layer);
-    const result = required(updateFlatGeometry(data, processed), 'Expected update flat geometry.');
+    meshLayers.setGeometryProperty(layer, 'colors', null);
+    const data = meshLayers.take(layer);
+    const result = required(processMeshGeometry(data, processed), 'Expected update flat geometry.');
     matchesFull(result, data);
     expect(result.geometryUploadRanges).toEqual([{ attribute: 'colors', offset: 0, size: 192 }]);
     expect(result.positions).toBe(processed.positions);
@@ -159,17 +155,17 @@ describe('indexed flat mesh updates', () => {
   it('retains multiple publications before consumption and falls back when an earlier range was lost', () => {
     const { layer, source, processed } = fixture();
     source.positions[2] = 1;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 0, count: 1 });
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 0, count: 1 });
     source.positions[5] = 2;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
-    const combined = takeMeshLayerRenderData(layer);
-    const patched = required(updateFlatGeometry(combined, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
+    const combined = meshLayers.take(layer);
+    const patched = required(processMeshGeometry(combined, processed), 'Expected update flat geometry.');
     matchesFull(patched, combined);
     expect(patched.geometryUploadRanges?.find(range => range.attribute === 'positions')?.size).toBe(24);
     source.positions[8] = 3;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 2, count: 1 });
-    const incomplete = takeMeshLayerRenderData(layer);
-    const rebuilt = required(updateFlatGeometry(incomplete, processed), 'Expected update flat geometry.');
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 2, count: 1 });
+    const incomplete = meshLayers.take(layer);
+    const rebuilt = required(processMeshGeometry(incomplete, processed), 'Expected update flat geometry.');
     matchesFull(rebuilt, incomplete);
     expect(rebuilt.geometryUploadRanges).toEqual([
       { attribute: 'positions', offset: 0, size: 144 },
@@ -186,9 +182,9 @@ describe('indexed flat mesh updates', () => {
       const start = (step * 5) % 7;
       const count = Math.min(7 - start, (step % 3) + 1);
       source[attribute].fill(step % 2 ? 0.25 : 0.75, start * width, (start + count) * width);
-      publishMeshGeometry(layer, { attribute, source: source[attribute], start, count });
-      const data = takeMeshLayerRenderData(layer);
-      const result = required(updateFlatGeometry(data, previous), 'Expected update flat geometry.');
+      meshLayers.publishGeometry(layer, { attribute, source: source[attribute], start, count });
+      const data = meshLayers.take(layer);
+      const result = required(processMeshGeometry(data, previous), 'Expected update flat geometry.');
       matchesFull(result, data);
       previous = result;
     }
@@ -197,13 +193,17 @@ describe('indexed flat mesh updates', () => {
   it('matches synchronous updates after yielding', async () => {
     const { layer, source, processed } = fixture();
     source.positions[5] = 2;
-    publishMeshGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
-    const data = takeMeshLayerRenderData(layer);
-    const prepared = await prepareFlatGeometryUpdate(data, processed, {
-      isCurrent: () => true,
-      yield: async () => undefined
-    });
-    expect(prepared).toEqual(updateFlatGeometry(data, processed));
+    meshLayers.publishGeometry(layer, { attribute: 'positions', source: source.positions, start: 1, count: 1 });
+    const data = meshLayers.take(layer);
+    const prepared = await prepareMeshGeometry(
+      data,
+      {
+        isCurrent: () => true,
+        yield: async () => undefined
+      },
+      processed
+    );
+    expect(prepared).toEqual(processMeshGeometry(data, processed));
   });
 
   it.each([2, 11, 15])(
@@ -225,10 +225,14 @@ describe('indexed flat mesh updates', () => {
       };
       let checks = 0;
       await expect(
-        prepareFlatGeometryUpdate(update, previous, {
-          isCurrent: () => ++checks < checkpoint,
-          yield: async () => undefined
-        })
+        prepareMeshGeometry(
+          update,
+          {
+            isCurrent: () => ++checks < checkpoint,
+            yield: async () => undefined
+          },
+          previous
+        )
       ).resolves.toBeUndefined();
       expect(previous.positions).toEqual(positions);
       expect(previous.normals).toEqual(normals);

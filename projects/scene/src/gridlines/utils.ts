@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
-import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
-import { writeLineVertex } from '../internal/records/layouts/codecs.js';
-import type { Vec3 } from '../internal/math/types.js';
 import type { RGBA } from '../internal/color/types.js';
+import { LineVertexBuffer } from '../internal/layers/lines/buffer.js';
+import { LINE_VERTEX } from '../internal/records/layouts/built-ins.js';
+import { writeLineVertex } from '../internal/records/layouts/codecs.js';
 
 /** Private allocation ceiling for one finite reference grid. */
 const MAX_GRID_VERTEX_BYTES = 4 * 1024 * 1024;
@@ -47,53 +46,29 @@ export function createGridVertices(options: {
   readonly width: number;
 }): LineVertexBuffer {
   const { spacing, count, color, width } = options;
-  const vertexCount = gridVertexCount(count);
-  const byteLength = vertexCount * LINE_VERTEX.stride;
   const extent = count * spacing;
   if (
     !Number.isFinite(spacing) ||
     spacing <= 0 ||
     !Number.isSafeInteger(count) ||
     count < 1 ||
-    byteLength > MAX_GRID_VERTEX_BYTES ||
-    !Number.isSafeInteger(byteLength) ||
+    count > MAX_GRID_COUNT ||
     !Number.isFinite(Math.fround(extent))
   ) {
     throw new RangeError('Grid geometry must be finite and fit the private allocation ceiling.');
   }
 
-  const buffer = new LineVertexBuffer({ capacity: vertexCount });
+  const buffer = new LineVertexBuffer({ capacity: gridVertexCount(count) });
   const vertices = buffer.mutableBytes;
-  writeGridAxis({ axis: 'x', color, count, extent, spacing, vertices, width });
-  writeGridAxis({ axis: 'y', color, count, extent, spacing, vertices, width });
-  return buffer.setCount(vertexCount);
-}
-
-function writeGridAxis(options: {
-  readonly axis: 'x' | 'y';
-  readonly color: RGBA;
-  readonly count: number;
-  readonly extent: number;
-  readonly spacing: number;
-  readonly vertices: Uint8Array;
-  readonly width: number;
-}): void {
-  const { axis, color, count, extent, spacing, vertices, width } = options;
-  const start = axis === 'x' ? 0 : 4 * count + 2;
-  for (let index = -count; index <= count; index += 1) {
+  // Write both halves together, keeping the X-parallel segments first.
+  for (let index = -count; index <= count; index++) {
     const offset = index * spacing;
-    const positions: [Vec3, Vec3] =
-      axis === 'x'
-        ? [
-            [-extent, offset, 0],
-            [extent, offset, 0]
-          ]
-        : [
-            [offset, -extent, 0],
-            [offset, extent, 0]
-          ];
-    const vertex = start + (index + count) * 2;
-    writeLineVertex(vertices, vertex, { color, position: positions[0], width });
-    writeLineVertex(vertices, vertex + 1, { color, position: positions[1], width });
+    const x = (index + count) * 2;
+    const y = x + buffer.capacity / 2;
+    writeLineVertex(vertices, x, { color, position: [-extent, offset, 0], width });
+    writeLineVertex(vertices, x + 1, { color, position: [extent, offset, 0], width });
+    writeLineVertex(vertices, y, { color, position: [offset, -extent, 0], width });
+    writeLineVertex(vertices, y + 1, { color, position: [offset, extent, 0], width });
   }
+  return buffer.setCount(buffer.capacity);
 }

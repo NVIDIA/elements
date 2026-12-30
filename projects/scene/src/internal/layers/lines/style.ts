@@ -3,6 +3,17 @@
 
 import type { Vec3 } from '../../math/types.js';
 
+export interface LineVertexStyle {
+  /** Frame-local ribbon normal. Ignored by pixel-width lines. */
+  readonly normal?: Readonly<Vec3>;
+  /** Full width of the outgoing segment. Set to zero to hide the segment. */
+  readonly width?: number;
+  /** Visible length in each dash period. */
+  readonly dash?: number;
+  /** Hidden length in each dash period. Zero renders a solid segment. */
+  readonly gap?: number;
+}
+
 export const DEFAULT_LINE_NORMAL: Vec3 = [0, 0, 1];
 export const DEFAULT_LINE_WIDTH = 0.1;
 

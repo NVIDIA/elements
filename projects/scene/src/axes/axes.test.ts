@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { readLineVertex } from '../../test/records.js';
-import { takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import './define.js';
 import { SceneAxes } from './axes.js';
 
@@ -22,7 +22,7 @@ describe(SceneAxes.metadata.tag, () => {
     await elementIsStable(axes);
 
     expect(customElements.get(SceneAxes.metadata.tag)).toBe(SceneAxes);
-    expect(takeStreamingLayerRenderData(axes)).toMatchObject({
+    expect(streamingLayers.take(axes)).toMatchObject({
       count: 6,
       kind: 'line',
       pickable: false,
@@ -44,7 +44,7 @@ describe(SceneAxes.metadata.tag, () => {
     await elementIsStable(axes);
     expect(axes.getAttribute('length')).toBe('2.5');
     expect(axes.getAttribute('width')).toBe('4');
-    expect(readLineVertex(required(takeStreamingLayerRenderData(axes).bytes, 'Expected bytes.'), 1).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(axes).bytes, 'Expected bytes.'), 1).position).toEqual([
       3, 0, 0
     ]);
 
@@ -54,7 +54,7 @@ describe(SceneAxes.metadata.tag, () => {
     expect(axes).toMatchObject({ length: 1, width: 2 });
     expect(axes.getAttribute('length')).toBe('not-a-number');
     expect(axes.getAttribute('width')).toBe('-1');
-    expect(readLineVertex(required(takeStreamingLayerRenderData(axes).bytes, 'Expected bytes.'), 1).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(axes).bytes, 'Expected bytes.'), 1).position).toEqual([
       1, 0, 0
     ]);
   });
@@ -67,17 +67,17 @@ describe(SceneAxes.metadata.tag, () => {
 
     expect(axes.direction).toBe('bidirectional');
     expect(axes.getAttribute('direction')).toBe('bidirectional');
-    expect(readLineVertex(required(takeStreamingLayerRenderData(axes).bytes, 'Expected bytes.'), 0).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(axes).bytes, 'Expected bytes.'), 0).position).toEqual([
       -2, 0, 0
     ]);
-    expect(readLineVertex(required(takeStreamingLayerRenderData(axes).bytes, 'Expected bytes.'), 5).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(axes).bytes, 'Expected bytes.'), 5).position).toEqual([
       0, 0, 2
     ]);
 
     axes.direction = 'positive';
     await elementIsStable(axes);
     expect(axes.getAttribute('direction')).toBe('bidirectional');
-    expect(readLineVertex(required(takeStreamingLayerRenderData(axes).bytes, 'Expected bytes.'), 0).position).toEqual([
+    expect(readLineVertex(required(streamingLayers.take(axes).bytes, 'Expected bytes.'), 0).position).toEqual([
       0, 0, 0
     ]);
 
@@ -112,7 +112,7 @@ describe(SceneAxes.metadata.tag, () => {
     axes.append(child);
     await elementIsStable(axes);
     expect(child.assignedSlot).toBeNull();
-    expect(takeStreamingLayerRenderData(axes)).toMatchObject({ count: 6, ready: true });
+    expect(streamingLayers.take(axes)).toMatchObject({ count: 6, ready: true });
   });
 
   it('is hidden by the standard hidden state', async () => {

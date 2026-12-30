@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { FEATURE_ID_MAP_INVALID } from '../diagnostics/errors.js';
-import { diagnosticReporterService } from '../diagnostics/reporter.service.js';
+import { reportWarning } from '../diagnostics/reporter.service.js';
 import { BitArray } from '../structures/bit-array.js';
 import { Registration } from '../structures/registration.js';
 
@@ -30,26 +29,21 @@ export type SceneFeatureIds = number | Uint32Array | SceneFeatureIdMap;
 export type SceneFeatureIdSnapshot =
   | { readonly kind: 'scalar'; readonly value: number }
   | { readonly kind: 'direct'; readonly values: Uint32Array; readonly validity?: BitArray }
-  | {
-      readonly kind: 'map';
-      readonly values: Uint32Array;
-      readonly offset: number;
-      readonly stride: number;
-      readonly repeat: number;
-      readonly validity?: BitArray;
-    };
+  | (Required<Omit<SceneFeatureIdMap, 'validity'>> & { readonly kind: 'map'; readonly validity?: BitArray });
 
-type MutableSceneFeatureIdSnapshot = Extract<SceneFeatureIdSnapshot, { kind: 'direct' }> & {
+interface EditableFeatureIds {
+  readonly kind: 'editable';
+  readonly values: Uint32Array;
   readonly validity: BitArray;
-};
+}
+
+type WorkingFeatureIds = SceneFeatureIdSnapshot | EditableFeatureIds;
 
 interface FeatureIdSourceState {
   readonly capacity: number;
-  mutableSnapshot?: MutableSceneFeatureIdSnapshot;
+  dirty: boolean;
   publishedSnapshot?: SceneFeatureIdSnapshot;
-  publishedVersion: number;
-  version: number;
-  workingSnapshot?: SceneFeatureIdSnapshot;
+  workingSnapshot?: WorkingFeatureIds;
 }
 
 const states = new Registration<object, FeatureIdSourceState>('Object is not a registered feature ID source.');
@@ -59,7 +53,7 @@ export function registerSceneFeatureIdSource(source: object, capacity: number): 
   if (!Number.isSafeInteger(capacity) || capacity < 0) {
     throw new RangeError('Feature ID source capacity must be a nonnegative safe integer.');
   }
-  states.set(source, { capacity, publishedVersion: -1, version: 0 });
+  states.set(source, { capacity, dirty: false });
 }
 
 /** Returns a producer-safe copy of the source's current unpublished identity mapping. */
@@ -72,8 +66,7 @@ export function getSceneFeatureIds(source: object): SceneFeatureIds | null {
 export function setSceneFeatureIds(source: object, featureIds: SceneFeatureIds | null): void {
   const state = states.require(source);
   state.workingSnapshot = featureIds === null ? undefined : captureFeatureIds(featureIds);
-  state.mutableSnapshot = undefined;
-  state.version += 1;
+  state.dirty = true;
 }
 
 /** Returns one current record identity without publishing it. */
@@ -87,24 +80,25 @@ export function getSceneFeatureId(source: object, index: number): number | undef
 export function setSceneFeatureId(source: object, index: number, featureId: number | undefined): void {
   const state = states.require(source);
   assertFeatureIndex(index, state.capacity);
-  if (featureId !== undefined) assertSceneFeatureId(featureId, 'Feature ID');
-  const previous = resolveSceneFeatureId(state.workingSnapshot, index);
-  if (previous === featureId) return;
-  const { validity, values } = materializeDenseState(state);
+  if (featureId !== undefined) assertSceneFeatureId(featureId);
+  const snapshot = state.workingSnapshot;
+  if (resolveSceneFeatureId(snapshot, index) === featureId) return;
+  const { validity, values } = snapshot?.kind === 'editable' ? snapshot : materializeDenseState(state);
   if (featureId !== undefined) values[index] = featureId;
   validity.set(index, featureId !== undefined);
-  state.version += 1;
+  state.dirty = true;
 }
 
 /** Publishes one immutable identity generation for all consumers of a source. */
 export function publishSceneFeatureIds(source: object): void {
   const state = states.require(source);
-  if (state.publishedVersion === state.version) return;
-  const mutable = state.mutableSnapshot;
-  state.publishedSnapshot = mutable
-    ? Object.freeze({ kind: 'direct', values: new Uint32Array(mutable.values), validity: mutable.validity.clone() })
-    : state.workingSnapshot;
-  state.publishedVersion = state.version;
+  if (!state.dirty) return;
+  const snapshot = state.workingSnapshot;
+  state.publishedSnapshot =
+    snapshot?.kind === 'editable'
+      ? Object.freeze({ kind: 'direct', values: new Uint32Array(snapshot.values), validity: snapshot.validity.clone() })
+      : snapshot;
+  state.dirty = false;
 }
 
 /** Reads the published mapping into a render frame and updates coverage diagnostics. */
@@ -120,23 +114,20 @@ export function takeSceneFeatureIdSnapshot(
 
 /** Resolves one logical target without expanding compressed mappings or allocating lookup objects. */
 export function resolveSceneFeatureId(
-  snapshot: SceneFeatureIdSnapshot | undefined,
+  snapshot: WorkingFeatureIds | undefined,
   targetIndex: number
 ): number | undefined {
   if (!snapshot || !Number.isInteger(targetIndex) || targetIndex < 0) return undefined;
   if (snapshot.kind === 'scalar') return snapshot.value;
-  const valueIndex =
-    snapshot.kind === 'direct'
-      ? targetIndex
-      : snapshot.offset + Math.floor(targetIndex / snapshot.repeat) * snapshot.stride;
+  const valueIndex = snapshot.kind === 'map' ? mappedValueIndex(snapshot, targetIndex) : targetIndex;
   if (valueIndex >= snapshot.values.length || (snapshot.validity && !snapshot.validity.get(valueIndex)))
     return undefined;
   return snapshot.values[valueIndex];
 }
 
-export function assertSceneFeatureId(value: number, name = 'Feature ID'): void {
+export function assertSceneFeatureId(value: number): void {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
-    throw new RangeError(`${name} must be an unsigned 32-bit integer.`);
+    throw new RangeError('Feature ID must be an unsigned 32-bit integer.');
   }
 }
 
@@ -146,7 +137,7 @@ function captureFeatureIds(source: unknown): SceneFeatureIdSnapshot {
     return Object.freeze({ kind: 'scalar', value: source });
   }
   if (source instanceof Uint32Array) {
-    return Object.freeze({ kind: 'direct', values: captureValues(source) });
+    return Object.freeze({ kind: 'direct', values: captureIdentity('values', () => new Uint32Array(source)) });
   }
   if (typeof source !== 'object' || source === null) {
     throw new TypeError('Feature IDs must be a uint32 ID, Uint32Array, descriptor, or null.');
@@ -173,48 +164,34 @@ function captureMap(source: object): SceneFeatureIdSnapshot {
   }
   return Object.freeze({
     kind: 'map',
-    values: captureValues(values),
+    values: captureIdentity('values', () => new Uint32Array(values)),
     offset,
     stride,
     repeat,
-    ...(validity === undefined ? {} : { validity: captureValidity(validity, values.length) })
+    ...(validity === undefined
+      ? {}
+      : { validity: captureIdentity('validity', () => new BitArray(values.length, validity)) })
   });
 }
 
-function captureValues(values: Uint32Array): Uint32Array {
+function captureIdentity<Value>(field: 'values' | 'validity', copy: () => Value): Value {
   try {
-    return new Uint32Array(values);
+    return copy();
   } catch {
-    throw new TypeError('Feature ID values must have readable storage.');
+    throw new TypeError(`Feature ID ${field} must have readable storage.`);
   }
 }
 
-function captureValidity(validity: Uint8Array, valueCount: number): BitArray {
-  try {
-    return new BitArray(valueCount, validity);
-  } catch {
-    throw new TypeError('Feature ID validity must have readable storage.');
-  }
-}
-
-function copySnapshotAsFeatureIds(snapshot: SceneFeatureIdSnapshot): SceneFeatureIds {
+function copySnapshotAsFeatureIds(snapshot: WorkingFeatureIds): SceneFeatureIds {
   if (snapshot.kind === 'scalar') return snapshot.value;
-  if (snapshot.kind === 'direct') {
-    const { validity } = snapshot;
-    if (validity === undefined) return new Uint32Array(snapshot.values);
-    return { values: new Uint32Array(snapshot.values), validity: validity.toBytes() };
-  }
-  return {
-    values: new Uint32Array(snapshot.values),
-    offset: snapshot.offset,
-    stride: snapshot.stride,
-    repeat: snapshot.repeat,
-    ...(snapshot.validity === undefined ? {} : { validity: snapshot.validity.toBytes() })
-  };
+  const values = new Uint32Array(snapshot.values);
+  const validity = snapshot.validity?.toBytes();
+  if (snapshot.kind !== 'map') return validity ? { values, validity } : values;
+  const { offset, stride, repeat } = snapshot;
+  return { values, offset, stride, repeat, ...(validity ? { validity } : {}) };
 }
 
-function materializeDenseState(state: FeatureIdSourceState): MutableSceneFeatureIdSnapshot {
-  if (state.mutableSnapshot) return state.mutableSnapshot;
+function materializeDenseState(state: FeatureIdSourceState): EditableFeatureIds {
   const values = new Uint32Array(state.capacity);
   const validity = new BitArray(state.capacity);
   for (let index = 0; index < state.capacity; index += 1) {
@@ -223,10 +200,7 @@ function materializeDenseState(state: FeatureIdSourceState): MutableSceneFeature
     values[index] = featureId;
     validity.set(index, true);
   }
-  const snapshot = Object.freeze({ kind: 'direct' as const, values, validity });
-  state.mutableSnapshot = snapshot;
-  state.workingSnapshot = snapshot;
-  return snapshot;
+  return (state.workingSnapshot = { kind: 'editable', values, validity });
 }
 
 function optionalIndex(value: unknown, name: string, minimum: 0 | 1): number {
@@ -237,10 +211,17 @@ function optionalIndex(value: unknown, name: string, minimum: 0 | 1): number {
   return value;
 }
 
+function mappedValueIndex(
+  { offset, stride, repeat }: Extract<SceneFeatureIdSnapshot, { kind: 'map' }>,
+  targetIndex: number
+): number {
+  return offset + Math.floor(targetIndex / repeat) * stride;
+}
+
 function snapshotCoversTargets(snapshot: SceneFeatureIdSnapshot, targetCount: number): boolean {
   if (snapshot.kind === 'scalar' || targetCount === 0) return true;
   if (snapshot.kind === 'direct') return targetCount <= snapshot.values.length;
-  const lastIndex = snapshot.offset + Math.floor((targetCount - 1) / snapshot.repeat) * snapshot.stride;
+  const lastIndex = mappedValueIndex(snapshot, targetCount - 1);
   return Number.isSafeInteger(lastIndex) && lastIndex < snapshot.values.length;
 }
 
@@ -250,11 +231,13 @@ function updateCoverageDiagnostic(
   element: HTMLElement | undefined
 ): void {
   if (!element) return;
-  diagnosticReporterService.update(element, FEATURE_ID_MAP_INVALID, {
-    active: snapshot !== undefined && !snapshotCoversTargets(snapshot, targetCount),
-    message: 'Feature IDs do not cover every logical target in the source.',
-    severity: 'warning'
-  });
+  reportWarning(
+    element,
+    'feature-id-map-invalid',
+    snapshot !== undefined &&
+      !snapshotCoversTargets(snapshot, targetCount) &&
+      'Feature IDs do not cover every logical target in the source.'
+  );
 }
 
 function assertFeatureIndex(index: number, capacity: number): void {

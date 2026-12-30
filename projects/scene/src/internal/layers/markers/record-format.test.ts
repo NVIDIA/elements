@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from 'vitest';
-import { initializeMarkerRecords, MarkerQuaternionView, writeMarkerQuaternion } from './record-format.js';
-import { MARKER } from '../../records/layouts/built-ins.js';
+
 import { readMarker } from '../../../../test/records.js';
+import { writeMarkerQuaternion } from '../../records/layouts/codecs.js';
+import { MarkerBuffer } from './buffer.js';
+import { MarkerQuaternionView } from './record-format.js';
 
 describe('marker record format', () => {
   it('initializes every record with identity rotation, unit scale, and opaque white', () => {
-    const bytes = new Uint8Array(MARKER.stride * 2);
-    initializeMarkerRecords(new DataView(bytes.buffer), bytes, 2);
-    for (const index of [0, 1]) {
+    const bytes = new MarkerBuffer({ capacity: 5 }).mutableBytes;
+    for (const index of [0, 1, 2, 3, 4]) {
       expect(readMarker(bytes, index)).toMatchObject({
         orientation: [0, 0, 0, 1],
         scale: [1, 1, 1],
@@ -22,7 +23,7 @@ describe('marker record format', () => {
     const bytes = new Uint8Array(48);
     const view = new DataView(bytes.buffer);
     const notify = vi.fn();
-    const quaternion = new MarkerQuaternionView(view, 16, notify);
+    const quaternion = new MarkerQuaternionView({ view, offset: 0, notifyMutation: notify }, 16);
     expect(quaternion.set(0, 0, 2, 2)).toBe(quaternion);
     expect(quaternion.z).toBeCloseTo(Math.SQRT1_2);
     expect(quaternion.w).toBeCloseTo(Math.SQRT1_2);

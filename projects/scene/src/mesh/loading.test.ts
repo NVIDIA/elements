@@ -8,12 +8,11 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { restoreScenePlatform } from '../../test/platform.js';
 import type { SceneBodyGeometry } from '../body/index.js';
 import { type GeometryDecoderModule, registerGeometryDecoder, decodeGeometry, loadGeometry } from '../index.js';
-import { MESH_SRC } from '../internal/diagnostics/errors.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
 import { MAX_GEOMETRY_BYTES } from '../internal/layers/body/limits.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
-import { getMeshRenderData } from '../internal/layers/mesh/layer-state.js';
+import { markerLayers } from '../internal/layers/markers/layer-state.js';
+import { meshLayers } from '../internal/layers/mesh/layer-state.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
 import './define.js';
 import { SceneMesh } from './mesh.js';
@@ -61,12 +60,12 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     await mesh.loadComplete;
     expect(mesh.src).toBe('');
-    expect(getMeshRenderData(mesh).positions?.[0]).toBe(3);
+    expect(meshLayers.read(mesh).positions?.[0]).toBe(3);
     mesh.src = '/second.capturepending';
     await mesh.loadComplete;
-    expect(getMeshRenderData(mesh).positions).toHaveLength(36_000);
+    expect(meshLayers.read(mesh).positions).toHaveLength(36_000);
     positions.fill(99);
-    expect(getMeshRenderData(mesh).positions?.[0]).toBe(0);
+    expect(meshLayers.read(mesh).positions?.[0]).toBe(0);
   });
 
   it('loads declarative URLs, exposes decoded geometry, and clears geometry when src clears', async () => {
@@ -79,7 +78,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     await mesh.loadComplete;
     expect(mesh.src).toBe('/arm.stl');
     expect(mesh.geometry?.positions).toEqual(new Float32Array([0, 0, 0, 2, 0, 0, 0, 3, 0]));
-    expect(getMeshRenderData(mesh).ready).toBe(true);
+    expect(meshLayers.read(mesh).ready).toBe(true);
     mesh.src = '';
     await elementIsStable(mesh);
     expect(mesh.hasAttribute('src')).toBe(false);
@@ -133,7 +132,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     expect(mesh.src).toBe('');
     expect(mesh.hasAttribute('src')).toBe(false);
     expect(mesh.geometry.positions).toBe(positions);
-    expect(takeMarkerLayerRenderData(mesh).count).toBe(1);
+    expect(markerLayers.take(mesh).count).toBe(1);
   });
 
   it('cancels pending loads on disconnection and retries on reconnection', async () => {
@@ -164,11 +163,11 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     mesh.addEventListener('nve-scene-error', event => errors.push(event));
     mesh.src = '/missing.stl';
     await expect(mesh.loadComplete).rejects.toThrow('404');
-    expect(errors.at(-1)?.detail).toMatchObject({ code: MESH_SRC, element: mesh, severity: 'error' });
+    expect(errors.at(-1)?.detail).toMatchObject({ code: 'mesh-src', element: mesh, severity: 'error' });
     expect(mesh.geometry).toBeNull();
-    expect(getMeshRenderData(mesh).ready).toBe(false);
+    expect(meshLayers.read(mesh).ready).toBe(false);
     mesh.geometry = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]) };
-    expect(getMeshRenderData(mesh).ready).toBe(true);
+    expect(meshLayers.read(mesh).ready).toBe(true);
   });
 
   it.each(['/download', '/arm.obj', '/arm.stl/download', 'https://host.stl/download?name=arm.stl#part.stl'])(
@@ -183,9 +182,9 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
       mesh.src = src;
       await expect(mesh.loadComplete).rejects.toThrow(src);
       expect(fetchGeometry).not.toHaveBeenCalled();
-      expect(errors.at(-1)?.detail).toMatchObject({ code: MESH_SRC, element: mesh });
+      expect(errors.at(-1)?.detail).toMatchObject({ code: 'mesh-src', element: mesh });
       expect(errors.at(-1)?.detail.message).toContain(src);
-      expect(getMeshRenderData(mesh).ready).toBe(false);
+      expect(meshLayers.read(mesh).ready).toBe(false);
     }
   );
 
@@ -209,7 +208,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     expect(decode.mock.lastCall?.[1].fragment).toBe('#part');
     expect(decode.mock.lastCall?.[1].signal).toBeInstanceOf(AbortSignal);
     expect(mesh.geometry?.positions).toEqual(positions);
-    expect(getMeshRenderData(mesh).ready).toBe(true);
+    expect(meshLayers.read(mesh).ready).toBe(true);
     mesh.src = 'x.fake#part%2Fone with space#two';
     await mesh.loadComplete;
     expect(decode.mock.lastCall?.[1].fragment).toBe('#part%2Fone with space#two');
@@ -244,8 +243,8 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     mesh.addEventListener('nve-scene-error', event => errors.push(event));
     mesh.src = '/bad.stl';
     await expect(mesh.loadComplete).rejects.toThrow();
-    expect(errors.at(-1)?.detail.code).toBe(MESH_SRC);
-    expect(getMeshRenderData(mesh).ready).toBe(false);
+    expect(errors.at(-1)?.detail.code).toBe('mesh-src');
+    expect(meshLayers.read(mesh).ready).toBe(false);
     if (failure === 'stream') expect(cancel).toHaveBeenCalledOnce();
   });
 
@@ -294,7 +293,7 @@ describe(`${SceneMesh.metadata.tag} src`, () => {
     mesh.addEventListener('nve-scene-error', event => errors.push(event));
     mesh.src = `/robot.tree${_name.length}`;
     await expect(mesh.loadComplete).rejects.toThrow('body geometry');
-    expect(errors.at(-1)?.detail).toMatchObject({ code: MESH_SRC, element: mesh });
+    expect(errors.at(-1)?.detail).toMatchObject({ code: 'mesh-src', element: mesh });
     expect(mesh.geometry).toBeNull();
   });
 });

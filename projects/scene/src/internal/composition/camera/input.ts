@@ -4,24 +4,27 @@
 import { Registration } from '../../structures/registration.js';
 import type { CameraElement } from './configuration.js';
 
-/** Origin of a reactive camera-property write. */
-type CameraAssignmentOrigin = 'attribute' | 'author' | 'runtime';
-
 /** Tracks author intent independently from the element's public property values. */
 export class CameraInputTracking<Property extends string> {
   readonly #explicit = new Set<Property>();
-  #origin: CameraAssignmentOrigin = 'author';
+  #recordExplicitWrites = true;
   #revision = 0;
 
   applyAttribute(property: Property, present: boolean, apply: () => void): void {
-    this.#withOrigin('attribute', apply);
+    this.applyRuntimeWrite(apply);
     if (present) this.#explicit.add(property);
     else this.#explicit.delete(property);
     this.#revision++;
   }
 
   applyRuntimeWrite(apply: () => void): void {
-    this.#withOrigin('runtime', apply);
+    const previous = this.#recordExplicitWrites;
+    this.#recordExplicitWrites = false;
+    try {
+      apply();
+    } finally {
+      this.#recordExplicitWrites = previous;
+    }
   }
 
   isExplicit(property: Property): boolean {
@@ -34,19 +37,9 @@ export class CameraInputTracking<Property extends string> {
 
   recordAssignment(property: Property): boolean {
     this.#revision++;
-    if (this.#origin !== 'author' || this.#explicit.has(property)) return false;
+    if (!this.#recordExplicitWrites || this.#explicit.has(property)) return false;
     this.#explicit.add(property);
     return true;
-  }
-
-  #withOrigin(origin: CameraAssignmentOrigin, apply: () => void): void {
-    const previous = this.#origin;
-    this.#origin = origin;
-    try {
-      apply();
-    } finally {
-      this.#origin = previous;
-    }
   }
 }
 

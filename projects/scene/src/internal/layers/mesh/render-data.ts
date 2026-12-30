@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AlphaSummary } from '../../color/alpha.js';
+import { EMPTY_ALPHA_SUMMARY, type AlphaSummary } from '../../color/alpha.js';
 import type { RGBA } from '../../color/types.js';
 import type { SceneShading } from '../../rendering/lighting.js';
 import type { RangeInterval } from '../../structures/range-set.js';
 import type { HeightfieldChange } from '../heightfield/publication.js';
-import type { MeshGeometryInput } from './geometry.js';
+import type { HeightfieldGridSnapshot } from '../heightfield/types.js';
+import { EMPTY_MESH_GEOMETRY, type MeshGeometryInput } from './geometry.js';
 
 export type MeshGeometryAttribute = keyof MeshGeometryInput;
 
@@ -16,15 +17,9 @@ export interface MeshGeometryUploadRange extends Readonly<RangeInterval> {
 
 type MeshGeometryAttributeVersions = Readonly<Record<MeshGeometryAttribute, number>>;
 
-export interface HeightfieldMeshData {
+export interface HeightfieldMeshData extends HeightfieldGridSnapshot {
   readonly sampleVersion?: number;
   readonly change?: HeightfieldChange;
-  readonly colors: Uint8Array | null;
-  readonly columns: number;
-  readonly heights: Float32Array;
-  readonly origin: readonly [number, number];
-  readonly rows: number;
-  readonly spacing: number;
 }
 
 export interface MeshRenderData extends MeshGeometryInput {
@@ -47,29 +42,29 @@ export interface MeshRenderData extends MeshGeometryInput {
 }
 
 /** Renderer-boundary input shared by authored meshes and geometry constructors. */
-type ConstructedMeshRenderDataOptions = Omit<
+type ConstructedMeshRenderDataOptions = Pick<
   MeshRenderData,
-  'bytes' | 'uploadRanges' | 'transparent' | 'ready' | 'geometryUploadRanges' | 'geometryVersions'
+  'color' | 'version' | 'topologyVersion' | 'geometryError' | 'identityInstance' | 'heightfield' | 'shading'
 > &
-  Partial<Pick<MeshRenderData, 'geometryUploadRanges' | 'geometryVersions'>> & {
-    /** Alpha counts captured with vertex or heightfield colors. */
-    readonly alphaSummary: AlphaSummary;
-  };
+  Partial<
+    Pick<MeshRenderData, 'geometryUploadRanges' | 'geometryUploadBaseVersions' | 'geometryVersions' | 'texture'>
+  > & { readonly geometry?: MeshGeometryInput; readonly alphaSummary?: AlphaSummary };
 
 /** Produces one normalized renderer snapshot for mesh-like geometry. */
 export function createConstructedMeshRenderData(options: ConstructedMeshRenderDataOptions): MeshRenderData {
-  const texture = options.uvs ? options.texture : null;
-  const ready = !options.geometryError && (!!options.positions?.length || options.heightfield !== undefined);
+  const geometry = options.geometry ?? EMPTY_MESH_GEOMETRY;
+  const texture = geometry.uvs ? (options.texture ?? null) : null;
+  const ready = meshIsReady(options, geometry);
   return {
     bytes: null,
     uploadRanges: [],
     transparent: meshIsTransparent(options, texture),
     ready,
-    positions: options.positions,
-    normals: options.normals,
-    uvs: options.uvs,
-    colors: options.colors,
-    indices: options.indices,
+    positions: geometry.positions,
+    normals: geometry.normals,
+    uvs: geometry.uvs,
+    colors: geometry.colors,
+    indices: geometry.indices,
     texture,
     color: [...options.color],
     version: options.version,
@@ -88,7 +83,12 @@ export function createMeshGeometryAttributeVersions(): Record<MeshGeometryAttrib
   return { colors: 0, indices: 0, normals: 0, positions: 0, uvs: 0 };
 }
 
+function meshIsReady(options: ConstructedMeshRenderDataOptions, geometry: MeshGeometryInput): boolean {
+  return !options.geometryError && (!!geometry.positions?.length || options.heightfield !== undefined);
+}
+
 function meshIsTransparent(options: ConstructedMeshRenderDataOptions, texture: ImageBitmap | null): boolean {
   if (texture !== null || options.color[3] < 1) return true;
-  return options.alphaSummary.zero + options.alphaSummary.partial > 0;
+  const { zero, partial } = options.alphaSummary ?? EMPTY_ALPHA_SUMMARY;
+  return zero + partial > 0;
 }

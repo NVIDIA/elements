@@ -11,6 +11,7 @@ import {
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import { isFiniteVec3 } from '../../math/tuples.js';
 import type { PreciseMat4, Quaternion, ScenePose, Vec3 } from '../../math/types.js';
+import type { SceneCameraFollowMode } from './configuration.js';
 
 export const DEFAULT_NEAR = 0.01;
 export const DEFAULT_FAR = 10_000;
@@ -84,6 +85,29 @@ export function copyOrbitCameraState(state: OrbitCameraState): OrbitCameraState 
   };
 }
 
+interface FollowTarget {
+  readonly mode: SceneCameraFollowMode;
+  readonly position?: Vec3;
+  readonly heading?: number;
+}
+
+/** Composes navigation with the channels owned by a follow behavior. */
+export function resolveCameraState(
+  prior: OrbitCameraState,
+  navigation = prior,
+  follow?: FollowTarget
+): OrbitCameraState {
+  if (!follow) return copyOrbitCameraState(navigation);
+  return copyOrbitCameraState({
+    offset: navigation.offset,
+    projection: navigation.projection,
+    target: {
+      position: follow.position ?? prior.target.position,
+      heading: follow.mode === 'pose' ? (follow.heading ?? prior.target.heading) : navigation.target.heading
+    }
+  });
+}
+
 function copyCameraProjection(projection: SceneCameraProjection): SceneCameraProjection {
   const { mode, near, far } = projection;
   return mode === 'perspective'
@@ -149,17 +173,6 @@ function isCameraObject(value: unknown): boolean {
   return typeof value === 'object' && value !== null;
 }
 
-export function cameraEye(state: OrbitCameraState): Vec3 {
-  assertOrbitCameraState(state);
-  const azimuth = state.target.heading + state.offset.azimuth;
-  const radius = state.offset.distance * Math.sin(state.offset.polarAngle);
-  return [
-    state.target.position[0] + radius * Math.cos(azimuth),
-    state.target.position[1] + radius * Math.sin(azimuth),
-    state.target.position[2] + state.offset.distance * Math.cos(state.offset.polarAngle)
-  ];
-}
-
 /**
  * Creates a world-space optical pose whose +Z points from eye to target and −Y follows
  * the perpendicular component of up. Throws RangeError for nonfinite vectors, coincident
@@ -177,12 +190,17 @@ export function createLookAtPose(eye: Readonly<Vec3>, target: Readonly<Vec3>, up
 }
 
 export function orbitCameraStateToCameraState(state: OrbitCameraState): SceneCameraState {
-  const position = cameraEye(state);
+  assertOrbitCameraState(state);
+  const { distance, polarAngle } = state.offset;
   const azimuth = state.target.heading + state.offset.azimuth;
-  const sine = Math.sin(state.offset.polarAngle);
+  const sine = Math.sin(polarAngle);
   const cosAzimuth = Math.cos(azimuth);
   const sinAzimuth = Math.sin(azimuth);
-  const forward: Vec3 = [-sine * cosAzimuth, -sine * sinAzimuth, -Math.cos(state.offset.polarAngle)];
+  const cosine = Math.cos(polarAngle);
+  const radius = distance * sine;
+  const [targetX, targetY, targetZ] = state.target.position;
+  const position: Vec3 = [targetX + radius * cosAzimuth, targetY + radius * sinAzimuth, targetZ + distance * cosine];
+  const forward: Vec3 = [-sine * cosAzimuth, -sine * sinAzimuth, -cosine];
   const referenceUp: Vec3 = Math.abs(sine) < 1e-4 ? [cosAzimuth, sinAzimuth, 0] : [0, 0, 1];
   return {
     pose: { position, orientation: createCameraOrientation(forward, referenceUp) },
@@ -194,16 +212,13 @@ export function createCameraViewProjection(state: SceneCameraState, aspect: numb
   assertCameraState(state);
   if (!Number.isFinite(aspect) || aspect <= 0) throw new RangeError('Camera aspect must be positive and finite.');
   const view = createCameraViewMatrix(state.pose);
-  const projection =
-    state.projection.mode === 'perspective'
-      ? createPerspectiveMatrix(
-          state.projection.verticalFieldOfView,
-          aspect,
-          state.projection.near,
-          state.projection.far
-        )
-      : createOrthographicMatrix(state.projection.frustumHeight, aspect, state.projection.near, state.projection.far);
-  return multiplyPreciseMat4(projection, view);
+  const { projection } = state;
+  const { near, far } = projection;
+  const matrix =
+    projection.mode === 'perspective'
+      ? createPerspectiveMatrix(projection.verticalFieldOfView, aspect, near, far)
+      : createOrthographicMatrix(projection.frustumHeight, aspect, near, far);
+  return multiplyPreciseMat4(matrix, view);
 }
 
 export function clampOrbit(value: number, minimum: number, maximum: number): number {

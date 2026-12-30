@@ -8,8 +8,12 @@ export function observeBodyParts(body: Element, listener: () => void): void {
   listeners.set(body, listener);
 }
 
+export function notifyBodyPartsChanged(body: Element): void {
+  listeners.get(body)?.();
+}
+
 /** Recompiles the parent body after a direct shape or mesh part changes. */
 export function notifyOwningBodyPart(part: Element): void {
   const body = part.parentElement;
-  if (body) listeners.get(body)?.();
+  if (body) notifyBodyPartsChanged(body);
 }

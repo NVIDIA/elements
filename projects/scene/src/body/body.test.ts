@@ -8,11 +8,10 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
 import type { RGBA } from '../internal/color/types.js';
 import { registerSceneRenderNotifications } from '../internal/composition/scene/notifications.js';
-import { SHAPE_TYPE } from '../internal/diagnostics/errors.js';
 import { compileShapes, type BodyShape } from '../internal/layers/body/compile.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import { MarkerBuffer } from '../internal/layers/markers/buffer.js';
-import { takeMarkerLayerRenderData } from '../internal/layers/markers/layer-state.js';
+import { markerLayers } from '../internal/layers/markers/layer-state.js';
 import type { Quaternion, Vec3 } from '../internal/math/types.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
 import { SceneBody } from './body.js';
@@ -29,7 +28,7 @@ describe(SceneBody.metadata.tag, () => {
   it('automatically publishes large assigned geometry after scheduled completion', async () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
     const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     const geometry: BodyShape[] = Array.from({ length: 128 }, () => ({ type: 'cube' }));
     let release = () => {};
     configureSceneTesting({
@@ -40,13 +39,13 @@ describe(SceneBody.metadata.tag, () => {
     });
     body.geometry = geometry;
     const loaded = body.loadComplete;
-    expect(takeBodyLayerRenderData(body).positions).toBe(before.positions);
+    expect(bodyLayers.take(body).positions).toBe(before.positions);
     configureSceneTesting({ yieldForPreparation: async () => {} });
     release();
     await loaded;
     expect(body.geometry).toBe(geometry);
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(geometry).positions);
-    expect(takeBodyLayerRenderData(body).geometryError).toBe(false);
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes(geometry).positions);
+    expect(bodyLayers.take(body).geometryError).toBe(false);
   });
 
   it('resolves published geometry when its render notification starts another assignment', async () => {
@@ -93,7 +92,7 @@ describe(SceneBody.metadata.tag, () => {
       if (action === 'disconnect') body.remove();
       release();
       await rejected;
-      expect(takeBodyLayerRenderData(body).positions).toEqual(
+      expect(bodyLayers.take(body).positions).toEqual(
         compileShapes(Array.from({ length: action === 'preparation' ? 128 : 1 }, () => ({ type: 'cube' }))).positions
       );
     }
@@ -103,15 +102,15 @@ describe(SceneBody.metadata.tag, () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
     const body = required(fixture.querySelector<SceneBody>(SceneBody.metadata.tag), 'Expected fixture element.');
     const accepted = body.geometry;
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     configureSceneTesting({ yieldForPreparation: async () => {} });
     const positions = new Float32Array(36_000);
     positions[positions.length - 1] = NaN;
     body.geometry = [{ geometry: { positions } }];
     await expect(body.loadComplete).rejects.toThrow();
     expect(body.geometry).toBe(accepted);
-    expect(takeBodyLayerRenderData(body).positions).toBe(before.positions);
-    expect(takeBodyLayerRenderData(body).geometryError).toBe(false);
+    expect(bodyLayers.take(body).positions).toBe(before.positions);
+    expect(bodyLayers.take(body).geometryError).toBe(false);
   });
 
   it('schedules large declarative bodies and includes compilation in loadComplete', async () => {
@@ -121,7 +120,7 @@ describe(SceneBody.metadata.tag, () => {
     body.append(...Array.from({ length: 128 }, () => document.createElement('nve-scene-shape')));
     await elementIsStable(body);
     await body.loadComplete;
-    expect(takeBodyLayerRenderData(body).positions).toEqual(
+    expect(bodyLayers.take(body).positions).toEqual(
       compileShapes(Array.from({ length: 128 }, () => ({ type: 'cube' }))).positions
     );
   });
@@ -130,23 +129,23 @@ describe(SceneBody.metadata.tag, () => {
     fixture = await createFixture(html`<nve-scene-body><nve-scene-shape></nve-scene-shape></nve-scene-body>`);
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
     await elementIsStable(body);
-    const first = takeBodyLayerRenderData(body).topologyVersion;
-    expect(takeBodyLayerRenderData(body)).toMatchObject({ identityInstance: true, ready: true });
+    const first = bodyLayers.take(body).topologyVersion;
+    expect(bodyLayers.take(body)).toMatchObject({ identityInstance: true, ready: true });
     const shape = body.querySelector(SceneShape.metadata.tag) as SceneShape;
     shape.setAttribute('position', '[1,0,0]');
     shape.setAttribute('scale', '[2,2,2]');
     shape.setAttribute('color', 'rgb(0 255 0)');
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(first + 3);
+    expect(bodyLayers.take(body).topologyVersion).toBe(first + 3);
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(first + 3);
-    const second = takeBodyLayerRenderData(body).topologyVersion;
+    expect(bodyLayers.take(body).topologyVersion).toBe(first + 3);
+    const second = bodyLayers.take(body).topologyVersion;
     shape.scale = [2, 2, 2];
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(second);
+    expect(bodyLayers.take(body).topologyVersion).toBe(second);
     shape.orientation = [0, 0, 1, 0];
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(second + 1);
+    expect(bodyLayers.take(body).topologyVersion).toBe(second + 1);
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).topologyVersion).toBe(second + 1);
+    expect(bodyLayers.take(body).topologyVersion).toBe(second + 1);
   });
 
   it('exposes the complete compiled declarative planar geometry', async () => {
@@ -171,7 +170,7 @@ describe(SceneBody.metadata.tag, () => {
         type: 'cone'
       }
     ]);
-    const actual = takeBodyLayerRenderData(body);
+    const actual = bodyLayers.take(body);
 
     expect(actual.positions).toEqual(expected.positions);
     expect(actual.normals).toEqual(expected.normals);
@@ -196,8 +195,8 @@ describe(SceneBody.metadata.tag, () => {
     const body = fixture.querySelector(SceneBody.metadata.tag) as SceneBody;
     await elementIsStable(body);
 
-    expect(errors.filter(event => event.detail.code === SHAPE_TYPE)).toEqual([]);
-    expect(takeBodyLayerRenderData(body).positions).toEqual(
+    expect(errors.filter(event => event.detail.code === 'shape-type')).toEqual([]);
+    expect(bodyLayers.take(body).positions).toEqual(
       compileShapes([
         {
           type: 'cylinder',
@@ -224,7 +223,7 @@ describe(SceneBody.metadata.tag, () => {
     shape.removeAttribute('scale');
     await elementIsStable(body);
 
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes([{ type: 'cube' }]).positions);
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes([{ type: 'cube' }]).positions);
   });
 
   it('selects direct geometry without warnings while keeping children and instance sources live', async () => {
@@ -240,12 +239,12 @@ describe(SceneBody.metadata.tag, () => {
     await elementIsStable(body);
     const dualSource = () => warnings.filter(event => event.detail.code === 'body-dual-source');
     expect(dualSource()).toHaveLength(0);
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(shapes).positions);
-    expect(takeMarkerLayerRenderData(body)).toMatchObject({ count: 1, ready: true });
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes(shapes).positions);
+    expect(markerLayers.take(body)).toMatchObject({ count: 1, ready: true });
 
     body.querySelector('nve-scene-shape')?.remove();
     await elementIsStable(body);
-    expect(takeMarkerLayerRenderData(body)).toMatchObject({ count: 1, ready: true });
+    expect(markerLayers.take(body)).toMatchObject({ count: 1, ready: true });
     body.append(document.createElement('nve-scene-shape'));
     await elementIsStable(body);
     expect(dualSource()).toHaveLength(0);
@@ -263,7 +262,7 @@ describe(SceneBody.metadata.tag, () => {
     const shapes: BodyShape[] = [{ color, orientation, position, scale, type: 'cube' }];
     body.geometry = shapes;
     await elementIsStable(body);
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     const expected = {
       colors: before.colors?.slice(),
       indices: before.indices?.slice(),
@@ -275,14 +274,14 @@ describe(SceneBody.metadata.tag, () => {
     color.splice(0, 1, 0);
     orientation.splice(2, 1, 1);
     scale.splice(1, 1, 2);
-    expect(takeBodyLayerRenderData(body)).toMatchObject(expected);
+    expect(bodyLayers.take(body)).toMatchObject(expected);
     body.geometry = shapes;
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(shapes).positions);
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes(shapes).positions);
 
     body.geometry = null;
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes([{ type: 'sphere' }]).positions);
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes([{ type: 'sphere' }]).positions);
   });
 
   it('keeps an empty bulk source authoritative across child edits and reconnects until cleared', async () => {
@@ -293,17 +292,17 @@ describe(SceneBody.metadata.tag, () => {
     body.geometry = shapes;
     shape.position = [1, 2, 3];
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body)).toMatchObject({ positions: new Float32Array(), ready: false });
+    expect(bodyLayers.take(body)).toMatchObject({ positions: new Float32Array(), ready: false });
 
     body.remove();
     fixture.append(body);
     await elementIsStable(body);
     expect(body.geometry).toBe(shapes);
-    expect(takeBodyLayerRenderData(body)).toMatchObject({ positions: new Float32Array(), ready: false });
+    expect(bodyLayers.take(body)).toMatchObject({ positions: new Float32Array(), ready: false });
 
     body.geometry = null;
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body)).toMatchObject({
+    expect(bodyLayers.take(body)).toMatchObject({
       positions: compileShapes([{ position: [1, 2, 3], type: 'cube' }]).positions,
       ready: true
     });
@@ -317,19 +316,19 @@ describe(SceneBody.metadata.tag, () => {
       const shape = body.querySelector(SceneShape.metadata.tag) as SceneShape;
       body.geometry = shapes;
       await elementIsStable(body);
-      const before = takeBodyLayerRenderData(body);
+      const before = bodyLayers.take(body);
       const accepted = body.geometry;
 
       expect(() => {
         body.geometry = [{ scale: [1, 0, 1], type: 'cube' }];
       }).toThrow(RangeError);
       expect(body.geometry).toBe(accepted);
-      expect(takeBodyLayerRenderData(body)).toMatchObject({ positions: before.positions, ready: before.ready });
+      expect(bodyLayers.take(body)).toMatchObject({ positions: before.positions, ready: before.ready });
 
       shape.position = [1, 2, 3];
       await elementIsStable(body);
       const expected: readonly BodyShape[] = shapes ?? [{ position: [1, 2, 3], type: 'cube' }];
-      expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes(expected).positions);
+      expect(bodyLayers.take(body).positions).toEqual(compileShapes(expected).positions);
     }
   );
 
@@ -348,15 +347,15 @@ describe(SceneBody.metadata.tag, () => {
     await elementIsStable(bad);
     bad.setAttribute('scale', '[1,2]');
     await elementIsStable(bad);
-    const shapeErrors = () => errors.filter(event => event.detail.code === SHAPE_TYPE);
+    const shapeErrors = () => errors.filter(event => event.detail.code === 'shape-type');
     expect(shapeErrors()).toHaveLength(1);
     expect(shapeErrors()[0]).toMatchObject({
       bubbles: true,
       cancelable: false,
       composed: true,
-      detail: { code: SHAPE_TYPE, element: bad, severity: 'error' }
+      detail: { code: 'shape-type', element: bad, severity: 'error' }
     });
-    expect(takeBodyLayerRenderData(body).positions).toEqual(compileShapes([{ type: 'cube' }]).positions);
+    expect(bodyLayers.take(body).positions).toEqual(compileShapes([{ type: 'cube' }]).positions);
 
     bad.setAttribute('scale', '[1,1,1]');
     await elementIsStable(bad);
@@ -365,9 +364,7 @@ describe(SceneBody.metadata.tag, () => {
     expect(shapeErrors()).toHaveLength(2);
     bad.setAttribute('type', 'sphere');
     await elementIsStable(bad);
-    expect(takeBodyLayerRenderData(body).positions?.length).toBeGreaterThan(
-      compileShapes([{ type: 'cube' }]).positions.length
-    );
+    expect(bodyLayers.take(body).positions?.length).toBeGreaterThan(compileShapes([{ type: 'cube' }]).positions.length);
 
     bad.setAttribute('color', 'not-a-color');
     await elementIsStable(bad);
@@ -391,7 +388,7 @@ describe(SceneBody.metadata.tag, () => {
 
     body.append(document.createElement('span'));
     await elementIsStable(body);
-    expect(takeBodyLayerRenderData(body).geometryError).toBe(true);
+    expect(bodyLayers.take(body).geometryError).toBe(true);
     expect(errors.at(-1)?.detail.message).toBe('Scene bodies allow only direct scene shape and mesh children.');
   });
 
@@ -406,11 +403,11 @@ describe(SceneBody.metadata.tag, () => {
     const nodes = [{ name: 'arm', children: [{ name: 'arm', geometry: { positions } }] }];
     body.geometry = nodes;
     expect(body.geometry).toBe(nodes);
-    expect(takeBodyLayerRenderData(body).positions).not.toBe(positions);
+    expect(bodyLayers.take(body).positions).not.toBe(positions);
     positions[0] = 4;
-    expect(takeBodyLayerRenderData(body).positions?.[0]).toBe(0);
+    expect(bodyLayers.take(body).positions?.[0]).toBe(0);
     body.geometry = nodes;
-    expect(takeBodyLayerRenderData(body).positions?.[0]).toBe(4);
+    expect(bodyLayers.take(body).positions?.[0]).toBe(4);
     body.geometry = null;
     expect(fixture.querySelector<SceneBody>(SceneBody.metadata.tag)?.geometry?.[0]?.type).toBe('cylinder');
     expect('shapes' in body).toBe(false);
@@ -430,11 +427,11 @@ describe(SceneBody.metadata.tag, () => {
     ];
     const markers = new MarkerBuffer({ records: [{}] });
     body.source = markers;
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     expect(before.color).toEqual([1, 1, 1, 1]);
     body.setAttribute('tint', '#808080');
     await elementIsStable(body);
-    const after = takeBodyLayerRenderData(body);
+    const after = bodyLayers.take(body);
     expect(after.color).toEqual([128 / 255, 128 / 255, 128 / 255, 1]);
     expect(after.positions).toBe(before.positions);
     expect(after.colors).toBe(before.colors);
@@ -444,6 +441,6 @@ describe(SceneBody.metadata.tag, () => {
     body.removeAttribute('tint');
     await elementIsStable(body);
     expect(body.tint).toBe('#ffffff');
-    expect(takeBodyLayerRenderData(body).color).toEqual([1, 1, 1, 1]);
+    expect(bodyLayers.take(body).color).toEqual([1, 1, 1, 1]);
   });
 });

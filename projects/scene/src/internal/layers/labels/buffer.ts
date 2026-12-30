@@ -1,28 +1,21 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { resolveSceneColor } from '../../color/color.js';
+import { readRGBA8, writeRGBA8 } from '../../color/rgba8.js';
+import type { RGBA, SceneColor } from '../../color/types.js';
+import type { Vec3 } from '../../math/types.js';
+import { LABEL, labelOffset } from '../../records/layouts/built-ins.js';
+import type * as records from '../../records/packed-record-buffer.js';
 import {
+  copyVec3,
   MutableVector3View,
   PackedRecordBuffer,
   assertFinite,
-  resolveRecordBufferOptions
+  FeatureRecord
 } from '../../records/packed-record-buffer.js';
-import { resolveSceneColor } from '../../color/color.js';
-import { readRGBA8, writeRGBA8 } from '../../color/rgba8.js';
-import { LABEL } from '../../records/layouts/built-ins.js';
-import { getFieldOffset } from '../../records/layouts/define-layout.js';
-import { registerLabelSourceTexts } from './source.js';
-import type { Vec3 } from '../../math/types.js';
-import type { RGBA, SceneColor } from '../../color/types.js';
-import type { MutableVector3, RecordBufferOptions } from '../../records/packed-record-buffer.js';
-
 import type { ExternalLabelSource } from '../../records/packed-record-source.js';
-import { getSceneFeatureId, setSceneFeatureId } from '../../interaction/feature-ids.js';
-
-const POSITION_OFFSET = getFieldOffset(LABEL, 'position');
-const SCALE_OFFSET = getFieldOffset(LABEL, 'scale');
-const COLOR_OFFSET = getFieldOffset(LABEL, 'color');
-const USE_CURRENT_COLOR_OFFSET = getFieldOffset(LABEL, 'use-current-color');
+import { labelSourceTexts } from './data.js';
 
 export interface LabelInit {
   /** Defaults to the label layer's computed `currentColor`. */
@@ -35,7 +28,7 @@ export interface LabelInit {
 
 export interface Label {
   readonly index: number;
-  readonly position: MutableVector3;
+  readonly position: records.MutableVector3;
   get color(): RGBA | 'currentColor';
   set color(value: SceneColor);
   get scale(): number;
@@ -50,90 +43,72 @@ export type LabelSource = LabelBuffer | ExternalLabelSource;
 
 /** Fixed-capacity, mutable storage for packed label records and their text. */
 export class LabelBuffer extends PackedRecordBuffer<'label', LabelInit, Label> {
-  constructor(options: RecordBufferOptions<LabelInit>) {
-    const texts = createTextStorage(options);
-    super({
-      buffer: options,
-      createHandle: ({ featureIdSource, index, notifyMutation, view }) =>
-        new LabelRecord({ featureIdSource, index, notifyMutation, texts, view }),
+  constructor(options: records.RecordBufferOptions<LabelInit>) {
+    const texts: string[] = [];
+    super(options, {
+      createHandle: handle => new LabelRecord(handle, texts),
       defaultInit: () => ({}),
-      initialize: initializeRecords,
+      initialize(view, bytes, capacity) {
+        texts.length = capacity;
+        texts.fill('');
+        view.setFloat32(labelOffset.scale, 16, true);
+        bytes.fill(255, labelOffset.color, labelOffset.color + 4);
+        view.setUint32(labelOffset['use-current-color'], 1, true);
+      },
       kind: 'label',
       readFeatureId: init => init.featureId,
       stride: LABEL.stride,
-      writeRecord: (bytes, index, init) => writeRecord({ bytes, index, init, texts })
+      writeRecord(view, offset, init) {
+        texts[offset / LABEL.stride] = writeLabel(view, offset, init);
+      }
     });
-    registerLabelSourceTexts(this, texts);
+    labelSourceTexts.set(this, texts);
   }
 }
 
-function createTextStorage(options: RecordBufferOptions<LabelInit>): string[] {
-  const { capacity } = resolveRecordBufferOptions(options, LABEL.stride);
-  return Array.from<string>({ length: capacity }).fill('');
-}
-
-function writeRecord(options: { bytes: Uint8Array; index: number; init: LabelInit; texts: string[] }): void {
-  const { bytes, index, init, texts } = options;
+function writeLabel(view: DataView, offset: number, init: LabelInit): string {
   const position = copyVec3(init.position ?? [0, 0, 0]);
   position.forEach(assertFinite);
   const scale = init.scale ?? 16;
   assertScale(scale);
   const text = init.text ?? '';
   assertText(text);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const offset = index * LABEL.stride;
-  position.forEach((value, component) => view.setFloat32(offset + POSITION_OFFSET + component * 4, value, true));
-  view.setFloat32(offset + SCALE_OFFSET, scale, true);
+  position.forEach((value, component) => view.setFloat32(offset + labelOffset.position + component * 4, value, true));
+  view.setFloat32(offset + labelOffset.scale, scale, true);
   writeLabelColor(view, offset, init.color);
-  texts[index] = text;
+  return text;
 }
 
-class LabelRecord implements Label {
-  readonly index: number;
-  readonly position: MutableVector3;
+const LABEL_COLOR = {
+  offset: 0,
+  read(view: DataView, offset: number): RGBA | 'currentColor' {
+    return view.getUint32(offset + labelOffset['use-current-color'], true)
+      ? 'currentColor'
+      : readRGBA8(view, offset + labelOffset.color);
+  },
+  write: writeLabelColor
+};
 
-  readonly #notifyMutation: () => void;
-  readonly #featureIdSource: object;
+class LabelRecord extends FeatureRecord<RGBA | 'currentColor'> implements Label {
+  readonly position: records.MutableVector3;
+  readonly #record: records.RecordHandleOptions;
   readonly #texts: string[];
-  readonly #view: DataView;
 
-  constructor(options: {
-    featureIdSource: object;
-    index: number;
-    notifyMutation: () => void;
-    texts: string[];
-    view: DataView;
-  }) {
-    this.index = options.index;
-    this.#featureIdSource = options.featureIdSource;
-    this.#notifyMutation = options.notifyMutation;
-    this.#texts = options.texts;
-    this.#view = options.view;
-    this.position = new MutableVector3View(options.view, options.index * LABEL.stride + POSITION_OFFSET, {
-      notifyMutation: options.notifyMutation
-    });
-  }
-
-  get color(): RGBA | 'currentColor' {
-    if (this.#view.getUint32(this.index * LABEL.stride + USE_CURRENT_COLOR_OFFSET, true) !== 0) {
-      return 'currentColor';
-    }
-    return readRGBA8(this.#view, this.index * LABEL.stride + COLOR_OFFSET);
-  }
-
-  set color(value: SceneColor) {
-    writeLabelColor(this.#view, this.index * LABEL.stride, value);
-    this.#notifyMutation();
+  constructor(record: records.RecordHandleOptions, texts: string[]) {
+    super(record, LABEL_COLOR);
+    this.#record = record;
+    this.#texts = texts;
+    this.position = new MutableVector3View(record, labelOffset.position);
   }
 
   get scale(): number {
-    return this.#view.getFloat32(this.index * LABEL.stride + SCALE_OFFSET, true);
+    return this.#record.view.getFloat32(this.#record.offset + labelOffset.scale, true);
   }
 
   set scale(value: number) {
     assertScale(value);
-    this.#view.setFloat32(this.index * LABEL.stride + SCALE_OFFSET, value, true);
-    this.#notifyMutation();
+    this.#record.view.setFloat32(this.#record.offset + labelOffset.scale, value, true);
+    this.#record.notifyMutation();
   }
 
   get text(): string {
@@ -144,35 +119,18 @@ class LabelRecord implements Label {
     assertText(value);
     if (value === this.text) return;
     this.#texts[this.index] = value;
-    this.#notifyMutation();
-  }
-
-  get featureId(): number | undefined {
-    return getSceneFeatureId(this.#featureIdSource, this.index);
-  }
-
-  set featureId(value: number | undefined) {
-    setSceneFeatureId(this.#featureIdSource, this.index, value);
-  }
-}
-
-function initializeRecords(view: DataView, bytes: Uint8Array, capacity: number): void {
-  for (let index = 0; index < capacity; index += 1) {
-    const offset = index * LABEL.stride;
-    view.setFloat32(offset + SCALE_OFFSET, 16, true);
-    bytes.fill(255, offset + COLOR_OFFSET, offset + COLOR_OFFSET + 4);
-    view.setUint32(offset + USE_CURRENT_COLOR_OFFSET, 1, true);
+    this.#record.notifyMutation();
   }
 }
 
 function writeLabelColor(view: DataView, recordOffset: number, value: SceneColor | undefined): void {
   if (value === undefined || isCurrentColor(value)) {
-    view.setUint32(recordOffset + USE_CURRENT_COLOR_OFFSET, 1, true);
+    view.setUint32(recordOffset + labelOffset['use-current-color'], 1, true);
     return;
   }
   const color = resolveSceneColor(value);
-  writeRGBA8(view, recordOffset + COLOR_OFFSET, color);
-  view.setUint32(recordOffset + USE_CURRENT_COLOR_OFFSET, 0, true);
+  writeRGBA8(view, recordOffset + labelOffset.color, color);
+  view.setUint32(recordOffset + labelOffset['use-current-color'], 0, true);
 }
 
 function isCurrentColor(value: SceneColor): value is string {
@@ -186,8 +144,4 @@ function assertScale(value: number): void {
 
 function assertText(value: unknown): asserts value is string {
   if (typeof value !== 'string') throw new TypeError('Label text must be a string.');
-}
-
-function copyVec3(value: Readonly<Vec3>): Vec3 {
-  return [value[0], value[1], value[2]];
 }

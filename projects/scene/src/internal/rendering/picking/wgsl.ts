@@ -15,3 +15,24 @@ fn nve_pick_output(id: u32, depth: f32) -> NvePickOutput {
   );
 }
 `;
+
+/** Composes the depth and ID output shared by all pick fragments. */
+export function createPickFragment({
+  input = 'Output',
+  setup = '',
+  discard,
+  id = 'input.id'
+}: {
+  readonly input?: 'LineOutput' | 'Output' | 'VertexOutput';
+  readonly setup?: string;
+  readonly discard: string;
+  readonly id?: string;
+}): string {
+  return /* wgsl */ `
+@fragment fn fragmentMain(input: ${input}) -> NvePickOutput {
+  ${setup}
+  if (${discard}) { discard; }
+  return nve_pick_output(${id}, input.position.z);
+}
+`;
+}

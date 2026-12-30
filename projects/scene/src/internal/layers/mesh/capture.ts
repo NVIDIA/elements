@@ -2,26 +2,49 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
-import { copySnapshot } from '../../rendering/capture.js';
+import { assertSynchronousCapture, copySnapshot, tryCaptureSnapshot } from '../../rendering/capture.js';
 import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { MAX_GEOMETRY_BYTES } from '../body/limits.js';
 import {
-  MESH_FLOAT_ATTRIBUTES,
+  EMPTY_MESH_GEOMETRY,
   MESH_GEOMETRY_ATTRIBUTES,
+  meshGeometryArrayType,
+  validateMeshGeometry,
   validateMeshGeometryArrayTypes,
   validateMeshGeometryRange,
   validateMeshGeometryShape,
   type MeshGeometryInput
 } from './geometry.js';
 
-const MAX_GEOMETRY_BYTES = 256 * 1024 * 1024;
-
 export interface CapturedMeshGeometry {
   readonly geometry: MeshGeometryInput;
   readonly alphaSummary: AlphaSummary;
 }
 
-/** Resolves array references and checks array types before copying. */
-export function readMeshGeometry(input: unknown): MeshGeometryInput {
+/** Captures a synchronous replacement, retaining typed arrays that later publications can repair. */
+export function captureMeshGeometryReplacement(input: unknown): {
+  readonly geometry: MeshGeometryInput;
+  readonly invalid: boolean;
+} {
+  const { snapshot, invalid } = tryCaptureSnapshot(input, copyMeshGeometry, { validate: validateMeshGeometry });
+  return { geometry: snapshot ?? EMPTY_MESH_GEOMETRY, invalid };
+}
+
+function copyMeshGeometry(input: unknown): MeshGeometryInput {
+  const geometry = readMeshGeometry(input);
+  assertSynchronousCapture(meshGeometryScalarCount(geometry), 'geometry');
+  const captured = { ...geometry };
+  for (const field of MESH_GEOMETRY_ATTRIBUTES) {
+    const values = geometry[field];
+    if (values !== null) {
+      const ArrayType = meshGeometryArrayType(field);
+      Reflect.set(captured, field, new ArrayType(values));
+    }
+  }
+  return captured;
+}
+
+function readMeshGeometry(input: unknown): MeshGeometryInput {
   if (typeof input !== 'object' || input === null) throw new TypeError('Mesh geometry must be an object.');
   const geometry: Record<keyof MeshGeometryInput, unknown> = {
     colors: Reflect.get(input, 'colors') ?? null,
@@ -63,20 +86,18 @@ export function prepareMeshGeometryCapture(
 function* captureGeometry(input: MeshGeometryInput): Generator<void, CapturedMeshGeometry> {
   const vertexCount = (input.positions?.length ?? 0) / 3;
   let alphaSummary = EMPTY_ALPHA_SUMMARY;
-  const captured: { -readonly [Key in keyof MeshGeometryInput]: MeshGeometryInput[Key] } = { ...input };
-  for (const field of MESH_FLOAT_ATTRIBUTES) {
+  const captured = { ...input };
+  for (const field of MESH_GEOMETRY_ATTRIBUTES) {
     const source = input[field];
     if (!source) continue;
-    captured[field] = yield* copySnapshot(source, new Float32Array(source.length), values => {
+    const ArrayType = meshGeometryArrayType(field);
+    const snapshot = yield* copySnapshot(source, new ArrayType(source.length), values => {
       validateMeshGeometryRange(field, values, vertexCount);
-      if (field === 'colors') alphaSummary = mergeAlphaSummaries(alphaSummary, summarizeRGBAAlpha(values));
+      if (field === 'colors' && values instanceof Float32Array)
+        alphaSummary = mergeAlphaSummaries(alphaSummary, summarizeRGBAAlpha(values));
     });
-    yield;
-  }
-  if (input.indices) {
-    captured.indices = yield* copySnapshot(input.indices, new Uint32Array(input.indices.length), values =>
-      validateMeshGeometryRange('indices', values, vertexCount)
-    );
+    Reflect.set(captured, field, snapshot);
+    if (field !== 'indices') yield;
   }
   return { geometry: captured, alphaSummary };
 }

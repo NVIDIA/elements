@@ -10,7 +10,7 @@ describe('heightfield sample rectangles', () => {
   it('coalesces distant edits without copying producer data in the gap', () => {
     const heights = new Float32Array(12);
     const grid = { columns: 4, rows: 3, spacing: 1, heights };
-    const target = { grid, alphaSummary: EMPTY_ALPHA_SUMMARY };
+    const target = { grid: { ...grid, origin: [0, 0] as const, colors: null }, alphaSummary: EMPTY_ALPHA_SUMMARY };
     const producer = { ...grid, heights: new Float32Array(12).fill(NaN) };
     producer.heights[11] = 8;
     producer.heights[0] = 3;
@@ -23,7 +23,7 @@ describe('heightfield sample rectangles', () => {
   it('limits writes for a tall strip without publishing adjacent samples', () => {
     const heights = new Float32Array(7 * 132);
     const grid = { columns: 7, rows: 132, spacing: 1, heights };
-    const target = { grid, alphaSummary: EMPTY_ALPHA_SUMMARY };
+    const target = { grid: { ...grid, origin: [0, 0] as const, colors: null }, alphaSummary: EMPTY_ALPHA_SUMMARY };
     const producer = { ...grid, heights: new Float32Array(heights.length).fill(7) };
     const region = { column: 2, row: 1, width: 1, height: 130 };
     publishSamples(target, producer, region);

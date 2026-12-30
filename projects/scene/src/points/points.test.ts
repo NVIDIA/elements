@@ -8,7 +8,7 @@ import { POINT } from '@nvidia-elements/scene';
 import { PointBuffer } from '@nvidia-elements/scene/points';
 
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
-import { getStreamingLayerRenderData, takeStreamingLayerRenderData } from '../internal/layers/streaming/layer-state.js';
+import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { ScenePoints } from './points.js';
 import './define.js';
 
@@ -107,19 +107,19 @@ describe(ScenePoints.metadata.tag, () => {
     const xyz = new Float32Array([0, 1, 2, 3, 4, 5, 6]).subarray(1);
     const rgba = new Uint8Array([0, 1, 2, 3, 255, 4, 5, 6, 255]).subarray(1);
     first.publishPlanar(xyz, rgba);
-    const accepted = takeStreamingLayerRenderData(first);
+    const accepted = streamingLayers.take(first);
     expect(accepted).toMatchObject({ planar: true, count: 2, opaque: true, transparent: false });
     expect(accepted.bytes?.slice(24)).toEqual(rgba);
     second.publishPlanar(xyz.fill(9), rgba.fill(0));
     xyz.fill(0);
     rgba.fill(255);
-    expect(takeStreamingLayerRenderData(second)).toMatchObject({ planar: true, transparent: true, opaque: false });
+    expect(streamingLayers.take(second)).toMatchObject({ planar: true, transparent: true, opaque: false });
     second.source = null;
     expect(source.at(1).position.toArray()).toEqual([9, 9, 9]);
     source.at(0).position.x = 7;
-    expect(getStreamingLayerRenderData(first).bytes?.slice(24)).toEqual(new Uint8Array([1, 2, 3, 255, 4, 5, 6, 255]));
+    expect(streamingLayers.read(first).bytes?.slice(24)).toEqual(new Uint8Array([1, 2, 3, 255, 4, 5, 6, 255]));
     first.publish({ start: 1, count: 1 });
-    const updated = takeStreamingLayerRenderData(first);
+    const updated = streamingLayers.take(first);
     expect(updated).toMatchObject({ planar: false, opaque: true, transparent: true });
     expect(new DataView(required(updated.bytes, 'Expected bytes.').buffer).getFloat32(0, true)).toBe(1);
     expect(new DataView(required(updated.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(9);
@@ -129,14 +129,14 @@ describe(ScenePoints.metadata.tag, () => {
     const layer = document.createElement('nve-scene-points');
     const source = new PointBuffer({ records: [{}] });
     layer.source = source;
-    const initial = takeStreamingLayerRenderData(layer);
+    const initial = streamingLayers.take(layer);
     const initialBytes = initial.bytes?.slice();
     source.at(0).position.x = 2;
 
     expect(() => {
       Reflect.apply(layer.publish.bind(layer), layer, [{ ranges: [{ start: 0, count: 1 }] }]);
     }).toThrow(TypeError);
-    const retained = takeStreamingLayerRenderData(layer);
+    const retained = streamingLayers.take(layer);
     expect(retained).toMatchObject({ count: 1, uploadRanges: [], version: initial.version });
     expect(retained.bytes).toEqual(initialBytes);
   });
@@ -156,10 +156,10 @@ describe(ScenePoints.metadata.tag, () => {
     bytes.setFloat32(16, 9, true);
     source.setCount(1);
     layer.publish({ count: 0 });
-    expect(takeStreamingLayerRenderData(layer).count).toBe(1);
+    expect(streamingLayers.take(layer).count).toBe(1);
     source.setCount(2);
     layer.publish({ count: 0 });
-    const data = takeStreamingLayerRenderData(layer);
+    const data = streamingLayers.take(layer);
     expect(data.count).toBe(2);
     const published = new DataView(required(data.bytes, 'Expected bytes.').buffer);
     expect(published.getFloat32(0, true)).toBe(3);
@@ -173,17 +173,17 @@ describe(ScenePoints.metadata.tag, () => {
     first.source = source;
     second.source = source;
     first.publishPlanar(new Float32Array(6).fill(7), new Uint8Array(8));
-    expect(getStreamingLayerRenderData(second).opaque).toBe(true);
+    expect(streamingLayers.read(second).opaque).toBe(true);
     second.publish();
-    const data = takeStreamingLayerRenderData(second);
+    const data = streamingLayers.take(second);
     expect(data).toMatchObject({ opaque: false, transparent: true });
     expect(new DataView(required(data.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(7);
     source.setCount(1);
     first.publish({ count: 0 });
-    expect(takeStreamingLayerRenderData(first)).toMatchObject({ count: 1, planar: true });
+    expect(streamingLayers.take(first)).toMatchObject({ count: 1, planar: true });
     source.setCount(2);
     first.publish({ count: 0 });
-    const restored = takeStreamingLayerRenderData(first);
+    const restored = streamingLayers.take(first);
     expect(restored).toMatchObject({ count: 2, transparent: true });
     expect(new DataView(required(restored.bytes, 'Expected bytes.').buffer).getFloat32(16, true)).toBe(7);
   });
@@ -200,7 +200,7 @@ describe(ScenePoints.metadata.tag, () => {
     expect(scene.getBounds({ content: [layer] })).toEqual({ minimum: [1, -5, 3], maximum: [4, 2, 6] });
     layer.countLimit = undefined;
     expect(scene.getBounds({ content: [layer] })).toEqual({ minimum: [1, -5, 3], maximum: [7, 8, 9] });
-    expect(takeStreamingLayerRenderData(layer).uploadRanges).toEqual([{ offset: 0, size: 48 }]);
+    expect(streamingLayers.take(layer).uploadRanges).toEqual([{ offset: 0, size: 48 }]);
   });
 
   it('keeps variable active prefixes planar and retains inactive records across replacements', () => {
@@ -212,13 +212,13 @@ describe(ScenePoints.metadata.tag, () => {
     const xyz = new Float32Array([1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 0]);
     const rgba = new Uint8Array([10, 0, 0, 255, 20, 0, 0, 255, 30, 0, 0, 255, 40, 0, 0, 255]);
     layer.publishPlanar(xyz, rgba);
-    const storage = takeStreamingLayerRenderData(layer).bytes;
+    const storage = streamingLayers.take(layer).bytes;
 
     points.setCount(3);
     xyz[6] = 7;
     rgba[8] = 70;
     layer.publishPlanar(xyz.subarray(0, 9), rgba.subarray(0, 12));
-    const partial = takeStreamingLayerRenderData(layer);
+    const partial = streamingLayers.take(layer);
     expect(partial).toMatchObject({
       capacity: 4,
       count: 3,
@@ -237,14 +237,14 @@ describe(ScenePoints.metadata.tag, () => {
 
     points.setCount(1);
     layer.publish({ count: 0 });
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 1, planar: true, uploadRanges: [] });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 1, planar: true, uploadRanges: [] });
     xyz[0] = 6;
     rgba[0] = 60;
     layer.publishPlanar(xyz.subarray(0, 3), rgba.subarray(0, 4));
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 1, planar: true });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 1, planar: true });
     points.setCount(0);
     layer.publishPlanar(new Float32Array(), new Uint8Array());
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 0, ready: true, uploadRanges: [] });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 0, ready: true, uploadRanges: [] });
 
     points.setCount(4);
     layer.publish({ count: 0 });
@@ -257,7 +257,7 @@ describe(ScenePoints.metadata.tag, () => {
     records.setFloat32(0, -9, true);
     points.at(2).position.x = -5;
     layer.publish({ start: 2, count: 1 });
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 4, planar: false });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 4, planar: false });
     expect(scene.getBounds({ content: [layer] })).toEqual({ minimum: [-5, 0, 0], maximum: [6, 0, 0] });
   });
 
@@ -278,7 +278,7 @@ describe(ScenePoints.metadata.tag, () => {
     expect(records.getFloat32(0, true)).toBe(8);
     expect(records.getFloat32(16, true)).toBe(7);
     bytes.fill(0);
-    const accepted = required(takeStreamingLayerRenderData(layer).bytes, 'Expected accepted point records.');
+    const accepted = required(streamingLayers.take(layer).bytes, 'Expected accepted point records.');
     expect(new DataView(accepted.buffer, accepted.byteOffset, accepted.byteLength).getFloat32(0, true)).toBe(8);
   });
 
@@ -289,9 +289,9 @@ describe(ScenePoints.metadata.tag, () => {
     const xyz = new Float32Array(6);
     const rgba = new Uint8Array(8).fill(255);
     layer.publishPlanar(xyz.fill(1), rgba);
-    const storage = takeStreamingLayerRenderData(layer).bytes;
+    const storage = streamingLayers.take(layer).bytes;
     layer.publishPlanar(xyz.fill(2), rgba);
-    expect(takeStreamingLayerRenderData(layer).bytes).toBe(storage);
+    expect(streamingLayers.take(layer).bytes).toBe(storage);
     layer.source = new PointBuffer({ capacity: 2 }).setCount(2);
     layer.publishPlanar(xyz.fill(3), rgba);
     source.set(1, { position: [4, 5, 6] });
@@ -310,28 +310,28 @@ describe(ScenePoints.metadata.tag, () => {
     layer.publishPlanar(xyz, rgba);
     xyz.fill(0);
     rgba.fill(0);
-    const data = takeStreamingLayerRenderData(layer);
+    const data = streamingLayers.take(layer);
     expect(data).toMatchObject({ count: 2, opaque: true, transparent: true, ready: true });
     expect(points.at(1).position.toArray()).toEqual([-4, 5, 6]);
     expect(data.bytes?.slice(12, 16)).toEqual(new Uint8Array([10, 20, 30, 255]));
     expect(data.bytes).toEqual(points.mutableBytes);
-    expect(getStreamingLayerRenderData(other)).toMatchObject({ opaque: true, transparent: false });
+    expect(streamingLayers.read(other)).toMatchObject({ opaque: true, transparent: false });
     other.publish();
     points.at(0).position.x = 9;
     points.at(1).color = 'red';
     layer.publish({ start: 1, count: 1 });
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({
+    expect(streamingLayers.take(layer)).toMatchObject({
       transparent: false,
       uploadRanges: [{ offset: POINT.stride, size: POINT.stride }]
     });
     expect(new DataView(required(data.bytes, 'Expected bytes.').buffer).getFloat32(0, true)).toBe(1);
-    expect(getStreamingLayerRenderData(other).transparent).toBe(true);
+    expect(streamingLayers.read(other).transparent).toBe(true);
     points.setCount(1);
     layer.publishPlanar(xyz.subarray(0, 3), rgba.subarray(0, 4));
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 1, opaque: false, transparent: true });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 1, opaque: false, transparent: true });
     points.setCount(2);
     layer.publish({ count: 0 });
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 2, opaque: true, transparent: true });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 2, opaque: true, transparent: true });
   });
 
   it('honors cropped planar input when a translucent point becomes opaque', () => {
@@ -342,13 +342,13 @@ describe(ScenePoints.metadata.tag, () => {
     rgba[3] = 0;
     rgba[11] = 254;
     layer.publishPlanar(xyz, rgba);
-    const translucent = takeStreamingLayerRenderData(layer);
+    const translucent = streamingLayers.take(layer);
     expect(translucent).toMatchObject({ count: 3, planar: true, ready: true, opaque: false, transparent: true });
     expect(translucent.bytes?.subarray(xyz.byteLength)).toEqual(rgba);
 
     rgba[11] = 255;
     layer.publishPlanar(xyz, rgba);
-    const mixed = takeStreamingLayerRenderData(layer);
+    const mixed = streamingLayers.take(layer);
     expect(mixed).toMatchObject({ count: 3, planar: false, ready: true, opaque: true, transparent: true });
     expect(mixed.bytes?.[3 * POINT.stride - 1]).toBe(255);
   });
@@ -359,11 +359,11 @@ describe(ScenePoints.metadata.tag, () => {
     const xyz = new Float32Array(9);
     const rgba = new Uint8Array(12).fill(255);
     layer.publishPlanar(xyz, rgba);
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ planar: true, opaque: true, transparent: false });
+    expect(streamingLayers.take(layer)).toMatchObject({ planar: true, opaque: true, transparent: false });
 
     rgba[7] = 254;
     layer.publishPlanar(xyz, rgba);
-    const mixed = takeStreamingLayerRenderData(layer);
+    const mixed = streamingLayers.take(layer);
     expect(mixed).toMatchObject({ planar: false, ready: true, opaque: true, transparent: true });
     expect(mixed.bytes?.[2 * POINT.stride - 1]).toBe(254);
   });
@@ -374,7 +374,7 @@ describe(ScenePoints.metadata.tag, () => {
     const xyz = new Float32Array(6).fill(3.4e38);
     const rgba = new Uint8Array(8).fill(255);
     layer.publishPlanar(xyz, rgba);
-    const accepted = takeStreamingLayerRenderData(layer).bytes?.slice();
+    const accepted = streamingLayers.take(layer).bytes?.slice();
     expect(accepted).toBeDefined();
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
@@ -382,15 +382,15 @@ describe(ScenePoints.metadata.tag, () => {
         xyz[0] = 42;
         xyz[5] = value;
         layer.publishPlanar(xyz, rgba.fill(0));
-        expect(takeStreamingLayerRenderData(layer)).toMatchObject({ ready: false, uploadRanges: [] });
+        expect(streamingLayers.take(layer)).toMatchObject({ ready: false, uploadRanges: [] });
         layer.publish({ count: 0 });
-        const recovered = takeStreamingLayerRenderData(layer);
+        const recovered = streamingLayers.take(layer);
         expect(recovered).toMatchObject({ ready: true, opaque: true, transparent: false });
         expect(recovered.uploadRanges).toEqual([]);
         expect(recovered.bytes).toEqual(accepted);
       }
       layer.publishPlanar(xyz.fill(1), rgba);
-      expect(takeStreamingLayerRenderData(layer)).toMatchObject({ planar: true, ready: true, transparent: true });
+      expect(streamingLayers.take(layer)).toMatchObject({ planar: true, ready: true, transparent: true });
     } finally {
       error.mockRestore();
     }
@@ -400,15 +400,15 @@ describe(ScenePoints.metadata.tag, () => {
     const layer = document.createElement('nve-scene-points');
     const points = new PointBuffer({ capacity: 1 }).setCount(1);
     layer.source = points;
-    takeStreamingLayerRenderData(layer);
+    streamingLayers.take(layer);
     layer.publishPlanar(new Float32Array([1, 2, 3]), new Uint8Array(4));
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       points.mutableBytes.fill(255);
       layer.publish();
-      expect(takeStreamingLayerRenderData(layer)).toMatchObject({ ready: false, uploadRanges: [] });
+      expect(streamingLayers.take(layer)).toMatchObject({ ready: false, uploadRanges: [] });
       layer.publish({ count: 0 });
-      expect(takeStreamingLayerRenderData(layer)).toMatchObject({
+      expect(streamingLayers.take(layer)).toMatchObject({
         ready: true,
         transparent: true,
         uploadRanges: [{ offset: 0, size: POINT.stride }]
@@ -425,14 +425,14 @@ describe(ScenePoints.metadata.tag, () => {
     expect(() => layer.publishPlanar(xyz, rgba)).toThrow(TypeError);
     const points = new PointBuffer({ capacity: 1 }).setCount(1);
     layer.source = points;
-    takeStreamingLayerRenderData(layer);
+    streamingLayers.take(layer);
     expect(() => layer.publishPlanar(xyz.subarray(1), rgba)).toThrow(RangeError);
     expect(() => layer.publishPlanar(xyz, rgba.subarray(1))).toThrow(RangeError);
     expect(() => layer.publishPlanar(xyz, points.mutableBytes.subarray(0, 4))).toThrow(TypeError);
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 1, ready: true, uploadRanges: [] });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 1, ready: true, uploadRanges: [] });
     points.setCount(0);
     layer.publishPlanar(new Float32Array(), new Uint8Array());
-    expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count: 0, ready: true, uploadRanges: [] });
+    expect(streamingLayers.take(layer)).toMatchObject({ count: 0, ready: true, uploadRanges: [] });
   });
 
   describe('preparePlanar', () => {
@@ -447,31 +447,31 @@ describe(ScenePoints.metadata.tag, () => {
       layer.source = source;
       xyz = new Float32Array([NaN, 1, 2, 3, 4, 5, 6, NaN]).subarray(1, -1);
       rgba = new Uint8Array([0, 10, 20, 30, 254, 40, 50, 60, 128, 0]).subarray(1, -1);
-      takeStreamingLayerRenderData(layer);
+      streamingLayers.take(layer);
     });
 
     it('keeps preparation isolated and publishes a snapshot that survives input reuse', () => {
       const other = document.createElement('nve-scene-points');
-      const before = getStreamingLayerRenderData(layer);
+      const before = streamingLayers.read(layer);
       const previousBytes = before.bytes?.slice();
       const version = source.version;
       const prepared = required(layer.preparePlanar(xyz, rgba), 'Expected prepared cloud.');
       other.source = source;
-      const previousOther = takeStreamingLayerRenderData(other).bytes?.slice();
+      const previousOther = streamingLayers.take(other).bytes?.slice();
       expect(previousOther).toEqual(previousBytes);
       const expectedColors = rgba.slice();
       xyz.fill(NaN);
       rgba.fill(255);
 
       expect(source.version).toBe(version);
-      expect(takeStreamingLayerRenderData(layer)).toMatchObject({
+      expect(streamingLayers.take(layer)).toMatchObject({
         bytes: previousBytes,
         uploadRanges: [],
         version: before.version
       });
       expect(prepared.publish()).toBe(true);
       expect(prepared.publish()).toBe(false);
-      const published = takeStreamingLayerRenderData(layer);
+      const published = streamingLayers.take(layer);
       expect(published).toMatchObject({
         count: 2,
         opaque: false,
@@ -482,26 +482,26 @@ describe(ScenePoints.metadata.tag, () => {
       });
       expect(published.bytes?.subarray(24)).toEqual(expectedColors);
       expect(source.at(1).position.toArray()).toEqual([4, 5, 6]);
-      expect(getStreamingLayerRenderData(other).bytes).toEqual(previousOther);
-      expect(getStreamingLayerRenderData(other).uploadRanges).toEqual([]);
+      expect(streamingLayers.read(other).bytes).toEqual(previousOther);
+      expect(streamingLayers.read(other).uploadRanges).toEqual([]);
     });
 
     it('reuses at most two snapshot buffers without changing the active one during preparation', () => {
       const storage = new Set<ArrayBufferLike>();
       for (let index = 1; index <= 6; index++) {
-        const active = getStreamingLayerRenderData(layer);
+        const active = streamingLayers.read(layer);
         const previous = active.bytes?.slice();
         const prepared = required(layer.preparePlanar(xyz.fill(index), rgba), 'Expected prepared cloud.');
-        expect(takeStreamingLayerRenderData(layer)).toMatchObject({ bytes: previous, uploadRanges: [] });
+        expect(streamingLayers.take(layer)).toMatchObject({ bytes: previous, uploadRanges: [] });
         expect(prepared.publish()).toBe(true);
-        const { bytes } = takeStreamingLayerRenderData(layer);
+        const { bytes } = streamingLayers.take(layer);
         storage.add(required(bytes, 'Expected published storage.').buffer);
       }
       expect(storage.size).toBe(2);
       expect(source.at(1).position.toArray()).toEqual([6, 6, 6]);
       source.at(0).position.x = 12;
       layer.publish({ start: 0, count: 1 });
-      const bytes = required(takeStreamingLayerRenderData(layer).bytes, 'Expected packed publication.');
+      const bytes = required(streamingLayers.take(layer).bytes, 'Expected packed publication.');
       const packed = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       expect(packed.getFloat32(0, true)).toBe(12);
       expect(packed.getFloat32(POINT.stride, true)).toBe(6);
@@ -577,13 +577,13 @@ describe(ScenePoints.metadata.tag, () => {
           colors[offset] = 254;
         }
         expect(layer.preparePlanar(positions, colors)?.publish()).toBe(true);
-        expect(takeStreamingLayerRenderData(layer)).toMatchObject({ count, transparent: true, opaque: false });
+        expect(streamingLayers.take(layer)).toMatchObject({ count, transparent: true, opaque: false });
       }
     });
 
     it('prepares variable active prefixes without publishing count or contents before release', () => {
       layer.publishPlanar(xyz, rgba);
-      const previous = takeStreamingLayerRenderData(layer);
+      const previous = streamingLayers.take(layer);
       const shortXyz = xyz.subarray(0, 3);
       const shortRgba = rgba.subarray(0, 4);
       source.setCount(1);
@@ -602,14 +602,14 @@ describe(ScenePoints.metadata.tag, () => {
       expect(() => layer.preparePlanar(xyz, rgba)).toThrow(RangeError);
       shortXyz.fill(NaN);
       shortRgba.fill(255);
-      expect(takeStreamingLayerRenderData(layer)).toMatchObject({
+      expect(streamingLayers.take(layer)).toMatchObject({
         count: 2,
         version: previous.version,
         uploadRanges: []
       });
       expect(prepared.publish()).toBe(true);
       expect(prepared.publish()).toBe(false);
-      const active = takeStreamingLayerRenderData(layer);
+      const active = streamingLayers.take(layer);
       expect(active).toMatchObject({ capacity: 2, count: 1, planar: true, transparent: true });
       expect(active.bytes?.slice(24, 28)).toEqual(new Uint8Array([90, 20, 30, 254]));
 
@@ -621,9 +621,9 @@ describe(ScenePoints.metadata.tag, () => {
     function expectStale(invalidate: () => void): void {
       const prepared = required(layer.preparePlanar(xyz, rgba), 'Expected prepared cloud.');
       invalidate();
-      takeStreamingLayerRenderData(layer);
+      streamingLayers.take(layer);
       expect(prepared.publish()).toBe(false);
-      expect(takeStreamingLayerRenderData(layer).uploadRanges).toEqual([]);
+      expect(streamingLayers.take(layer).uploadRanges).toEqual([]);
     }
 
     it('drops a preparation after source replacement', () => {
@@ -693,7 +693,7 @@ describe(ScenePoints.metadata.tag, () => {
     layer.append(child);
     await elementIsStable(layer);
     expect(child.assignedSlot).toBeNull();
-    expect(getStreamingLayerRenderData(layer)).toMatchObject({ count: 1, ready: true });
+    expect(streamingLayers.read(layer)).toMatchObject({ count: 1, ready: true });
   });
 
   it('restores the default size for invalid values', async () => {

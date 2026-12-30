@@ -3,13 +3,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { readMarker } from '../../../../test/records.js';
-import { MARKER } from './built-ins.js';
+import {
+  MARKER,
+  LINE_VERTEX,
+  POINT,
+  TRIANGLE_VERTEX,
+  LABEL,
+  markerOffset,
+  lineOffset,
+  vertexOffset,
+  labelOffset
+} from './built-ins.js';
 import { writeMarker } from './codecs.js';
 import { FIELD_BYTE_WIDTHS } from './define-layout.js';
 
 describe('built-in packed layouts', () => {
-  it('defines distinct immutable protocols with aligned fields that fit one record', async () => {
-    const descriptors = Object.values(await import('./built-ins.js'));
+  it('defines distinct immutable protocols with aligned fields that fit one record', () => {
+    const descriptors = [MARKER, LINE_VERTEX, POINT, TRIANGLE_VERTEX, LABEL];
     expect(new Set(descriptors.map(layout => layout.name)).size).toBe(descriptors.length);
     for (const layout of descriptors) {
       expect(Object.isFrozen(layout)).toBe(true);
@@ -24,6 +34,21 @@ describe('built-in packed layouts', () => {
       expect(end).toBe(layout.stride);
     }
   });
+  for (const [layout, offsets] of [
+    [MARKER, markerOffset],
+    [LINE_VERTEX, lineOffset],
+    [POINT, vertexOffset],
+    [TRIANGLE_VERTEX, vertexOffset],
+    [LABEL, labelOffset]
+  ] as const) {
+    it(`keeps CPU offsets aligned with ${layout.name}`, () => {
+      expect(Object.isFrozen(offsets)).toBe(true);
+      expect(offsets).toEqual(
+        Object.fromEntries(Object.entries(layout.fields).map(([name, field]) => [name, field.offset]))
+      );
+    });
+  }
+
   it('keeps consecutive marker records independent when encoded through the public codec', () => {
     const bytes = new Uint8Array(MARKER.stride * 2);
     writeMarker(bytes, 0, { position: [1, 2, 3], color: [1, 0, 0, 1] });

@@ -1,9 +1,19 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { packed } from '../../records/layouts/define-layout.js';
+
+export const { layout: LABEL_GLYPH_LAYOUT, offsets: glyphOffset } = packed('nve.label-glyph', {
+  'label-index': 'u32',
+  xy: 'f32x2',
+  size: 'f32x2',
+  uv1: 'f32x2',
+  uv2: 'f32x2'
+});
+
 /** Byte budget for one prepared label glyph run. */
 export const MAX_LABEL_GLYPH_BYTES = 16 * 1024 * 1024;
-export const LABEL_GLYPH_STRIDE = 36;
+export const LABEL_GLYPH_STRIDE = LABEL_GLYPH_LAYOUT.stride;
 export const MAX_LABEL_COUNT = 65_536;
 export const MAX_LABEL_TEXT_UNITS = Math.floor(MAX_LABEL_GLYPH_BYTES / LABEL_GLYPH_STRIDE);
 

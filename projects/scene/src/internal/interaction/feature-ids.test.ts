@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FEATURE_ID_MAP_INVALID } from '../diagnostics/errors.js';
+
 import {
   getSceneFeatureId,
   getSceneFeatureIds,
@@ -193,12 +193,12 @@ describe('scene feature IDs', () => {
     takeSceneFeatureIdSnapshot(element, 4, element);
     expect(resolveSceneFeatureId(short, 0)).toBe(11);
     expect(resolveSceneFeatureId(short, 2)).toBeUndefined();
-    expect(warnings).toEqual([FEATURE_ID_MAP_INVALID]);
+    expect(warnings).toEqual(['feature-id-map-invalid']);
     expect(warning).toHaveBeenCalledOnce();
 
     takeSceneFeatureIdSnapshot(element, 2, element);
     takeSceneFeatureIdSnapshot(element, 3, element);
-    expect(warnings).toEqual([FEATURE_ID_MAP_INVALID, FEATURE_ID_MAP_INVALID]);
+    expect(warnings).toEqual(['feature-id-map-invalid', 'feature-id-map-invalid']);
     expect(warning).toHaveBeenCalledTimes(2);
   });
 

@@ -7,9 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
 import { restoreScenePlatform } from '../../test/platform.js';
 import { resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
-import { MESH_PART, MESH_PROPERTY_INACTIVE } from '../internal/diagnostics/errors.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
-import { takeBodyLayerRenderData } from '../internal/layers/body/layer-state.js';
+import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import { PREPARATION_CHUNK_SIZE } from '../internal/rendering/preparation.js';
 import type { SceneMesh } from '../mesh/mesh.js';
 import type { SceneErrorDetail } from '../scene/scene.js';
@@ -50,7 +49,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     expect(body.geometry?.[0]?.type).toBe('sphere');
     expect(body.geometry?.[1]).toMatchObject({ color: [1, 0, 0, 1], position: [0, 0, 1], scale: [2, 2, 2] });
     expect(body.geometry?.[1]?.geometry?.positions).toEqual(new Float32Array([0, 0, 0, 2, 0, 0, 0, 3, 0]));
-    expect(takeBodyLayerRenderData(body)).toMatchObject({ ready: true, geometryError: false });
+    expect(bodyLayers.take(body)).toMatchObject({ ready: true, geometryError: false });
     expect(resolveSceneLayer(mesh)).toBeUndefined();
     expect(resolveSceneLayer(body)).toMatchObject({ kind: 'body', status: 'registered' });
   });
@@ -86,11 +85,11 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     await mesh.loadComplete;
     await elementIsStable(mesh);
     await body.loadComplete;
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     positions[0] = 4;
     mesh.publishGeometry({ attribute: 'positions', count: 1 });
-    expect(takeBodyLayerRenderData(body).positions).toBe(before.positions);
-    await vi.waitFor(() => expect(takeBodyLayerRenderData(body).positions?.[0]).toBe(4));
+    expect(bodyLayers.take(body).positions).toBe(before.positions);
+    await vi.waitFor(() => expect(bodyLayers.take(body).positions?.[0]).toBe(4));
     expect(before.positions?.[0]).toBe(0);
   });
 
@@ -137,9 +136,9 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     expect(body.geometry).toHaveLength(2);
     mesh.scale = [0, 1, 1];
     await elementIsStable(mesh);
-    expect(errors).toContainEqual(expect.objectContaining({ code: MESH_PART, element: mesh, severity: 'error' }));
+    expect(errors).toContainEqual(expect.objectContaining({ code: 'mesh-part', element: mesh, severity: 'error' }));
     expect(body.geometry).toHaveLength(1);
-    expect(takeBodyLayerRenderData(body).geometryError).toBe(false);
+    expect(bodyLayers.take(body).geometryError).toBe(false);
     mesh.scale = [1, 1, 1];
     await elementIsStable(mesh);
     expect(body.geometry).toHaveLength(2);
@@ -152,19 +151,19 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     part.geometry = { positions: TRIANGLE };
     await elementIsStable(part);
     await body.loadComplete;
-    const before = takeBodyLayerRenderData(body);
+    const before = bodyLayers.take(body);
     expect(before.ready).toBe(true);
     const warnings: SceneErrorDetail[] = [];
     fixture.addEventListener('nve-scene-error', event => warnings.push(event.detail));
     part.shading = 'unlit';
     await elementIsStable(part);
     expect(warnings).toContainEqual(
-      expect.objectContaining({ code: MESH_PROPERTY_INACTIVE, element: part, severity: 'warning' })
+      expect.objectContaining({ code: 'mesh-property-inactive', element: part, severity: 'warning' })
     );
-    expect(takeBodyLayerRenderData(body).shading).toBe('lit');
+    expect(bodyLayers.take(body).shading).toBe('lit');
     body.shading = 'unlit';
     await elementIsStable(body);
-    const after = takeBodyLayerRenderData(body);
+    const after = bodyLayers.take(body);
     expect(after.shading).toBe('unlit');
     expect(after.positions).toBe(before.positions);
     expect(after.version).toBe(before.version);
@@ -185,7 +184,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     standalone.position = [1, 0, 0];
     await elementIsStable(standalone);
     expect(warnings).toContainEqual(
-      expect.objectContaining({ code: MESH_PROPERTY_INACTIVE, element: standalone, severity: 'warning' })
+      expect.objectContaining({ code: 'mesh-property-inactive', element: standalone, severity: 'warning' })
     );
     part.interactive = true;
     await elementIsStable(part);

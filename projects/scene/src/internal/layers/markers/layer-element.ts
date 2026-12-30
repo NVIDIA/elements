@@ -4,37 +4,21 @@
 import { LitElement, nothing } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { getLocalOpacity, opacityConverter, setLocalOpacity } from '../../composition/frame/opacity.js';
-import { getFrameReference, setFrameReference } from '../../composition/frame/state.js';
-import { LAYER_SOURCE_INVALID } from '../../diagnostics/errors.js';
-import { diagnosticReporterService } from '../../diagnostics/reporter.service.js';
-import { getLayerInteractive, registerInteractiveLayer, setLayerInteractive } from '../../interaction/layer-state.js';
+import { sceneOpacity, opacityConverter } from '../../composition/frame/opacity.js';
+import { sceneLayerFrameReference } from '../../composition/frame/state.js';
+import { reportError } from '../../diagnostics/reporter.service.js';
+import { bindCountLimit } from '../../dom/bind-accessor.js';
+import { sceneInteractive, registerInteractiveLayer } from '../../interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../../interaction/target.js';
 import type { PrimitiveKind } from '../../math/primitive-geometry.js';
-import {
-  getPackedRecordKind,
-  isExternalPackedRecordSource,
-  isPackedRecordSource,
-  type AnyPackedRecordSource,
-  type ExternalMarkerSource,
-  type SceneMarkerPublishOptions
-} from '../../records/packed-record-source.js';
+import { MARKER } from '../../records/layouts/built-ins.js';
+import type * as sources from '../../records/packed-record-source.js';
+import type { SceneMarkerPublishOptions } from '../../records/packed-record-source.js';
 import { normalizeShading, type SceneShading } from '../../rendering/lighting.js';
-import {
-  connectMarkerLayer,
-  disconnectMarkerLayer,
-  getLayerCount,
-  getLayerInstances,
-  getLayerShading,
-  publishLayerInstances,
-  registerMarkerLayer,
-  setLayerCount,
-  setLayerInstances,
-  setLayerShading
-} from './layer-state.js';
-import { getSemanticMarkerKind, type SemanticMarkerKind } from './semantic-brand.js';
+import { markerLayers } from './layer-state.js';
+import type { SemanticMarkerKind } from './record-format.js';
 
-interface MarkerLayerSourceConfig<Source extends AnyPackedRecordSource<'marker'>, Init> {
+interface MarkerLayerSourceConfig<Source extends sources.AnyPackedRecordSource<'marker'>, Init> {
   readonly create: (records: readonly Init[]) => Source;
   readonly kind: SemanticMarkerKind;
   readonly defaultShading?: SceneShading;
@@ -45,10 +29,12 @@ interface MarkerLayerSourceConfig<Source extends AnyPackedRecordSource<'marker'>
  * @event {ScenePointerEnter} nve-scene-pointerenter - Dispatched when the pointer enters this layer.
  * @event {ScenePointerLeave} nve-scene-pointerleave - Dispatched when the pointer leaves this layer.
  */
-export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'marker'>, Init = never>
+export abstract class MarkerLayerElement<Source extends sources.AnyPackedRecordSource<'marker'>, Init = never>
   extends LitElement
   implements SceneInteractionTarget
 {
+  static readonly layout = MARKER;
+
   /**
    * Selects lit shading for depth cues or unlit shading for data colors independent of surface orientation.
    * Polygons default to unlit. Other surfaces default to lit. Invalid values restore the layer default.
@@ -56,11 +42,11 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    */
   @property({ type: String })
   get shading(): SceneShading {
-    return getLayerShading(this);
+    return markerLayers.getShading(this);
   }
 
   set shading(value: SceneShading) {
-    setLayerShading(this, normalizeShading(value, this.#sourceConfig.defaultShading));
+    markerLayers.setShading(this, normalizeShading(value, this.#sourceConfig.defaultShading));
   }
 
   /**
@@ -69,13 +55,8 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * Finite values clamp to [0, 1]. Zero disables drawing and picking.
    */
   @property({ converter: opacityConverter })
-  get opacity(): number {
-    return getLocalOpacity(this);
-  }
-
-  set opacity(value: number) {
-    setLocalOpacity(this, value);
-  }
+  @sceneOpacity()
+  accessor opacity!: number;
 
   /**
    * Names the owning coordinate frame instead of the nearest DOM ancestor frame.
@@ -85,15 +66,8 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * corrected. Hidden or invalid resolved ancestors also suppress it.
    */
   @property({ type: String })
-  get frame(): string | null {
-    return getFrameReference(this);
-  }
-
-  set frame(value: string | null) {
-    const previous = this.frame;
-    setFrameReference(this, value);
-    this.requestUpdate('frame', previous);
-  }
+  @sceneLayerFrameReference()
+  accessor frame!: string | null;
 
   static override get observedAttributes(): string[] {
     return [...super.observedAttributes, 'source'];
@@ -105,7 +79,7 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
     super();
     this.#sourceConfig = sourceConfig;
     registerInteractiveLayer(this);
-    registerMarkerLayer(this, kind, sourceConfig.defaultShading);
+    markerLayers.register(this, kind, sourceConfig.defaultShading);
   }
 
   /**
@@ -115,13 +89,8 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * application identity. Explicit scene.pick() includes rendered geometry regardless.
    */
   @property({ type: Boolean })
-  get interactive(): boolean {
-    return getLayerInteractive(this);
-  }
-
-  set interactive(value: boolean) {
-    setLayerInteractive(this, value);
-  }
+  @sceneInteractive()
+  accessor interactive!: boolean;
 
   /**
    * Packed instances: use the primitive's matching buffer, or MarkerBuffer for body, mesh,
@@ -131,15 +100,14 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * then publish() on each consumer.
    */
   @property({ attribute: false })
-  get source(): Source | ExternalMarkerSource | null {
-    return getLayerInstances(this) as Source | ExternalMarkerSource | null;
+  get source(): Source | sources.ExternalMarkerSource | null {
+    return markerLayers.getAppearance(this).source as Source | sources.ExternalMarkerSource | null;
   }
 
-  set source(value: Source | ExternalMarkerSource | null) {
-    this.#assertSource(value);
+  set source(value: Source | sources.ExternalMarkerSource | null) {
     const previous = this.source;
-    setLayerInstances(this, value);
-    this.#updateSourceDiagnostic(false, '');
+    markerLayers.setSource(this, value, this.#sourceConfig.kind);
+    reportError(this, 'layer-source-invalid');
     this.requestUpdate('source', previous);
   }
 
@@ -148,13 +116,8 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * active prefix. Shrinking a source clamps effective draw count without rewriting the
    * authored limit. Regrowing can restore records under that same limit.
    */
-  get countLimit(): number | undefined {
-    return getLayerCount(this);
-  }
-
-  set countLimit(value: number | undefined) {
-    setLayerCount(this, value);
-  }
+  @bindCountLimit(markerLayers)
+  accessor countLimit!: number | undefined;
 
   /**
    * Captures instance geometry for this layer and feature IDs for the entire source.
@@ -163,7 +126,7 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
    * For mesh vertices or indices, use publishGeometry().
    */
   publish(options?: SceneMarkerPublishOptions): void {
-    publishLayerInstances(this, options);
+    markerLayers.publish(this, options);
   }
 
   render() {
@@ -172,11 +135,11 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
 
   override connectedCallback(): void {
     super.connectedCallback();
-    connectMarkerLayer(this);
+    markerLayers.connect(this);
   }
 
   override disconnectedCallback(): void {
-    disconnectMarkerLayer(this);
+    markerLayers.disconnect(this);
     super.disconnectedCallback();
   }
 
@@ -196,28 +159,11 @@ export abstract class MarkerLayerElement<Source extends AnyPackedRecordSource<'m
       this.source = this.#sourceConfig.create(records as readonly Init[]);
     } catch (error) {
       const previous = this.source;
-      setLayerInstances(this, null);
+      markerLayers.setSource(this, null);
       this.requestUpdate('source', previous);
-      this.#updateSourceDiagnostic(true, sourceErrorMessage(error));
+      reportError(this, 'layer-source-invalid', sourceErrorMessage(error));
     }
   }
-
-  #assertSource(value: Source | ExternalMarkerSource | null): void {
-    if (value === null) return;
-    if (!isPackedRecordSource(value) || getPackedRecordKind(value) !== 'marker') throw sourceTypeError();
-    if (isExternalPackedRecordSource(value)) return;
-    if (getSemanticMarkerKind(value) !== this.#sourceConfig.kind) throw sourceTypeError();
-  }
-
-  #updateSourceDiagnostic(active: boolean, message: string): void {
-    diagnosticReporterService.update(this, LAYER_SOURCE_INVALID, { active, message });
-  }
-}
-
-function sourceTypeError(): TypeError {
-  return new TypeError(
-    'Layer source must be its matching record buffer, a compatible external marker source, or null.'
-  );
 }
 
 function sourceErrorMessage(error: unknown): string {

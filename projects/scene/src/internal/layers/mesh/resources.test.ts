@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import type { SceneGPUDeviceLostInfo } from '../../gpu/platform.js';
 import {
   createMeshGeometryResources,
@@ -19,8 +20,8 @@ describe('mesh resources', () => {
     const resources = createGeneratedMeshGeometryResources(gpu.device, 4, new Uint32Array([0, 1, 2, 1, 3, 2]));
 
     expect(resources.vertexCount).toBe(4);
-    expect(resources.indexCount).toBe(6);
-    expect(resources.index).toBeDefined();
+    expect(resources.indices?.count).toBe(6);
+    expect(resources.indices).toBeDefined();
     expect(gpu.buffers.map(buffer => buffer.descriptor)).toEqual([
       { size: 64, usage: 160 },
       { size: 24, usage: 24 },
@@ -38,7 +39,7 @@ describe('mesh resources', () => {
     const indexed = createGeometry(new Uint32Array([0, 1, 2]));
     const resources = createMeshGeometryResources(gpu.device, indexed);
 
-    expect(resources.indexCount).toBe(3);
+    expect(resources.indices?.count).toBe(3);
     expect(resources.vertexCount).toBe(3);
     expect(gpu.buffers.map(buffer => buffer.descriptor)).toEqual([
       { size: 36, usage: 40 },
@@ -56,8 +57,7 @@ describe('mesh resources', () => {
     expect(gpu.destroyedBuffers).toHaveLength(5);
 
     const unindexed = createMeshGeometryResources(gpu.device, createGeometry(null));
-    expect(unindexed.index).toBeUndefined();
-    expect(unindexed.indexCount).toBe(0);
+    expect(unindexed.indices).toBeUndefined();
     destroyMeshGeometryResources(unindexed);
     expect(gpu.destroyedBuffers).toHaveLength(9);
   });

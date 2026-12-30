@@ -18,8 +18,8 @@ describe('heightfield GPU compilation', () => {
     const source = createHeightfieldSource();
     const state = compiler.create(source);
 
-    expect(state.geometry.indexCount).toBe(12);
-    expect(state.pendingSamples).toBe(6);
+    expect(state.geometry.indices?.count).toBe(12);
+    expect(state.pending).toBe(6);
     expect(gpu.buffers.map(buffer => buffer.descriptor)).toEqual([
       { size: 96, usage: 160 },
       { size: 48, usage: 24 },
@@ -37,7 +37,7 @@ describe('heightfield GPU compilation', () => {
     const updated = { ...source, heights: new Float32Array(source.heights).fill(2) };
     compiler.update(state, updated);
     expect(state.source).toBe(updated);
-    expect(state.pendingSamples).toBe(6);
+    expect(state.pending).toBe(6);
     expect(gpu.writes).toHaveLength(7);
 
     compiler.destroy(state);
@@ -62,11 +62,11 @@ describe('heightfield GPU compilation', () => {
       beginRenderPass: () => ({ end: () => undefined }),
       finish: () => ({})
     };
-    compiler.encode(encoder, [state]);
+    compiler.batch.encode(encoder, [state]);
     gpu.writes.length = 0;
     const region = { column: 30, row: 5, width: 2, height: 2 };
     compiler.update(state, { ...source, sampleVersion: 1, change: { baseVersion: 0, region } });
-    compiler.encode(encoder, [state]);
+    compiler.batch.encode(encoder, [state]);
     expect(
       gpu.writes
         .filter(write => write.buffer === state.heights || write.buffer === state.colors)
@@ -86,7 +86,7 @@ describe('heightfield GPU compilation', () => {
     gpu.writes.length = 0;
     compiler.update(state, { ...source, sampleVersion: 3, change: { baseVersion: 2, region } });
     expect(gpu.writes.map(write => write.data.byteLength)).toEqual([4096, 4096, 48]);
-    compiler.encode(encoder, [state]);
+    compiler.batch.encode(encoder, [state]);
     expect(dispatchWorkgroups).toHaveBeenLastCalledWith(4, 4);
   });
 
@@ -130,16 +130,16 @@ describe('heightfield GPU compilation', () => {
       finish: () => ({})
     };
 
-    compiler.encode(encoder, [state]);
+    compiler.batch.encode(encoder, [state]);
 
-    expect(state.pendingSamples).toBe(6);
+    expect(state.pending).toBe(6);
   });
 
   it('skips settled states while encoding pending states in one compute pass', () => {
     const gpu = createHeightfieldDevice();
     const compiler = new HeightfieldGPUCompiler(gpu.device);
     const settled = createState(2, 2);
-    settled.pendingSamples = 0;
+    settled.pending = 0;
     const pending = createState(2, 2);
     const dispatchWorkgroups = vi.fn();
     const encoder: SceneGPUCommandEncoder = {
@@ -153,11 +153,11 @@ describe('heightfield GPU compilation', () => {
       finish: () => ({})
     };
 
-    compiler.encode(encoder, [settled, pending]);
+    compiler.batch.encode(encoder, [settled, pending]);
 
     expect(dispatchWorkgroups).toHaveBeenCalledOnce();
-    expect(settled.pendingSamples).toBe(0);
-    expect(pending.pendingSamples).toBe(0);
+    expect(settled.pending).toBe(0);
+    expect(pending.pending).toBe(0);
   });
 
   it('reports devices missing compute support', () => {
@@ -197,7 +197,7 @@ describe('heightfield GPU compilation', () => {
       finish: () => ({})
     };
 
-    compiler.encode(encoder, [createState(2_048, 2_048)]);
+    compiler.batch.encode(encoder, [createState(2_048, 2_048)]);
 
     expect(dispatchWorkgroups).toHaveBeenCalledWith(256, 256);
     expect(HEIGHTFIELD_COMPUTE_SHADER).toContain('@builtin(num_workgroups)');
@@ -208,12 +208,11 @@ describe('heightfield GPU compilation', () => {
 function createState(rows: number, columns: number): HeightfieldGPUState {
   const buffer: SceneGPUBuffer = { destroy: () => undefined };
   return {
+    kind: 'heightfield',
     bindGroup: {},
     colors: buffer,
     geometry: {
       colors: buffer,
-      index: undefined,
-      indexCount: 0,
       normals: buffer,
       positions: buffer,
       uvs: buffer,
@@ -221,7 +220,7 @@ function createState(rows: number, columns: number): HeightfieldGPUState {
     },
     heights: buffer,
     parameters: buffer,
-    pendingSamples: rows * columns,
+    pending: rows * columns,
     source: {
       colors: null,
       columns,

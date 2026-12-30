@@ -147,6 +147,25 @@ describe('shared instance buffers', () => {
     sibling.release();
   });
 
+  it('keeps an invalidated lease live without evicting its replacement when it releases', () => {
+    const { device, destroy } = createDevice();
+    const bytes = new Uint8Array(48);
+    const original = acquireSharedInstanceBuffer(device, bytes);
+    original.invalidateCache();
+
+    const replacement = acquireSharedInstanceBuffer(device, bytes);
+    expect(replacement.buffer).not.toBe(original.buffer);
+    expect(destroy).not.toHaveBeenCalled();
+    original.release();
+    expect(destroy).toHaveBeenCalledOnce();
+
+    const peer = acquireSharedInstanceBuffer(device, bytes);
+    expect(peer.buffer).toBe(replacement.buffer);
+    replacement.release();
+    peer.release();
+    expect(destroy).toHaveBeenCalledTimes(2);
+  });
+
   it('should destroy a created buffer when its initial upload fails', () => {
     const { device, destroy, writeBuffer } = createDevice();
     writeBuffer.mockImplementation(() => {
@@ -296,9 +315,9 @@ describe('shared instance buffers', () => {
         firstRecord: 0,
         recordCount: 2,
         sourceRanges: [
-          { byteLength: 16, sourceByteOffset: 16, targetByteOffset: 0 },
-          { byteLength: 16, sourceByteOffset: 0, targetByteOffset: 16 },
-          { byteLength: 8, sourceByteOffset: 24, targetByteOffset: 8 }
+          { size: 16, sourceOffset: 16, targetOffset: 0 },
+          { size: 16, sourceOffset: 0, targetOffset: 16 },
+          { size: 8, sourceOffset: 24, targetOffset: 8 }
         ]
       }
     ];
@@ -367,10 +386,7 @@ function mappedBytes(bytes: Uint8Array, partition: StoragePartition): Uint8Array
   if (!partition.sourceRanges) return bytes.slice(partition.byteOffset, partition.byteOffset + partition.byteLength);
   const result = new Uint8Array(partition.byteLength);
   for (const range of partition.sourceRanges) {
-    result.set(
-      bytes.subarray(range.sourceByteOffset, range.sourceByteOffset + range.byteLength),
-      range.targetByteOffset
-    );
+    result.set(bytes.subarray(range.sourceOffset, range.sourceOffset + range.size), range.targetOffset);
   }
   return result;
 }
