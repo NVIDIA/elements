@@ -13,6 +13,9 @@ workflows:
         - 'actions/upload-code-coverage@v1.4.4'
         - 'actions/upload-pages-artifact@v5.0.1'
         - 'jdx/mise-action@v4.2.0'
+    '.github/workflows/issue-intake.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/github-script@v9.0.0'
     '.github/workflows/label.yml':
         - 'actions/labeler@v7.0.0'
     '.github/workflows/slack.yml':
@@ -45,6 +48,11 @@ dependencies:
         commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
         owner_id: 44036562
         repo_id: 192626254
+    'actions/github-script@v9.0.0':
+        ref: 'v9.0.0'
+        commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
+        owner_id: 44036562
+        repo_id: 205262760
     'actions/labeler@v7.0.0':
         ref: 'v7.0.0'
         commit: 'sha1-bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13'

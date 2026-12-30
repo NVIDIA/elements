@@ -1,68 +1,34 @@
 ---
 {
   title: 'Contributions',
-  description: 'How to contribute to NVIDIA Elements: filing issues, opening pull requests, and the review process for changes to components, themes, and docs.',
+  description: 'How to share feedback with NVIDIA Elements and how the team reviews issues and pull requests.',
   layout: 'docs.11ty.js'
 }
 ---
 
 # {{ title }}
 
-This guide facilitates and streamlines your contribution process and helps ensure that every contribution adheres to the high standards of code and design quality. In this system, unit testing is highly valued to maintain a reliable, robust design system.
+Feedback from people who use Elements helps the team decide what to fix and build. AI tools make code easier to produce. Your experience with Elements shows the team what you were trying to do, where you got stuck, and why it matters.
 
-The team may not accept all contributions or may need more time before implementation. Take into account that a design system component or pattern requires a significant amount of time. Consider the use case, supported applications and frameworks, API design, and shared guidelines.
-The main focus is to enable you to deliver value to your users.
+## Share feedback
 
-<img src="/static/images/contributions.drawio.svg" alt="Flowchart for evaluating a potential Elements contribution against existing features, similar patterns, and whether to use, request, or build custom functionality." style="padding: 12px 0 0 0" />
+Use the [Elements feedback form]({{ELEMENTS_REPO_BASE_URL}}/issues/new/choose) to report a bug, flag a documentation gap, or suggest a feature. Check for an existing issue first. Describe what you expected, what happened or what you needed, and how it affects your work. For a bug, include a small example or steps to reproduce it. For a documentation gap, link to the affected page.
 
-## Types of Contributions
+Report potential vulnerabilities through [NVIDIA's private security reporting form](https://www.nvidia.com/object/submit-security-vulnerability.html).
 
-- **Bug Reporting (minimal effort)**
-  reporting a bug with minimal reproduction
-- **Feature Requests (minimal effort)**
-  reporting a feature request with feature spec
-- **Minor Fixes (low effort)**
-  code bugs, Figma library bugs, documentation improvements
-- **Minor Features (moderate effort)**
-  does not disrupt the existing functionality, limited impact effects on the design system as a whole, such as a new icon to the current icon library
-- **New Components or Feature (high effort)**
-  significant improvements, such as introducing a new feature to a component or changing existing API behavior, require coordination at a system-wide level. This impact extends to code, design, and guidelines.
+### Feature requests
 
-## Levels of Effort
+Feature requests are welcome. File an issue before building a solution. Describe your workflow, where Elements falls short, and how the change would help. The team evaluates how the request fits the design system and handles implementation for features it takes on.
 
-- **minimal effort** less than a day
-- **low effort** less than a week
-- **moderate effort** 1-3 weeks
-- **high effort** more than 3 weeks
+## How the team reviews issues
 
-## Bug Reporting
+New public issues close automatically on submission and enter the triage queue. This keeps the open issue list focused on work the team has reviewed and chosen to track. Maintainers review feedback as capacity allows and reopen issues they decide to track. You can add a reproduction or more context on the same issue after it closes.
 
-1. **Create a new issue** using the [bug template]({{ELEMENTS_REPO_BASE_URL}}/issues/new?template=default), providing as much detail as you can about the problem and how to reproduce it.
+## For repository collaborators
 
-## Feature Requests
+GitHub reserves pull request creation for repository collaborators. The team reviews code changes and takes responsibility for design, implementation, and maintenance.
 
-1. **Proposing a Feature** - If you believe a new feature would benefit the design system, create an issue with the [feature template]({{ELEMENTS_REPO_BASE_URL}}/issues/new?template=feature).
+### Bug fixes
 
-## Bug Fixes
-
-1. **Create a new issue** using the [bug template]({{ELEMENTS_REPO_BASE_URL}}/issues/new?template=default), providing as much detail as you can about the problem and how to reproduce it.
-
-2. **Resolve the Bug** - Once you have a solution for the bug, please ensure that your code is clear, concise, and adheres to the coding guidelines.
-
-3. **Code and Design Quality** - Quality is paramount. Preserve or improve the quality of the existing code and design when fixing bugs.
-
-4. **Unit Testing** - Each bug fix should include an appropriate unit test. This confirms that the fix works as intended and helps prevent regressions in the future.
-
-## New Components / Feature
-
-1. **Proposing a New Component** - For a new component you would like to contribute, please create a new issue.
-
-2. **Design Review** - The initial MVP design passes review and is ready for implementation.
-
-3. **Implementation** - Provide a API proposal spec on the component adhering to the [coding and API guidelines](/docs/api-design/)
-
-4. **Code and Design Quality** - New components should maintain a high standard of code quality and adhere to the [coding and API guidelines](/docs/api-design/)
-
-5. **Unit Testing** - As with other contributions, all new components should have appropriate unit tests to verify their functionality and performance.
-
-File an issue with the [feature template]({{ELEMENTS_REPO_BASE_URL}}/issues/new?template=feature).
+1. Use an existing issue or [file one]({{ELEMENTS_REPO_BASE_URL}}/issues/new/choose) with the details needed to reproduce the bug.
+2. Follow the existing implementation guidelines and include a test that verifies the fix.

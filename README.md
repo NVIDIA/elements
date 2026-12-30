@@ -19,8 +19,7 @@ npx skills add https://github.com/nvidia/elements --skill elements
 
 - [NVIDIA Elements Documentation](https://NVIDIA.github.io/elements/)
 - [Contribution Guidelines](https://NVIDIA.github.io/elements/docs/about/contributions/)
-- [Feature request](https://github.com/NVIDIA/elements/issues/new?issuable_template=feature)
-- [Bug report](https://github.com/NVIDIA/elements/issues/new?issuable_template=default)
+- [Share feedback](https://github.com/NVIDIA/elements/issues/new/choose)
 - [Official NVIDIA Elements DESIGN.md](https://NVIDIA.github.io/elements/docs/design-md/)
 
 ## Organization
@@ -82,9 +81,9 @@ The available scripts vary by project. Check the project's `package.json` before
 
 For details about the repository build and runtime flow, see the [build system documentation](https://github.com/NVIDIA/elements/blob/main/projects/internals/BUILD.md).
 
-## Workflow
+## Collaborator workflow
 
-Before creating a branch or pull request, make a [new issue or feature request](https://github.com/NVIDIA/elements/issues/new) first so the team can check alignment and avoid duplicate work.
+GitHub reserves pull request creation for repository collaborators. Before creating a branch or pull request, use an existing issue or [file one](https://github.com/NVIDIA/elements/issues/new/choose) so the team can agree on the approach and avoid duplicate work.
 
 ### Create a Branch
 

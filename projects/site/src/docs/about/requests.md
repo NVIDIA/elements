@@ -8,4 +8,6 @@
 
 # {{ title }}
 
+To report a bug, flag a documentation gap, or suggest a feature, [share feedback](/docs/about/contributions/#share-feedback).
+
 <img src="/static/images/requests.drawio.svg" alt="Flowchart for reviewing Elements requests across feature, support, and bug paths, including backlog, implementation, workaround, fix, and release decisions." class="full-width" />
