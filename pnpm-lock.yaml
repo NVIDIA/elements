@@ -1898,8 +1898,8 @@ importers:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
       html-minifier:
-        specifier: 5.5.3
-        version: 5.5.3
+        specifier: 5.6.4
+        version: 5.6.4
       lighthouse:
         specifier: 'catalog:'
         version: 13.7.0(supports-color@10.2.2)
@@ -7956,6 +7956,11 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
   adm-zip@0.6.1:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
     engines: {node: '>=14.0'}
@@ -9991,8 +9996,8 @@ packages:
     engines: {node: ^14.13.1 || >=16.0.0}
     hasBin: true
 
-  html-minifier@5.5.3:
-    resolution: {integrity: sha512-HCnxcoAiGX7gNEaaZoqoc0uiPPfbv6moWEQxUq1XN5oeiEk4b1+oieMfxEtjPBkaLb/KVjhfxIYDH9b02KY22Q==}
+  html-minifier@5.6.4:
+    resolution: {integrity: sha512-HhnY1O8Ln33RjLm6mZkMcTXBD2CKO5DSbaiCVnAfJyvtM6xLwCwuzyPFztWeORaGIp8fYVojhHl3vYQbPBCsgQ==}
     engines: {node: '>=22.13'}
     hasBin: true
     peerDependencies:
@@ -20151,6 +20156,8 @@ snapshots:
 
   acorn@8.19.0: {}
 
+  acorn@8.19.2: {}
+
   adm-zip@0.6.1: {}
 
   agent-base@7.1.4: {}
@@ -22327,9 +22334,9 @@ snapshots:
       relateurl: 0.2.7
       terser: 5.51.4
 
-  html-minifier@5.5.3:
+  html-minifier@5.6.4:
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
       commander: 15.1.0
       entities: 9.0.0
       lightningcss: 1.33.0
