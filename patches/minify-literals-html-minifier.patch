@@ -1,0 +1,76 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index de23e3cba..f64377350 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -50,12 +50,9 @@ var defaultMinifyOptions = {
+   decodeEntities: true,
+   minifyCSS: defaultMinifyCSSOptions,
+   minifyJS: true,
+-  processConditionalComments: true,
+   removeAttributeQuotes: false,
+   removeComments: true,
+   removeEmptyAttributes: true,
+-  removeScriptTypeAttributes: true,
+-  removeStyleLinkTypeAttributes: true,
+   useShortDoctype: true
+ };
+ var defaultStrategy = {
+@@ -80,6 +77,11 @@ var defaultStrategy = {
+     }
+     html = html.replaceAll("<@TEMPLATE_EXPRESSION();", "<TEMPLATE_EXPRESSION___");
+     html = html.replaceAll("</@TEMPLATE_EXPRESSION();", "</TEMPLATE_EXPRESSION___");
++    // html-minifier dedupes class names, so repeated placeholders need distinct names.
++    let index = 0;
++    html = html.replace(/@TEMPLATE_EXPRESSION(_*)\(\);/g, (_, suffix) => `@TEMPLATE_EXPRESSION${suffix}(${index++})`);
++    // html-minifier treats slot as inline and keeps surrounding whitespace; a custom element name does not.
++    html = html.replace(/<(\/?)slot(?=[\s>/])/g, "<$1template-slot");
+     if (options.minifyCSS) {
+       if (options.minifyCSS !== true && typeof options.minifyCSS !== "function") {
+         minifyCSSOptions = { ...options.minifyCSS };
+@@ -97,6 +99,8 @@ var defaultStrategy = {
+       ...options,
+       minifyCSS: adjustedMinifyCSSOptions
+     });
++    result = result.replace(/<(\/?)template-slot(?=[\s>/])/g, "<$1slot");
++    result = result.replace(/@TEMPLATE_EXPRESSION(_*)\(\d+\)/g, "@TEMPLATE_EXPRESSION$1();");
+     result = result.replaceAll("<TEMPLATE_EXPRESSION___", "<@TEMPLATE_EXPRESSION();");
+     result = result.replaceAll("</TEMPLATE_EXPRESSION___", "</@TEMPLATE_EXPRESSION();");
+     if (options.collapseWhitespace) {
+diff --git a/dist/index.js b/dist/index.js
+index 773e3a295..5d06c8f85 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -12,12 +12,9 @@ var defaultMinifyOptions = {
+   decodeEntities: true,
+   minifyCSS: defaultMinifyCSSOptions,
+   minifyJS: true,
+-  processConditionalComments: true,
+   removeAttributeQuotes: false,
+   removeComments: true,
+   removeEmptyAttributes: true,
+-  removeScriptTypeAttributes: true,
+-  removeStyleLinkTypeAttributes: true,
+   useShortDoctype: true
+ };
+ var defaultStrategy = {
+@@ -42,6 +39,11 @@ var defaultStrategy = {
+     }
+     html = html.replaceAll("<@TEMPLATE_EXPRESSION();", "<TEMPLATE_EXPRESSION___");
+     html = html.replaceAll("</@TEMPLATE_EXPRESSION();", "</TEMPLATE_EXPRESSION___");
++    // html-minifier dedupes class names, so repeated placeholders need distinct names.
++    let index = 0;
++    html = html.replace(/@TEMPLATE_EXPRESSION(_*)\(\);/g, (_, suffix) => `@TEMPLATE_EXPRESSION${suffix}(${index++})`);
++    // html-minifier treats slot as inline and keeps surrounding whitespace; a custom element name does not.
++    html = html.replace(/<(\/?)slot(?=[\s>/])/g, "<$1template-slot");
+     if (options.minifyCSS) {
+       if (options.minifyCSS !== true && typeof options.minifyCSS !== "function") {
+         minifyCSSOptions = { ...options.minifyCSS };
+@@ -59,6 +61,8 @@ var defaultStrategy = {
+       ...options,
+       minifyCSS: adjustedMinifyCSSOptions
+     });
++    result = result.replace(/<(\/?)template-slot(?=[\s>/])/g, "<$1slot");
++    result = result.replace(/@TEMPLATE_EXPRESSION(_*)\(\d+\)/g, "@TEMPLATE_EXPRESSION$1();");
+     result = result.replaceAll("<TEMPLATE_EXPRESSION___", "<@TEMPLATE_EXPRESSION();");
+     result = result.replaceAll("</TEMPLATE_EXPRESSION___", "</@TEMPLATE_EXPRESSION();");
+     if (options.collapseWhitespace) {
