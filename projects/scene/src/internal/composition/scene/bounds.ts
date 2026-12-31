@@ -8,7 +8,7 @@ import { getMeshLocalBounds } from '../../layers/mesh/bounds.js';
 import { getPointSizes } from '../../layers/points/data.js';
 import { SCENE_LAYER_SELECTOR, type MeshSceneLayerKind, type StreamSceneLayerKind } from '../../layers/registry.js';
 import { streamingLayers, type StreamingLayerRenderData } from '../../layers/streaming/layer-state.js';
-import { PreparedAffineTransform } from '../../math/affine-transform.js';
+import { assertAffineMatrix, PreparedAffineTransform } from '../../math/affine-transform.js';
 import { BoundsAccumulator, type SceneBounds } from '../../math/bounds.js';
 import { composeMat4Into, multiplyMat4Into } from '../../math/mat4.js';
 import { POLYLINE_MITER_LIMIT } from '../../math/polyline.js';
@@ -171,8 +171,8 @@ function includePositions(
   const { bytes, count, frame, radius, stride } = positions;
   if (!count) return;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const transform = new PreparedAffineTransform(frame);
   if (sizes) {
+    const transform = new PreparedAffineTransform(frame);
     const position: Vec3 = [0, 0, 0];
     for (let index = 0; index < count; index++) {
       readFloats(view, index * stride, position);
@@ -183,34 +183,45 @@ function includePositions(
     return;
   }
   // Transform each vertex for tight rotated bounds. The common radius only needs to expand the extrema.
-  const { minimum, maximum } = scanPositions(view, transform, positions);
+  const { minimum, maximum } = scanPositions(view, positions);
   bounds.include(minimum, radius);
   bounds.include(maximum, radius);
 }
 
-function scanPositions(
-  view: DataView,
-  transform: PreparedAffineTransform,
-  { count, stride }: { count: number; stride: number }
-): SceneBounds {
-  const position: Vec3 = [0, 0, 0];
+function scanPositions(view: DataView, { count, stride, frame }: PackedPositions): SceneBounds {
+  assertAffineMatrix(frame);
+  // Read the matrix once and update the extrema without writing an intermediate vector per vertex.
+  const xx = frame[0],
+    xy = frame[4],
+    xz = frame[8],
+    tx = frame[12];
+  const yx = frame[1],
+    yy = frame[5],
+    yz = frame[9],
+    ty = frame[13];
+  const zx = frame[2],
+    zy = frame[6],
+    zz = frame[10],
+    tz = frame[14];
   let minX = Infinity,
     minY = Infinity,
-    minZ = Infinity;
-  let maxX = -Infinity,
+    minZ = Infinity,
+    maxX = -Infinity,
     maxY = -Infinity,
     maxZ = -Infinity;
   for (let offset = 0; offset < count * stride; offset += stride) {
-    position[0] = view.getFloat32(offset, true);
-    position[1] = view.getFloat32(offset + 4, true);
-    position[2] = view.getFloat32(offset + 8, true);
-    transform.writePosition(position, 0, position, 0);
-    minX = Math.min(minX, position[0]);
-    minY = Math.min(minY, position[1]);
-    minZ = Math.min(minZ, position[2]);
-    maxX = Math.max(maxX, position[0]);
-    maxY = Math.max(maxY, position[1]);
-    maxZ = Math.max(maxZ, position[2]);
+    const x = view.getFloat32(offset, true),
+      y = view.getFloat32(offset + 4, true),
+      z = view.getFloat32(offset + 8, true);
+    const worldX = xx * x + xy * y + xz * z + tx,
+      worldY = yx * x + yy * y + yz * z + ty,
+      worldZ = zx * x + zy * y + zz * z + tz;
+    minX = Math.min(minX, worldX);
+    minY = Math.min(minY, worldY);
+    minZ = Math.min(minZ, worldZ);
+    maxX = Math.max(maxX, worldX);
+    maxY = Math.max(maxY, worldY);
+    maxZ = Math.max(maxZ, worldZ);
   }
   return { minimum: [minX, minY, minZ], maximum: [maxX, maxY, maxZ] };
 }

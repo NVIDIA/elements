@@ -20,7 +20,6 @@ import { meshLayers } from '../internal/layers/mesh/layer-state.js';
 import { PointBuffer } from '../internal/layers/points/buffer.js';
 import { streamingLayers } from '../internal/layers/streaming/layer-state.js';
 import { TriangleVertexBuffer } from '../internal/layers/triangles/buffer.js';
-import { PreparedAffineTransform } from '../internal/math/affine-transform.js';
 import { BoundsAccumulator } from '../internal/math/bounds.js';
 import { PRIMITIVE_BOUNDS } from '../internal/math/primitive-bounds.js';
 import { POINT } from '../internal/records/layouts/built-ins.js';
@@ -66,11 +65,11 @@ describe('published scene bounds', () => {
     const initial = { minimum: [-10.5, -0.5, -1], maximum: [10, 5, 5] };
     expect(query()).toEqual(initial);
 
-    const pointTransforms = vi.spyOn(PreparedAffineTransform.prototype, 'writePosition');
+    const pointExtrema = vi.spyOn(BoundsAccumulator.prototype, 'include');
     const boxes = vi.spyOn(BoundsAccumulator.prototype, 'includeBox');
     const primitiveBoxes = () => boxes.mock.calls.filter(([box]) => box === PRIMITIVE_BOUNDS.cube);
     onTestFinished(() => {
-      pointTransforms.mockRestore();
+      pointExtrema.mockRestore();
       boxes.mockRestore();
     });
 
@@ -79,19 +78,36 @@ describe('published scene bounds', () => {
       minimum: [0, 0, 0],
       maximum: [10, 0, 0]
     });
-    expect(pointTransforms).not.toHaveBeenCalled();
+    expect(pointExtrema).not.toHaveBeenCalled();
     expect(primitiveBoxes()).toHaveLength(0);
 
     cloud.at(1).position.x = 2;
     points.publish({ start: 1, count: 1 });
     expect(query()).toEqual({ minimum: [-10.5, -0.5, -1], maximum: [5, 5, 5] });
+    expect(pointExtrema).toHaveBeenCalledWith([2, 0, 0], 0);
     expect(primitiveBoxes()).toHaveLength(0);
 
     markers.at(0).position.x = -2;
     cubes.publish({ start: 0, count: 1 });
-    pointTransforms.mockClear();
+    pointExtrema.mockClear();
     expect(query()).toEqual({ minimum: [-2.5, -0.5, -1], maximum: [5, 5, 5] });
-    expect(pointTransforms).not.toHaveBeenCalled();
+    expect(pointExtrema).not.toHaveBeenCalled();
+  });
+
+  it('keeps tight point bounds when rotation moves depth into the world x axis', () => {
+    const scene = new Scene();
+    const frame = new SceneFrame();
+    const points = new ScenePoints();
+    points.source = new PointBuffer({ records: [{ position: [2, -3, 4] }, { position: [-5, 6, -7] }] });
+    frame.position = [1e12, 10, -20];
+    frame.orientation = [0.5, 0.5, 0.5, 0.5];
+    scene.append(frame);
+    frame.append(points);
+
+    expect(scene.getBounds({ content: [frame] })).toEqual({
+      minimum: [1e12 - 7, 5, -23],
+      maximum: [1e12 + 4, 12, -14]
+    });
   });
 
   it('keeps warmed point bounds exact across rotated frames, size changes, and independent captures', () => {
