@@ -54,10 +54,6 @@ export async function doDontShortcode(content) {
   return /* html */ `
 <div nve-layout="column gap:sm">
   <style scoped>
-    .content > div, {
-      justify-content: space-between;
-      height: 100%;
-    }
     .content > pre {
       width: 100%;
       display: block;
@@ -79,10 +75,6 @@ export async function beforeAfterShortcode(content) {
   return /* html */ `
 <div nve-layout="column gap:sm">
   <style scoped>
-    .content > div, {
-      justify-content: space-between;
-      height: 100%;
-    }
     .content > pre {
       width: 100%;
       display: flex;
