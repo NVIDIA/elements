@@ -136,7 +136,7 @@ catalog:
   dts-bundle-generator: 10.0.0
   eslint: 10.17.0
   fast-glob: 3.3.3
-  glob: 14.0.7
+  glob: 15.0.14
   lighthouse: 13.7.0
   lit: 3.3.3
   lit-element: 4.2.2
