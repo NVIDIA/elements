@@ -4,7 +4,7 @@ A Python-only Sphinx starter for the [NVIDIA Elements design system](https://nvi
 
 ## Requirements
 
-- Python 3.12 or newer
+- Python 3.13 or newer
 - [uv](https://docs.astral.sh/uv/)
 
 ## Install
