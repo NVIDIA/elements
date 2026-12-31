@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html } from 'lit';
+
 import '@nvidia-elements/core/card/define.js';
 import '@nvidia-elements/core/toggletip/define.js';
 import '@nvidia-elements/scene/arrows/define.js';
@@ -30,6 +31,19 @@ export default {
 };
 
 /**
+ * @summary Smooth thin outlines and diagonal edges on a translucent detection box.
+ */
+export const Antialias = {
+  render: () => html`
+    <nve-scene antialias="msaa" aria-label="Equipment with a detection box" style="height: 320px">
+      <nve-scene-camera behavior="orbit" distance="5" polar-angle="1.05" azimuth="-0.66"></nve-scene-camera>
+      <nve-scene-cubes source='[{"size":[1.7,1,0.85],"color":"#76b900"},{"size":[2.1,1.3,1.2],"color":"rgba(0,182,255,0.18)","outlineColor":"#a4e6ff"}]'>
+      </nve-scene-cubes>
+    </nve-scene>
+  `
+};
+
+/**
  * @summary Simple scene with a single cube instance and gridlines.
  */
 export const InstallSource = {
@@ -41,7 +55,8 @@ export const InstallSource = {
     </script>
     <nve-scene aria-label="simple scene">
       <nve-scene-gridlines></nve-scene-gridlines>
-      <nve-scene-cubes source='[{"position":[-2.5,0,0.375],"size":[0.75,0.75,0.75],"color":"cyan"},{"position":[0,0,0.5],"size":[1,1,1],"color":"magenta"},{"position":[2.5,0,0.75],"size":[1.5,1.5,1.5],"color":"yellow"}]'>
+      <nve-scene-cubes
+        source='[{"position":[-2.5,0,0.375],"size":[0.75,0.75,0.75],"color":"cyan"},{"position":[0,0,0.5],"size":[1,1,1],"color":"magenta"},{"position":[2.5,0,0.75],"size":[1.5,1.5,1.5],"color":"yellow"}]'>
       </nve-scene-cubes>
     </nve-scene>
   `
@@ -57,16 +72,11 @@ export const Default = {
       <nve-scene-gridlines count="14"></nve-scene-gridlines>
       <nve-scene-axes length="3"></nve-scene-axes>
 
-      <nve-scene-cubes source='[{"position":[-5,2.5,0.5],"color":"cyan"}]'>
-      </nve-scene-cubes>
-      <nve-scene-spheres source='[{"position":[-3,2.5,0.5],"color":"magenta"}]'>
-      </nve-scene-spheres>
-      <nve-scene-cylinders source='[{"position":[-1,2.5,0.75],"size":[0.75,0.75,1.5],"color":"yellow"}]'>
-      </nve-scene-cylinders>
-      <nve-scene-cones source='[{"position":[1,2.5,0.75],"size":[0.75,0.75,1.5],"color":"cyan"}]'>
-      </nve-scene-cones>
-      <nve-scene-pyramids source='[{"position":[3,2.5,0.75],"size":[0.75,0.75,1.5],"color":"magenta"}]'>
-      </nve-scene-pyramids>
+      <nve-scene-cubes source='[{"position":[-5,2.5,0.5],"color":"cyan"}]'> </nve-scene-cubes>
+      <nve-scene-spheres source='[{"position":[-3,2.5,0.5],"color":"magenta"}]'> </nve-scene-spheres>
+      <nve-scene-cylinders source='[{"position":[-1,2.5,0.75],"size":[0.75,0.75,1.5],"color":"yellow"}]'> </nve-scene-cylinders>
+      <nve-scene-cones source='[{"position":[1,2.5,0.75],"size":[0.75,0.75,1.5],"color":"cyan"}]'> </nve-scene-cones>
+      <nve-scene-pyramids source='[{"position":[3,2.5,0.75],"size":[0.75,0.75,1.5],"color":"magenta"}]'> </nve-scene-pyramids>
       <nve-scene-frame position="[5,2.5,0]">
         <nve-scene-labels id="basic-labels"></nve-scene-labels>
         <nve-scene-body>
@@ -75,24 +85,31 @@ export const Default = {
         </nve-scene-body>
       </nve-scene-frame>
 
-      <nve-scene-cubes source='[{"position":[-4,0,0.5],"color":"rgba(0,255,255,0.2)","outlineColor":"cyan"},{"position":[-3.6,0.2,0.5],"color":"rgba(255,255,0,0.2)","outlineColor":"yellow"},{"position":[-4.4,-0.2,0.5],"color":"rgba(255,0,255,0.2)","outlineColor":"magenta"}]'>
+      <nve-scene-cubes
+        source='[{"position":[-4,0,0.5],"color":"rgba(0,255,255,0.2)","outlineColor":"cyan"},{"position":[-3.6,0.2,0.5],"color":"rgba(255,255,0,0.2)","outlineColor":"yellow"},{"position":[-4.4,-0.2,0.5],"color":"rgba(255,0,255,0.2)","outlineColor":"magenta"}]'>
       </nve-scene-cubes>
-      <nve-scene-arrows
-        source='[{"origin":[-1.8,-0.4,0],"vector":[1,0.5,1.5],"shaftDiameter":0.1,"color":"yellow"}]'
-      ></nve-scene-arrows>
+      <nve-scene-arrows source='[{"origin":[-1.8,-0.4,0],"vector":[1,0.5,1.5],"shaftDiameter":0.1,"color":"yellow"}]'></nve-scene-arrows>
 
-      <nve-scene-polygon color="cyan" geometry='{"outer":[[-0.25,-1.2],[0.25,-1.2],[0.25,0],[0.8,0],[0,1.2],[-0.8,0],[-0.25,0]]}' source='[{"position":[4.2,0,0.05],"scale":[0.4,0.4,1]}]'>
+      <nve-scene-polygon
+        color="cyan"
+        geometry='{"outer":[[-0.25,-1.2],[0.25,-1.2],[0.25,0],[0.8,0],[0,1.2],[-0.8,0],[-0.25,0]]}'
+        source='[{"position":[4.2,0,0.05],"scale":[0.4,0.4,1]}]'>
       </nve-scene-polygon>
-      <nve-scene-polygon color="magenta" geometry='{"outer":[[-0.5,-1.2],[0.5,-1.2],[1.2,-0.5],[1.2,0.5],[0.5,1.2],[-0.5,1.2],[-1.2,0.5],[-1.2,-0.5]],"holes":[[[-0.35,-0.35],[-0.35,0.35],[0.35,0.35],[0.35,-0.35]]]}' source='[{"position":[5.3,0,0.05],"scale":[0.4,0.4,1]}]'>
+      <nve-scene-polygon
+        color="magenta"
+        geometry='{"outer":[[-0.5,-1.2],[0.5,-1.2],[1.2,-0.5],[1.2,0.5],[0.5,1.2],[-0.5,1.2],[-1.2,0.5],[-1.2,-0.5]],"holes":[[[-0.35,-0.35],[-0.35,0.35],[0.35,0.35],[0.35,-0.35]]]}'
+        source='[{"position":[5.3,0,0.05],"scale":[0.4,0.4,1]}]'>
       </nve-scene-polygon>
-      <nve-scene-polygon color="yellow" geometry='{"outer":[[-0.8,-1.2],[0.8,-1.2],[0.8,-0.6],[0.3,-0.6],[0.3,1.2],[-0.3,1.2],[-0.3,-0.6],[-0.8,-0.6]]}' source='[{"position":[6.4,0,0.05],"scale":[0.4,0.4,1]}]'>
+      <nve-scene-polygon
+        color="yellow"
+        geometry='{"outer":[[-0.8,-1.2],[0.8,-1.2],[0.8,-0.6],[0.3,-0.6],[0.3,1.2],[-0.3,1.2],[-0.3,-0.6],[-0.8,-0.6]]}'
+        source='[{"position":[6.4,0,0.05],"scale":[0.4,0.4,1]}]'>
       </nve-scene-polygon>
 
       <nve-scene-frame position="[-5,-3,0]">
         <nve-scene-heightfield id="basic-terrain" color="magenta"></nve-scene-heightfield>
       </nve-scene-frame>
-      <nve-scene-mesh id="basic-mesh" color="yellow" source='[{"position":[-1.5,-3,0.6]}]'>
-      </nve-scene-mesh>
+      <nve-scene-mesh id="basic-mesh" color="yellow" source='[{"position":[-1.5,-3,0.6]}]'> </nve-scene-mesh>
 
       <nve-scene-points id="basic-points" size="7"></nve-scene-points>
       <nve-scene-lines id="basic-line"></nve-scene-lines>
@@ -170,8 +187,7 @@ export const Interactions = {
     <nve-scene id="pick-scene" aria-label="interactive scene">
       <nve-scene-camera behavior="orbit"></nve-scene-camera>
       <nve-scene-gridlines></nve-scene-gridlines>
-      <nve-scene-cubes interactive source='[{"position":[0,0,0.5],"color":"yellow"},{"position":[2,0,0.5],"color":"cyan"}]'>
-      </nve-scene-cubes>
+      <nve-scene-cubes interactive source='[{"position":[0,0,0.5],"color":"yellow"},{"position":[2,0,0.5],"color":"cyan"}]'> </nve-scene-cubes>
     </nve-scene>
     <p id="pick-position" nve-text="body muted" nve-layout="pad:md">No position selected</p>
     <script type="module">
@@ -253,9 +269,7 @@ export const InteractionsList = {
           cubeColorIndex = (cubeColorIndex + 1) % cubeColors.length;
           cubeLayer.publish({ count: 1, start: clickCube.index });
         }
-        pickPosition.textContent = worldPosition
-          .map((value, index) => axes[index] + ': ' + value.toFixed(2))
-          .join(', ');
+        pickPosition.textContent = worldPosition.map((value, index) => axes[index] + ': ' + value.toFixed(2)).join(', ');
       });
 
       cubeLayer.addEventListener('nve-scene-pointerenter', event => {

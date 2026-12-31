@@ -93,19 +93,25 @@ export class LabelRenderer {
 
   constructor(
     device: gpu.SceneTextureUploadDevice,
-    requestRender: () => void = () => undefined,
-    onFailure: (error: unknown) => void = () => undefined
+    options: {
+      readonly requestRender?: () => void;
+      readonly onFailure?: (error: unknown) => void;
+      readonly sampleCount?: gpu.SceneSampleCount;
+    } = {}
   ) {
     this.#device = device;
     const storageLimit = maximumStoragePartitionByteLength(device);
     this.#recordByteLimit = Math.min(MAX_LABEL_COUNT, Math.floor(storageLimit / LABEL.stride)) * LABEL.stride;
     this.#glyphByteLimit = Math.min(MAX_LABEL_GLYPH_BYTES, storageLimit);
-    this.#requestRender = requestRender;
-    this.#onFailure = onFailure;
+    this.#requestRender = options.requestRender ?? (() => undefined);
+    this.#onFailure = options.onFailure ?? (() => undefined);
     this.#atlas = getLabelFontAtlas();
     this.#sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.#texture = createAtlasTexture(device, this.#atlas);
-    this.#pipelines = { color: createLabelPipeline(device, 'color'), pick: createLabelPipeline(device, 'pick') };
+    this.#pipelines = {
+      color: createLabelPipeline(device, 'color', options.sampleCount),
+      pick: createLabelPipeline(device, 'pick')
+    };
   }
 
   prepare(item: LabelRenderItem, projection: Matrix4, frame: FrameViewport): void {
@@ -415,10 +421,14 @@ function createAtlasTexture(device: gpu.SceneTextureUploadDevice, atlas: LabelFo
   return texture;
 }
 
-function createLabelPipeline(device: gpu.SceneTextureUploadDevice, pass: LabelPass): gpu.SceneGPURenderPipeline {
+function createLabelPipeline(
+  device: gpu.SceneTextureUploadDevice,
+  pass: LabelPass,
+  sampleCount: gpu.SceneSampleCount = 1
+): gpu.SceneGPURenderPipeline {
   return createGeometryPipeline(
     device,
-    { shader: createLabelShader(pass) },
+    { shader: createLabelShader(pass), sampleCount },
     pass === 'pick' ? { kind: 'pick' } : { kind: 'transparent', entryPoint: 'fragmentMain' }
   );
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { html, LitElement, type TemplateResult } from 'lit';
+import { property } from 'lit/decorators.js';
 
 import { attachInternals } from '@nvidia-elements/foundations/internal/a11y';
 import { useStyles } from '@nvidia-elements/foundations/internal/styles';
@@ -110,6 +111,18 @@ export class Scene extends LitElement {
 
   /** @private */
   declare _internals: ElementInternals;
+
+  #antialias: 'none' | 'msaa' = 'none';
+
+  /** Smooths geometry edges with four samples per pixel when enabled. Uses one sample by default. */
+  @property()
+  get antialias(): 'none' | 'msaa' {
+    return this.#antialias;
+  }
+
+  set antialias(value: 'none' | 'msaa') {
+    this.#antialias = value === 'msaa' ? 'msaa' : 'none';
+  }
 
   #canvas?: HTMLCanvasElement;
   #clickSource?: HTMLElement;
@@ -319,6 +332,7 @@ export class Scene extends LitElement {
   }
 
   protected override updated(): void {
+    this.#renderer.setSampleCount(this.antialias === 'msaa' ? 4 : 1);
     this.#scheduleTick();
   }
 

@@ -14,6 +14,7 @@ describe(createGeometryPipeline.name, () => {
     const module = device.createShaderModule({ code: '' });
     const settings = {
       shader: module,
+      sampleCount: 4,
       buffers: MARKER_VERTEX_LAYOUTS,
       depthCompare: 'less-equal',
       depthBias: 3000,
@@ -34,6 +35,7 @@ describe(createGeometryPipeline.name, () => {
       'fragmentUnlitOit',
       'fragmentMain'
     ]);
+    expect(descriptors.map(descriptor => descriptor.multisample?.count ?? 1)).toEqual([4, 4, 1]);
     expect(descriptors.map(descriptor => descriptor.depthStencil?.depthWriteEnabled)).toEqual([true, false, true]);
     for (const descriptor of descriptors) {
       expect(descriptor.vertex).toEqual({ module, entryPoint: 'vertexMain', buffers: MARKER_VERTEX_LAYOUTS });

@@ -3,7 +3,7 @@
 
 import { LINE_TOPOLOGY_WGSL } from '../algorithms/line-topology.js';
 import { SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
-import type { SceneGPURenderPipelineDevice } from '../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice, SceneSampleCount } from '../gpu/platform.js';
 import { POLYLINE_JOIN_VERTEX_COUNT, POLYLINE_WGSL } from '../math/polyline.js';
 import { LINE_WGSL, STREAM_WGSL } from '../records/layouts/wgsl.js';
 import { createColorPipelines, type PipelinePair } from './geometry-pipelines.js';
@@ -22,12 +22,16 @@ export interface StreamPipelines {
 /** Positive depth bias keeps co-planar reference grids behind scene geometry. */
 export const GRID_DEPTH_BIAS = 3000;
 
-export function createStreamPipelines(device: SceneGPURenderPipelineDevice, format: string): StreamPipelines {
+export function createStreamPipelines(
+  device: SceneGPURenderPipelineDevice,
+  format: string,
+  sampleCount: SceneSampleCount = 1
+): StreamPipelines {
   let checkerboard: PipelinePair | undefined;
   const create = (
     code: string,
     options?: { readonly buffers?: typeof POINT_SIZE_LAYOUTS; readonly depthBias?: number }
-  ): PipelinePair => createColorPipelines(device, { shader: code, format, ...options });
+  ): PipelinePair => createColorPipelines(device, { shader: code, format, sampleCount, ...options });
   return {
     get checkerboard() {
       return (checkerboard ??= create(CHECKERBOARD_SHADER, { depthBias: GRID_DEPTH_BIAS }));

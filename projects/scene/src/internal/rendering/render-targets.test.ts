@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { required } from '@internals/testing';
 import { getMock } from '../../../test/mocks.js';
+import { createGpu } from '../../../test/rendering.js';
 import type {
   SceneGPUBindGroup,
   SceneGPUCommandEncoder,
@@ -18,6 +19,43 @@ import type {
 import { RenderTargets, type ColorFrame, type OitResources } from './render-targets.js';
 
 describe(RenderTargets.name, () => {
+  it('keeps multisample color and transparency separate from pick depth across resizes', () => {
+    const { device, textures, pass } = createGpu();
+    const canvas = document.createElement('canvas');
+    const targets = new RenderTargets(4);
+    targets.initialize(canvas, device, 'bgra8unorm-srgb');
+    const allocations = getMock(device, 'createTexture').mock.calls;
+    expect(allocations).toHaveLength(0);
+    const color = required(targets.getMultisampleTargets(), 'Expected multisampled color.');
+    expect(targets.getMultisampleTargets()).toBe(color);
+    expect(allocations).toHaveLength(2);
+    const frame = createColorFrame(color.depthView, pass);
+    targets.encodeFrame({ ...frame, clearColor: { r: 0, g: 0, b: 0, a: 0 } }, { drawItems: vi.fn() });
+    const oit = required(targets.getOitResources(), 'Expected transparency.');
+    expect(targets.getOitResources()).toBe(oit);
+    targets.encodeTransparency(frame, { drawItems: vi.fn() }, oit);
+    const passes = getMock(frame.encoder, 'beginRenderPass').mock.calls.map(([descriptor]) => descriptor);
+    expect(passes[0]?.depthStencilAttachment?.view).toBe(color.depthView);
+    expect(passes[1]?.depthStencilAttachment).toBeUndefined();
+    expect(passes[2]?.depthStencilAttachment?.view).toBe(color.depthView);
+    expect(passes[3]?.depthStencilAttachment).toBeUndefined();
+    expect(targets.getDepthView()).not.toBe(color.depthView);
+    expect(allocations.map(([texture]) => [texture.format, texture.sampleCount ?? 1])).toEqual([
+      ['bgra8unorm-srgb', 4],
+      ['depth24plus', 4],
+      ['rgba16float', 4],
+      ['r8unorm', 4],
+      ['depth24plus', 1]
+    ]);
+
+    canvas.width = 640;
+    expect(targets.getMultisampleTargets()).not.toBe(color);
+    expect(allocations.at(-1)?.[0].size).toEqual([640, canvas.height]);
+    for (const texture of textures.slice(0, 5)) expect(texture.destroy).toHaveBeenCalledOnce();
+    targets.disconnect();
+    for (const texture of textures) expect(texture.destroy).toHaveBeenCalledOnce();
+  });
+
   it('returns no resources before initialization and ignores unsupported draw passes', () => {
     const targets = new RenderTargets();
 

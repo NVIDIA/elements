@@ -6,6 +6,66 @@ import { expect, test, describe } from 'vitest';
 import { visualRunner } from '@internals/vite';
 
 describe('scene visual', () => {
+  test.each([1, 0.5])('smooths edges without changing solid colors or picks at opacity %d', async opacity => {
+    const result = await visualRunner.inspect(
+      `scene-msaa-${opacity}`,
+      /* html */ `
+        <nve-scene aria-label="Rotated box" style="width:256px;height:256px;background:black">
+          <nve-scene-camera behavior="orbit" distance="8" polar-angle="1.05" azimuth="-0.66"
+            projection="orthographic" frustum-height="2.5"></nve-scene-camera>
+          <nve-scene-cubes shading="unlit" opacity="${opacity}" source='[{"color":"#b0b0b0"}]'></nve-scene-cubes>
+        </nve-scene>
+        <script type="module">
+          import '@nvidia-elements/scene/cubes/define.js';
+          import '@nvidia-elements/scene/camera/define.js';
+        </script>
+      `,
+      page =>
+        page.evaluate(async () => {
+          const scene = document.querySelector('nve-scene');
+          const canvas = scene?.shadowRoot?.querySelector('canvas');
+          if (!scene || !canvas) throw new Error('Missing scene canvas.');
+          const readFrame = async () => {
+            await scene.renderComplete;
+            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
+            if (!blob) throw new Error('Missing canvas pixels.');
+            const bitmap = await createImageBitmap(blob);
+            const probe = document.createElement('canvas');
+            probe.width = bitmap.width;
+            probe.height = bitmap.height;
+            const context = probe.getContext('2d');
+            if (!context) throw new Error('Missing pixel reader.');
+            context.drawImage(bitmap, 0, 0);
+            bitmap.close();
+            const { width, height } = probe;
+            const pixels = context.getImageData(0, 0, width, height).data;
+            const center = pixels[((width * height) / 2 + width / 2) * 4] ?? 0;
+            const partial = pixels.filter((value, index) => index % 4 === 0 && value > 2 && value < center - 2).length;
+            const rect = canvas.getBoundingClientRect();
+            const hit = await scene.pick(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            const miss = await scene.pick(rect.left + 1, rect.top + 1);
+            return { center, partial, target: hit?.target, missed: miss === null };
+          };
+          const initial = await readFrame();
+          scene.setAttribute('antialias', 'msaa');
+          const smooth = await readFrame();
+          scene.antialias = 'none';
+          const restored = await readFrame();
+          scene.antialias = 'msaa';
+          const enabled = await readFrame();
+          return { initial, smooth, restored, enabled };
+        })
+    );
+    expect(result.initial.center).toBeGreaterThan(100);
+    expect(result.initial.partial).toBe(0);
+    expect(result.smooth.partial).toBeGreaterThan(50);
+    expect(result.smooth.center).toBe(result.initial.center);
+    expect(result.smooth.target).toEqual({ kind: 'instance', index: 0 });
+    expect(result.smooth.missed).toBe(true);
+    expect(result.restored).toEqual(result.initial);
+    expect(result.enabled).toEqual(result.smooth);
+  });
+
   test('WebGPU software adapter should render a clear frame', async () => {
     const diagnostics = await visualRunner.runWebGPUSmoke('scene.webgpu-smoke');
     const report = JSON.stringify(diagnostics, null, 2);

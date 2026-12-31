@@ -6,7 +6,7 @@ import { getMock } from '../../../test/mocks.js';
 import { createGpu } from '../../../test/rendering.js';
 import { requiredAt } from '../../../test/values.js';
 import {
-  createOitCompositePipeline,
+  createCompositePipeline,
   oitTargetStates,
   OIT_ACCUMULATION_FORMAT,
   OIT_REVEALAGE_FORMAT
@@ -25,7 +25,7 @@ describe('weighted transparency', () => {
   });
   it('composites premultiplied color to the requested canvas without replacing depth', () => {
     const { device } = createGpu();
-    createOitCompositePipeline(device, 'bgra8unorm');
+    createCompositePipeline(device, 'bgra8unorm', 'blend');
     const descriptor = requiredAt(getMock(device, 'createRenderPipeline').mock.calls, 0)[0];
     expect(descriptor.fragment?.targets[0]?.format).toBe('bgra8unorm');
     expect(descriptor.fragment?.targets[0]?.blend).toMatchObject({ color: { dstFactor: 'one-minus-src-alpha' } });

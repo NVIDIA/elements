@@ -23,6 +23,16 @@ Use [lit shading](/docs/scene/cubes/#shading) to show the shape of equipment. Ch
 
 Markers, meshes, bodies, and heightfield layers default to `lit`. Polygons default to `unlit`. Set shading on the body for all its parts. Points, lines, triangles, labels, and outlines already draw without lighting.
 
+## Edge smoothing
+
+{% api 'nve-scene' 'property' 'antialias' %}
+
+Set `antialias="msaa"` to smooth diagonal edges and thin outlines. Scene takes four samples per pixel for opaque and translucent geometry. Picking still tests the pixel center, so a partially covered edge can miss.
+
+The default, `none`, uses one sample per pixel. The four-sample mode increases GPU memory use and rendering work, especially on high-resolution displays. Switching modes rebuilds GPU resources. Wait for `scene.renderComplete` before capturing the result.
+
+{% example 'nve-scene' 'Antialias' %}
+
 ## Overlapping volumes
 
 {% example 'nve-scene-cubes' 'Volumes' %}

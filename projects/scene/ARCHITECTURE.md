@@ -141,7 +141,15 @@ source and renderer path.
 
 ## Feature decision guide
 
-A proposed feature belongs in Scene only when every required answer below is yes:
+Scene prioritizes spatial comprehension, data fidelity, deterministic rendering, and interactive performance.
+Visual enhancements should help operators understand geometry, spatial relationships, motion, or state.
+Photorealism and artistic rendering fall outside Scene's primary scope.
+
+For a visual change, what specific question about the spatial data can an operator answer more easily?
+For example, can an operator follow a selected vehicle through overlapping detections during playback
+while still reading the colors that indicate each detection's confidence?
+
+A proposed feature belongs in Scene only when the answer to each of the following questions is yes.
 
 1. Does the feature directly represent, compose, render, or interact with spatial content?
 2. Can it consume a coherent, source-agnostic value without owning transport or application time?

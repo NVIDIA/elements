@@ -10,19 +10,8 @@ import type { Matrix4, PreciseMat4 } from '../math/types.js';
 import { DeferredResourceTask } from './deferred-resource.js';
 import type { GeometryRenderer } from './geometry-renderer.js';
 import type { PickRenderer } from './picking/renderer.js';
-import {
-  hasPickTargets,
-  isInteractiveItem,
-  isTransparentItem,
-  itemRequiresGeometry,
-  type SceneRenderItem
-} from './render-items.js';
-import {
-  createColorAttachment,
-  createDepthAttachment,
-  createRenderPassDescriptor,
-  type LinearColor
-} from './render-pass.js';
+import { hasPickTargets, isInteractiveItem, itemRequiresGeometry, type SceneRenderItem } from './render-items.js';
+import { createColorAttachment, createRenderPassDescriptor, type LinearColor } from './render-pass.js';
 import type { RenderTargets } from './render-targets.js';
 
 export type { SceneRenderItem } from './render-items.js';
@@ -49,6 +38,7 @@ interface SubmittedProjectionSnapshot {
 }
 
 export class SceneRenderer {
+  #sampleCount: gpu.SceneSampleCount = 1;
   #clearColor: LinearColor = { r: 0, g: 0, b: 0, a: 0 };
   #clearColorSource?: string;
   #renderContext?: RenderContext;
@@ -123,6 +113,14 @@ export class SceneRenderer {
     this.#renderContext?.context.unconfigure();
     this.#disconnectSubsystems();
     this.#renderContext = undefined;
+  }
+
+  setSampleCount(count: gpu.SceneSampleCount): void {
+    if (count === this.#sampleCount) return;
+    this.#sampleCount = count;
+    // Pipelines and attachments must agree for the entire frame, including lazy layers.
+    this.#disconnectSubsystems();
+    this.#requestRender();
   }
 
   resize(width: number, height: number): boolean {
@@ -200,22 +198,14 @@ export class SceneRenderer {
 
   #submitFrame({ context, device, format }: RenderContext, items: readonly SceneRenderItem[]): void {
     const encoder = device.createCommandEncoder();
-    this.#rendering.value?.geometry.encodeCompaction(encoder, items);
-    const targets = this.#rendering.value?.targets;
-    const colorView = context.getCurrentTexture().createView({ format });
-    const depthView = targets?.getDepthView() ?? null;
-    const oit = targets && items.some(isTransparentItem) ? targets.getOitResources() : undefined;
-    const opaque = encoder.beginRenderPass(
-      createRenderPassDescriptor(
-        [createColorAttachment(colorView, this.#clearColor)],
-        createDepthAttachment(depthView, 'clear')
-      )
-    );
-    this.#rendering.value?.geometry.drawItems(opaque, items, false);
-    opaque.end();
     const rendering = this.#rendering.value;
-    if (oit && rendering)
-      rendering.targets.encodeTransparency({ encoder, colorView, depthView, items }, rendering.geometry, oit);
+    const colorView = context.getCurrentTexture().createView({ format });
+    if (rendering) {
+      rendering.geometry.encodeCompaction(encoder, items);
+      rendering.targets.encodeFrame({ encoder, colorView, items, clearColor: this.#clearColor }, rendering.geometry);
+    } else {
+      encoder.beginRenderPass(createRenderPassDescriptor([createColorAttachment(colorView, this.#clearColor)])).end();
+    }
     device.queue.submit([encoder.finish()]);
   }
 
@@ -285,8 +275,12 @@ export class SceneRenderer {
     return this.#rendering.start({
       load: () => Promise.all([import('./geometry-renderer.js'), import('./render-targets.js')]),
       create: ([{ GeometryRenderer }, { RenderTargets }]) => {
-        const geometry = new GeometryRenderer(this.#requestRender, error => this.#reportRenderingFailure(error));
-        const targets = new RenderTargets();
+        const geometry = new GeometryRenderer(
+          this.#requestRender,
+          error => this.#reportRenderingFailure(error),
+          this.#sampleCount
+        );
+        const targets = new RenderTargets(this.#sampleCount);
         const { canvas, device, format } = resources;
         geometry.initialize(canvas, device, format);
         targets.initialize(canvas, device, format);

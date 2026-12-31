@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneGPURenderPipelineDevice } from '../../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice, SceneSampleCount } from '../../gpu/platform.js';
 import { CULLED_TRIANGLES, createColorPipelines, type PipelinePair } from '../../rendering/geometry-pipelines.js';
 import { instanceVertexShader } from '../../rendering/instance-shader.js';
 import { createPickFragment } from '../../rendering/picking/wgsl.js';
@@ -14,10 +14,15 @@ export interface MeshPipelines {
 }
 
 /** Creates the mesh pipelines only after a scene first contains a mesh. */
-export function createMeshPipelines(device: SceneGPURenderPipelineDevice, format: string): MeshPipelines {
+export function createMeshPipelines(
+  device: SceneGPURenderPipelineDevice,
+  format: string,
+  sampleCount: SceneSampleCount = 1
+): MeshPipelines {
   const settings = {
     shader: device.createShaderModule({ code: MESH_SHADER }),
     format,
+    sampleCount,
     buffers: MESH_VERTEX_LAYOUTS,
     primitive: CULLED_TRIANGLES
   };

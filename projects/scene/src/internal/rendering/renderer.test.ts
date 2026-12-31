@@ -755,7 +755,7 @@ describe(SceneRenderer.name, () => {
     resetSceneTesting();
   });
 
-  it('should rebuild stream bind groups after device recovery and reuse them on the recovered device', async () => {
+  async function checkStreamRecovery(sampleCount: 1 | 4): Promise<void> {
     const first = createAdvancedDevice();
     const recovered = createAdvancedDevice();
     configureSceneTesting({
@@ -768,12 +768,15 @@ describe(SceneRenderer.name, () => {
     const { renderer, waitForRenderRequest } = createObservedRenderer();
     const canvas = document.createElement('canvas');
     const point = createPointRenderItem({ count: 1 });
+    renderer.setSampleCount(sampleCount);
+    if (sampleCount === 4) await waitForRenderRequest();
     renderer.initialize(canvas, { device: first.device, format: 'bgra8unorm' });
     renderer.resize(20, 10);
     renderer.render([point]);
     await waitForRenderRequest();
     renderer.render([point]);
-    expect(first.createBindGroup).toHaveBeenCalledTimes(2);
+    const groups = sampleCount === 4 ? 3 : 2;
+    expect(first.createBindGroup).toHaveBeenCalledTimes(groups);
 
     renderer.initialize(canvas, { device: recovered.device, format: 'bgra8unorm' });
     renderer.render([point]);
@@ -781,10 +784,20 @@ describe(SceneRenderer.name, () => {
     renderer.render([point]);
     renderer.render([point]);
 
-    expect(first.createBindGroup).toHaveBeenCalledTimes(2);
-    expect(recovered.createBindGroup).toHaveBeenCalledTimes(2);
+    expect(first.createBindGroup).toHaveBeenCalledTimes(groups);
+    expect(recovered.createBindGroup).toHaveBeenCalledTimes(groups);
+    expect(recovered.textureDescriptors).toEqual(first.textureDescriptors);
+    expect(recovered.textureDescriptors).toHaveLength(sampleCount === 4 ? 2 : 1);
     renderer.disconnect();
     resetSceneTesting();
+  }
+
+  it('rebuilds stream bind groups after recovery', async () => {
+    await checkStreamRecovery(1);
+  });
+
+  it('rebuilds stream and resolve bind groups after recovery with MSAA', async () => {
+    await checkStreamRecovery(4);
   });
 
   it('should sample frame pixel ratio once and skip unchanged stream uniform uploads', async () => {

@@ -60,7 +60,10 @@ interface SceneGPUProgrammableStage {
   readonly module: SceneGPUShaderModule;
 }
 
+export type SceneSampleCount = 1 | 4;
+
 export interface SceneGPURenderPipelineDescriptor {
+  readonly multisample?: { readonly count: SceneSampleCount };
   readonly depthStencil?: Readonly<
     Required<Pick<GPUDepthStencilState, 'depthCompare' | 'depthWriteEnabled' | 'format'>> &
       Pick<GPUDepthStencilState, 'depthBias' | 'depthBiasClamp' | 'depthBiasSlopeScale'>
@@ -89,6 +92,7 @@ type SceneGPUImageLayout = Required<Pick<GPUTexelCopyBufferLayout, 'bytesPerRow'
 
 export type SceneGPUTextureDescriptor = ExtensibleGPUDescriptor<{
   format?: string;
+  sampleCount?: SceneSampleCount;
   size?: readonly [width: number, height: number] | Readonly<SceneGPUVolumeExtent>;
   usage?: GPUTextureDescriptor['usage'];
 }>;

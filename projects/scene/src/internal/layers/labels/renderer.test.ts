@@ -36,7 +36,7 @@ describe('LabelRenderer', () => {
       }
     });
     const onFailure = vi.fn();
-    renderer = new LabelRenderer(gpu.device, () => {}, onFailure);
+    renderer = new LabelRenderer(gpu.device, { onFailure });
     const initial = createLabelItem();
     const source = new LabelBuffer({
       capacity: 256,
@@ -109,7 +109,7 @@ describe('LabelRenderer', () => {
           }
         });
       }
-      renderer = new LabelRenderer(gpu.device, () => {}, onFailure);
+      renderer = new LabelRenderer(gpu.device, { onFailure });
       const item = createLabelItem(budget === 'package' ? 'A'.repeat(MAX_LABEL_TEXT_UNITS + 1) : 'AAA');
       const errors: HTMLElementEventMap['nve-scene-error'][] = [];
       item.layer.addEventListener('nve-scene-error', event => errors.push(event));
@@ -215,7 +215,7 @@ describe('LabelRenderer', () => {
     const requestRender = vi.fn();
     const onFailure = vi.fn();
     const yields = controlledLabelYields();
-    renderer = new LabelRenderer(gpu.device, requestRender, onFailure);
+    renderer = new LabelRenderer(gpu.device, { requestRender, onFailure });
     const { item, source } = createLabelTestItem(['A'.repeat(9000)]);
     renderer.prepare(item, identityMat4(), frame);
     renderer.prepare(item, identityMat4(), frame);
@@ -243,7 +243,7 @@ describe('LabelRenderer', () => {
     const gpu = createGpu();
     const requestRender = vi.fn();
     const yields = controlledLabelYields();
-    renderer = new LabelRenderer(gpu.device, requestRender);
+    renderer = new LabelRenderer(gpu.device, { requestRender });
     const { item, source } = createLabelTestItem(['A', 'B']);
     renderer.prepare(item, identityMat4(), frame);
     const glyph = gpu.buffers.at(-1);
@@ -280,7 +280,7 @@ describe('LabelRenderer', () => {
     const requestRender = vi.fn();
     const onFailure = vi.fn();
     const yields = controlledLabelYields();
-    renderer = new LabelRenderer(gpu.device, requestRender, onFailure);
+    renderer = new LabelRenderer(gpu.device, { requestRender, onFailure });
     const item = createLabelItem('A'.repeat(9000));
     renderer.prepare(item, identityMat4(), frame);
     const error = new Error('current label failure');
@@ -298,7 +298,7 @@ describe('LabelRenderer', () => {
     const requestRender = vi.fn();
     const onFailure = vi.fn();
     const yields = controlledLabelYields();
-    renderer = new LabelRenderer(gpu.device, requestRender, onFailure);
+    renderer = new LabelRenderer(gpu.device, { requestRender, onFailure });
     const item = createLabelItem('A'.repeat(9000));
     renderer.prepare(item, identityMat4(), frame);
     if (stop === 'prune') renderer.prune(new Set());
@@ -440,7 +440,7 @@ describe('LabelRenderer', () => {
     const gpu = createGpu();
     const requestRender = vi.fn();
     configureSceneTesting({ yieldForPreparation: async () => undefined });
-    renderer = new LabelRenderer(gpu.device, requestRender);
+    renderer = new LabelRenderer(gpu.device, { requestRender });
     const { item, source } = createLabelTestItem(Array<string>(10_000).fill('car 123'));
     renderer.prepare(item, identityMat4(), frame);
     await vi.waitFor(() => expect(requestRender).toHaveBeenCalledOnce());
@@ -614,7 +614,7 @@ describe('LabelRenderer', () => {
     const releases: Array<() => void> = [];
     const requestRender = vi.fn();
     configureSceneTesting({ yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve)) });
-    renderer = new LabelRenderer(gpu.device, requestRender);
+    renderer = new LabelRenderer(gpu.device, { requestRender });
     const { item } = createLabelTestItem(['A', 'B'.repeat(9000)], 1);
     renderer.prepare(item, identityMat4(), frame);
     getMock(gpu.device.queue, 'writeBuffer').mockClear();

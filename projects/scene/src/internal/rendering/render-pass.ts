@@ -32,14 +32,21 @@ export function createFrameTexture(
   {
     device,
     width,
-    height
-  }: { readonly device: SceneRenderTargetDevice; readonly width: number; readonly height: number },
+    height,
+    sampleCount
+  }: {
+    readonly device: SceneRenderTargetDevice;
+    readonly width: number;
+    readonly height: number;
+    readonly sampleCount?: 4;
+  },
   format: string,
   additionalUsage = 0
 ): SceneGPUTexture {
   return device.createTexture({
     size: [width, height],
     format,
+    ...(sampleCount ? { sampleCount } : {}),
     usage: TEXTURE_USAGE.RENDER_ATTACHMENT | additionalUsage
   });
 }

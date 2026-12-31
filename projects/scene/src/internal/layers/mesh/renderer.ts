@@ -128,12 +128,16 @@ export class MeshRenderer {
   constructor(
     device: MeshRendererDevice,
     format: string,
-    callbacks: { readonly onFailure?: (error: unknown) => void; readonly requestRender?: () => void } = {}
+    callbacks: {
+      readonly sampleCount?: gpu.SceneSampleCount;
+      readonly onFailure?: (error: unknown) => void;
+      readonly requestRender?: () => void;
+    } = {}
   ) {
     this.#device = device;
     this.#onFailure = callbacks.onFailure ?? (() => undefined);
     this.#requestRender = callbacks.requestRender ?? (() => undefined);
-    this.#pipelines = createMeshPipelines(device, format);
+    this.#pipelines = createMeshPipelines(device, format, callbacks.sampleCount);
     this.#sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.#whiteTexture = { texture: createMeshWhiteTexture(device) };
     if (supportsSceneGPUCompute(device)) this.#heightfieldCompiler = tryCompile(HeightfieldGPUCompiler, device);

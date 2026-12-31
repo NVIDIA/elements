@@ -156,7 +156,8 @@ export class GeometryRenderer {
       const { LabelRenderer } = await import('../layers/labels/renderer.js');
       if (!supportsSceneTextureUpload(device))
         throw new DOMException('Scene label rendering is unavailable.', 'NotSupportedError');
-      return () => new LabelRenderer(device, this.#requestRender, onFailure);
+      return () =>
+        new LabelRenderer(device, { requestRender: this.#requestRender, onFailure, sampleCount: this.#sampleCount });
     },
     renderer => renderer.disconnect()
   );
@@ -164,12 +165,12 @@ export class GeometryRenderer {
     item => item.type === 'marker',
     async ({ device, format }) => {
       const { createMarkerGeometry, createMarkerPipelines } = await import('../layers/markers/pipelines.js');
-      return () => ({ createMarkerGeometry, pipelines: createMarkerPipelines(device, format) });
+      return () => ({ createMarkerGeometry, pipelines: createMarkerPipelines(device, format, this.#sampleCount) });
     }
   );
   readonly #streamTask = this.#createGeometryTask(isStreamRenderItem, async ({ device, format }) => {
     const { createStreamPipelines } = await import('./stream-pipelines.js');
-    return () => createStreamPipelines(device, format);
+    return () => createStreamPipelines(device, format, this.#sampleCount);
   });
   readonly #meshTask = this.#createGeometryTask(
     item => item.type === 'mesh',
@@ -177,7 +178,12 @@ export class GeometryRenderer {
       if (!supportsMeshRendererDevice(device))
         throw new DOMException('Scene mesh rendering is unavailable.', 'NotSupportedError');
       const { MeshRenderer } = await import('../layers/mesh/renderer.js');
-      return () => new MeshRenderer(device, format, { onFailure, requestRender: this.#requestRender });
+      return () =>
+        new MeshRenderer(device, format, {
+          onFailure,
+          requestRender: this.#requestRender,
+          sampleCount: this.#sampleCount
+        });
     },
     renderer => renderer.disconnect()
   );
@@ -187,8 +193,14 @@ export class GeometryRenderer {
   #failure?: unknown;
   readonly #onFailure: (error: unknown) => void;
   readonly #requestRender: () => void;
+  readonly #sampleCount: gpu.SceneSampleCount;
 
-  constructor(requestRender: () => void, onFailure: (error: unknown) => void = () => undefined) {
+  constructor(
+    requestRender: () => void,
+    onFailure: (error: unknown) => void = () => undefined,
+    sampleCount: gpu.SceneSampleCount = 1
+  ) {
+    this.#sampleCount = sampleCount;
     this.#requestRender = requestRender;
     this.#onFailure = onFailure;
   }

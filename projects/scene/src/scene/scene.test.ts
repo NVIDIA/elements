@@ -58,6 +58,21 @@ describe(Scene.metadata.tag, () => {
     consoleError = undefined;
   });
 
+  it('enables multisampling only for the msaa mode', async () => {
+    const gpu = configureFakeWebGPU();
+    const { element } = await createScene(html`<nve-scene antialias="msaa"></nve-scene>`);
+    gpu.resolveNextDevice();
+    await element.ready;
+    expect(element.antialias).toBe('msaa');
+
+    element.removeAttribute('antialias');
+    expect(element.antialias).toBe('none');
+    element.antialias = 'msaa';
+    expect(element.antialias).toBe('msaa');
+    element.setAttribute('antialias', 'invalid');
+    expect(element.antialias).toBe('none');
+  });
+
   it('should initialize its accessible shadow structure and resolve readiness after submit', async () => {
     const gpu = configureFakeWebGPU();
     const { element } = await createScene(html`<nve-scene aria-label="Robot visualization"></nve-scene>`);

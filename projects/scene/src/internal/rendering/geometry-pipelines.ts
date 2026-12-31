@@ -15,6 +15,7 @@ export const TRIANGLE_PRIMITIVE = { topology: 'triangle-list', frontFace: 'ccw',
 export const CULLED_TRIANGLES = { ...TRIANGLE_PRIMITIVE, cullMode: 'back' } as const;
 
 interface GeometryPipelineSettings {
+  readonly sampleCount?: gpu.SceneSampleCount;
   readonly shader: gpu.SceneGPUShaderModule | string;
   readonly buffers?: readonly gpu.SceneGPUVertexBufferLayout[];
   readonly depthBias?: number;
@@ -38,6 +39,7 @@ export function createGeometryPipeline(
   const transparent = pass.kind === 'transparent';
   return device.createRenderPipeline({
     layout: 'auto',
+    multisample: colorSamples(pass, settings.sampleCount),
     vertex: { module, entryPoint: 'vertexMain', ...(buffers ? { buffers } : {}) },
     fragment: {
       module,
@@ -58,6 +60,10 @@ export function createGeometryPipeline(
       ...(depthBias === undefined ? {} : { depthBias, depthBiasClamp: 0, depthBiasSlopeScale: 0 })
     }
   });
+}
+
+function colorSamples(pass: GeometryPass, count?: gpu.SceneSampleCount) {
+  return pass.kind !== 'pick' && count === 4 ? ({ count } as const) : undefined;
 }
 
 export function createColorPipelines(

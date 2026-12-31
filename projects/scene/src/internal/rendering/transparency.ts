@@ -70,45 +70,80 @@ function blendedTarget(
   return { format, blend: { color, alpha: { ...color } } };
 }
 
-/** Creates the full-screen pass that composites weighted transparent fragments over the opaque canvas. */
-export function createOitCompositePipeline(
+/** Blends over the canvas at 1× or resolves the complete linear color at 4×. */
+export function createCompositePipeline(
   device: gpu.SceneGPURenderPipelineDevice,
-  format: string
+  format: string,
+  mode: 'blend' | 'resolve' | 'resolve-oit'
 ): gpu.SceneGPURenderPipeline {
-  const module = device.createShaderModule({ code: COMPOSITE_SHADER });
+  const blend = mode === 'blend';
+  const module = device.createShaderModule({ code: blend ? COMPOSITE_SHADER : RESOLVE_SHADER });
   return device.createRenderPipeline({
     layout: 'auto',
     vertex: { module, entryPoint: 'vertexMain' },
     fragment: {
       module,
-      entryPoint: 'fragmentMain',
-      targets: [blendedTarget(format, 'one', 'one-minus-src-alpha')]
+      entryPoint: mode === 'resolve-oit' ? 'resolveTransparent' : 'fragmentMain',
+      targets: [blend ? blendedTarget(format, 'one', 'one-minus-src-alpha') : { format }]
     },
     primitive: { topology: 'triangle-list' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'always' }
+    depthStencil: blend ? { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'always' } : undefined
   });
 }
 
-const COMPOSITE_SHADER = /* wgsl */ `
-@group(0) @binding(0) var accumulationTexture: texture_2d<f32>;
-@group(0) @binding(1) var revealageTexture: texture_2d<f32>;
-
+const COMPOSITE_COMMON = /* wgsl */ `
 @vertex fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
   let position = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
   return vec4f(position[index], 0.0, 1.0);
 }
 
-@fragment fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  let pixel = vec2i(position.xy);
-  var accumulation = textureLoad(accumulationTexture, pixel, 0);
-  let revealage = clamp(textureLoad(revealageTexture, pixel, 0).r, 0.0, 1.0);
-  let opacity = 1.0 - revealage;
-  if (opacity <= 0.0) { discard; }
+fn transparentColor(weighted: vec4f, opacity: f32) -> vec4f {
+  var accumulation = weighted;
   if (any(accumulation != accumulation)) {
     accumulation = vec4f(0.0);
   }
   accumulation = min(accumulation, vec4f(65504.0));
   let average = accumulation.rgb / max(accumulation.a, 1e-5);
   return vec4f(average * opacity, opacity);
+}
+`;
+
+const COMPOSITE_SHADER = /* wgsl */ `
+${COMPOSITE_COMMON}
+@group(0) @binding(0) var accumulationTexture: texture_2d<f32>;
+@group(0) @binding(1) var revealageTexture: texture_2d<f32>;
+
+@fragment fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let pixel = vec2i(position.xy);
+  let opacity = 1.0 - textureLoad(revealageTexture, pixel, 0).r;
+  if (opacity <= 0.0) { discard; }
+  return transparentColor(textureLoad(accumulationTexture, pixel, 0), opacity);
+}
+`;
+
+// Composite each covered sample before averaging. The canvas sRGB view encodes the result once.
+const RESOLVE_SHADER = /* wgsl */ `
+${COMPOSITE_COMMON}
+@group(0) @binding(0) var opaqueTexture: texture_multisampled_2d<f32>;
+@group(0) @binding(1) var accumulationTexture: texture_multisampled_2d<f32>;
+@group(0) @binding(2) var revealageTexture: texture_multisampled_2d<f32>;
+
+@fragment fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  var sum = vec4f(0.0);
+  for (var i = 0; i < 4; i++) {
+    sum += textureLoad(opaqueTexture, vec2i(position.xy), i);
+  }
+  return sum * 0.25;
+}
+
+@fragment fn resolveTransparent(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let pixel = vec2i(position.xy);
+  var sum = vec4f(0.0);
+  for (var i = 0; i < 4; i++) {
+    let revealage = textureLoad(revealageTexture, pixel, i).r;
+    let foreground = transparentColor(textureLoad(accumulationTexture, pixel, i), 1.0 - revealage);
+    sum += foreground + textureLoad(opaqueTexture, pixel, i) * revealage;
+  }
+  return sum * 0.25;
 }
 `;

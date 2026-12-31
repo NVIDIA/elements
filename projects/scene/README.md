@@ -75,6 +75,12 @@ Scene owns its snapshot. Publish later edits with `mesh.publishGeometry()` or `t
 Mesh snapshots and prepared geometry each have a 256 MiB allocation limit; heightfield layers limit prepared
 geometry to 256 MiB and validate dimensions before copying samples.
 
+## Smooth geometry edges
+
+Set `antialias="msaa"` on `<nve-scene>` to enable four samples per pixel for opaque and translucent geometry.
+The default, `none`, uses one sample per pixel. The four-sample mode uses more GPU memory. Picking always tests the pixel center.
+Change `scene.antialias` at runtime and await `scene.renderComplete` before capturing a frame.
+
 ## Update an elevation grid
 
 After the initial capture, edit the producer arrays and call `terrain.publish()` to copy all samples. To copy a rectangle, pass its first column, first row, width, and height in samples. Queries reflect the edit immediately.

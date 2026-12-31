@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SceneGPURenderPipelineDevice } from '../../gpu/platform.js';
+import type { SceneGPURenderPipelineDevice, SceneSampleCount } from '../../gpu/platform.js';
 import {
   CUBE_CORNERS,
   createPrimitiveGeometry,
@@ -32,11 +32,16 @@ export function createMarkerGeometry(kind: PrimitiveKind): MarkerGeometry {
   return kind === 'cube' ? { ...geometry, outline: CUBE_OUTLINE } : geometry;
 }
 
-export function createMarkerPipelines(device: SceneGPURenderPipelineDevice, format: string): MarkerPipelines {
+export function createMarkerPipelines(
+  device: SceneGPURenderPipelineDevice,
+  format: string,
+  sampleCount: SceneSampleCount = 1
+): MarkerPipelines {
   const create = (pass: 'color' | 'unlit', geometry: 'marker' | 'compact' = 'marker') =>
     createColorPipelines(device, {
       shader: createMarkerShader({ pass, geometry }),
       format,
+      sampleCount,
       buffers: MARKER_VERTEX_LAYOUTS,
       primitive: CULLED_TRIANGLES
     });
@@ -50,6 +55,7 @@ export function createMarkerPipelines(device: SceneGPURenderPipelineDevice, form
     outline: createColorPipelines(device, {
       shader: OUTLINE_SHADER,
       format,
+      sampleCount,
       buffers: OUTLINE_VERTEX_LAYOUTS,
       primitive: { topology: 'line-list' },
       depthCompare: 'less-equal'
