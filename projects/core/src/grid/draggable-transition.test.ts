@@ -136,4 +136,29 @@ describe('grid drop transitions', () => {
     expect(end.mock.calls[0][0].detail.dropped).toBe(false);
     pressKey(handle, 'Escape');
   });
+
+  it('falls back to a synchronous drop when startViewTransition throws', () => {
+    start.mockImplementation(() => {
+      throw new DOMException('Unsupported', 'NotSupportedError');
+    });
+    const handle = grid.querySelector<HTMLElement>('nve-grid-row nve-drag-handle');
+    if (handle) requestReorder(handle);
+    expect(start).toHaveBeenCalledOnce();
+    expect(events).toEqual(['drop', 'end']);
+    expect(end.mock.calls[0][0].detail.dropped).toBe(true);
+  });
+
+  it('ignores a rejected transition ready promise', async () => {
+    const ready = Promise.reject(new DOMException('Skipped', 'AbortError'));
+    start.mockImplementation(options => {
+      update = options.update;
+      return { ready };
+    });
+    const handle = grid.querySelector<HTMLElement>('nve-grid-row nve-drag-handle');
+    if (handle) requestReorder(handle);
+    await ready.catch(() => undefined);
+    await update?.();
+    expect(events).toEqual(['drop', 'end']);
+    expect(end.mock.calls[0][0].detail.dropped).toBe(true);
+  });
 });
