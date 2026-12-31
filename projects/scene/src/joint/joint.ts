@@ -8,13 +8,12 @@ import {
   captureFramePose,
   trackPoseInputs,
   getFramePose,
-  invalidateFrameTransform,
   notifyFrameStateChange,
   registerFrameState,
   setFrameTransform
 } from '../internal/composition/frame/local-state.js';
 import { sceneOpacity, opacityConverter } from '../internal/composition/frame/opacity.js';
-import { validateFrameName } from '../internal/composition/frame/registry.js';
+import { updateFrameName } from '../internal/composition/frame/registry.js';
 import { captureJointAxis, composeJointMotion, type SceneJointType } from '../internal/composition/joint/motion.js';
 import {
   disconnectJoint,
@@ -101,8 +100,8 @@ export class SceneJoint extends LitElement {
   }
 
   protected override updated(changes: PropertyValues<this>): void {
-    if (changes.has('name')) validateFrameName(this);
-    if (changes.has('name') || changes.has('parent') || changes.has('child')) notifyFrameStateChange(this);
+    if (changes.has('name')) updateFrameName(this);
+    else if (changes.has('parent') || changes.has('child')) notifyFrameStateChange(this);
   }
 
   #axis: Vec3 = [1, 0, 0];
@@ -112,11 +111,7 @@ export class SceneJoint extends LitElement {
   constructor() {
     super();
     registerFrameState(this);
-    registerJoint(
-      this,
-      () => this.applyDeclarativeTransform(),
-      () => this.mimic
-    );
+    registerJoint(this, () => this.applyDeclarativeTransform());
   }
 
   /** Joint origin translation in parent-body coordinates, in meters. Applies synchronously. */
@@ -232,8 +227,7 @@ export class SceneJoint extends LitElement {
     try {
       const pose = this.captureDeclarativePose();
       if (revision !== this.#inputRevision) return;
-      if (pose === false) invalidateFrameTransform(this);
-      else setFrameTransform(this, pose);
+      setFrameTransform(this, pose || 'invalid');
       this.#diagnostic('frame-transform', false);
     } catch {
       this.#diagnostic('frame-transform', true);
@@ -289,7 +283,7 @@ export class SceneJoint extends LitElement {
   }
 
   #diagnostic(code: keyof typeof jointDiagnostics, active: boolean, message = jointDiagnostics[code]): boolean {
-    if (active && code !== 'joint-limit') invalidateFrameTransform(this);
+    if (active && code !== 'joint-limit') setFrameTransform(this, 'invalid');
     const report = code === 'joint-limit' ? reportWarning : reportError;
     report(this, code, active && message);
     return !active;

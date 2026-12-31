@@ -8,7 +8,7 @@ import { POLYLINE_JOIN_VERTEX_COUNT } from '../math/polyline.js';
 import { readInBounds } from '../structures/dense-array.js';
 import { getActivePartitionRecordCount, type ConnectedLineDrawPartition } from './instance-partitions.js';
 import type { LayerPartitionResources } from './partition-resources.js';
-import { getStreamSize, type PointRenderItem, type StreamRenderItem } from './render-items.js';
+import type { FrameViewport, PointRenderItem, StreamRenderItem } from './render-items.js';
 
 export interface PointSizeResources {
   pointSizes?: { readonly values: Float32Array; readonly buffers: readonly SceneGPUBuffer[] };
@@ -18,15 +18,15 @@ export interface PointSizeResources {
 export function writeStreamUniforms(
   uniforms: Float32Array,
   item: StreamRenderItem,
-  { pixelRatio, canvas }: { pixelRatio: number; canvas?: HTMLCanvasElement }
+  { pixelRatio, viewportHeight, viewportWidth }: FrameViewport
 ): void {
   // The frame is already in viewProjection. Keep the remaining partition offsets stable.
   uniforms[16] = item.opacity ?? 1;
   if (item.type === 'point') writePointAppearance(uniforms, item);
   uniforms[32] = pixelRatio;
-  uniforms[33] = canvas?.width ?? 1;
-  uniforms[34] = canvas?.height ?? 1;
-  uniforms[35] = getStreamSize(item);
+  uniforms[33] = viewportWidth;
+  uniforms[34] = viewportHeight;
+  uniforms[35] = item.type === 'point' ? item.size : item.type === 'line' ? (item.checkerboard ?? 0) : 0;
   uniforms[36] = item.data.count;
   uniforms[37] = item.type === 'line' ? LINE_TOPOLOGY_CODE[item.topology] : Number(item.data.planar === true);
   uniforms[38] = Number(usesWorldUnits(item));
@@ -43,32 +43,27 @@ function writePointAppearance(uniforms: Float32Array, item: PointRenderItem): vo
   uniforms[20] = item.maxSize ?? 0;
 }
 
+// eslint-disable-next-line max-params -- @hotpath Select an existing partition without a draw wrapper.
 export function drawStreamPartition(
   pass: SceneGPUIndexedDrawPass,
-  {
-    item,
-    resources
-  }: {
-    item: StreamRenderItem;
-    resources: PointSizeResources & { linePartitions?: readonly ConnectedLineDrawPartition[] };
-  },
+  item: StreamRenderItem,
+  resources: PointSizeResources & { linePartitions?: readonly ConnectedLineDrawPartition[] },
   index: number
 ): void {
   const partition = readInBounds(resources.partitions, index);
   if (item.type === 'point')
-    return drawPoints(pass, resources, { index, count: getActivePartitionRecordCount(item.data.count, partition) });
+    return drawPoints(
+      pass,
+      resources.pointSizes?.buffers[index],
+      getActivePartitionRecordCount(item.data.count, partition)
+    );
   if (item.type === 'triangle') return pass.draw(partition.recordCount);
   if (item.checkerboard !== undefined) return pass.draw(6);
   const line = resources.linePartitions?.[index];
   if (line) pass.draw(line.segmentCount * 6 + line.joinCount * POLYLINE_JOIN_VERTEX_COUNT);
 }
 
-export function drawPoints(
-  pass: SceneGPUIndexedDrawPass,
-  resources: PointSizeResources,
-  { index, count }: { index: number; count: number }
-): void {
-  const sizes = resources.pointSizes?.buffers[index];
+export function drawPoints(pass: SceneGPUIndexedDrawPass, sizes: SceneGPUBuffer | undefined, count: number): void {
   if (!sizes) {
     pass.draw(count * 6);
     return;

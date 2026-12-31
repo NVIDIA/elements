@@ -4,9 +4,11 @@
 import { Registration } from '../../structures/registration.js';
 import { getNameScope, resolveJointName } from '../frame/registry.js';
 
+type JointHost = HTMLElement & { readonly mimic: string | null };
+
 interface JointState {
+  readonly host: JointHost;
   readonly refresh: () => void;
-  readonly mimic: () => string | null;
   readonly dependents: Set<HTMLElement>;
   binding?: ReturnType<typeof lookupTarget>;
   effective: number | null;
@@ -14,10 +16,10 @@ interface JointState {
 }
 const joints = new Registration<HTMLElement, JointState>('Element is not a registered scene joint.');
 
-export function registerJoint(element: HTMLElement, refresh: () => void, mimic: () => string | null): void {
-  joints.set(element, {
+export function registerJoint(host: JointHost, refresh: () => void): void {
+  joints.set(host, {
+    host,
     refresh,
-    mimic,
     dependents: new Set(),
     effective: 0,
     target: null
@@ -27,7 +29,7 @@ export function registerJoint(element: HTMLElement, refresh: () => void, mimic: 
 /** One level of mimic dependency; targets that themselves mimic are never subscribed. */
 export function getJointMimicValue(element: HTMLElement): number | null {
   const state = joints.require(element);
-  const binding = lookupTarget(element, state);
+  const binding = lookupTarget(state.host);
   const { candidate, candidateMimic } = binding;
   const target = candidate && candidate !== element && joints.has(candidate) && !candidateMimic ? candidate : null;
   rebindTarget(element, state, target);
@@ -65,15 +67,15 @@ export function refreshSceneJoints(scene: HTMLElement, frames: readonly HTMLElem
     const state = joints.get(element);
     if (!state) continue;
     const binding = state.binding;
-    const { candidate, candidateMimic } = lookupTarget(element, state);
+    const { candidate, candidateMimic } = lookupTarget(state.host);
     if (binding?.scene !== scene || binding.candidate !== candidate || binding.candidateMimic !== candidateMimic)
       state.refresh();
   }
 }
 
-function lookupTarget(element: HTMLElement, state: JointState) {
+function lookupTarget(element: JointHost) {
   const scene = typeof element.closest === 'function' ? element.closest<HTMLElement>('nve-scene') : null;
-  const name = state.mimic()?.trim();
+  const name = element.mimic?.trim();
   const named = scene && name ? resolveJointName(scene, name, element) : undefined;
   const candidate = scene && named && isVisibleJointScope(element, named, scene) ? named : undefined;
   return { scene, candidate, candidateMimic: getMimicName(candidate) };
@@ -89,5 +91,5 @@ function isVisibleJointScope(element: HTMLElement, target: HTMLElement, scene: H
 }
 
 function getMimicName(element: HTMLElement | undefined): string | null {
-  return element ? (joints.get(element)?.mimic()?.trim() ?? null) : null;
+  return element ? (joints.get(element)?.host.mimic?.trim() ?? null) : null;
 }

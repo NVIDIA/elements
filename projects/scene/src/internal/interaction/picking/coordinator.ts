@@ -6,10 +6,12 @@ type PickReader<T> = () => T | null | PromiseLike<T | null>;
 interface PendingPick<T> {
   readonly read: PickReader<T>;
   onComplete?: (hit: T | null) => void;
-  outcome?: PickOutcome<T>;
+  outcome: PickOutcome<T> | typeof PENDING_PICK;
 }
 
-type PickOutcome<T> = { readonly hit: T | null } | null;
+const PENDING_PICK = Symbol('pending pick');
+const FAILED_PICK = Symbol('failed pick');
+type PickOutcome<T> = T | null | typeof FAILED_PICK;
 
 /**
  * Coordinates asynchronous GPU readbacks without imposing GPU ordering. Down,
@@ -41,53 +43,45 @@ export class PickCoordinator<T> {
 
   /** Delivers ordered results in dispatch order and suppresses failed or superseded reads. */
   request(kind: 'ordered' | 'hover', read: PickReader<T>, onComplete: (hit: T | null) => void): void {
-    const pending = { read, onComplete };
-    if (kind === 'ordered') this.#requestOrdered(pending);
-    else if (this.#activeHover) this.#queuedHover = pending;
+    const pending: PendingPick<T> = { read, onComplete, outcome: PENDING_PICK };
+    if (kind === 'ordered') {
+      this.#ordered.add(pending);
+      this.#read(pending, outcome => {
+        pending.outcome = outcome;
+        this.#releaseOrdered();
+      });
+    } else if (this.#activeHover) this.#queuedHover = pending;
     else this.#startHover(pending);
   }
 
   #startHover(pending: PendingPick<T>): void {
     this.#activeHover = pending;
-    this.#read(pending, outcome => this.#settleActiveHover(pending, outcome));
-  }
-
-  #settleActiveHover(pending: PendingPick<T>, outcome: PickOutcome<T>): void {
-    if (this.#activeHover !== pending) return;
-    try {
-      if (!this.#queuedHover && outcome) this.#complete(pending, outcome.hit ?? null);
-    } catch {
-      // Automatic picking has no caller waiting on the dispatch result.
-    } finally {
-      if (this.#activeHover === pending) this.#activeHover = undefined;
-      const queued = this.#queuedHover;
-      this.#queuedHover = undefined;
-      if (queued) this.#startHover(queued);
-    }
-  }
-
-  #requestOrdered(pending: PendingPick<T>): void {
-    this.#ordered.add(pending);
     this.#read(pending, outcome => {
-      pending.outcome = outcome;
-      this.#releaseOrdered();
+      if (this.#activeHover !== pending) return;
+      try {
+        if (!this.#queuedHover && outcome !== FAILED_PICK) this.#complete(pending, outcome ?? null);
+      } catch {
+        // Automatic picking has no caller waiting on the dispatch result.
+      } finally {
+        if (this.#activeHover === pending) this.#activeHover = undefined;
+        const queued = this.#queuedHover;
+        this.#queuedHover = undefined;
+        if (queued) this.#startHover(queued);
+      }
     });
   }
 
   #read(pending: PendingPick<T>, report: (outcome: PickOutcome<T>) => void): void {
     void Promise.resolve()
       .then(pending.read)
-      .then(
-        hit => report({ hit }),
-        () => report(null)
-      );
+      .then(report, () => report(FAILED_PICK));
   }
 
   #releaseOrdered(): void {
     for (const pending of this.#ordered) {
-      if (pending.outcome === undefined) return;
+      if (pending.outcome === PENDING_PICK) return;
       this.#ordered.delete(pending);
-      if (pending.outcome) this.#complete(pending, pending.outcome.hit);
+      if (pending.outcome !== FAILED_PICK) this.#complete(pending, pending.outcome);
     }
   }
 

@@ -38,29 +38,29 @@ describe('owned geometry capture', () => {
     configureSceneTesting({ yieldForPreparation: () => new Promise<void>(resolve => releases.push(resolve)) });
     const mesh = new SceneMesh();
     mesh.geometry = triangle;
-    const version = meshLayers.read(mesh).version;
+    const version = meshLayers.read(mesh).topologyVersion;
     mesh.geometry = largeMesh();
     const pending = mesh.loadComplete;
     expect(mesh.geometry.positions).toBe(triangle.positions);
-    expect(meshLayers.read(mesh).version).toBe(version);
+    expect(meshLayers.read(mesh).topologyVersion).toBe(version);
     expect(meshLayers.read(mesh).ready).toBe(true);
     expect(() => mesh.publishGeometry({ attribute: 'positions', source: new Float32Array(36_000) })).toThrow(
       /assign geometry/
     );
-    expect(meshLayers.read(mesh).version).toBe(version);
+    expect(meshLayers.read(mesh).topologyVersion).toBe(version);
 
     const terrain = new SceneHeightfield();
     terrain.grid = smallGrid;
-    const gridVersion = heightfieldLayers.take(terrain).version;
+    const gridVersion = heightfieldLayers.take(terrain).topologyVersion;
     terrain.grid = largeGrid();
     const gridPending = terrain.loadComplete;
     expect(terrain.grid).toBe(smallGrid);
-    expect(heightfieldLayers.take(terrain).version).toBe(gridVersion);
+    expect(heightfieldLayers.take(terrain).topologyVersion).toBe(gridVersion);
     expect(terrain.heightAt(0, 0)).toBe(0);
     configureSceneTesting({ yieldForPreparation: async () => undefined });
     releases.forEach(resolve => resolve());
     await Promise.all([pending, gridPending]);
-    expect(meshLayers.read(mesh).version).toBeGreaterThan(version);
+    expect(meshLayers.read(mesh).topologyVersion).toBeGreaterThan(version);
     expect(terrain.heightAt(0, 0)).toBe(2);
   });
 

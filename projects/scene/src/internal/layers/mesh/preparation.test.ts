@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { meshUploadRanges } from '../../../../test/rendering.js';
 import { EMPTY_ALPHA_SUMMARY } from '../../color/alpha.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import { EMPTY_MESH_GEOMETRY } from './geometry.js';
@@ -21,7 +22,7 @@ describe(retainGeometryUploadRanges.name, () => {
       data: {
         ...item.data,
         geometryVersions: { ...item.data.geometryVersions, positions: 11 },
-        geometryUploadBaseVersions: { positions: 10 }
+        geometryUploads: { positions: { baseVersion: 10, version: 11, ranges: [{ offset: 0, size: 12 }] } }
       }
     };
     const contiguous = {
@@ -29,24 +30,24 @@ describe(retainGeometryUploadRanges.name, () => {
       data: {
         ...item.data,
         geometryVersions: { ...item.data.geometryVersions, positions: 12 },
-        geometryUploadBaseVersions: { positions: 11 }
+        geometryUploads: { positions: { baseVersion: 11, version: 12, ranges: [{ offset: 0, size: 12 }] } }
       }
     };
-    expect(retainGeometryUploadRanges(contiguous, previous).data.geometryUploadBaseVersions).toEqual({ positions: 10 });
+    expect(retainGeometryUploadRanges(contiguous, previous).data.geometryUploads.positions?.baseVersion).toBe(10);
     const gap = {
       ...contiguous,
       data: {
         ...contiguous.data,
         geometryVersions: { ...contiguous.data.geometryVersions, positions: 14 },
-        geometryUploadBaseVersions: { positions: 13 }
+        geometryUploads: { positions: { baseVersion: 13, version: 14, ranges: [{ offset: 0, size: 12 }] } }
       }
     };
-    expect(retainGeometryUploadRanges(gap, previous).data.geometryUploadBaseVersions).toEqual({ positions: 13 });
+    expect(retainGeometryUploadRanges(gap, previous).data.geometryUploads.positions?.baseVersion).toBe(13);
     const unchanged = {
       ...previous,
-      data: { ...previous.data, geometryUploadBaseVersions: {}, geometryUploadRanges: [] }
+      data: { ...previous.data, geometryUploads: {} }
     };
-    expect(retainGeometryUploadRanges(unchanged, previous).data.geometryUploadBaseVersions).toEqual({ positions: 10 });
+    expect(retainGeometryUploadRanges(unchanged, previous).data.geometryUploads.positions?.baseVersion).toBe(10);
   });
 
   it('unions matching generations by attribute without changing either input snapshot', () => {
@@ -59,34 +60,39 @@ describe(retainGeometryUploadRanges.name, () => {
       data: {
         ...previous.data,
         geometryVersions: { ...previous.data.geometryVersions, positions: 2, colors: 1 },
-        geometryUploadBaseVersions: { positions: 1, colors: 0 },
-        geometryUploadRanges: [
-          { attribute: 'positions' as const, offset: 12, size: 12 },
-          { attribute: 'positions' as const, offset: 48, size: 12 },
-          { attribute: 'colors' as const, offset: 0, size: 16 }
-        ]
+        geometryUploads: {
+          positions: {
+            baseVersion: 1,
+            version: 2,
+            ranges: [
+              { offset: 12, size: 12 },
+              { offset: 48, size: 12 }
+            ]
+          },
+          colors: { baseVersion: 0, version: 1, ranges: [{ offset: 0, size: 16 }] }
+        }
       }
     };
     const retained = retainGeometryUploadRanges(current, previous);
-    expect(retained.data.geometryUploadRanges).toEqual([
+    expect(meshUploadRanges(retained.data)).toEqual([
       { attribute: 'positions', offset: 0, size: 24 },
       { attribute: 'positions', offset: 48, size: 12 },
       { attribute: 'normals', offset: 0, size: 12 },
       { attribute: 'colors', offset: 0, size: 16 }
     ]);
-    expect(previous.data.geometryUploadRanges).toEqual([
+    expect(meshUploadRanges(previous.data)).toEqual([
       { attribute: 'positions', offset: 0, size: 12 },
       { attribute: 'normals', offset: 0, size: 12 }
     ]);
-    expect(current.data.geometryUploadRanges).toHaveLength(3);
+    expect(meshUploadRanges(current.data)).toHaveLength(3);
     expect(retained.data.positions).toBe(current.data.positions);
   });
 
   it('discards previous ranges when topology changes', () => {
     const previous = createItem([{ attribute: 'positions', offset: 0, size: 12 }]);
-    const current = { ...previous, data: { ...previous.data, topologyVersion: 4, geometryUploadRanges: [] } };
+    const current = { ...previous, data: { ...previous.data, topologyVersion: 4, geometryUploads: {} } };
     expect(retainGeometryUploadRanges(current, previous)).toBe(current);
-    expect(current.data.geometryUploadRanges).toEqual([]);
+    expect(current.data.geometryUploads).toEqual({});
   });
 
   it('drops obsolete ranges after a gap and retains unchanged attributes when current history is missing', () => {
@@ -99,18 +105,18 @@ describe(retainGeometryUploadRanges.name, () => {
       data: {
         ...previous.data,
         geometryVersions: { ...previous.data.geometryVersions, positions: 4 },
-        geometryUploadBaseVersions: { positions: 3 },
-        geometryUploadRanges: [{ attribute: 'positions' as const, offset: 24, size: 12 }]
+        geometryUploads: { positions: { baseVersion: 3, version: 4, ranges: [{ offset: 24, size: 12 }] } }
       }
     };
-    expect(retainGeometryUploadRanges(current, previous).data.geometryUploadRanges).toEqual([
+    expect(meshUploadRanges(retainGeometryUploadRanges(current, previous).data)).toEqual([
       { attribute: 'positions', offset: 24, size: 12 },
       { attribute: 'colors', offset: 0, size: 16 }
     ]);
-    const missing = { ...current, data: { ...current.data, geometryUploadBaseVersions: {} } };
+    const missing = { ...current, data: { ...current.data, geometryUploads: {} } };
     const result = retainGeometryUploadRanges(missing, previous).data;
-    expect(result.geometryUploadBaseVersions).toEqual({ colors: 0 });
-    expect(result.geometryUploadRanges).toEqual([{ attribute: 'colors', offset: 0, size: 16 }]);
+    expect(result.geometryUploads).toEqual({
+      colors: { baseVersion: 0, version: 1, ranges: [{ offset: 0, size: 16 }] }
+    });
   });
 
   it('returns the current item when there is no previous preparation', () => {
@@ -121,10 +127,16 @@ describe(retainGeometryUploadRanges.name, () => {
 
 function createItem(geometryUploadRanges: readonly MeshGeometryUploadRange[]): MeshRenderItem {
   const geometryVersions = createMeshGeometryAttributeVersions();
-  const geometryUploadBaseVersions: Partial<typeof geometryVersions> = {};
-  for (const range of geometryUploadRanges) {
-    geometryVersions[range.attribute] = 1;
-    geometryUploadBaseVersions[range.attribute] = 0;
+  const geometryUploads: Partial<
+    Record<
+      keyof typeof geometryVersions,
+      { baseVersion: number; version: number; ranges: { offset: number; size: number }[] }
+    >
+  > = {};
+  for (const { attribute, offset, size } of geometryUploadRanges) {
+    geometryVersions[attribute] = 1;
+    const history = (geometryUploads[attribute] ??= { baseVersion: 0, version: 1, ranges: [] });
+    history.ranges.push({ offset, size });
   }
   return {
     data: createConstructedMeshRenderData({
@@ -132,13 +144,11 @@ function createItem(geometryUploadRanges: readonly MeshGeometryUploadRange[]): M
       color: [1, 1, 1, 1],
       geometry: { ...EMPTY_MESH_GEOMETRY, positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]) },
       geometryError: false,
-      geometryUploadRanges,
+      geometryUploads,
       geometryVersions,
-      geometryUploadBaseVersions,
       identityInstance: true,
       texture: null,
-      topologyVersion: 3,
-      version: 1
+      topologyVersion: 3
     }),
     frameMatrix: new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
     instances: undefined,

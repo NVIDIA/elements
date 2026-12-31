@@ -22,8 +22,7 @@ describe(createConstructedMeshRenderData.name, () => {
       geometryError: false,
       identityInstance: true,
       texture: null,
-      topologyVersion: 3,
-      version: 7
+      topologyVersion: 3
     });
 
     expect(data).toMatchObject({
@@ -32,11 +31,10 @@ describe(createConstructedMeshRenderData.name, () => {
       ready: true,
       shading: 'lit',
       topologyVersion: 3,
-      transparent: false,
-      version: 7
+      transparent: false
     });
     expect(data.positions).toBe(triangle);
-    expect(data.uploadRanges).toEqual([]);
+    expect(data.geometryUploads).toEqual({});
   });
 
   it('uses captured alpha counts without reading vertex color values', () => {
@@ -54,8 +52,7 @@ describe(createConstructedMeshRenderData.name, () => {
       geometryError: false,
       identityInstance: true,
       texture: null,
-      topologyVersion: 1,
-      version: 1
+      topologyVersion: 1
     });
 
     expect(data.transparent).toBe(true);
@@ -71,8 +68,7 @@ describe(createConstructedMeshRenderData.name, () => {
       identityInstance: true,
       shading: 'unlit',
       texture: null,
-      topologyVersion: 1,
-      version: 1
+      topologyVersion: 1
     });
 
     expect(data.shading).toBe('unlit');
@@ -87,8 +83,7 @@ describe(createConstructedMeshRenderData.name, () => {
       geometryError: false,
       identityInstance: true,
       texture,
-      topologyVersion: 1,
-      version: 1
+      topologyVersion: 1
     });
     const withUvs = createConstructedMeshRenderData({
       ...withoutUvs,
@@ -108,8 +103,7 @@ describe(createConstructedMeshRenderData.name, () => {
       geometryError: true,
       identityInstance: true,
       texture: null,
-      topologyVersion: 1,
-      version: 1
+      topologyVersion: 1
     });
 
     expect(data).toMatchObject({ identityInstance: false, ready: false });

@@ -4,36 +4,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SceneGPUDeviceLostInfo } from '../../gpu/platform.js';
+import { writeBufferRange } from '../../gpu/uploaded-buffer.js';
 import {
   createMeshGeometryResources,
-  createGeneratedMeshGeometryResources,
   createMeshTextureResource,
   createMeshWhiteTexture,
   destroyMeshGeometryResources,
-  destroyMeshTextureResource,
-  uploadMeshGeometryBuffer
+  destroyMeshTextureResource
 } from './resources.js';
 
 describe('mesh resources', () => {
-  it('allocates generated geometry with compute-compatible buffers and destroys every buffer', () => {
-    const gpu = createMeshDevice();
-    const resources = createGeneratedMeshGeometryResources(gpu.device, 4, new Uint32Array([0, 1, 2, 1, 3, 2]));
-
-    expect(resources.vertexCount).toBe(4);
-    expect(resources.indices?.count).toBe(6);
-    expect(resources.indices).toBeDefined();
-    expect(gpu.buffers.map(buffer => buffer.descriptor)).toEqual([
-      { size: 64, usage: 160 },
-      { size: 24, usage: 24 },
-      { size: 48, usage: 160 },
-      { size: 48, usage: 160 },
-      { size: 32, usage: 32 }
-    ]);
-
-    destroyMeshGeometryResources(resources);
-    expect(gpu.destroyedBuffers).toHaveLength(5);
-  });
-
   it('creates, updates, and destroys planar geometry buffers with and without indices', () => {
     const gpu = createMeshDevice();
     const indexed = createGeometry(new Uint32Array([0, 1, 2]));
@@ -50,7 +30,7 @@ describe('mesh resources', () => {
     ]);
 
     const updated = new Float32Array([0, 0, 0, 2, 0, 0, 0, 2, 0]);
-    uploadMeshGeometryBuffer({ buffer: resources.positions, device: gpu.device, values: updated });
+    writeBufferRange(gpu.device.queue, resources.positions, updated, { offset: 0, size: updated.byteLength });
     expect(gpu.writes.at(-1)).toEqual({ buffer: resources.positions, data: updated });
 
     destroyMeshGeometryResources(resources);
@@ -116,29 +96,13 @@ describe('mesh resources', () => {
     const positions = new Float32Array([99, 0, 0, 0, 1, 0, 0, 0, 1, 0, 99]).subarray(1, 10);
     const geometry = { ...createGeometry(indices), positions };
     const resources = createMeshGeometryResources(gpu.device, geometry);
-    const values = [positions, geometry.normals, geometry.uvs, geometry.colors, indices];
+    const values = [positions, geometry.normals, geometry.uploadUvs, geometry.uploadColors, indices];
     expect(gpu.writes).toHaveLength(values.length);
     values.forEach((data, index) => {
       expect(gpu.writes[index]?.data).toBe(data);
       expect(gpu.buffers[index]?.descriptor.size).toBe(data.byteLength);
     });
     destroyMeshGeometryResources(resources);
-  });
-
-  it('releases generated geometry allocations exactly once when the initial index upload fails', () => {
-    const gpu = createMeshDevice();
-    const failure = new Error('generated index upload failure');
-    gpu.device.queue.writeBuffer = () => {
-      throw failure;
-    };
-    try {
-      createGeneratedMeshGeometryResources(gpu.device, 3, new Uint32Array([0, 1, 2]));
-      expect.fail('Expected upload to fail.');
-    } catch (error) {
-      expect(error).toBe(failure);
-    }
-    expect(gpu.buffers).toHaveLength(2);
-    expect(gpu.destroyedBuffers).toEqual([gpu.buffers[1]?.resource, gpu.buffers[0]?.resource]);
   });
 
   it('copies external images into renderable sampled textures and cleans up optional resources', () => {
@@ -174,11 +138,11 @@ describe('mesh resources', () => {
 
 function createGeometry(indices: Uint32Array | null) {
   return {
-    colors: new Float32Array(12).fill(1),
+    uploadColors: new Float32Array(12).fill(1),
     indices,
     normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
     positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
-    uvs: new Float32Array([0, 0, 1, 0, 0, 1])
+    uploadUvs: new Float32Array([0, 0, 1, 0, 0, 1])
   };
 }
 

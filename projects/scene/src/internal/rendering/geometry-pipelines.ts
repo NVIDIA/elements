@@ -15,7 +15,7 @@ export const TRIANGLE_PRIMITIVE = { topology: 'triangle-list', frontFace: 'ccw',
 export const CULLED_TRIANGLES = { ...TRIANGLE_PRIMITIVE, cullMode: 'back' } as const;
 
 interface GeometryPipelineSettings {
-  readonly module: gpu.SceneGPUShaderModule;
+  readonly shader: gpu.SceneGPUShaderModule | string;
   readonly buffers?: readonly gpu.SceneGPUVertexBufferLayout[];
   readonly depthBias?: number;
   readonly depthCompare?: 'less' | 'less-equal';
@@ -33,7 +33,8 @@ export function createGeometryPipeline(
   settings: GeometryPipelineSettings,
   pass: GeometryPass
 ): gpu.SceneGPURenderPipeline {
-  const { buffers, depthBias, depthCompare = 'less', module, primitive = TRIANGLE_PRIMITIVE } = settings;
+  const { buffers, depthBias, depthCompare = 'less', primitive = TRIANGLE_PRIMITIVE } = settings;
+  const module = resolveShaderModule(device, settings.shader);
   const transparent = pass.kind === 'transparent';
   return device.createRenderPipeline({
     layout: 'auto',
@@ -61,18 +62,23 @@ export function createGeometryPipeline(
 
 export function createColorPipelines(
   device: gpu.SceneGPURenderPipelineDevice,
-  settings: GeometryPipelineSettings,
-  color: { readonly format: string; readonly opaqueEntry?: string; readonly transparentEntry?: string }
+  settings: GeometryPipelineSettings & {
+    readonly format: string;
+    readonly opaqueEntry?: string;
+    readonly transparentEntry?: string;
+  }
 ): PipelinePair {
+  const { format, opaqueEntry, transparentEntry, shader } = settings;
+  const compiled = typeof shader === 'string' ? { ...settings, shader: resolveShaderModule(device, shader) } : settings;
   return {
-    opaque: createGeometryPipeline(device, settings, {
-      kind: 'opaque',
-      format: color.format,
-      entryPoint: color.opaqueEntry
-    }),
-    transparent: createGeometryPipeline(device, settings, {
-      kind: 'transparent',
-      entryPoint: color.transparentEntry
-    })
+    opaque: createGeometryPipeline(device, compiled, { kind: 'opaque', format, entryPoint: opaqueEntry }),
+    transparent: createGeometryPipeline(device, compiled, { kind: 'transparent', entryPoint: transparentEntry })
   };
+}
+
+function resolveShaderModule(
+  device: gpu.SceneGPURenderPipelineDevice,
+  shader: GeometryPipelineSettings['shader']
+): gpu.SceneGPUShaderModule {
+  return typeof shader === 'string' ? device.createShaderModule({ code: shader }) : shader;
 }

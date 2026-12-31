@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest';
 
 import { requiredAt } from '../../../test/values.js';
 import type { Point2 } from './geometry-2d.js';
-import { triangulatePolygon } from './polygon-triangulation.js';
+import { triangulatePolygon as triangulateFill } from './polygon-triangulation.js';
+import { PolygonFillQuery } from './ring-query.js';
+
+function triangulatePolygon(...rings: ConstructorParameters<typeof PolygonFillQuery>) {
+  return triangulateFill(new PolygonFillQuery(...rings));
+}
 
 describe('polygon hole bridging and ear clipping', () => {
   it('keeps deterministic triangle order for a convex boundary', () => {

@@ -17,7 +17,7 @@ import {
   type PreparationContext
 } from '../../rendering/preparation.js';
 import { MESH_GEOMETRY_ATTRIBUTES, validateMeshGeometrySteps, type MeshGeometryInput } from '../mesh/geometry.js';
-import { processMeshCore, processMeshCoreSteps } from '../mesh/processing.js';
+import { processMeshCore, type ProcessedMeshCore } from '../mesh/processing.js';
 import type { SceneMeshGeometry } from '../mesh/types.js';
 import { compileShapes, getBodyPrimitiveGeometry, prepareBodyShapes } from './compile.js';
 import { MAX_BODY_NODES, MAX_GEOMETRY_BYTES } from './limits.js';
@@ -103,7 +103,7 @@ function* assemblePieces(
   const synchronous = chunkSize === Number.MAX_SAFE_INTEGER;
   const parts: MeshAssemblyPart[] = [];
   for (const piece of pieces) {
-    const processed = synchronous ? processMeshCore(piece.geometry) : yield* processMeshCoreSteps(piece.geometry);
+    const processed = yield* processMeshCore(piece.geometry, undefined, synchronous ? chunkSize : undefined);
     if (!processed) return undefined;
     parts.push(piecePart(piece, processed));
     if (!synchronous && parts.length % 64 === 0) yield;
@@ -208,7 +208,7 @@ function compiledByteLength(source: SceneMeshGeometry): number {
   return vertices * 12 * Float32Array.BYTES_PER_ELEMENT + indices * Uint32Array.BYTES_PER_ELEMENT;
 }
 
-function piecePart(piece: Piece, processed: NonNullable<ReturnType<typeof processMeshCore>>): MeshAssemblyPart {
+function piecePart(piece: Piece, processed: ProcessedMeshCore): MeshAssemblyPart {
   return {
     positions: { values: processed.positions, offset: 0, stride: 3 },
     normals: { values: processed.normals, offset: 0, stride: 3 },

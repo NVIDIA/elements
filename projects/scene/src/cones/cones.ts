@@ -23,7 +23,7 @@ export class SceneCones extends MarkerLayerElement<ConeSource, ConeInit> {
   };
 
   constructor() {
-    super('cone', { create: records => new ConeBuffer({ records }), kind: 'cone' });
+    super({ kind: 'cone', Buffer: ConeBuffer });
   }
 }
 

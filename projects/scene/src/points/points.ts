@@ -82,7 +82,7 @@ export class ScenePoints extends StreamingLayerElement<PointSource> {
   }
 
   constructor() {
-    super('point', POINT);
+    super({ kind: 'point', layout: POINT });
   }
 
   /**

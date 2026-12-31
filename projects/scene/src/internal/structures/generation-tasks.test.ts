@@ -3,143 +3,70 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { required } from '@internals/testing';
 import { requiredAt } from '../../../test/values.js';
-import { GenerationTasks, type GenerationTask } from './generation-tasks.js';
+import { startGenerationTask, type GenerationOwner, type GenerationTask } from './generation-tasks.js';
 
-interface Attempt {
-  readonly key: number;
-  readonly task: GenerationTask<number>;
-}
-
-describe(GenerationTasks.name, () => {
-  it.each(['complete', 'fail'] as const)('releases a current key through %s exactly once', settle => {
-    const tasks = new GenerationTasks<string, { version: number }>();
-    const value = { version: 1 };
-    const task = tasks.start('mesh', value);
+describe(startGenerationTask.name, () => {
+  it('settles and clears the current task exactly once', () => {
+    const owner: GenerationOwner<number> = {};
+    const task = startGenerationTask(owner, 1);
     const isCurrent = task.isCurrent;
-    expect(tasks.get('mesh')).toBe(value);
-    expect(task.value).toBe(value);
-
+    expect(owner.pending).toBe(task);
+    expect(task.value).toBe(1);
     expect(isCurrent()).toBe(true);
-    expect(task[settle]()).toBe(true);
-    expect(task.isCurrent()).toBe(false);
+    expect(task.complete()).toBe(true);
+    expect(owner.pending).toBeUndefined();
     expect(isCurrent()).toBe(false);
-    expect(tasks.get('mesh')).toBeUndefined();
     expect(task.complete()).toBe(false);
-    expect(task.fail()).toBe(false);
-    tasks.cancel('mesh');
-    tasks.clear();
-    expect(task.isCurrent()).toBe(false);
   });
 
-  it('supersedes reused inputs without allowing an old success or failure to remove its replacement', () => {
-    const tasks = new GenerationTasks<string, object>();
+  it('supersedes reused inputs without allowing an old task to remove its replacement', () => {
+    const owner: GenerationOwner<object> = {};
     const value = {};
-    const first = tasks.start('mesh', value);
-    const second = tasks.start('mesh', value);
+    const first = startGenerationTask(owner, value);
+    const second = startGenerationTask(owner, value);
     expect(first.isCurrent()).toBe(false);
     expect(first.complete()).toBe(false);
-    expect(first.fail()).toBe(false);
     expect(second.isCurrent()).toBe(true);
-    expect(tasks.get('mesh')).toBe(value);
-    expect(second.complete()).toBe(true);
-    expect(tasks.get('mesh')).toBeUndefined();
+    expect(owner.pending).toBe(second);
+    expect(second.value).toBe(value);
   });
 
-  it('cancels removed owners while retaining independent keys and mutable task input', () => {
-    const tasks = new GenerationTasks<object, { source: number }>();
-    const firstKey = {};
-    const secondKey = {};
-    const first = tasks.start(firstKey, { source: 1 });
-    const second = tasks.start(secondKey, { source: 2 });
-    required(tasks.get(secondKey), 'Expected task for the second key.').source = 3;
-    tasks.cancel(firstKey);
+  it('clears only the task on its owner and allows updating an active input', () => {
+    const firstOwner: GenerationOwner<{ source: number }> = {};
+    const secondOwner: GenerationOwner<{ source: number }> = {};
+    const first = startGenerationTask(firstOwner, { source: 1 });
+    const second = startGenerationTask(secondOwner, { source: 2 });
+    second.value.source = 3;
+    firstOwner.pending?.complete();
     expect(first.isCurrent()).toBe(false);
-    expect(first.complete()).toBe(false);
-    expect(first.fail()).toBe(false);
-    expect(tasks.get(firstKey)).toBeUndefined();
+    expect(firstOwner.pending).toBeUndefined();
     expect(second.value.source).toBe(3);
     expect(second.isCurrent()).toBe(true);
-    tasks.cancel({});
-    tasks.cancel(firstKey);
-    expect(second.isCurrent()).toBe(true);
-    tasks.cancel(secondKey);
-    expect(second.isCurrent()).toBe(false);
-    expect(tasks.get(secondKey)).toBeUndefined();
-  });
-
-  it('invalidates every pending task on clear and permits a fresh generation for the same key', () => {
-    const tasks = new GenerationTasks<string, number>();
-    const settled = tasks.start('settled', 0);
-    settled.complete();
-    const first = tasks.start('first', 1);
-    const second = tasks.start('second', 2);
-    tasks.clear();
-    tasks.clear();
-    expect(first.isCurrent()).toBe(false);
-    expect(second.isCurrent()).toBe(false);
-    expect(settled.isCurrent()).toBe(false);
-    const next = tasks.start('first', 1);
-    expect(first.complete()).toBe(false);
-    expect(second.fail()).toBe(false);
-    expect(next.isCurrent()).toBe(true);
-    expect(tasks.get('first')).toBe(1);
-    expect(tasks.get('second')).toBeUndefined();
-    tasks.cancel('first');
-    expect(next.isCurrent()).toBe(false);
   });
 
   it('preserves generation ownership through a deterministic mixed sequence of late settlements', () => {
-    const tasks = new GenerationTasks<number, number>();
-    const owners = new Map<number, number>();
-    const attempts: Attempt[] = [];
+    const owners: GenerationOwner<number>[] = Array.from({ length: 5 }, () => ({}));
+    const current = new Map<GenerationOwner<number>, GenerationTask<number>>();
+    const attempts: { owner: GenerationOwner<number>; task: GenerationTask<number> }[] = [];
     let seed = 17;
     for (let step = 0; step < 200; step += 1) {
       seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
-      const key = seed % 5;
-      const operation = (seed >>> 8) % 5;
+      const owner = requiredAt(owners, seed % owners.length);
+      const operation = (seed >>> 8) % 3;
       if (operation === 0 || attempts.length === 0) {
-        owners.set(key, attempts.length);
-        attempts.push({ key, task: tasks.start(key, step) });
-      } else if (operation === 1) {
-        owners.delete(key);
-        tasks.cancel(key);
-      } else if (operation === 2) {
-        owners.clear();
-        tasks.clear();
+        const task = startGenerationTask(owner, step);
+        current.set(owner, task);
+        attempts.push({ owner, task });
       } else {
-        const index = (seed >>> 16) % attempts.length;
-        settleAttempt(attempts, owners, { index, operation });
+        const attempt = requiredAt(attempts, (seed >>> 16) % attempts.length);
+        const isCurrent = current.get(attempt.owner) === attempt.task;
+        expect(attempt.task.complete()).toBe(isCurrent);
+        if (isCurrent) current.delete(attempt.owner);
       }
-      expectOwnership(tasks, owners, attempts);
+      for (const attempt of attempts)
+        expect(attempt.task.isCurrent()).toBe(current.get(attempt.owner) === attempt.task);
+      for (const knownOwner of owners) expect(knownOwner.pending).toBe(current.get(knownOwner));
     }
   });
 });
-
-function settleAttempt(
-  attempts: Attempt[],
-  owners: Map<number, number>,
-  options: { readonly index: number; readonly operation: number }
-): void {
-  const attempt = requiredAt(attempts, options.index);
-  const current = owners.get(attempt.key) === options.index;
-  expect(options.operation === 3 ? attempt.task.complete() : attempt.task.fail()).toBe(current);
-  if (current) {
-    owners.delete(attempt.key);
-  }
-}
-
-function expectOwnership(
-  tasks: GenerationTasks<number, number>,
-  owners: Map<number, number>,
-  attempts: Attempt[]
-): void {
-  for (const [index, attempt] of attempts.entries()) {
-    expect(attempt.task.isCurrent()).toBe(owners.get(attempt.key) === index);
-  }
-  for (let ownerKey = 0; ownerKey < 5; ownerKey += 1) {
-    const index = owners.get(ownerKey);
-    expect(tasks.get(ownerKey)).toBe(index === undefined ? undefined : requiredAt(attempts, index).task.value);
-  }
-}

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds, readFloat64 } from './dense-array.js';
+import { isSafeCount, readInBounds } from './dense-array.js';
 import { assertRangeInterval } from './range-interval.js';
 
 export interface ByteTransferSpan {
@@ -16,98 +16,79 @@ type ByteTransferVisitor = (target: number, sourceOffset: number, targetOffset: 
 
 interface IndexedSpan extends ByteTransferSpan {
   readonly end: number;
-  readonly ordinal: number;
+  readonly order: number;
+  maximum: number;
 }
 
-const LINEAR_SPAN_LIMIT = 8;
-
-/** Indexes half-open source spans and translates their intersections in the original transfer order. */
+/** Search by source offset and preserve caller order when spans wrap or overlap. */
 export class ByteTransferIndex {
-  readonly #entries: readonly IndexedSpan[];
-  readonly #sorted: readonly IndexedSpan[];
-  readonly #subtreeEnds: Float64Array;
-  readonly #maximumEnd: number;
-
-  constructor(spans: readonly ByteTransferSpan[]) {
-    const entries = copySpans(spans);
-    const sourceOrdered = entries.every(
-      (entry, index) => index === 0 || entry.sourceOffset >= readInBounds(entries, index - 1).sourceOffset
-    );
-    this.#entries = entries;
-    this.#maximumEnd = entries.reduce((end, entry) => Math.max(end, entry.end), 0);
-    this.#sorted = sourceOrdered
-      ? entries
-      : entries.slice().sort((left, right) => left.sourceOffset - right.sourceOffset);
-    this.#subtreeEnds = new Float64Array(entries.length > LINEAR_SPAN_LIMIT ? entries.length : 0);
-    if (this.#subtreeEnds.length > 0) this.#build(0, entries.length);
-  }
+  readonly #spans: IndexedSpan[] = [];
+  readonly #sorted: IndexedSpan[];
 
   get size(): number {
-    return this.#entries.length;
+    return this.#spans.length;
+  }
+
+  constructor(spans: readonly ByteTransferSpan[]) {
+    for (const { sourceOffset, target, targetOffset, size } of spans) {
+      assertRangeInterval(sourceOffset, size);
+      assertRangeInterval(targetOffset, size);
+      if (!isSafeCount(target)) throw new RangeError('Transfer targets must be nonnegative safe integers.');
+      if (!size) continue;
+      const end = sourceOffset + size;
+      this.#spans.push({ sourceOffset, target, targetOffset, size, end, order: this.size, maximum: end });
+    }
+    const ordered = this.#spans.every(
+      (span, index, all) => index === 0 || readInBounds(all, index - 1).sourceOffset <= span.sourceOffset
+    );
+    this.#sorted = ordered ? this.#spans : this.#spans.toSorted((a, b) => a.sourceOffset - b.sourceOffset);
+    let maximum = 0;
+    for (const span of this.#sorted) {
+      maximum = Math.max(maximum, span.end);
+      span.maximum = maximum;
+    }
   }
 
   /** Reports every overlap, including duplicate source bytes, without merging destination writes. */
   forEachIntersection(offset: number, size: number, visit: ByteTransferVisitor): void {
     assertRangeInterval(offset, size);
-    if (size === 0) return;
+    if (!size || !this.size) return;
     const end = offset + size;
-    if (this.#entries.length === 0) return;
-    if (offset <= readInBounds(this.#sorted, 0).sourceOffset && end >= this.#maximumEnd) {
-      for (const entry of this.#entries) visit(entry.target, entry.sourceOffset, entry.targetOffset, entry.size);
-    } else if (this.#entries.length <= LINEAR_SPAN_LIMIT) {
-      for (const entry of this.#entries) visitIntersection(entry, offset, end, visit);
-    } else if (this.#sorted === this.#entries) {
-      this.#visit(0, this.#sorted.length, offset, end, visit);
-    } else {
-      const matches: IndexedSpan[] = [];
-      this.#visit(0, this.#sorted.length, offset, end, matches);
-      matches.sort((left, right) => left.ordinal - right.ordinal);
-      for (const entry of matches) visitIntersection(entry, offset, end, visit);
+    const sorted = this.#sorted;
+    if (coversAll(sorted, offset, end)) {
+      for (const entry of this.#spans) visit(entry.target, entry.sourceOffset, entry.targetOffset, entry.size);
+      return;
     }
-  }
-
-  #build(low: number, high: number): number {
-    if (low >= high) return 0;
-    const middle = Math.floor((low + high) / 2);
-    const end = Math.max(
-      readInBounds(this.#sorted, middle).end,
-      this.#build(low, middle),
-      this.#build(middle + 1, high)
-    );
-    this.#subtreeEnds[middle] = end;
-    return end;
-  }
-
-  // eslint-disable-next-line max-params -- @hotpath Numeric traversal bounds avoid per-node query allocations.
-  #visit(low: number, high: number, start: number, end: number, visit: ByteTransferVisitor | IndexedSpan[]): void {
-    if (low >= high) return;
-    const middle = Math.floor((low + high) / 2);
-    if (readFloat64(this.#subtreeEnds, middle) <= start || readInBounds(this.#sorted, low).sourceOffset >= end) return;
-    this.#visit(low, middle, start, end, visit);
-    const entry = readInBounds(this.#sorted, middle);
-    if (typeof visit === 'function') visitIntersection(entry, start, end, visit);
-    else if (entry.sourceOffset < end && entry.end > start) visit.push(entry);
-    this.#visit(middle + 1, high, start, end, visit);
+    const first = firstOverlap(sorted, offset);
+    const spans = sorted === this.#spans ? sorted : orderedMatches(sorted, first, end);
+    for (let index = spans === sorted ? first : 0; index < spans.length; index++) {
+      const entry = readInBounds(spans, index);
+      if (entry.sourceOffset >= end) break;
+      const start = Math.max(offset, entry.sourceOffset);
+      const stop = Math.min(end, entry.end);
+      if (start < stop) visit(entry.target, start, entry.targetOffset + (start - entry.sourceOffset), stop - start);
+    }
   }
 }
 
-function copySpans(spans: readonly ByteTransferSpan[]): IndexedSpan[] {
-  const entries: IndexedSpan[] = [];
-  for (const [ordinal, span] of spans.entries()) {
-    const { sourceOffset, target, targetOffset, size } = span;
-    assertRangeInterval(sourceOffset, size);
-    assertRangeInterval(targetOffset, size);
-    if (!Number.isSafeInteger(target) || target < 0) {
-      throw new RangeError('Transfer targets must be nonnegative safe integers.');
-    }
-    if (size > 0) entries.push({ end: sourceOffset + size, ordinal, size, sourceOffset, target, targetOffset });
-  }
-  return entries;
+function coversAll(spans: IndexedSpan[], start: number, end: number) {
+  return start <= readInBounds(spans, 0).sourceOffset && end >= readInBounds(spans, spans.length - 1).maximum;
 }
 
-// eslint-disable-next-line max-params -- @hotpath Numeric bounds avoid allocating a result object for every transfer.
-function visitIntersection(entry: IndexedSpan, offset: number, end: number, visit: ByteTransferVisitor): void {
-  const start = Math.max(offset, entry.sourceOffset);
-  const stop = Math.min(end, entry.end);
-  if (start < stop) visit(entry.target, start, entry.targetOffset + (start - entry.sourceOffset), stop - start);
+function orderedMatches(spans: IndexedSpan[], first: number, end: number) {
+  let last = first;
+  while (last < spans.length && readInBounds(spans, last).sourceOffset < end) last++;
+  return spans.slice(first, last).sort((a, b) => a.order - b.order);
+}
+
+/** A prefix maximum keeps earlier spans that extend beyond later spans. */
+function firstOverlap(run: IndexedSpan[], offset: number) {
+  let low = 0,
+    high = run.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (readInBounds(run, middle).maximum <= offset) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }

@@ -12,7 +12,6 @@ import type { SceneFeatureIdSnapshot } from '../interaction/feature-ids.js';
 import { LabelBuffer } from '../layers/labels/buffer.js';
 import { labelLayers } from '../layers/labels/layer-state.js';
 import type { MarkerBounds } from '../layers/markers/bounds.js';
-import type { VertexStreamIssue } from '../layers/streaming/vertex-stream.js';
 import { identityMat4 } from '../math/mat4.js';
 import { LABEL, LINE_VERTEX, MARKER, POINT, TRIANGLE_VERTEX } from '../records/layouts/built-ins.js';
 import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../records/layouts/codecs.js';
@@ -2154,14 +2153,18 @@ describe(SceneRenderer.name, () => {
       ...deformed,
       data: {
         ...deformed.data,
-        geometryUploadBaseVersions: { positions: deformed.data.geometryVersions.positions },
-        geometryUploadRanges: [{ attribute: 'positions' as const, offset: 0, size: 12 }],
+        geometryUploads: {
+          positions: {
+            baseVersion: deformed.data.geometryVersions.positions,
+            version: deformed.data.geometryVersions.positions + 1,
+            ranges: [{ offset: 0, size: 12 }]
+          }
+        },
         geometryVersions: {
           ...deformed.data.geometryVersions,
           positions: deformed.data.geometryVersions.positions + 1
         },
-        positions: partialPositions,
-        version: deformed.data.version + 1
+        positions: partialPositions
       }
     };
     const writesBeforePartial = gpu.writes.length;
@@ -2202,11 +2205,15 @@ describe(SceneRenderer.name, () => {
       ...mesh,
       data: {
         ...mesh.data,
-        geometryUploadBaseVersions: { positions: mesh.data.geometryVersions.positions },
-        geometryUploadRanges: [{ attribute: 'positions' as const, offset: 0, size: 12 }],
+        geometryUploads: {
+          positions: {
+            baseVersion: mesh.data.geometryVersions.positions,
+            version: mesh.data.geometryVersions.positions + 1,
+            ranges: [{ offset: 0, size: 12 }]
+          }
+        },
         geometryVersions: { ...mesh.data.geometryVersions, positions: mesh.data.geometryVersions.positions + 1 },
-        positions,
-        version: mesh.data.version + 1
+        positions
       }
     };
     renderer.render([deformed]);
@@ -2262,11 +2269,15 @@ describe(SceneRenderer.name, () => {
       ...mesh,
       data: {
         ...mesh.data,
-        geometryUploadBaseVersions: { positions: mesh.data.geometryVersions.positions },
-        geometryUploadRanges: [{ attribute: 'positions' as const, offset: 0, size: 12 }],
+        geometryUploads: {
+          positions: {
+            baseVersion: mesh.data.geometryVersions.positions,
+            version: mesh.data.geometryVersions.positions + 1,
+            ranges: [{ offset: 0, size: 12 }]
+          }
+        },
         geometryVersions: { ...mesh.data.geometryVersions, positions: mesh.data.geometryVersions.positions + 1 },
-        positions: updatedPositions,
-        version: mesh.data.version + 1
+        positions: updatedPositions
       }
     };
     const materialUpdate = {
@@ -2274,9 +2285,7 @@ describe(SceneRenderer.name, () => {
       data: {
         ...updated.data,
         color: [0.5, 0.5, 0.5, 1] as [number, number, number, number],
-        geometryUploadBaseVersions: {},
-        geometryUploadRanges: [],
-        version: updated.data.version + 1
+        geometryUploads: {}
       }
     };
     const writeStart = gpu.writes.length;
@@ -2364,8 +2373,7 @@ describe(SceneRenderer.name, () => {
           heightfield: {
             ...source,
             heights: new Float32Array([1, 2, 3, 4])
-          },
-          version: 2
+          }
         }
       }
     ]);
@@ -3027,7 +3035,6 @@ function createStreamData(
     capacity: count,
     count,
     depthBias: false,
-    issues: new Set<VertexStreamIssue>(),
     kind: options.kind,
     pickable: options.pickable ?? true,
     opaque: options.transparent !== true,
@@ -3058,11 +3065,10 @@ function createMeshRenderItem(
 ): MeshRenderItem {
   return {
     data: {
-      bytes: null,
       color: valueOr(options.color, [1, 1, 1, 1]),
       colors: valueOr(options.colors, null),
       geometryError: false,
-      geometryUploadRanges: [],
+      geometryUploads: {},
       geometryVersions: { colors: 1, indices: 1, normals: 1, positions: 1, uvs: 1 },
       identityInstance: valueOr(options.identityInstance, true),
       indices: valueOr(options.indices, null),
@@ -3072,9 +3078,7 @@ function createMeshRenderItem(
       texture: valueOr(options.texture, null),
       topologyVersion: valueOr(options.topologyVersion, 1),
       transparent: meshFixtureIsTransparent(options),
-      uploadRanges: [],
-      uvs: valueOr(options.uvs, null),
-      version: 1
+      uvs: valueOr(options.uvs, null)
     },
     frameMatrix: identityMat4(),
     instances: options.instances,

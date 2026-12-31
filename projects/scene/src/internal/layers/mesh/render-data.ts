@@ -5,6 +5,7 @@ import { EMPTY_ALPHA_SUMMARY, type AlphaSummary } from '../../color/alpha.js';
 import type { RGBA } from '../../color/types.js';
 import type { SceneShading } from '../../rendering/lighting.js';
 import type { RangeInterval } from '../../structures/range-set.js';
+import { hasVersionedRangeCoverage, type VersionedRangeSnapshot } from '../../structures/versioned-range-journal.js';
 import type { HeightfieldChange } from '../heightfield/publication.js';
 import type { HeightfieldGridSnapshot } from '../heightfield/types.js';
 import { EMPTY_MESH_GEOMETRY, type MeshGeometryInput } from './geometry.js';
@@ -16,6 +17,7 @@ export interface MeshGeometryUploadRange extends Readonly<RangeInterval> {
 }
 
 type MeshGeometryAttributeVersions = Readonly<Record<MeshGeometryAttribute, number>>;
+type MeshGeometryUploads = Partial<Record<MeshGeometryAttribute, VersionedRangeSnapshot>>;
 
 export interface HeightfieldMeshData extends HeightfieldGridSnapshot {
   readonly sampleVersion?: number;
@@ -23,18 +25,14 @@ export interface HeightfieldMeshData extends HeightfieldGridSnapshot {
 }
 
 export interface MeshRenderData extends MeshGeometryInput {
-  readonly bytes: Uint8Array | null;
-  readonly uploadRanges: readonly Readonly<RangeInterval>[];
   readonly transparent: boolean;
   readonly ready: boolean;
   readonly texture: ImageBitmap | null;
   readonly color: RGBA;
-  readonly version: number;
   readonly topologyVersion: number;
   readonly geometryError: boolean;
-  readonly geometryUploadRanges: readonly MeshGeometryUploadRange[];
-  /** Earliest attribute versions covered by these source ranges. Missing entries require a full refresh. */
-  readonly geometryUploadBaseVersions?: Partial<MeshGeometryAttributeVersions>;
+  /** Missing upload histories require a full refresh of the affected attribute. */
+  readonly geometryUploads: Readonly<MeshGeometryUploads>;
   readonly geometryVersions: MeshGeometryAttributeVersions;
   readonly identityInstance: boolean;
   readonly heightfield?: HeightfieldMeshData;
@@ -44,11 +42,14 @@ export interface MeshRenderData extends MeshGeometryInput {
 /** Renderer-boundary input shared by authored meshes and geometry constructors. */
 type ConstructedMeshRenderDataOptions = Pick<
   MeshRenderData,
-  'color' | 'version' | 'topologyVersion' | 'geometryError' | 'identityInstance' | 'heightfield' | 'shading'
+  'color' | 'topologyVersion' | 'geometryError' | 'identityInstance' | 'heightfield' | 'shading'
 > &
-  Partial<
-    Pick<MeshRenderData, 'geometryUploadRanges' | 'geometryUploadBaseVersions' | 'geometryVersions' | 'texture'>
-  > & { readonly geometry?: MeshGeometryInput; readonly alphaSummary?: AlphaSummary };
+  Partial<Pick<MeshRenderData, 'geometryUploads' | 'geometryVersions' | 'texture'>> & {
+    readonly geometry?: MeshGeometryInput;
+    readonly alphaSummary?: AlphaSummary;
+  };
+
+const EMPTY_GEOMETRY_UPLOADS = Object.freeze({});
 
 /** Produces one normalized renderer snapshot for mesh-like geometry. */
 export function createConstructedMeshRenderData(options: ConstructedMeshRenderDataOptions): MeshRenderData {
@@ -56,8 +57,6 @@ export function createConstructedMeshRenderData(options: ConstructedMeshRenderDa
   const texture = geometry.uvs ? (options.texture ?? null) : null;
   const ready = meshIsReady(options, geometry);
   return {
-    bytes: null,
-    uploadRanges: [],
     transparent: meshIsTransparent(options, texture),
     ready,
     positions: geometry.positions,
@@ -67,11 +66,9 @@ export function createConstructedMeshRenderData(options: ConstructedMeshRenderDa
     indices: geometry.indices,
     texture,
     color: [...options.color],
-    version: options.version,
     topologyVersion: options.topologyVersion,
     geometryError: options.geometryError,
-    geometryUploadRanges: options.geometryUploadRanges ?? [],
-    geometryUploadBaseVersions: options.geometryUploadBaseVersions,
+    geometryUploads: options.geometryUploads ?? EMPTY_GEOMETRY_UPLOADS,
     geometryVersions: options.geometryVersions ?? createMeshGeometryAttributeVersions(),
     identityInstance: ready && options.identityInstance,
     ...(options.heightfield ? { heightfield: options.heightfield } : {}),
@@ -81,6 +78,15 @@ export function createConstructedMeshRenderData(options: ConstructedMeshRenderDa
 
 export function createMeshGeometryAttributeVersions(): Record<MeshGeometryAttribute, number> {
   return { colors: 0, indices: 0, normals: 0, positions: 0, uvs: 0 };
+}
+
+export function coveredMeshUploadRanges(
+  history: VersionedRangeSnapshot | undefined,
+  previousVersion: number | undefined
+): readonly RangeInterval[] | undefined {
+  if (history && hasVersionedRangeCoverage(history.baseVersion, history.version, previousVersion))
+    return history.ranges;
+  return undefined;
 }
 
 function meshIsReady(options: ConstructedMeshRenderDataOptions, geometry: MeshGeometryInput): boolean {

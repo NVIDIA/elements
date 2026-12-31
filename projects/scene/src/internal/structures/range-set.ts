@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { appendRange, areRangesNormalized, assertRangeInterval, type RangeInterval } from './range-interval.js';
+import { areRangesNormalized, assertRangeInterval, mergeSortedRanges, type RangeInterval } from './range-interval.js';
 
 export type { RangeInterval } from './range-interval.js';
 
@@ -39,9 +39,7 @@ export class RangeSet {
   /** Returns independent, sorted intervals with overlaps and adjacency merged. */
   snapshot(): RangeInterval[] {
     this.#ranges.sort((left, right) => left.offset - right.offset);
-    const merged: RangeInterval[] = [];
-    for (const range of this.#ranges) appendRange(merged, range);
-    return merged;
+    return mergeSortedRanges(this.#ranges);
   }
 
   /** Returns a normalized snapshot and clears the accumulated intervals. */

@@ -11,9 +11,6 @@ import {
 
 type ColorAttachment = NonNullable<SceneGPURenderPassDescriptor['colorAttachments'][number]>;
 type DepthAttachment = NonNullable<SceneGPURenderPassDescriptor['depthStencilAttachment']>;
-type MutablePassDescriptor = {
-  -readonly [Key in keyof SceneGPURenderPassDescriptor]: SceneGPURenderPassDescriptor[Key];
-};
 
 export type LinearColor = NonNullable<ColorAttachment['clearValue']>;
 
@@ -60,11 +57,7 @@ export function createDepthAttachment(
 
 export function createRenderPassDescriptor(
   colorAttachments: SceneGPURenderPassDescriptor['colorAttachments'],
-  depthStencilAttachment?: DepthAttachment,
-  occlusionQuerySet?: SceneGPURenderPassDescriptor['occlusionQuerySet']
+  depthStencilAttachment?: DepthAttachment
 ): SceneGPURenderPassDescriptor {
-  const descriptor: MutablePassDescriptor = { colorAttachments };
-  if (depthStencilAttachment) descriptor.depthStencilAttachment = depthStencilAttachment;
-  if (occlusionQuerySet) descriptor.occlusionQuerySet = occlusionQuerySet;
-  return descriptor;
+  return depthStencilAttachment ? { colorAttachments, depthStencilAttachment } : { colorAttachments };
 }

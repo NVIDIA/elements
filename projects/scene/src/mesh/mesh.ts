@@ -167,8 +167,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
         if (!captured || !context.isCurrent()) return;
         const previous = this.#geometry;
         meshLayers.applyCapturedGeometry(this, captured);
-        this.#storeProducerGeometry(value);
-        this.requestUpdate('geometry', previous);
+        this.#commitProducerGeometry(value, previous);
       },
       { signal }
     );
@@ -221,8 +220,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
     const previous = this.#geometry;
     meshLayers.replaceGeometry(this, value === null ? EMPTY_MESH_GEOMETRY : value);
     this.#capture.cancel();
-    this.#storeProducerGeometry(value);
-    this.requestUpdate('geometry', previous);
+    this.#commitProducerGeometry(value, previous);
   }
 
   readonly #part = new PartProperties<Pick<SceneMesh, 'position' | 'orientation' | 'scale'>>(this, {
@@ -251,7 +249,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
     );
   }
 
-  #storeProducerGeometry(geometry: SceneMeshGeometry | null): void {
+  #commitProducerGeometry(geometry: SceneMeshGeometry | null, previous: SceneMeshGeometry | null): void {
     const producer: MeshProducer = {};
     for (const attribute of MESH_FLOAT_ATTRIBUTES) {
       const source = geometry?.[attribute];
@@ -261,6 +259,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
     if (indices instanceof Uint32Array) producer.indices = indices;
     this.#producer = producer;
     this.#updateGeometry();
+    this.requestUpdate('geometry', previous);
   }
 
   #updateGeometry(): void {
@@ -269,7 +268,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
 
   constructor() {
-    super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker' });
+    super({ kind: 'marker', Buffer: MarkerBuffer });
     featureId.register(this);
     meshLayers.register(this);
   }
@@ -286,7 +285,7 @@ export class SceneMesh extends MarkerLayerElement<MeshInstanceSource, MarkerInit
   }
   override disconnectedCallback(): void {
     this.#capture.cancel();
-    this.#loader.disconnect();
+    this.#loader.cancel();
     super.disconnectedCallback();
   }
 }

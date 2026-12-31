@@ -13,16 +13,15 @@ import {
   isRecordCount
 } from '../../records/packed-record-source.js';
 import {
+  captureLayerSource,
   EMPTY_PUBLICATION,
   type PackedPublicationState,
-  packedLayers,
-  publishPackedSourceGeneration
+  packedLayers
 } from '../../records/packed-source-publication.js';
 import type { RecordRenderData } from '../../records/storage.js';
 import type { SceneShading } from '../../rendering/lighting.js';
 import { notifyBodyPartsChanged } from '../body/part-notifications.js';
 import { getSceneLayerKind, isSceneBodyPart, SCENE_SHAPE_TAG } from '../registry.js';
-import { captureLayerSource, replacePreparedMarkerSource } from '../sources/prepared-record-source.js';
 import { surfaceControls, type SurfaceState } from '../surface.js';
 import type { MarkerBounds } from './bounds.js';
 import { MarkerInstanceBuffer } from './instance-buffer.js';
@@ -34,7 +33,6 @@ interface MarkerLayerState extends PackedPublicationState, SurfaceState {
   count: number | undefined;
   readonly kind: PrimitiveKind;
   source: sources.AnyPackedRecordSource<'marker'> | null;
-  version: number;
 }
 
 export interface MarkerLayerRenderData extends RecordRenderData {
@@ -49,7 +47,6 @@ export interface MarkerLayerRenderData extends RecordRenderData {
 
 const { states, changed, publish } = packedLayers<MarkerLayerState>({
   kind: 'marker',
-  published: state => state.version++,
   strideError: 'Instance bytes must align to the marker stride.',
   valueError: 'Marker data must contain finite values and a nonzero quaternion.'
 });
@@ -64,8 +61,7 @@ export const markerLayers = {
       childError: false,
       count: undefined,
       kind,
-      shading,
-      version: 0
+      shading
     });
   },
 
@@ -80,11 +76,8 @@ export const markerLayers = {
       );
     }
     const state = states.require(layer);
-    const sourceCount = captureLayerSource(state, value, replacePreparedMarkerSource);
-    state.sourceVersion = publishPackedSourceGeneration(value);
-    state.sourceCount = sourceCount;
+    captureLayerSource(state, value);
     if (state.count !== undefined && state.count > (value?.capacity ?? 0)) state.count = undefined;
-    state.version += 1;
     changed(layer, state);
   },
 
@@ -103,7 +96,6 @@ export const markerLayers = {
     }
     if (value === state.count) return;
     state.count = value;
-    state.version += 1;
     notifyOwningScene(layer);
   },
 
@@ -123,7 +115,8 @@ function captureRenderData(layer: HTMLElement, mode: 'read' | 'take'): MarkerLay
   const state = states.require(layer);
   const bytes = state.buffer.getUploadBytes();
   const ready = !state.childError && !state.publicationError && state.source !== null && state.buffer.ready;
-  const count = ready ? Math.min(state.count ?? state.sourceCount, state.sourceCount) : 0;
+  const { sourceCount } = state.buffer;
+  const count = ready ? Math.min(state.count ?? sourceCount, sourceCount) : 0;
   const outlinesActive = ready && state.kind === 'cube';
   const alpha = state.buffer.getAlphaStatus(count);
   return {
@@ -139,7 +132,7 @@ function captureRenderData(layer: HTMLElement, mode: 'read' | 'take'): MarkerLay
     shading: state.shading,
     transparent: alpha.partialFace,
     uploadRanges: ready && mode === 'take' ? state.buffer.takeUploadRanges() : [],
-    version: state.version
+    version: state.buffer.getVersion()
   };
 }
 
@@ -154,7 +147,6 @@ function validateLayerChildren(layer: HTMLElement, state: MarkerLayerState): voi
         ? 'Scene bodies allow only direct scene shape and mesh children.'
         : 'Source-backed instance layers do not accept element children.')
   );
-  state.version += 1;
   notifyOwningScene(layer);
 }
 

@@ -180,6 +180,7 @@ describe('published scene bounds', () => {
     expect(query()?.maximum[0]).toBe(21);
     source.add({ position: [100, 0, 0] });
     first.publish();
+    expect(query()?.maximum[0]).toBe(100.5);
     first.countLimit = 1;
     expect(query()?.maximum[0]).toBe(21);
     first.countLimit = undefined;
@@ -377,7 +378,7 @@ describe('published scene bounds', () => {
     expect(streamingLayers.take(points).uploadRanges).not.toHaveLength(0);
     expect(streamingLayers.take(triangles).uploadRanges).not.toHaveLength(0);
     expect(labelLayers.take(labels).uploadRanges).not.toHaveLength(0);
-    expect(meshLayers.take(mesh).geometryUploadRanges).not.toHaveLength(0);
+    expect(meshLayers.take(mesh).geometryUploads.positions?.ranges).toEqual([{ offset: 12, size: 12 }]);
   });
 
   it('updates warmed mesh bounds when positions shrink or indices change and preserves rejected publications', () => {

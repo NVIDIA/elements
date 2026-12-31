@@ -12,7 +12,7 @@ const UNIFORM_USAGE = BUFFER_USAGE.COPY_DST | BUFFER_USAGE.UNIFORM;
 /** Float count for the aligned layer uniform shared by markers, meshes, and streams other than lines. */
 export const DEFAULT_LAYER_UNIFORM_LENGTH = 40;
 
-export type LayerBindGroups = readonly [gpu.SceneGPUBindGroup, gpu.SceneGPUBindGroup, gpu.SceneGPUBindGroup?];
+type LayerBindGroups = readonly [gpu.SceneGPUBindGroup, gpu.SceneGPUBindGroup, gpu.SceneGPUBindGroup?];
 
 export interface StorageBindings {
   readonly bindGroups: WeakMap<gpu.SceneGPURenderPipeline, LayerBindGroups>;
@@ -81,7 +81,7 @@ export function destroyPartitionUniformResources({ instance, partitions }: Parti
 
 /** Writes a partition's uniforms only when the caller changes a value. */
 export function writeChangedPartitionUniforms(
-  device: Pick<gpu.SceneGPUBufferUploadDevice, 'queue'> | undefined,
+  device: Pick<gpu.SceneGPUBufferUploadDevice, 'queue'>,
   partition: LayerPartitionResources,
   uniforms: Float32Array
 ): void {
@@ -90,32 +90,28 @@ export function writeChangedPartitionUniforms(
   while (index < previous.length && previous[index] === uniforms[index]) index += 1;
   if (index === previous.length) return;
   previous.set(uniforms);
-  device?.queue.writeBuffer(partition.uniform, 0, uniforms);
+  device.queue.writeBuffer(partition.uniform, 0, uniforms);
 }
 
-/** Reuses pipeline-specific bindings for each partition and optional compacted index buffer. */
-export function getStorageBindGroups(
+/** Binds retained, pipeline-specific storage, including optional compacted indices. */
+// eslint-disable-next-line max-params -- @hotpath Bind the retained storage without allocating a draw wrapper.
+export function bindStorageGroups(
+  pass: gpu.SceneGPUIndexedDrawPass,
   device: Pick<gpu.SceneGeometryDevice, 'createBindGroup'>,
   pipeline: gpu.SceneGPURenderPipeline,
   bindings: StorageBindings
-): LayerBindGroups {
-  const cached = bindings.bindGroups.get(pipeline);
-  if (cached) return cached;
-  const bind = (index: number, buffer: gpu.SceneGPUBuffer) =>
-    device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(index),
-      entries: [{ binding: 0, resource: { buffer } }]
-    });
-  const directGroups = [bind(0, bindings.uniform), bind(1, bindings.buffer)] as const;
-  const groups: LayerBindGroups = bindings.indexBuffer
-    ? [...directGroups, bind(2, bindings.indexBuffer)]
-    : directGroups;
-  bindings.bindGroups.set(pipeline, groups);
-  return groups;
-}
-
-/** Binds the uniform and instance buffers shared by geometry draws. */
-export function bindStorageGroups(pass: gpu.SceneGPUIndexedDrawPass, groups: LayerBindGroups): void {
+): void {
+  let groups = bindings.bindGroups.get(pipeline);
+  if (!groups) {
+    const bind = (index: number, buffer: gpu.SceneGPUBuffer) =>
+      device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(index),
+        entries: [{ binding: 0, resource: { buffer } }]
+      });
+    const direct = [bind(0, bindings.uniform), bind(1, bindings.buffer)] as const;
+    groups = bindings.indexBuffer ? [...direct, bind(2, bindings.indexBuffer)] : direct;
+    bindings.bindGroups.set(pipeline, groups);
+  }
   pass.setBindGroup(0, groups[0]);
   pass.setBindGroup(1, groups[1]);
   if (groups[2]) pass.setBindGroup(2, groups[2]);

@@ -39,7 +39,7 @@ interface EmptyLayerFixture {
   getSource(): AnyPackedRecordSource | null;
   limit(count: number): void;
   publish(options?: ScenePublishOptions): void;
-  take(): SceneRenderItem;
+  take(): Exclude<SceneRenderItem, { type: 'mesh' | 'label' }>;
 }
 
 let renderer: GeometryRenderer | undefined;

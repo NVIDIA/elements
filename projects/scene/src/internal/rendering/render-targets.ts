@@ -3,6 +3,9 @@
 
 import type * as gpu from '../gpu/platform.js';
 import { TEXTURE_USAGE, supportsSceneGPUDrawPass, supportsSceneRenderTargets } from '../gpu/platform.js';
+import { destroyGPUResources } from '../gpu/uploaded-buffer.js';
+import type { GeometryRenderer } from './geometry-renderer.js';
+import type { SceneRenderItem } from './render-items.js';
 import {
   clearColorPair,
   createColorAttachment,
@@ -13,11 +16,16 @@ import {
 import { createOitCompositePipeline, OIT_ACCUMULATION_FORMAT, OIT_REVEALAGE_FORMAT } from './transparency.js';
 
 export interface OitResources {
-  readonly accumulation: gpu.SceneGPUTexture;
-  readonly accumulationView: gpu.SceneGPUTextureView;
+  readonly textures: readonly [accumulation: gpu.SceneGPUTexture, revealage: gpu.SceneGPUTexture];
+  readonly attachments: gpu.SceneGPURenderPassDescriptor['colorAttachments'];
   readonly bindGroup: gpu.SceneGPUBindGroup;
-  readonly revealage: gpu.SceneGPUTexture;
-  readonly revealageView: gpu.SceneGPUTextureView;
+}
+
+export interface ColorFrame {
+  readonly colorView: gpu.SceneGPUTextureView;
+  readonly depthView: gpu.SceneGPUTextureView | null;
+  readonly encoder: gpu.SceneGPUCommandEncoder;
+  readonly items: readonly SceneRenderItem[];
 }
 
 interface RenderContext {
@@ -40,9 +48,7 @@ export class RenderTargets {
   }
 
   invalidateSize(): void {
-    this.#depth?.texture.destroy?.();
-    this.#oit?.accumulation.destroy?.();
-    this.#oit?.revealage.destroy?.();
+    destroyGPUResources(this.#depth?.texture, this.#oit?.textures[0], this.#oit?.textures[1]);
     this.#depth = undefined;
     this.#oit = undefined;
   }
@@ -80,34 +86,24 @@ export class RenderTargets {
     return context;
   }
 
-  createOitPassDescriptor(
-    oit: OitResources,
-    depthView: gpu.SceneGPUTextureView | null
-  ): gpu.SceneGPURenderPassDescriptor {
-    return createRenderPassDescriptor(
-      clearColorPair(oit.accumulationView, oit.revealageView),
-      createDepthAttachment(depthView, 'load')
-    );
-  }
+  encodeTransparency(
+    { encoder, colorView, depthView, items }: ColorFrame,
+    geometry: Pick<GeometryRenderer, 'drawItems'>,
+    oit: OitResources
+  ): void {
+    const depth = createDepthAttachment(depthView, 'load');
+    const transparent = encoder.beginRenderPass(createRenderPassDescriptor(oit.attachments, depth));
+    geometry.drawItems(transparent, items, true);
+    transparent.end();
 
-  createCompositePassDescriptor(options: {
-    readonly colorView: gpu.SceneGPUTextureView;
-    readonly depthView: gpu.SceneGPUTextureView | null;
-    readonly occlusionQuerySet?: gpu.SceneGPUQuerySet;
-  }): gpu.SceneGPURenderPassDescriptor {
-    return createRenderPassDescriptor(
-      [createColorAttachment(options.colorView)],
-      createDepthAttachment(options.depthView, 'load'),
-      options.occlusionQuerySet
-    );
-  }
-
-  drawComposite(pass: gpu.SceneGPURenderPass, oit: OitResources): void {
+    const composite = encoder.beginRenderPass(createRenderPassDescriptor([createColorAttachment(colorView)], depth));
     const pipeline = this.#context?.pipeline;
-    if (!pipeline || !supportsSceneGPUDrawPass(pass)) return;
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, oit.bindGroup);
-    pass.draw(3);
+    if (pipeline && supportsSceneGPUDrawPass(composite)) {
+      composite.setPipeline(pipeline);
+      composite.setBindGroup(0, oit.bindGroup);
+      composite.draw(3);
+    }
+    composite.end();
   }
 }
 
@@ -123,5 +119,9 @@ function createOitResources(context: RenderContext): OitResources {
       { binding: 1, resource: revealageView }
     ]
   });
-  return { accumulation, accumulationView, bindGroup, revealage, revealageView };
+  return {
+    textures: [accumulation, revealage],
+    attachments: clearColorPair(accumulationView, revealageView),
+    bindGroup
+  };
 }

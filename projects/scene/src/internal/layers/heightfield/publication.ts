@@ -66,16 +66,6 @@ export function publishSamples(
   const source = readHeightfieldGrid(producer);
   checkLayout(grid, source);
   const region = selection === undefined ? fullRegion(grid) : checkedRegion(grid, selection);
-  const alphaSummary = copySamples(target, source, region);
-  return { alphaSummary, region };
-}
-
-function copySamples(
-  target: CapturedHeightfieldGrid,
-  source: HeightfieldGridSnapshot,
-  region: HeightfieldRegion
-): AlphaSummary {
-  const { grid } = target;
   const rows = region.width === grid.columns ? region.height : 1;
   const spans = { columns: grid.columns, region, rows };
   visitSpans(spans, (start, end) => validateHeightfieldHeights(source.heights.subarray(start, end)));
@@ -88,7 +78,7 @@ function copySamples(
     colors.set(source.colors.subarray(start * 4, end * 4));
     alphaSummary = replaceAlphaSummary(alphaSummary, before, summarizeRGBAAlpha(colors));
   });
-  return alphaSummary;
+  return { alphaSummary, region };
 }
 
 /** Recover from a skipped generation with a full update from the owned samples. */

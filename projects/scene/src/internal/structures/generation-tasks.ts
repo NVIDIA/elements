@@ -1,52 +1,32 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-/** An attempt releases its key exactly once, including when superseded or cancelled. */
-export class GenerationTask<Input> {
-  #release?: () => void;
-
-  constructor(
-    readonly value: Input,
-    release: () => void
-  ) {
-    this.#release = release;
-  }
-
-  readonly isCurrent = () => this.#release !== undefined;
-
-  complete(): boolean {
-    if (!this.#release) return false;
-    this.#release();
-    this.#release = undefined;
-    return true;
-  }
-
-  fail(): boolean {
-    return this.complete();
-  }
+export interface GenerationTask<Input> {
+  readonly value: Input;
+  readonly isCurrent: () => boolean;
+  complete(): boolean;
 }
 
-/** Owns one pending generation per key, independently of scheduling, results, and resource cleanup. */
-export class GenerationTasks<Key, Input> {
-  readonly #tasks = new Map<Key, GenerationTask<Input>>();
+export interface GenerationOwner<Input> {
+  pending?: GenerationTask<Input>;
+}
 
-  get(key: Key): Input | undefined {
-    return this.#tasks.get(key)?.value;
-  }
-
-  /** Supersedes pending work even when its replacement reuses the same input. */
-  start<Value extends Input>(key: Key, value: Value): GenerationTask<Value> {
-    this.cancel(key);
-    const task = new GenerationTask(value, () => this.#tasks.delete(key));
-    this.#tasks.set(key, task);
-    return task;
-  }
-
-  cancel(key: Key): void {
-    this.#tasks.get(key)?.complete();
-  }
-
-  clear(): void {
-    for (const task of this.#tasks.values()) task.complete();
-  }
+/** Identity distinguishes attempts even when they share an input. Release the owner on settlement. */
+export function startGenerationTask<Input, Value extends Input>(
+  owner: GenerationOwner<Input>,
+  value: Value
+): GenerationTask<Value> {
+  owner.pending?.complete();
+  let current: GenerationOwner<Input> | undefined = owner;
+  const task: GenerationTask<Value> = {
+    value,
+    isCurrent: () => current !== undefined,
+    complete() {
+      if (!current) return false;
+      current.pending = undefined;
+      current = undefined;
+      return true;
+    }
+  };
+  return (owner.pending = task);
 }

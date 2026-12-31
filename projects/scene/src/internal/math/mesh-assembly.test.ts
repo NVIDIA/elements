@@ -75,6 +75,26 @@ describe(MeshAssembly.name, () => {
     expect(result.uvs).toEqual(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]));
   });
 
+  it('matches synchronous assembly across chunk boundaries', () => {
+    for (const size of [1, 2, 3, 5, 7, 12]) {
+      const reflected = identityPreciseMat4();
+      reflected[0] = -1;
+      const part = trianglePart({
+        matrix: reflected,
+        indices: new Uint32Array([0, 1, 2, 2, 1, 0]),
+        colors: { values: [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1], offset: 0, stride: 4 },
+        uvs: { values: [0, 0, 0, 1, 1, 0], offset: 0, stride: 2 }
+      });
+      const plan = new MeshAssembly([trianglePart(), part, trianglePart()], { includeUvs: true });
+      const steps = plan.assembleSteps({}, size);
+      let step = steps.next();
+      while (!step.done) step = steps.next();
+      expect(step.value).toEqual(plan.assemble());
+      expect(step.value.indices).toEqual(new Uint32Array([0, 1, 2, 3, 5, 4, 5, 3, 4, 6, 7, 8]));
+      expect(step.value.uvs?.slice(6, 12)).toEqual(new Float32Array([0, 0, 0, 1, 1, 0]));
+    }
+  });
+
   it('preserves direct colors and applies prepared linear-light modulation without losing signed zero', () => {
     const colors = new Float32Array([-0, 0.5, 0.75, 0.8]);
     const direct = trianglePart({ colors: { values: colors, offset: 0, stride: 0 } });

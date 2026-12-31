@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
-import { LINE_VERTEX, POINT, TRIANGLE_VERTEX } from '../../records/layouts/built-ins.js';
+import { LINE_VERTEX, POINT, TRIANGLE_VERTEX, vertexOffset } from '../../records/layouts/built-ins.js';
 import { writeLineVertex, writePoint } from '../../records/layouts/codecs.js';
 import { packed } from '../../records/layouts/define-layout.js';
-import { OPAQUE_RECORD, TRANSPARENT_RECORD } from '../../records/storage.js';
+import { INVALID_RECORD, OPAQUE_RECORD, TRANSPARENT_RECORD } from '../../records/storage.js';
 import { lineRecordFlags } from '../lines/data.js';
 import { VertexStreamBuffer } from './vertex-stream.js';
 
@@ -41,7 +41,7 @@ describe('vertex stream buffer', () => {
     stream.replace(source);
     expect(stream.getUploadBytes()).toBe(initialUpload);
     expect(new DataView(required(initialUpload, 'Expected initial upload bytes.').buffer).getFloat32(0, true)).toBe(7);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: true, transparent: true });
 
     const largerSource = new Uint8Array(POINT.stride * 3);
     for (let index = 0; index < 3; index += 1) writePoint(largerSource, index, { position: [index, 0, 0] });
@@ -57,18 +57,18 @@ describe('vertex stream buffer', () => {
     const stream = new VertexStreamBuffer(LINE_VERTEX);
 
     stream.replace(source);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: true, transparent: true });
 
     writeLineVertex(source, 0, { position: [7, 8, 9], color: [1, 1, 1, 0.5] });
     stream.replace(source);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: false, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: false, transparent: true });
 
     new DataView(source.buffer).setFloat32(0, Number.NaN, true);
     stream.commit(0, 1);
     expect(stream.ready).toBe(false);
     writeLineVertex(source, 0, { position: [10, 11, 12], color: [1, 1, 1, 1] });
     stream.commit(0, 1);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: true, transparent: true });
   });
 
   it('rebuilds default line summaries after widespread classification changes', () => {
@@ -82,7 +82,7 @@ describe('vertex stream buffer', () => {
     const stream = new VertexStreamBuffer(LINE_VERTEX);
     stream.replace(opaque);
     stream.replace(transparent);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: false, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: false, transparent: true });
   });
 
   it('falls back to the source bytes when prepared layouts differ', () => {
@@ -94,7 +94,7 @@ describe('vertex stream buffer', () => {
     const prepared = stream.createPreparedSnapshot();
     if (!prepared) throw new Error('Expected a prepared snapshot.');
     const target = new VertexStreamBuffer(POINT);
-    target.replacePrepared(new Uint8Array(POINT.stride), prepared);
+    target.replace(new Uint8Array(POINT.stride), undefined, prepared);
     expect(target.capacity).toBe(1);
   });
 
@@ -103,20 +103,22 @@ describe('vertex stream buffer', () => {
     writePoint(source, 0, { position: [1, 2, 3] });
     writePoint(source, 1, { position: [4, 5, 6] });
     const stream = new VertexStreamBuffer(POINT, {
-      classify: (_records, byteOffset) => (byteOffset === 0 ? OPAQUE_RECORD : TRANSPARENT_RECORD),
-      validateRecord: (records, byteOffset) => Number.isFinite(records.getFloat32(byteOffset, true))
+      classify(records, byteOffset) {
+        if (records.getUint8(byteOffset + vertexOffset.color) === 0) return INVALID_RECORD;
+        return byteOffset === 0 ? OPAQUE_RECORD : TRANSPARENT_RECORD;
+      }
     });
 
     stream.replace(source);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: true, transparent: true });
 
-    new DataView(source.buffer).setFloat32(0, Number.NaN, true);
+    source[vertexOffset.color] = 0;
     stream.replace(source);
     expect(stream.ready).toBe(false);
 
     writePoint(source, 0, { position: [7, 8, 9] });
     stream.commit(0, 1);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ ready: true, opaque: true });
+    expect(stream.toRenderData('read')).toMatchObject({ ready: true, opaque: true });
   });
 
   it('revalidates no-color layouts and reports empty, count, and range edge cases', () => {
@@ -126,23 +128,23 @@ describe('vertex stream buffer', () => {
     noColorStream.replace(noColorSource);
     noColorStream.replace(noColorSource);
     noColorStream.commit(0, 1);
-    expect(noColorStream.toRenderData({ consumeUploadRanges: false })).toMatchObject({
+    expect(noColorStream.toRenderData('read')).toMatchObject({
       opaque: true,
       transparent: false
     });
     expect(noColorStream.getUploadBytes()).not.toBeNull();
 
-    const customNoColorStream = new VertexStreamBuffer(noColor, { validateRecord: () => true });
+    const customNoColorStream = new VertexStreamBuffer(noColor, { classify: () => OPAQUE_RECORD });
     customNoColorStream.replace(noColorSource);
     customNoColorStream.replace(noColorSource);
-    expect(customNoColorStream.toRenderData({ consumeUploadRanges: false })).toMatchObject({
+    expect(customNoColorStream.toRenderData('read')).toMatchObject({
       opaque: true,
       transparent: false
     });
 
     const empty = new VertexStreamBuffer(POINT);
     empty.replace(new Uint8Array());
-    expect(empty.toRenderData({ consumeUploadRanges: false })).toMatchObject({ ready: true, capacity: 0 });
+    expect(empty.toRenderData('read')).toMatchObject({ ready: true, capacity: 0 });
 
     const triangles = new VertexStreamBuffer(TRIANGLE_VERTEX, { requireCountMultipleOf: 3 });
     triangles.replace(new Uint8Array(TRIANGLE_VERTEX.stride * 4));
@@ -167,16 +169,23 @@ describe('vertex stream buffer', () => {
 
     stream.replace(opaque);
     stream.replace(transparent);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: false, transparent: true });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: false, transparent: true });
 
     stream.replace(opaque);
-    expect(stream.toRenderData({ consumeUploadRanges: false })).toMatchObject({ opaque: true, transparent: false });
+    expect(stream.toRenderData('read')).toMatchObject({ opaque: true, transparent: false });
   });
 
   it.each([
     ['packed points', POINT, {}],
     ['default lines', LINE_VERTEX, {}],
-    ['custom points', POINT, { validateRecord: () => true }]
+    [
+      'custom points',
+      POINT,
+      {
+        classify: (records: DataView, offset: number) =>
+          records.getUint8(offset + vertexOffset.color + 3) === 255 ? OPAQUE_RECORD : TRANSPARENT_RECORD
+      }
+    ]
   ] as const)('batches %s commits and isolates prepared summaries', (_name, layout, options) => {
     const count = 4353;
     const source = new Uint8Array(layout.stride * count);
@@ -192,7 +201,7 @@ describe('vertex stream buffer', () => {
     stream.commit();
     const prepared = required(stream.createPreparedSnapshot(), 'Expected a prepared vertex snapshot.');
     const sibling = new VertexStreamBuffer(layout, options);
-    sibling.replacePrepared(source, prepared);
+    sibling.replace(source, undefined, prepared);
 
     write(source, 255, { position: [255, 0, 0] });
     write(source, 256, { position: [256, 0, 0] });
@@ -204,7 +213,7 @@ describe('vertex stream buffer', () => {
     expect(stream.ready).toBe(false);
     expect(stream.hasOpacity(257)).toBe(true);
     expect(stream.hasOpacity(257, true)).toBe(true);
-    expect(sibling.toRenderData({ consumeUploadRanges: false })).toMatchObject({
+    expect(sibling.toRenderData('read')).toMatchObject({
       ready: true,
       opaque: false,
       transparent: true
@@ -236,7 +245,7 @@ describe('vertex stream buffer', () => {
     stream.setCount(1);
     const data = stream.toRenderData();
     expect(data.ready).toBe(false);
-    expect(data.issues.has('triangles-count')).toBe(true);
+    expect(stream.getIssues().has('triangles-count')).toBe(true);
   });
 
   it('validates divisors, sources, counts, and commit bounds', () => {
@@ -266,6 +275,28 @@ describe('vertex stream buffer', () => {
     expect(stream.toRenderData().count).toBe(2);
   });
 
+  it('preserves hidden and mixed line styles and rejects a later invalid vertex atomically', () => {
+    const bytes = new Uint8Array(LINE_VERTEX.stride * 3);
+    const stream = new VertexStreamBuffer(LINE_VERTEX, { classify: lineRecordFlags });
+    const publication = { bytes, activeCount: 3, ranges: [{ start: 0, count: 3 }] };
+    for (let index = 0; index < 3; index++) writeLineVertex(bytes, index, { position: [index, 0, 0] });
+    stream.replace(bytes);
+    stream.takeUploadRanges();
+    for (let index = 0; index < 3; index++) writeLineVertex(bytes, index, { position: [index, 0, 0], width: 0 });
+    expect(stream.capturePublication(publication)).toBe(true);
+    expect(stream.toRenderData()).toMatchObject({ ready: true, opaque: false, transparent: false });
+    writeLineVertex(bytes, 0, { position: [0, 0, 0] });
+    writeLineVertex(bytes, 1, { position: [1, 0, 0], color: [1, 1, 1, 0.5] });
+    const view = new DataView(bytes.buffer);
+    view.setFloat32(2 * LINE_VERTEX.stride, Number.NaN, true);
+    expect(stream.capturePublication(publication)).toBe(false);
+    expect(stream.toRenderData()).toMatchObject({ ready: true, opaque: false, transparent: false, uploadRanges: [] });
+    view.setFloat32(2 * LINE_VERTEX.stride, 2, true);
+    expect(stream.capturePublication(publication)).toBe(true);
+    expect(stream.toRenderData()).toMatchObject({ ready: true, opaque: true, transparent: true });
+    expect(stream.hasTransparency(1)).toBe(false);
+  });
+
   it('should ignore invalid records beyond the explicit count until activated', () => {
     const source = new Uint8Array(LINE_VERTEX.stride * 2);
     writeLineVertex(source, 0, { position: [0, 0, 0] });
@@ -289,13 +320,16 @@ describe('vertex stream buffer', () => {
     expect(stream.toRenderData().transparent).toBe(false);
     stream.setCount(1);
     expect(stream.toRenderData()).toMatchObject({ opaque: false, transparent: true });
-    expect(new VertexStreamBuffer(LINE_VERTEX).layout).toBe(LINE_VERTEX);
-    expect(new VertexStreamBuffer(TRIANGLE_VERTEX).layout).toBe(TRIANGLE_VERTEX);
+    const lineStream = new VertexStreamBuffer(LINE_VERTEX);
+    lineStream.replace(new Uint8Array(LINE_VERTEX.stride * 3));
+    expect(lineStream.capacity).toBe(3);
+    const triangleStream = new VertexStreamBuffer(TRIANGLE_VERTEX);
+    triangleStream.replace(new Uint8Array(TRIANGLE_VERTEX.stride * 3));
+    expect(triangleStream.capacity).toBe(3);
     const noColor = packed('nve.test-no-color', { position: 'f32x3' }).layout;
     const noColorStream = new VertexStreamBuffer(noColor);
     noColorStream.replace(new Uint8Array(12));
-    expect(noColorStream.opaque).toBe(true);
-    expect(noColorStream.transparent).toBe(false);
+    expect(noColorStream.toRenderData()).toMatchObject({ opaque: true, transparent: false });
   });
 
   it('classifies opaque, translucent, mixed, and zero-alpha streams', () => {

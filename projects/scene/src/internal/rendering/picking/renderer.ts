@@ -4,14 +4,14 @@
 import { lineSegmentEnd, lineSegmentStart } from '../../algorithms/line-topology.js';
 import type * as gpu from '../../gpu/platform.js';
 import { TEXTURE_USAGE } from '../../gpu/platform.js';
-import { withResourceRollback } from '../../gpu/uploaded-buffer.js';
+import { destroyGPUResources, withResourceRollback } from '../../gpu/uploaded-buffer.js';
 import { resolveSceneFeatureId } from '../../interaction/feature-ids.js';
 import type { ScenePickRequest, ScenePickResult } from '../../interaction/picking/routing.js';
 import type { ScenePickTarget } from '../../interaction/picking/types.js';
 import { invertPreciseMat4 } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { RangeMap, type RangeMapEntry } from '../../structures/range-map.js';
-import { DeferredModuleLoad } from '../deferred-resource.js';
+import { DeferredResourceTask } from '../deferred-resource.js';
 import { forEachPickRange, type SceneRenderItem } from '../render-items.js';
 import {
   clearColorPair,
@@ -20,7 +20,7 @@ import {
   createRenderPassDescriptor
 } from '../render-pass.js';
 import type { PickPipelines } from './pipelines.js';
-import { PickReadback, type PickTextures } from './readback.js';
+import { PickReadback, type PickAttachments } from './readback.js';
 
 const PICK_ATTEMPTS = 2;
 const PICK_FRAME_CHANGED = Symbol('pick-frame-changed');
@@ -33,9 +33,7 @@ interface PickResources {
 
 type PickPixel = Pick<ScenePickRequest, 'pixelX' | 'pixelY'>;
 
-interface PickTargets extends PickTextures {
-  readonly width: number;
-  readonly height: number;
+interface PickTargets extends PickAttachments {
   frame?: PickFrameUpdate;
   /** Null marks a complete render that can answer any pixel in this frame. */
   pixel?: PickPixel | null;
@@ -71,8 +69,7 @@ export class PickRenderer {
   #resources?: PickResources;
   #frame?: PickFrameUpdate;
   #targets?: PickTargets;
-  readonly #load = new DeferredModuleLoad();
-  #pipelines?: PickPipelines;
+  readonly #pipelines = new DeferredResourceTask<PickPipelines>();
   #decodeTarget?: PickDecoder | null;
   readonly #options: PickRendererOptions;
 
@@ -89,8 +86,7 @@ export class PickRenderer {
     this.invalidateSize();
     this.#resources?.readback.dispose();
     this.#resources = undefined;
-    this.#load.reset();
-    this.#pipelines = undefined;
+    this.#pipelines.reset();
   }
 
   invalidateSize(): void {
@@ -123,8 +119,7 @@ export class PickRenderer {
     const prepared = this.#preparePickFrame(request);
     if (!prepared) return null;
     try {
-      await this.#loadPipelines();
-      const pipelines = this.#pipelines;
+      const pipelines = await this.#loadPipelines(prepared.resources.device);
       if (!pipelines || !this.#resourcesAreCurrent(prepared)) return null;
       if (prepared.frame.frameGeneration !== this.#frame?.frameGeneration) return PICK_FRAME_CHANGED;
       const hit = await this.#submitReadback(request, prepared, pipelines);
@@ -154,20 +149,17 @@ export class PickRenderer {
 
   #submitReadback(request: ScenePickRequest, prepared: PreparedPickFrame, pipelines: PickPipelines) {
     const {
-      inverseViewProjection,
       frame,
       resources: { device, readback },
-      decodeTarget,
       targets
     } = prepared;
     const encoder = device.createCommandEncoder();
-    const renderedPixel = this.#renderPickPass({ encoder, pipelines, prepared, request });
+    const renderedPixel = this.#renderPickPass(encoder, pipelines, prepared, request);
     const result = readback.copy({
       encoder,
-      frame: { decodeTarget, inverseViewProjection },
+      frame: prepared,
       pixel: { x: request.pixelX, y: request.pixelY },
-      size: targets,
-      textures: targets
+      targets
     });
     device.queue.submit([encoder.finish()]);
     if (renderedPixel !== undefined) {
@@ -177,18 +169,13 @@ export class PickRenderer {
     return result;
   }
 
-  #renderPickPass(options: {
-    readonly encoder: gpu.SceneGPUCommandEncoder;
-    readonly pipelines: PickPipelines;
-    readonly prepared: PreparedPickFrame;
-    readonly request: ScenePickRequest;
-  }): PickPixel | null | undefined {
-    const {
-      encoder,
-      pipelines,
-      prepared: { frame, targets },
-      request
-    } = options;
+  // eslint-disable-next-line max-params -- @hotpath Pass the existing frame and request without another allocation.
+  #renderPickPass(
+    encoder: gpu.SceneGPUCommandEncoder,
+    pipelines: PickPipelines,
+    { frame, targets }: PreparedPickFrame,
+    request: ScenePickRequest
+  ): PickPixel | null | undefined {
     const previous = targets.frame === frame ? targets.pixel : undefined;
     if (previous === null || (previous?.pixelX === request.pixelX && previous.pixelY === request.pixelY))
       return undefined;
@@ -223,28 +210,24 @@ export class PickRenderer {
     if (previous?.width === size.width && previous.height === size.height) return previous;
     this.#destroyTargets();
     return (this.#targets = withResourceRollback(track => {
-      const id = createFrameTexture(size, 'rgba8uint', TEXTURE_USAGE.COPY_SRC);
-      track({ destroy: () => id.destroy?.() });
+      const id = track(createFrameTexture(size, 'rgba8uint', TEXTURE_USAGE.COPY_SRC));
       const depth = createFrameTexture(size, 'r32float', TEXTURE_USAGE.COPY_SRC);
       return { id, depth, width: size.width, height: size.height };
     }));
   }
 
   #destroyTargets(): void {
-    this.#targets?.depth.destroy?.();
-    this.#targets?.id.destroy?.();
+    destroyGPUResources(this.#targets?.depth, this.#targets?.id);
     this.#targets = undefined;
   }
 
-  async #loadPipelines(): Promise<void> {
-    const device = this.#resources?.device;
-    if (!device || this.#pipelines) return;
-    await this.#load.start(
-      () => import('./pipelines.js'),
-      ({ createPickPipelines }) => {
-        this.#pipelines = createPickPipelines(device);
-      }
-    );
+  #loadPipelines(device: gpu.SceneGeometryDevice): Promise<PickPipelines | undefined> {
+    if (this.#pipelines.value) return Promise.resolve(this.#pipelines.value);
+    return this.#pipelines.start({
+      load: () => import('./pipelines.js'),
+      create: ({ createPickPipelines }) => createPickPipelines(device),
+      retry: 'after-failure'
+    });
   }
 }
 

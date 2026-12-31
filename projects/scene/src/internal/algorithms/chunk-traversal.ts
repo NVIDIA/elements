@@ -18,3 +18,13 @@ export function* visitChunks(
     if (start + chunkSize <= length) yield;
   }
 }
+
+/** Work units processed before a preparation task yields to browser work. */
+export const PREPARATION_CHUNK_SIZE = 16_384;
+
+/** Runs a bounded traversal to completion without scheduling between its steps. */
+export function runPreparationSync<Result>(steps: Iterator<void, Result, void>): Result {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}

@@ -30,7 +30,7 @@ describe('point size buffers', () => {
     expect(write).toHaveBeenCalledTimes(2);
     expect(write).toHaveBeenCalledWith(buffers[0], 0, new Float32Array([1, 2]));
     expect(write).toHaveBeenCalledWith(buffers[1], 0, new Float32Array([3, 0]));
-    drawPoints(pass, resources, { index: 1, count: 1 });
+    drawPoints(pass, resources.pointSizes?.buffers[1], 1);
     expect(pass.setVertexBuffer).toHaveBeenCalledWith(0, buffers[1]);
     expect(pass.draw).toHaveBeenCalledWith(6, 1);
     updatePointSizes(device, resources, new Float32Array([4, 5]));
@@ -38,7 +38,7 @@ describe('point size buffers', () => {
     expect(write).toHaveBeenCalledWith(buffers[1], 0, new Float32Array(2));
     updatePointSizes(device, resources);
     for (const buffer of buffers) expect(buffer.destroy).toHaveBeenCalledOnce();
-    drawPoints(pass, resources, { index: 0, count: 2 });
+    drawPoints(pass, resources.pointSizes?.buffers[0], 2);
     expect(pass.draw).toHaveBeenLastCalledWith(12);
   });
 

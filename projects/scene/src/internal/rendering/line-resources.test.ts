@@ -9,8 +9,12 @@ import { createGpu, createLineItem } from '../../../test/rendering.js';
 import { acquireSharedInstanceBuffer } from '../gpu/shared-instance-buffer.js';
 import { LINE_VERTEX } from '../records/layouts/built-ins.js';
 import { writeLineVertex } from '../records/layouts/codecs.js';
-import { getInstanceAllocation } from './instance-partitions.js';
-import { canRetainEmptyLine, getInitializedLineBytes, writeLineInstance } from './line-resources.js';
+import {
+  canRetainEmptyLine,
+  getInitializedLineBytes,
+  getInstanceAllocation,
+  writeLineInstance
+} from './instance-partitions.js';
 
 describe('line storage', () => {
   it('uploads only the active prefix on allocation and backfills when an override grows', () => {

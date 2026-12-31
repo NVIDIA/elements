@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configureSceneTesting, resetSceneTesting } from '../../../test/platform.js';
-import { GenerationTasks } from '../structures/generation-tasks.js';
+import { startGenerationTask, type GenerationOwner } from '../structures/generation-tasks.js';
 import {
   yieldPreparation,
   createPreparationContext,
@@ -41,11 +41,11 @@ describe('preparation scheduling', () => {
 });
 
 describe('bounded preparation traversal', () => {
-  it.each(['cancel', 'supersede', 'clear'] as const)(
+  it.each(['cancel', 'supersede'] as const)(
     'closes a generation-owned traversal after %s without disturbing replacement work',
     async operation => {
-      const tasks = new GenerationTasks<string, number>();
-      const task = tasks.start('layer', 1);
+      const owner: GenerationOwner<number> = {};
+      const task = startGenerationTask(owner, 1);
       const close = vi.fn();
       const continueWork = vi.fn();
       let release = () => {};
@@ -69,17 +69,15 @@ describe('bounded preparation traversal', () => {
       await Promise.resolve();
       await Promise.resolve();
       expect(yields).toBe(2);
-      if (operation === 'cancel') tasks.cancel('layer');
-      if (operation === 'clear') tasks.clear();
-      const replacement = tasks.start('layer', 2);
+      if (operation === 'cancel') owner.pending?.complete();
+      const replacement = startGenerationTask(owner, 2);
       release();
       await expect(pending).resolves.toBeUndefined();
       expect(close).toHaveBeenCalledOnce();
       expect(continueWork).not.toHaveBeenCalled();
       expect(task.complete()).toBe(false);
-      expect(task.fail()).toBe(false);
       expect(replacement.isCurrent()).toBe(true);
-      expect(tasks.get('layer')).toBe(2);
+      expect(owner.pending?.value).toBe(2);
     }
   );
 

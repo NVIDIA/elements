@@ -121,15 +121,14 @@ export class FlagPrefixIndex {
 
   hasInRange(mask: number, start: number, count: number): boolean {
     const end = Math.min(start + count, this.#flags.length);
-    let index = Math.max(0, start);
+    const index = Math.max(0, start);
     if (end <= index) return false;
     this.#prepareQuery(mask);
-    while (index < end && index % BLOCK_SIZE !== 0) {
-      if (((this.#flags[index++] ?? 0) & mask) !== 0) return true;
-    }
+    const aligned = Math.ceil(index / BLOCK_SIZE) * BLOCK_SIZE;
+    if (this.#scan(mask, index, Math.min(aligned, end))) return true;
     const last = Math.floor(end / BLOCK_SIZE);
-    if (this.#hasBlock(mask * ALL_BYTES, index / BLOCK_SIZE, last)) return true;
-    return this.#scan(mask, Math.max(index, last * BLOCK_SIZE), end);
+    if (this.#hasBlock(mask * ALL_BYTES, aligned / BLOCK_SIZE, last)) return true;
+    return this.#scan(mask, Math.max(aligned, last * BLOCK_SIZE), end);
   }
 
   #scan(mask: number, start: number, end: number): boolean {

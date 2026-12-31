@@ -8,7 +8,7 @@ import {
   PREPARATION_CHUNK_SIZE,
   type PreparationContext
 } from '../../rendering/preparation.js';
-import type { RangeInterval } from '../../structures/range-set.js';
+import { appendRange, type RangeInterval } from '../../structures/range-interval.js';
 import type { LabelFontAtlas, LabelGlyphMetric } from './font/atlas.js';
 import { glyphOffset, LABEL_GLYPH_STRIDE, validateLabelTextBudget } from './limits.js';
 export { LABEL_GLYPH_STRIDE } from './limits.js';
@@ -53,8 +53,8 @@ interface LabelMetrics {
 type LabelChunk = (index: number, characters: string, finished: boolean) => void;
 
 export function createLabelGlyphRun(texts: readonly string[], count: number, atlas: LabelFontAtlas): LabelGlyphRun {
-  validateLabelTextBudget(texts, count);
   const options = { atlas, count, texts };
+  validateLabelTextBudget(options);
   const metrics = runPreparationSync(buildLabelMetrics(options, 'number', Number.MAX_SAFE_INTEGER));
   const bytes = runPreparationSync(buildGlyphBytes(options, metrics, { chunkSize: Number.MAX_SAFE_INTEGER }));
   return { bytes, offsets: metrics.offsets };
@@ -62,9 +62,10 @@ export function createLabelGlyphRun(texts: readonly string[], count: number, atl
 
 /** Packs bounded edits that preserve the glyph range of each label in the installed layout. */
 export function createLabelGlyphUpdates(
-  options: LabelGlyphInput & { readonly layout: LabelGlyphLayout }
+  { count, texts }: Pick<LabelGlyphInput, 'count' | 'texts'>,
+  layout: LabelGlyphLayout,
+  atlas: LabelFontAtlas
 ): LabelGlyphUpdate[] | undefined {
-  const { atlas, count, layout, texts } = options;
   const ranges = findChangedLabels(texts, layout.texts, count);
   if (!ranges) return undefined;
   const updates: LabelGlyphUpdate[] = [];
@@ -92,13 +93,11 @@ function findChangedLabels(
   const ranges: RangeInterval[] = [];
   let work = 0;
   for (let index = 0; index < count; index += 1) {
-    const text = texts[index] ?? '';
-    if (text === (installed[index] ?? '')) continue;
-    work += 1 + text.length * 2;
+    const text = texts[index];
+    if (text === installed[index] || (!text && !installed[index])) continue;
+    work += 1 + (text?.length ?? 0) * 2;
     if (work > PREPARATION_CHUNK_SIZE) return undefined;
-    const previous = ranges.at(-1);
-    if (previous && previous.offset + previous.size === index) previous.size += 1;
-    else ranges.push({ offset: index, size: 1 });
+    appendRange(ranges, { offset: index, size: 1 });
   }
   return ranges;
 }
@@ -106,7 +105,7 @@ function findChangedLabels(
 /** Builds a glyph run in bounded tasks and returns undefined when its generation is obsolete. */
 export async function prepareLabelGlyphRun(options: LabelGlyphPreparationOptions): Promise<LabelGlyphRun | undefined> {
   const { context } = options;
-  validateLabelTextBudget(options.texts, options.count, options.maxGlyphBytes);
+  validateLabelTextBudget(options, options.maxGlyphBytes);
   if (!(await yieldPreparation(context))) return undefined;
   const metrics = await resumePreparation(buildLabelMetrics(options, 'float32'), context);
   if (!metrics) return undefined;
@@ -148,7 +147,7 @@ function* buildGlyphBytes(
 ): Generator<void, Uint8Array, void> {
   const { atlas, count } = options;
   const bytes = new Uint8Array((offsets[count] ?? 0) * LABEL_GLYPH_STRIDE);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const view = new DataView(bytes.buffer);
   let byteOffset = 0;
   let advance = 0;
   yield* visitLabelChunks(options, chunkSize, (index, characters, finished) => {
@@ -210,9 +209,7 @@ function* visitLabelChunks(
 function labelTextSpan(text: string, start: number, budget: number): string {
   if (start === 0 && text.length <= budget) return text;
   let end = Math.min(text.length, start + budget);
-  const before = text.charCodeAt(end - 1);
-  const after = text.charCodeAt(end);
-  if (before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff) end += 1;
+  if ((text.codePointAt(end - 1) ?? 0) > 0xffff) end++;
   return text.slice(start, end);
 }
 

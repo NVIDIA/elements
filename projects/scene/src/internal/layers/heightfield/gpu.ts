@@ -2,34 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { UNPACK_RGBA8_WGSL } from '../../color/rgba8.js';
-import { BUFFER_USAGE, bindComputeBuffers, PendingComputeBatch } from '../../gpu/platform.js';
+import { BUFFER_USAGE, COMPUTE_WORKGROUP_SIZE, PendingComputeBatch } from '../../gpu/platform.js';
 import type * as gpu from '../../gpu/platform.js';
-import { withResourceRollback } from '../../gpu/uploaded-buffer.js';
+import { createUploadedBuffer, withResourceRollback } from '../../gpu/uploaded-buffer.js';
 import { GRID_GRADIENT_WGSL } from '../../math/grid-gradient.js';
 import type { HeightfieldMeshData } from '../mesh/render-data.js';
-import {
-  createGeneratedMeshGeometryResources,
-  destroyMeshGeometryResources,
-  type MeshGeometryResources
-} from '../mesh/resources.js';
+import type { MeshGeometryResources } from '../mesh/resources.js';
 import { changedRegion, fullRegion, normalRegion, visitUploadSpans } from './publication.js';
 import { createHeightfieldIndices } from './topology.js';
 import type { HeightfieldRegion } from './types.js';
 
-const MAX_WORKGROUPS_PER_DIMENSION = 65_535;
-const WORKGROUP_SIZE = 64;
 const PARAMETER_BYTES = 48;
 
-export interface HeightfieldGPUState {
+export interface HeightfieldGPUState extends gpu.PendingComputeState {
   readonly kind: 'heightfield';
-  readonly bindGroup: gpu.SceneGPUBindGroup;
   readonly colors: gpu.SceneGPUBuffer;
   readonly geometry: MeshGeometryResources;
   readonly heights: gpu.SceneGPUBuffer;
   readonly parameters: gpu.SceneGPUBuffer;
   source: HeightfieldMeshData;
-  /** Zero once the compute pass has encoded all pending samples. */
-  pending: number;
 }
 
 export class HeightfieldGPUCompiler {
@@ -38,10 +29,7 @@ export class HeightfieldGPUCompiler {
 
   constructor(device: gpu.SceneGPUComputeDevice) {
     this.#device = device;
-    this.batch = new PendingComputeBatch(device, HEIGHTFIELD_COMPUTE_SHADER, {
-      workgroupSize: WORKGROUP_SIZE,
-      maxWorkgroups: MAX_WORKGROUPS_PER_DIMENSION
-    });
+    this.batch = new PendingComputeBatch(device, HEIGHTFIELD_COMPUTE_SHADER);
   }
 
   create(
@@ -50,27 +38,28 @@ export class HeightfieldGPUCompiler {
   ): HeightfieldGPUState {
     return withResourceRollback(track => {
       const vertexCount = source.rows * source.columns;
-      const geometry = createGeneratedMeshGeometryResources(this.#device, vertexCount, indices);
-      track({ destroy: () => destroyMeshGeometryResources(geometry) });
-      const heights = track(
-        this.#device.createBuffer({
-          size: source.heights.byteLength,
-          usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE
-        })
-      );
-      const colors = track(
-        this.#device.createBuffer({
-          size: source.colors?.byteLength ?? Uint32Array.BYTES_PER_ELEMENT,
-          usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE
-        })
-      );
-      const parameters = track(
-        this.#device.createBuffer({ size: PARAMETER_BYTES, usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.UNIFORM })
-      );
+      const allocate = (size: number, usage: number) => track(this.#device.createBuffer({ size, usage }));
+      const vertex = (width: number, usage = BUFFER_USAGE.STORAGE | BUFFER_USAGE.VERTEX) =>
+        allocate(vertexCount * width * Float32Array.BYTES_PER_ELEMENT, usage);
+      const geometry: MeshGeometryResources = {
+        colors: vertex(4),
+        indices: {
+          buffer: track(createUploadedBuffer(this.#device, indices, BUFFER_USAGE.INDEX)),
+          count: indices.length
+        },
+        normals: vertex(3),
+        positions: vertex(3),
+        uvs: vertex(2, BUFFER_USAGE.VERTEX),
+        vertexCount
+      };
+      const sourceUsage = BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE;
+      const heights = allocate(source.heights.byteLength, sourceUsage);
+      const colors = allocate(source.colors?.byteLength ?? Uint32Array.BYTES_PER_ELEMENT, sourceUsage);
+      const parameters = allocate(PARAMETER_BYTES, BUFFER_USAGE.COPY_DST | BUFFER_USAGE.UNIFORM);
       const buffers = [parameters, heights, colors, geometry.positions, geometry.normals, geometry.colors];
       const state: HeightfieldGPUState = {
         kind: 'heightfield',
-        bindGroup: bindComputeBuffers(this.#device, this.batch.pipeline.getBindGroupLayout(0), buffers),
+        bindGroup: this.batch.bindBuffers(buffers),
         colors,
         geometry,
         heights,
@@ -173,13 +162,13 @@ fn writeVec3(outputWords: ptr<storage, array<u32>, read_write>, index: u32, valu
   (*outputWords)[base + 1u] = bitcast<u32>(value.y);
   (*outputWords)[base + 2u] = bitcast<u32>(value.z);
 }
-@compute @workgroup_size(${WORKGROUP_SIZE})
+@compute @workgroup_size(${COMPUTE_WORKGROUP_SIZE})
 fn main(
   @builtin(workgroup_id) workgroup: vec3u,
   @builtin(num_workgroups) workgroupCount: vec3u,
   @builtin(local_invocation_index) localIndex: u32,
 ) {
-  let sample = (workgroup.y * workgroupCount.x + workgroup.x) * ${WORKGROUP_SIZE}u + localIndex;
+  let sample = (workgroup.y * workgroupCount.x + workgroup.x) * ${COMPUTE_WORKGROUP_SIZE}u + localIndex;
   if (sample >= parameters.extent.x * parameters.extent.y) { return; }
   let row = parameters.start.y + sample / parameters.extent.x;
   let column = parameters.start.x + sample % parameters.extent.x;

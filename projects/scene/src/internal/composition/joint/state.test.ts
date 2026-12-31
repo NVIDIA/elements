@@ -2,23 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { disconnectJoint, getJointMimicValue, publishJointValue, refreshSceneJoints, registerJoint } from './state.js';
-import { updateFrameRegistry } from '../frame/registry.js';
 
-function joint(name: string): HTMLElement {
+import { updateFrameRegistry } from '../frame/registry.js';
+import { disconnectJoint, getJointMimicValue, publishJointValue, refreshSceneJoints, registerJoint } from './state.js';
+
+function joint(name: string, mimic: string | null = null) {
   const element = document.createElement('nve-scene-joint');
   element.setAttribute('name', name);
-  return element;
+  return Object.assign(element, { mimic });
 }
 
 describe('joint mimic subscriptions', () => {
   it('publishes effective values and null failures, then unsubscribes disconnected dependents', () => {
     const scene = document.createElement('nve-scene');
     const source = joint('source');
-    const follower = joint('follower');
+    const follower = joint('follower', 'source');
     const refresh = vi.fn();
-    registerJoint(source, vi.fn(), () => null);
-    registerJoint(follower, refresh, () => 'source');
+    registerJoint(source, vi.fn());
+    registerJoint(follower, refresh);
     scene.append(source, follower);
     updateFrameRegistry(scene, [source, follower], []);
     publishJointValue(source, 2);
@@ -43,15 +44,11 @@ describe('joint mimic subscriptions', () => {
     first.setAttribute('name', 'first');
     second.setAttribute('name', 'second');
     const source = joint('source');
-    const follower = joint('follower');
-    const chained = joint('chained');
-    const self = joint('self');
-    const external = joint('external');
-    registerJoint(source, vi.fn(), () => null);
-    registerJoint(follower, vi.fn(), () => 'source');
-    registerJoint(chained, vi.fn(), () => 'follower');
-    registerJoint(self, vi.fn(), () => 'self');
-    registerJoint(external, vi.fn(), () => 'first/source');
+    const follower = joint('follower', 'source');
+    const chained = joint('chained', 'follower');
+    const self = joint('self', 'self');
+    const external = joint('external', 'first/source');
+    [source, follower, chained, self, external].forEach(element => registerJoint(element, vi.fn()));
     scene.append(first, second);
     first.append(source, follower, chained, self);
     second.append(external);
@@ -66,16 +63,12 @@ describe('joint mimic subscriptions', () => {
   it('refreshes bindings after registry edits but leaves unchanged bindings cached', () => {
     const scene = document.createElement('nve-scene');
     const source = joint('source');
-    const follower = joint('follower');
+    const follower = joint('follower', 'source');
     const refresh = vi.fn(() => getJointMimicValue(follower));
-    registerJoint(
-      source,
-      () => {
-        getJointMimicValue(source);
-      },
-      () => null
-    );
-    registerJoint(follower, refresh, () => 'source');
+    registerJoint(source, () => {
+      getJointMimicValue(source);
+    });
+    registerJoint(follower, refresh);
     scene.append(source, follower);
     updateFrameRegistry(scene, [source, follower], []);
     refreshSceneJoints(scene, [source, follower]);

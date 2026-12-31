@@ -80,14 +80,18 @@ describe('packed source publication', () => {
   it.each(['marker', 'point', 'label'] as const)('keeps %s validation work bounded by the published range', kind => {
     const { source, publish, take } = publicationLayer(kind, 10_000);
     take();
+    const producer = source.mutableBytes.buffer;
     const reads = vi.spyOn(DataView.prototype, 'getFloat32');
     publish({ count: 0 });
     expect(reads.mock.calls.length).toBe(0);
     source.at(1).position.x = 10;
     reads.mockClear();
     publish({ start: 1, count: 1 });
-    expect(reads.mock.calls.length).toBeGreaterThan(0);
-    expect(reads.mock.calls.length).toBeLessThan(20);
+    // Bounds rebuilds read the owned block. Only the published records may be read from the producer.
+    const validation = reads.mock.contexts.filter(view => view instanceof DataView && view.buffer === producer);
+    expect(validation.length).toBeGreaterThan(0);
+    expect(validation.length).toBeLessThan(20);
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(kind === 'marker' ? 20 + 256 * 6 : 19);
   });
 
   it.each(['marker', 'point', 'label'] as const)(

@@ -8,7 +8,6 @@ import { MarkerBuffer } from '../markers/buffer.js';
 import { MarkerInstanceBuffer } from '../markers/instance-buffer.js';
 import { PointBuffer } from '../points/buffer.js';
 import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
-import { replacePreparedMarkerSource, replacePreparedVertexSource } from './prepared-record-source.js';
 
 describe('prepared record sources', () => {
   it('should validate a versioned marker source once across fan-out targets', () => {
@@ -17,15 +16,15 @@ describe('prepared record sources', () => {
     const first = new MarkerInstanceBuffer('cube');
     const second = new MarkerInstanceBuffer('cube');
 
-    replacePreparedMarkerSource(first, source);
-    replacePreparedMarkerSource(second, source);
+    first.replaceSource(source);
+    second.replaceSource(source);
     expect(second.getUploadBytes()).toBe(first.getUploadBytes());
 
     source.at(0).position.x = 7;
     const updatedOwner = new MarkerInstanceBuffer('cube');
     const updatedSibling = new MarkerInstanceBuffer('cube');
-    replacePreparedMarkerSource(updatedOwner, source);
-    replacePreparedMarkerSource(updatedSibling, source);
+    updatedOwner.replaceSource(source);
+    updatedSibling.replaceSource(source);
     expect(updatedSibling.getUploadBytes()).toBe(updatedOwner.getUploadBytes());
     expect(updatedOwner.getUploadBytes()).not.toBe(first.getUploadBytes());
     expect(new DataView(updatedOwner.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(0, true)).toBe(7);
@@ -36,8 +35,8 @@ describe('prepared record sources', () => {
     source.set(0, { position: [1, 0, 0] });
     const owner = new MarkerInstanceBuffer('cube');
     const sibling = new MarkerInstanceBuffer('cube');
-    replacePreparedMarkerSource(owner, source);
-    replacePreparedMarkerSource(sibling, source);
+    owner.replaceSource(source);
+    sibling.replaceSource(source);
     const sharedBytes = owner.getUploadBytes();
     expect(sibling.getUploadBytes()).toBe(sharedBytes);
     owner.takeUploadRanges();
@@ -63,8 +62,8 @@ describe('prepared record sources', () => {
     source.set(0, { position: [1, 0, 0] });
     const first = new MarkerInstanceBuffer('cube');
     const second = new MarkerInstanceBuffer('cube');
-    replacePreparedMarkerSource(first, source);
-    replacePreparedMarkerSource(second, source);
+    first.replaceSource(source);
+    second.replaceSource(source);
     const sharedBytes = second.getUploadBytes();
     const replacement = source.mutableBytes.slice();
     new DataView(replacement.buffer).setFloat32(0, 5, true);
@@ -81,7 +80,7 @@ describe('prepared record sources', () => {
     const bytes = source.mutableBytes;
     new DataView(bytes.buffer).setFloat32(0, 3, true);
     const uncached = [new MarkerInstanceBuffer('cube'), new MarkerInstanceBuffer('cube')];
-    uncached.forEach(target => replacePreparedMarkerSource(target, source));
+    uncached.forEach(target => target.replaceSource(source));
     expect(uncached[0]?.getUploadBytes()).not.toBe(uncached[1]?.getUploadBytes());
   });
 
@@ -92,8 +91,8 @@ describe('prepared record sources', () => {
     const owner = new VertexStreamBuffer(POINT);
     const sibling = new VertexStreamBuffer(POINT);
 
-    replacePreparedVertexSource(owner, source);
-    replacePreparedVertexSource(sibling, source);
+    owner.replaceSource(source);
+    sibling.replaceSource(source);
     const sharedBytes = owner.getUploadBytes();
     expect(sibling.getUploadBytes()).toBe(sharedBytes);
     owner.takeUploadRanges();
@@ -105,8 +104,8 @@ describe('prepared record sources', () => {
     expect(owner.getUploadBytes()).not.toBe(sharedBytes);
     expect(new DataView(owner.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(0, true)).toBe(8);
     expect(new DataView(sibling.getUploadBytes()?.buffer ?? new ArrayBuffer()).getFloat32(0, true)).toBe(1);
-    expect(owner.transparent).toBe(true);
-    expect(sibling.transparent).toBe(false);
+    expect(owner.toRenderData('read').transparent).toBe(true);
+    expect(sibling.toRenderData('read').transparent).toBe(false);
     expect(owner.takeUploadRanges()).toEqual([{ offset: 0, size: POINT.stride }]);
   });
 
@@ -115,8 +114,8 @@ describe('prepared record sources', () => {
     source.set(0, { position: [1, 0, 0] });
     const first = new VertexStreamBuffer(POINT);
     const second = new VertexStreamBuffer(POINT);
-    replacePreparedVertexSource(first, source);
-    replacePreparedVertexSource(second, source);
+    first.replaceSource(source);
+    second.replaceSource(source);
     const sharedBytes = second.getUploadBytes();
     const replacement = source.mutableBytes.slice();
     new DataView(replacement.buffer).setFloat32(0, 5, true);

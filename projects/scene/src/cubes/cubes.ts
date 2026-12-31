@@ -22,7 +22,7 @@ export class SceneCubes extends MarkerLayerElement<CubeSource, CubeInit> {
   };
 
   constructor() {
-    super('cube', { create: records => new CubeBuffer({ records }), kind: 'cube' });
+    super({ kind: 'cube', Buffer: CubeBuffer });
   }
 }
 

@@ -22,7 +22,7 @@ export class SceneArrows extends MarkerLayerElement<ArrowSource, ArrowInit> {
   };
 
   constructor() {
-    super('arrow', { create: records => new ArrowBuffer({ records }), kind: 'arrow' });
+    super({ kind: 'arrow', Buffer: ArrowBuffer });
   }
 }
 

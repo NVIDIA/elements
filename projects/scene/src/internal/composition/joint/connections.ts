@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { reportError } from '../../diagnostics/reporter.service.js';
-import { setFrameConstraint } from '../frame/local-state.js';
+import { reportFrameConstraint } from '../frame/local-state.js';
 import { getElementName, getNameScope, getScopedFrameName } from '../frame/registry.js';
 
 interface Connection {
@@ -103,10 +102,10 @@ export function reportJointConnections(
   parents: ReadonlyMap<HTMLElement, HTMLElement | null>
 ): void {
   for (const connection of connections.edges) {
-    const { joint } = connection;
-    const message = connectionMessage(connection, connections.parents, parents);
-    const active = message !== null;
-    setFrameConstraint(joint, 'joint-connection', !active);
-    reportError(joint, 'joint-connection', active && message);
+    reportFrameConstraint(
+      connection.joint,
+      'joint-connection',
+      connectionMessage(connection, connections.parents, parents) ?? false
+    );
   }
 }

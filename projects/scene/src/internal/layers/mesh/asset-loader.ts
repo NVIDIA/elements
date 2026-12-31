@@ -8,6 +8,7 @@ import type { SceneBodyGeometry } from '../body/types.js';
 import type { SceneMeshGeometry } from './types.js';
 
 type ApplyGeometry = (geometry: SceneMeshGeometry | null, signal?: AbortSignal) => void | Promise<void>;
+const NO_PENDING_LOAD = Promise.resolve();
 
 /** Owns bounded file requests and capture independently of the selected geometry format. */
 export class MeshAssetLoader {
@@ -15,8 +16,6 @@ export class MeshAssetLoader {
   readonly #apply: ApplyGeometry;
   #src = '';
   #request?: AssetRequest;
-  #loadComplete: Promise<void> = Promise.resolve();
-  #loaded = false;
 
   /** apply installs decoded geometry, or null while a file is pending, failed, or cleared. */
   constructor(host: ScenePropertyHost, apply: ApplyGeometry) {
@@ -37,18 +36,18 @@ export class MeshAssetLoader {
 
   #changeSource(next: string, origin: 'src' | 'geometry' = 'src'): void {
     const previous = this.#src;
-    this.#cancel();
+    this.cancel();
+    if (this.#request?.outcome === 'loaded') this.#request.outcome = 'retryable';
     this.#src = next;
-    this.#loaded = false;
     reportError(this.#host, 'mesh-src');
     if (origin === 'src') void this.#apply(null);
     if (next) this.#queue();
-    else this.#loadComplete = Promise.resolve();
+    else this.#request = undefined;
     this.#host.requestUpdate('src', previous);
   }
 
   get loadComplete(): Promise<void> {
-    return this.#loadComplete;
+    return this.#request?.promise ?? NO_PENDING_LOAD;
   }
 
   geometryAssigned(): void {
@@ -56,23 +55,13 @@ export class MeshAssetLoader {
   }
 
   connect(): void {
-    if (this.#src && !this.#loaded && !this.#request) this.#queue();
-    this.#start();
-  }
-
-  disconnect(): void {
-    this.#cancel();
+    if (this.#src && (!this.#request || this.#request.outcome === 'retryable')) this.#queue();
+    else this.#start();
   }
 
   #queue(): void {
-    const completion: PromiseWithResolvers<void> = Promise.withResolvers();
-    const request: AssetRequest = {
-      ...completion,
-      controller: new AbortController(),
-      started: false
-    };
+    const request: AssetRequest = Promise.withResolvers();
     this.#request = request;
-    this.#loadComplete = request.promise;
     // Declarative consumers may rely on diagnostics without awaiting the promise.
     void request.promise.catch(() => {});
     this.#start();
@@ -80,24 +69,24 @@ export class MeshAssetLoader {
 
   #start(): void {
     const request = this.#request;
-    if (!this.#host.isConnected || !request || request.started) return;
-    request.started = true;
-    void this.#load(request);
+    if (!this.#host.isConnected || !request || request.outcome || request.controller) return;
+    request.controller = new AbortController();
+    void this.#load(request, request.controller.signal);
   }
 
-  async #load(request: AssetRequest): Promise<void> {
+  async #load(request: AssetRequest, signal: AbortSignal): Promise<void> {
     try {
-      const signal = request.controller.signal;
       const geometry = await loadGeometry(resolveMeshSrc(this.#src, this.#host.baseURI), { signal });
-      if (this.#request !== request) return;
+      if (!this.#isCurrent(request)) return;
       await this.#apply(toMeshGeometry(geometry), signal);
-      if (this.#request !== request) return;
-      this.#request = undefined;
-      this.#loaded = true;
+      if (!this.#isCurrent(request)) return;
+      request.controller = undefined;
+      request.outcome = 'loaded';
       request.resolve();
     } catch (error) {
-      if (this.#request !== request) return;
-      this.#request = undefined;
+      if (!this.#isCurrent(request)) return;
+      request.controller = undefined;
+      request.outcome = 'retryable';
       reportError(
         this.#host,
         'mesh-src',
@@ -107,19 +96,24 @@ export class MeshAssetLoader {
     }
   }
 
-  #cancel(): void {
+  #isCurrent(request: AssetRequest): boolean {
+    return this.#request === request && !request.outcome;
+  }
+
+  cancel(): void {
     const request = this.#request;
-    if (!request) return;
-    this.#request = undefined;
+    if (!request || request.outcome) return;
+    request.outcome = 'retryable';
     const error = new DOMException('Mesh load cancelled.', 'AbortError');
-    request.controller.abort(error);
+    request.controller?.abort(error);
     request.reject(error);
+    request.controller = undefined;
   }
 }
 
 interface AssetRequest extends PromiseWithResolvers<void> {
-  readonly controller: AbortController;
-  started: boolean;
+  controller?: AbortController;
+  outcome?: 'loaded' | 'retryable';
 }
 
 /** Accepts decoder output that is one triangle set; hierarchies need the body compiler that mesh pages omit. */

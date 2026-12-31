@@ -4,9 +4,9 @@
 import { isServer, type PropertyValues } from 'lit';
 import { property } from 'lit/decorators/property.js';
 
-import { notifyFrameStateChange, registerFrameState } from '../internal/composition/frame/local-state.js';
+import { registerFrameState } from '../internal/composition/frame/local-state.js';
 import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
-import { validateFrameName } from '../internal/composition/frame/registry.js';
+import { updateFrameName } from '../internal/composition/frame/registry.js';
 import { getFrameWorldMatrix } from '../internal/composition/frame/state.js';
 import { normalizeTint } from '../internal/composition/model/tint.js';
 import { createSceneHostStyles } from '../internal/dom/host-styles.js';
@@ -107,7 +107,7 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
   }
 
   constructor() {
-    super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker' });
+    super({ kind: 'marker', Buffer: MarkerBuffer });
     registerFrameState(this);
     featureId.register(this);
     bodyLayers.register(this);
@@ -115,10 +115,7 @@ export class SceneBody extends MarkerLayerElement<BodyInstanceSource, MarkerInit
 
   protected override updated(changes: PropertyValues<this>): void {
     super.updated(changes);
-    if (changes.has('name')) {
-      validateFrameName(this);
-      notifyFrameStateChange(this);
-    }
+    if (changes.has('name')) updateFrameName(this);
   }
 
   override connectedCallback(): void {

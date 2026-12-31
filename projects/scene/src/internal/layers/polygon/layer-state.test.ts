@@ -31,9 +31,7 @@ describe('polygon layer state', () => {
     polygonLayers.setColor(element, [1, 0, 0, 1]);
     expect(polygonLayers.take(element).positions).toBe(before.positions);
     expect(polygonLayers.take(element).topologyVersion).toBe(topology);
-    const version = polygonLayers.take(element).version;
-    polygonLayers.setColor(element, [1, 0, 0, 1]);
-    expect(polygonLayers.take(element).version).toBe(version);
+    expect(polygonLayers.take(element).color).toEqual([1, 0, 0, 1]);
   });
 
   it('becomes inert for invalid polygons and recovers after replacement or clearing', () => {
@@ -60,6 +58,6 @@ describe('polygon layer state', () => {
     polygonLayers.setGeometry(element, null);
     expect(polygonLayers.take(element).positions).toBeNull();
     expect(polygonLayers.take(element).geometryError).toBe(false);
-    expect(() => polygonLayers.take(document.createElement('div')).version).toThrow(TypeError);
+    expect(() => polygonLayers.take(document.createElement('div')).ready).toThrow(TypeError);
   });
 });

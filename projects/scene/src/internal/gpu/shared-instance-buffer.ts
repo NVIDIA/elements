@@ -215,6 +215,7 @@ function createLease(
       for (const partition of entry.partitions) partition.buffer.destroy();
     },
     tryReassign: next => {
+      if (next === source) return !released;
       if (released || entry.references !== 1 || next.byteLength !== source.byteLength) return false;
       if (entry.cacheEntries) {
         const entries = entriesFor(cache, next);

@@ -26,8 +26,7 @@ export const polygonLayers = {
     states.set(layer, {
       color,
       compiled: EMPTY_MESH_GEOMETRY,
-      topologyVersion: 0,
-      version: 0
+      topologyVersion: 0
     });
   },
 
@@ -35,7 +34,6 @@ export const polygonLayers = {
   setGeometry(layer: HTMLElement, value: unknown): void {
     const state = states.require(layer);
     const previous = state.compiled ?? EMPTY_MESH_GEOMETRY;
-    state.version += 1;
     state.compiled = capturePolygon(value);
     if (!hasSameMeshTopology(previous, state.compiled ?? EMPTY_MESH_GEOMETRY)) state.topologyVersion += 1;
     reportError(layer, 'polygon-geometry', state.compiled === null && 'Polygon geometry is invalid.');
@@ -63,7 +61,6 @@ function captureRenderData(layer: HTMLElement): MeshRenderData {
     geometryError: state.compiled === null,
     identityInstance: markerLayers.hasImplicitInstance(layer),
     shading: markerLayers.getShading(layer),
-    topologyVersion: state.topologyVersion,
-    version: state.version
+    topologyVersion: state.topologyVersion
   });
 }

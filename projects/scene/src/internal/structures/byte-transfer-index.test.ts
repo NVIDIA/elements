@@ -54,6 +54,21 @@ describe(ByteTransferIndex.name, () => {
     ]);
   });
 
+  it('preserves transfer order for partial queries across wrapped and uneven partitions', () => {
+    for (const count of [7, 8, 9, 13, 31, 66]) {
+      const spans = Array.from({ length: count }, (_, index) => ({
+        sourceOffset: ((index * 37) % count) * 3,
+        target: index % 4,
+        targetOffset: (index * 13) % 64,
+        size: index % 11
+      }));
+      const index = new ByteTransferIndex(spans);
+      for (let offset = 0; offset < count * 3; offset += 11) {
+        verifyByteTransfers(index, spans, { offset, size: 17 });
+      }
+    }
+  });
+
   it('keeps equal source starts in their input order during indexed queries', () => {
     const spans = Array.from({ length: 16 }, (_, target) => ({
       sourceOffset: 8,

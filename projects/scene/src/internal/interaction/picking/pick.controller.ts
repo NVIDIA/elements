@@ -6,10 +6,10 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { GestureInput } from '@nvidia-elements/core/internal';
 
 import { isInteractiveLayer } from '../target.js';
+import { createScenePickRequest } from './coordinates.js';
 import { PickCoordinator } from './coordinator.js';
 import {
   copyPickHit,
-  requestScenePick,
   type PickScope,
   type SceneClick,
   type ScenePickDriver,
@@ -22,37 +22,36 @@ const CANVAS_POINTER_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'click
 const CANVAS_EXIT_EVENTS = ['lostpointercapture', 'pointerleave', 'pointercancel'] as const;
 type CanvasPointerKind = (typeof CANVAS_POINTER_EVENTS)[number];
 
+interface PickControllerOptions {
+  readonly driver: ScenePickDriver;
+  readonly hasInteractiveTargets: () => boolean;
+  readonly host: PickHost;
+  readonly updateClickSource: (hit: ScenePickHit | null) => HTMLElement;
+}
+
+interface PickCycle {
+  readonly reason: DOMException;
+}
+
 export class PickController implements ReactiveController {
   #canvas?: HTMLCanvasElement;
   #coordinator = new PickCoordinator<ScenePickHit>();
-  #epoch = 0;
-  readonly #driver: ScenePickDriver;
-  readonly #hasInteractiveTargets: () => boolean;
-  readonly #host: PickHost;
+  #cycle: PickCycle = { reason: new DOMException('The scene is unavailable for picking.', 'AbortError') };
+  readonly #options: PickControllerOptions;
   readonly #gesturePointerDownEvents = new WeakSet<PointerEvent>();
   #hoverHit: ScenePickHit | null = null;
-  #invalidation = new DOMException('The scene is unavailable for picking.', 'AbortError');
-  readonly #updateClickSource: (hit: ScenePickHit | null) => HTMLElement;
 
-  constructor(options: {
-    readonly driver: ScenePickDriver;
-    readonly hasInteractiveTargets: () => boolean;
-    readonly host: PickHost;
-    readonly updateClickSource: (hit: ScenePickHit | null) => HTMLElement;
-  }) {
-    this.#driver = options.driver;
-    this.#hasInteractiveTargets = options.hasInteractiveTargets;
-    this.#host = options.host;
-    this.#updateClickSource = options.updateClickSource;
+  constructor(options: PickControllerOptions) {
+    this.#options = options;
     options.host.addController(this);
   }
 
   hostConnected(): void {
-    this.#host.addEventListener('nve-gesture-input', this.#handleGestureInput as EventListener);
+    this.#options.host.addEventListener('nve-gesture-input', this.#handleGestureInput as EventListener);
   }
 
   hostDisconnected(): void {
-    this.#host.removeEventListener('nve-gesture-input', this.#handleGestureInput as EventListener);
+    this.#options.host.removeEventListener('nve-gesture-input', this.#handleGestureInput as EventListener);
     this.bindCanvas(undefined);
     this.invalidate(new DOMException('The scene disconnected while picking.', 'AbortError'));
   }
@@ -60,7 +59,7 @@ export class PickController implements ReactiveController {
   pick(clientX: number, clientY: number): Promise<ScenePickHit | null> {
     assertFiniteCoordinate(clientX, 'clientX');
     assertFiniteCoordinate(clientY, 'clientY');
-    if (!this.#host.isConnected) {
+    if (!this.#options.host.isConnected) {
       return Promise.reject(new DOMException('The scene is not connected.', 'InvalidStateError'));
     }
     return this.#createResolver(clientX, clientY, 'all')();
@@ -77,7 +76,7 @@ export class PickController implements ReactiveController {
   }
 
   handleUnhandledPointer(event: PointerEvent, kind: CanvasPointerKind): void {
-    if (!this.#hasInteractiveTargets()) {
+    if (!this.#options.hasInteractiveTargets()) {
       this.#resetAutomaticInteraction();
       return;
     }
@@ -85,7 +84,7 @@ export class PickController implements ReactiveController {
     const resolve = this.#createResolver(event.clientX, event.clientY, 'interactive');
     const hover = kind === 'pointermove';
     this.#coordinator.request(hover ? 'hover' : 'ordered', resolve, hit => {
-      if (!this.#host.isConnected) return;
+      if (!this.#options.host.isConnected) return;
       if (hover) this.#updateHover(hit);
       else this.#dispatchResolvedPointer(event, hit);
     });
@@ -93,7 +92,7 @@ export class PickController implements ReactiveController {
 
   /** Cancels stale hover readback and leaves the current hit when the pointer exits the canvas. */
   readonly #handlePointerExit = (event: PointerEvent): void => {
-    if (isInsideScene(this.#host, event.relatedTarget)) return;
+    if (isInsideScene(this.#options.host, event.relatedTarget)) return;
     this.#coordinator.cancelHover();
     const previous = this.#hoverHit;
     this.#hoverHit = null;
@@ -101,12 +100,11 @@ export class PickController implements ReactiveController {
   };
 
   reconcileInteractionAvailability(): void {
-    if (!this.#hasInteractiveTargets()) this.#resetAutomaticInteraction();
+    if (!this.#options.hasInteractiveTargets()) this.#resetAutomaticInteraction();
   }
 
   invalidate(reason: DOMException): void {
-    this.#epoch += 1;
-    this.#invalidation = reason;
+    this.#cycle = { reason };
     this.#clearAutomaticInteraction();
   }
 
@@ -141,35 +139,41 @@ export class PickController implements ReactiveController {
   };
 
   #createResolver(clientX: number, clientY: number, scope: PickScope): () => Promise<ScenePickHit | null> {
-    const epoch = this.#epoch;
-    const ready = this.#host.ready;
+    const cycle = this.#cycle;
+    const { ready } = this.#options.host;
     return () =>
       ready.then(() => {
-        this.#assertEpoch(epoch);
+        this.#assertCycle(cycle);
         const canvas = this.#canvas;
         if (!canvas) throw new DOMException('The scene canvas is unavailable.', 'InvalidStateError');
-        return requestScenePick({ canvas, clientX, clientY, driver: this.#driver, scope }).then(
+        const request = createScenePickRequest(canvas, clientX, clientY);
+        const readback = request ? this.#options.driver(request, scope) : Promise.resolve(null);
+        return readback.then(
           result => {
-            this.#assertEpoch(epoch);
+            this.#assertCycle(cycle);
             if (result && scope === 'interactive' && !this.#isCurrentInteractiveResult(result)) return null;
             return result ? copyPickHit(result) : null;
           },
           (error: unknown) => {
-            if (epoch !== this.#epoch) throw this.#invalidation;
+            if (cycle !== this.#cycle) throw this.#cycle.reason;
             throw error;
           }
         );
       });
   }
 
-  #assertEpoch(epoch: number): void {
-    if (epoch !== this.#epoch) throw this.#invalidation;
-    if (!this.#host.isConnected) throw new DOMException('The scene is not connected.', 'InvalidStateError');
+  #assertCycle(cycle: PickCycle): void {
+    if (cycle !== this.#cycle) throw this.#cycle.reason;
+    if (!this.#options.host.isConnected) throw new DOMException('The scene is not connected.', 'InvalidStateError');
   }
 
   #isCurrentInteractiveResult(result: ScenePickResult): boolean {
     const { layer } = result;
-    return isInteractiveLayer(layer) && layer.closest('nve-scene') === this.#host && layer.closest('[hidden]') === null;
+    return (
+      isInteractiveLayer(layer) &&
+      layer.closest('nve-scene') === this.#options.host &&
+      layer.closest('[hidden]') === null
+    );
   }
 
   #resetAutomaticInteraction(): void {
@@ -195,8 +199,8 @@ export class PickController implements ReactiveController {
   }
 
   #dispatchResolvedPointer(event: PointerEvent, hit: ScenePickHit | null): void {
-    const target = hit?.element ?? this.#host;
-    const source = event.type === 'click' ? this.#updateClickSource(hit) : undefined;
+    const target = hit?.element ?? this.#options.host;
+    const source = event.type === 'click' ? this.#options.updateClickSource(hit) : undefined;
     const synthetic = createSyntheticPointerEvent(event);
     target.dispatchEvent(synthetic);
     if (event.type === 'click' && hit && source) {

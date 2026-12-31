@@ -43,8 +43,7 @@ describe(PickReadback.name, () => {
       encoder,
       frame: { decodeTarget: id => (id === 1 ? { value: 'first' } : undefined), inverseViewProjection: identityMat4() },
       pixel: { x: 3, y: 4 },
-      size: { height: 10, width: 10 },
-      textures: { depth: texture, id: texture }
+      targets: { height: 10, width: 10, depth: texture, id: texture }
     });
     expect(getMock(encoder, 'copyTextureToBuffer')).toHaveBeenCalledTimes(2);
     expect(result).toBeInstanceOf(Promise);
@@ -64,8 +63,7 @@ describe(PickReadback.name, () => {
         inverseViewProjection: identityMat4()
       },
       pixel: { x: 3, y: 4 },
-      size: { height: 10, width: 10 },
-      textures: { depth: texture, id: texture }
+      targets: { height: 10, width: 10, depth: texture, id: texture }
     });
     await vi.waitFor(() => expect(resolveMap).toBeTypeOf('function'));
     resolveRequired(resolveMap);
@@ -81,8 +79,7 @@ describe(PickReadback.name, () => {
         encoder,
         frame: { decodeTarget: () => undefined, inverseViewProjection: identityMat4() },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: texture, id: texture }
+        targets: { height: 1, width: 1, depth: texture, id: texture }
       })
     ).toThrow(DOMException);
   });
@@ -111,8 +108,7 @@ describe(PickReadback.name, () => {
         encoder,
         frame: { decodeTarget: () => undefined, inverseViewProjection: identityMat4() },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
+        targets: { height: 1, width: 1, depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
       })
     ).resolves.toBeNull();
   });
@@ -150,8 +146,7 @@ describe(PickReadback.name, () => {
           inverseViewProjection: identityMat4()
         },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: texture, id: texture }
+        targets: { height: 1, width: 1, depth: texture, id: texture }
       })
     ).resolves.toBeNull();
     expect(getMock(unavailable, 'destroy')).toHaveBeenCalledOnce();
@@ -176,8 +171,7 @@ describe(PickReadback.name, () => {
           inverseViewProjection: identityMat4()
         },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: texture, id: texture }
+        targets: { height: 1, width: 1, depth: texture, id: texture }
       });
       await vi.waitFor(() => expect(resolveMap).toBeTypeOf('function'));
       resolveMap();
@@ -211,8 +205,7 @@ describe(PickReadback.name, () => {
         encoder,
         frame: { decodeTarget: () => undefined, inverseViewProjection: identityMat4() },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
+        targets: { height: 1, width: 1, depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
       })
     ).rejects.toThrow('map failed');
     expect(getMock(buffer, 'unmap')).toHaveBeenCalledOnce();
@@ -241,8 +234,7 @@ describe(PickReadback.name, () => {
         encoder,
         frame: { decodeTarget: () => undefined, inverseViewProjection: identityMat4() },
         pixel: { x: 0, y: 0 },
-        size: { height: 1, width: 1 },
-        textures: { depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
+        targets: { height: 1, width: 1, depth: { createView: () => ({}) }, id: { createView: () => ({}) } }
       })
     ).toThrow('copy failed');
     expect(getMock(buffer, 'destroy')).toHaveBeenCalledOnce();

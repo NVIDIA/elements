@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { labelOffset } from '../../records/layouts/built-ins.js';
+import { INVALID_RECORD } from '../../records/storage.js';
 
 export const labelSourceTexts = new WeakMap<object, readonly string[]>();
 
@@ -11,10 +12,10 @@ export function normalizeLabelScaleUnit(value: unknown): LabelScaleUnit {
   return value === 'world' ? 'world' : 'pixel';
 }
 
-export function labelRecordIsValid(records: DataView, byteOffset: number): boolean {
+export function labelRecordFlags(records: DataView, byteOffset: number): number {
   const scale = records.getFloat32(byteOffset + labelOffset.scale, true);
   const useCurrentColor = records.getUint32(byteOffset + labelOffset['use-current-color'], true);
-  return Number.isFinite(scale) && scale > 0 && useCurrentColor <= 1;
+  return Number.isFinite(scale) && scale > 0 && useCurrentColor <= 1 ? 0 : INVALID_RECORD;
 }
 
 export function hasVisibleLabelText(text: string): boolean {

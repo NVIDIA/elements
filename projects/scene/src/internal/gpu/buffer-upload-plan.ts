@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { coalesceRanges, limitRangeCount } from '../algorithms/range-coalescing.js';
-import { assertRangeInterval, type RangeInterval } from '../structures/range-interval.js';
-import { RangeSet } from '../structures/range-set.js';
+import { assertRangeInterval, mergeSortedRanges, type RangeInterval } from '../structures/range-interval.js';
 
 export interface BufferUploadPlanOptions {
   /** Available source and destination bytes, including any required padding. Must divide evenly by four. */
@@ -50,10 +49,10 @@ function isNormalized(ranges: readonly Readonly<RangeInterval>[], byteLength: nu
   let previousEnd = -1;
   for (const { offset, size } of ranges) {
     assertRangeInterval(offset, size);
+    // Only the low two bits determine alignment. Keep all endpoint arithmetic at full precision.
     if (
       size === 0 ||
-      offset % 4 !== 0 ||
-      size % 4 !== 0 ||
+      ((offset | size) & 3) !== 0 ||
       offset + size > byteLength ||
       (previousEnd >= 0 && offset - previousEnd <= overhead)
     ) {
@@ -65,13 +64,14 @@ function isNormalized(ranges: readonly Readonly<RangeInterval>[], byteLength: nu
 }
 
 function normalize(ranges: readonly Readonly<RangeInterval>[], byteLength: number): RangeInterval[] {
-  const normalized = new RangeSet();
+  const aligned: RangeInterval[] = [];
   for (const { offset, size } of ranges) {
     assertRangeInterval(offset, size);
     if (size === 0 || offset >= byteLength) continue;
     const start = Math.floor(offset / 4) * 4;
     const end = Math.min(byteLength, Math.ceil((offset + size) / 4) * 4);
-    normalized.add(start, end - start);
+    aligned.push({ offset: start, size: end - start });
   }
-  return normalized.drain();
+  aligned.sort((left, right) => left.offset - right.offset);
+  return mergeSortedRanges(aligned);
 }

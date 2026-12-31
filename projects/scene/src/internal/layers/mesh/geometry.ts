@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { visitChunks } from '../../algorithms/chunk-traversal.js';
-import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../../rendering/preparation.js';
+import { visitChunks, PREPARATION_CHUNK_SIZE, runPreparationSync } from '../../algorithms/chunk-traversal.js';
 import type { SceneMeshGeometry } from './types.js';
 
 export type MeshGeometryInput = { readonly [Field in keyof SceneMeshGeometry]-?: SceneMeshGeometry[Field] | null };
@@ -14,6 +13,11 @@ export const EMPTY_MESH_GEOMETRY: MeshGeometryInput = {
   colors: null,
   indices: null
 };
+
+/** Keep renderer state and publication history out of geometry snapshots. */
+export function meshAttributes({ positions, normals, uvs, colors, indices }: MeshGeometryInput): MeshGeometryInput {
+  return { positions, normals, uvs, colors, indices };
+}
 
 export const MESH_FLOAT_ATTRIBUTES = ['positions', 'normals', 'uvs', 'colors'] as const;
 export const MESH_GEOMETRY_ATTRIBUTES = [...MESH_FLOAT_ATTRIBUTES, 'indices'] as const;
@@ -65,17 +69,31 @@ export function validateMeshGeometryShape(input: MeshGeometryInput): number {
   validateMeshGeometryArrayTypes(input);
   const { positions, indices, normals, uvs, colors } = input;
   if (positions === null) {
-    if ([normals, uvs, colors, indices].some(value => value !== null)) {
-      throw new MeshGeometryValidationError('geometry', 'Optional mesh arrays require positions.');
-    }
+    assertMeshField(
+      [normals, uvs, colors, indices].every(value => value === null),
+      'geometry',
+      'Optional mesh arrays require positions.'
+    );
     return 0;
   }
-  const vertexCount = validatePositions(positions, indices !== null);
-  validateAttributeLengths(input, vertexCount);
-  if (indices !== null && indices.length % 3 !== 0) {
-    throw new MeshGeometryValidationError('indices', 'Indices must contain triangle triples.');
-  }
+  const vertexCount = positions.length / 3;
+  assertMeshField(positions.length > 0, 'positions', 'Positions must not be empty.');
+  assertMeshField(Number.isInteger(vertexCount), 'positions', 'Positions must contain xyz triples.');
+  assertMeshField(
+    indices !== null || vertexCount % 3 === 0,
+    'positions',
+    'Nonindexed positions must contain triangle triples.'
+  );
+  assertAttributeLength('normals', 'Normals must have three values per position.');
+  assertAttributeLength('uvs', 'UVs must have two values per position.');
+  assertAttributeLength('colors', 'Colors must have four values per position.');
+  assertMeshField(indices === null || indices.length % 3 === 0, 'indices', 'Indices must contain triangle triples.');
   return vertexCount;
+
+  function assertAttributeLength(field: 'normals' | 'uvs' | 'colors', message: string) {
+    const values = input[field];
+    if (values) assertMeshField(values.length === vertexCount * MESH_GEOMETRY_WIDTHS[field], field, message);
+  }
 }
 
 /** Validates changed scalars when a valid snapshot already fixes array types, lengths, and topology. */
@@ -84,10 +102,7 @@ export function validateMeshGeometryRange(
   values: Float32Array | Uint32Array,
   vertexCount: number
 ): void {
-  if (field === 'indices') {
-    validateIndexValues(values, vertexCount);
-    return;
-  }
+  if (field === 'indices') return validateIndexValues(values, vertexCount);
   for (let index = 0; index < values.length; index++) {
     if (!Number.isFinite(values[index])) {
       throw new MeshGeometryValidationError(field, `${field} must contain only finite values.`);
@@ -113,25 +128,9 @@ export function validateMeshGeometryArrayTypes(
   }
 }
 
-function validatePositions(positions: Float32Array, indexed: boolean): number {
-  if (positions.length === 0) {
-    throw new MeshGeometryValidationError('positions', 'Positions must not be empty.');
-  }
-  if (positions.length % 3 !== 0) {
-    throw new MeshGeometryValidationError('positions', 'Positions must contain xyz triples.');
-  }
-  const vertexCount = positions.length / 3;
-  if (!indexed && vertexCount % 3 !== 0) {
-    throw new MeshGeometryValidationError('positions', 'Nonindexed positions must contain triangle triples.');
-  }
-  return vertexCount;
+function assertMeshField(valid: boolean, field: MeshGeometryValidationError['field'], message: string) {
+  if (!valid) throw new MeshGeometryValidationError(field, message);
 }
-
-const ATTRIBUTE_LENGTH_ERRORS = {
-  normals: 'Normals must have three values per position.',
-  uvs: 'UVs must have two values per position.',
-  colors: 'Colors must have four values per position.'
-} as const;
 
 export function hasSameMeshTopology(previous: MeshGeometryInput, next: MeshGeometryInput): boolean {
   return (
@@ -150,15 +149,6 @@ function sameIndices(previous: Uint32Array | null, next: Uint32Array | null): bo
   if (previous === next) return true;
   if (previous === null || next === null || previous.length !== next.length) return false;
   return previous.every((value, index) => value === next[index]);
-}
-
-function validateAttributeLengths(input: MeshGeometryInput, vertexCount: number): void {
-  for (const field of ['normals', 'uvs', 'colors'] as const) {
-    const values = input[field];
-    if (values !== null && values.length !== vertexCount * MESH_GEOMETRY_WIDTHS[field]) {
-      throw new MeshGeometryValidationError(field, ATTRIBUTE_LENGTH_ERRORS[field]);
-    }
-  }
 }
 
 function validateIndexValues(indices: ArrayLike<number>, vertexCount: number): void {

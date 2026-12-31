@@ -9,6 +9,7 @@ import {
   type SceneGPUCommandEncoder,
   type SceneGPUDevice
 } from '../../gpu/platform.js';
+import { destroyMeshGeometryResources } from '../mesh/resources.js';
 import { HeightfieldGPUCompiler, HEIGHTFIELD_COMPUTE_SHADER, type HeightfieldGPUState } from './gpu.js';
 
 describe('heightfield GPU compilation', () => {
@@ -42,6 +43,9 @@ describe('heightfield GPU compilation', () => {
 
     compiler.destroy(state);
     expect(gpu.destroyedBuffers).toHaveLength(3);
+    destroyMeshGeometryResources(state.geometry);
+    expect(gpu.destroyedBuffers).toHaveLength(8);
+    expect(new Set(gpu.destroyedBuffers).size).toBe(8);
   });
 
   it('writes only selected row spans and computes a clipped one-sample border', () => {
@@ -98,6 +102,15 @@ describe('heightfield GPU compilation', () => {
       expect(() => compiler.create(createHeightfieldSource())).toThrow('test failure');
       expect(gpu.destroyedBuffers).toHaveLength(8);
     }
+  });
+
+  it('releases the index buffer and earlier vertex buffers when index upload fails', () => {
+    const gpu = createHeightfieldDevice('write', 1);
+    const compiler = new HeightfieldGPUCompiler(gpu.device);
+
+    expect(() => compiler.create(createHeightfieldSource())).toThrow('test failure');
+    expect(gpu.buffers).toHaveLength(2);
+    expect(gpu.destroyedBuffers).toEqual([gpu.buffers[1]?.resource, gpu.buffers[0]?.resource]);
   });
 
   it('rolls back buffers when a later allocation fails', () => {
@@ -243,7 +256,7 @@ function createHeightfieldSource() {
   };
 }
 
-function createHeightfieldDevice(failure?: 'bind-group' | 'write' | 'buffer', failBufferAt = 0) {
+function createHeightfieldDevice(failure?: 'bind-group' | 'write' | 'buffer', failAt = 2) {
   const buffers: Array<{ descriptor: { size: number; usage: number }; resource: SceneGPUBuffer }> = [];
   const destroyedBuffers: SceneGPUBuffer[] = [];
   const writes: Array<{ buffer: SceneGPUBuffer; offset: number; data: ArrayBufferView }> = [];
@@ -255,7 +268,7 @@ function createHeightfieldDevice(failure?: 'bind-group' | 'write' | 'buffer', fa
       submit: () => undefined,
       writeBuffer: (buffer, offset, data) => {
         writeCount += 1;
-        if (failure === 'write' && writeCount === 2) throw new Error('test failure');
+        if (failure === 'write' && writeCount === failAt) throw new Error('test failure');
         writes.push({ buffer, offset, data });
       }
     },
@@ -265,7 +278,7 @@ function createHeightfieldDevice(failure?: 'bind-group' | 'write' | 'buffer', fa
     },
     createBuffer: descriptor => {
       bufferCount += 1;
-      if (failure === 'buffer' && bufferCount === failBufferAt) throw new Error('test failure');
+      if (failure === 'buffer' && bufferCount === failAt) throw new Error('test failure');
       const resource: SceneGPUBuffer = { destroy: () => destroyedBuffers.push(resource) };
       buffers.push({ descriptor: descriptor, resource });
       return resource;

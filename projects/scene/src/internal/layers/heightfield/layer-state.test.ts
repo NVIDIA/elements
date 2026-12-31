@@ -78,13 +78,11 @@ describe('heightfield layer state', () => {
     const first = grid();
     heightfieldLayers.setGrid(layer, first);
     const topologyVersion = heightfieldLayers.take(layer).topologyVersion;
-    const version = heightfieldLayers.take(layer).version;
     first.heights[0] = 99;
     expect(heightfieldLayers.take(layer).heightfield?.heights[0]).toBe(0);
     heightfieldLayers.setGrid(layer, first);
     expect(heightfieldLayers.take(layer).heightfield?.heights[0]).toBe(99);
     expect(heightfieldLayers.take(layer).topologyVersion).toBe(topologyVersion);
-    expect(heightfieldLayers.take(layer).version).toBeGreaterThan(version);
     expect(heightfieldLayers.take(layer)).toMatchObject({ identityInstance: true, ready: true });
     heightfieldLayers.setColor(layer, [1, 1, 1, 0.5]);
     expect(heightfieldLayers.take(layer).transparent).toBe(true);

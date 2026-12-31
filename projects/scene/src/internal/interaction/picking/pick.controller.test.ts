@@ -66,6 +66,21 @@ describe(PickController.name, () => {
     expect(secondCalls).toEqual([20]);
   });
 
+  it('requests device pixels in the appropriate scope and skips readback outside the canvas', async () => {
+    const driver = vi.fn<ScenePickDriver>(() => Promise.resolve(null));
+    const { canvas, picking } = createInteractiveController(driver);
+    canvas.width = 200;
+    await expect(picking.pick(-1, 10)).resolves.toBeNull();
+    expect(driver).not.toHaveBeenCalled();
+
+    await expect(picking.pick(25, 10)).resolves.toBeNull();
+    const request = { canvas, clientX: 25, clientY: 10, pixelX: 50, pixelY: 10 };
+    expect(driver).toHaveBeenCalledExactlyOnceWith(request, 'all');
+
+    picking.handleUnhandledPointer(new PointerEvent('click', { clientX: 25, clientY: 10 }), 'click');
+    await vi.waitFor(() => expect(driver).toHaveBeenLastCalledWith(request, 'interactive'));
+  });
+
   it('rejects an older controlled completion after disconnect without affecting a new controller', async () => {
     let resolveFirst!: (result: ScenePickResult | null) => void;
     const firstLayer = document.createElement('div');

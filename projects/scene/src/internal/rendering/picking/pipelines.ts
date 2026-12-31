@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SceneGPURenderPipeline, SceneGPURenderPipelineDevice } from '../../gpu/platform.js';
-import { createMarkerShader, createOutlineShader } from '../../layers/markers/pipelines.js';
+import { createMarkerShader } from '../../layers/markers/pipelines.js';
 import { createMeshShader } from '../../layers/mesh/pipelines.js';
 import { createGeometryPipeline, CULLED_TRIANGLES, TRIANGLE_PRIMITIVE } from '../geometry-pipelines.js';
 import {
@@ -21,8 +21,8 @@ export type PickPipelines = Readonly<
 
 /** Creates lazy ID/depth pipelines that match the color pass topology and culling rules. */
 export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickPipelines {
-  const create = (code: string, settings?: Omit<Parameters<typeof createGeometryPipeline>[1], 'module'>) =>
-    createGeometryPipeline(device, { module: device.createShaderModule({ code }), ...settings }, { kind: 'pick' });
+  const create = (shader: string, settings?: Omit<Parameters<typeof createGeometryPipeline>[1], 'shader'>) =>
+    createGeometryPipeline(device, { shader, ...settings }, { kind: 'pick' });
   return {
     line: create(LINE_PICK_SHADER),
     marker: create(createMarkerShader({ pass: 'pick' }), {
@@ -30,7 +30,7 @@ export function createPickPipelines(device: SceneGPURenderPipelineDevice): PickP
       primitive: CULLED_TRIANGLES
     }),
     mesh: create(createMeshShader({ pass: 'pick' }), { buffers: MESH_VERTEX_LAYOUTS, primitive: CULLED_TRIANGLES }),
-    outline: create(createOutlineShader({ pass: 'pick' }), {
+    outline: create(createMarkerShader({ pass: 'pick', geometry: 'outline' }), {
       buffers: OUTLINE_VERTEX_LAYOUTS,
       depthCompare: 'less-equal',
       primitive: { ...TRIANGLE_PRIMITIVE, topology: 'line-list' }

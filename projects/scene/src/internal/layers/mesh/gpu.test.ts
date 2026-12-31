@@ -69,8 +69,7 @@ describe('GPU flat mesh preparation', () => {
       ...first,
       positions: required(first.positions, 'Expected positions.').slice(),
       geometryVersions: { ...first.geometryVersions, positions: 1 },
-      geometryUploadBaseVersions: { positions: 0 },
-      geometryUploadRanges: [{ attribute: 'positions' as const, offset: 12, size: 12 }]
+      geometryUploads: { positions: { baseVersion: 0, version: 1, ranges: [{ offset: 12, size: 12 }] } }
     };
     gpu.compiler.update(state, updated);
     expect(gpu.writes.mock.calls.map(([, offset, data]) => [offset, data.byteLength])).toEqual([[12, 12]]);
@@ -90,8 +89,7 @@ describe('GPU flat mesh preparation', () => {
       ...first,
       positions: required(first.positions, 'Expected positions.').slice(),
       geometryVersions: { ...first.geometryVersions, positions: 2 },
-      geometryUploadBaseVersions: { positions: 1 },
-      geometryUploadRanges: [{ attribute: 'positions', offset: 12, size: 12 }]
+      geometryUploads: { positions: { baseVersion: 1, version: 2, ranges: [{ offset: 12, size: 12 }] } }
     });
     expect(gpu.writes.mock.calls.map(([, offset, data]) => [offset, data.byteLength])).toEqual([[0, 36]]);
   });
@@ -105,8 +103,7 @@ describe('GPU flat mesh preparation', () => {
     gpu.compiler.update(state, {
       ...first,
       geometryVersions: { ...first.geometryVersions, positions: 1 },
-      geometryUploadBaseVersions: { positions: 0 },
-      geometryUploadRanges: []
+      geometryUploads: { positions: { baseVersion: 0, version: 1, ranges: [] } }
     });
     gpu.compiler.batch.encode(gpu.encoder, [state]);
     expect(gpu.writes).not.toHaveBeenCalled();

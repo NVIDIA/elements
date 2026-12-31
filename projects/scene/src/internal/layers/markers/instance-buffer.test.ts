@@ -10,7 +10,7 @@ import { createPrimitiveGeometry } from '../../math/primitive-geometry.js';
 import type { Quaternion } from '../../math/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { writeMarker } from '../../records/layouts/codecs.js';
-import { MarkerBoundsIndex } from './bounds.js';
+import { BoundsSegmentTree } from '../../structures/bounds-segment-tree.js';
 import { MarkerInstanceBuffer } from './instance-buffer.js';
 
 /** Half the diagonal of a unit cube, the enclosing radius of an unscaled cube record. */
@@ -176,7 +176,7 @@ describe('marker instance buffer', () => {
     buffer.commit(255, 3);
     const prepared = required(buffer.createPreparedSnapshot(), 'Expected a prepared marker snapshot.');
     const sibling = new MarkerInstanceBuffer('cube');
-    sibling.replacePrepared(source, prepared);
+    sibling.replace(source, undefined, prepared);
     for (const index of [255, 256, 257]) writeMarker(source, index, { position: [0, 0, 0] });
     buffer.commit(255, 3);
     expect(buffer.getAlphaStatus(count).partialFace).toBe(false);
@@ -224,21 +224,11 @@ describe('marker instance buffer', () => {
       { start: 260, count: 1 },
       { start: 780, count: 1 }
     ];
-    const included = vi.spyOn(MarkerBoundsIndex.prototype, 'includeRecord');
+    const included = vi.spyOn(BoundsSegmentTree.prototype, 'include');
 
     try {
-      expect(
-        buffer.capturePublication(source, {
-          geometryChanged: true,
-          resolved: { activeCount: count, ranges },
-          sourceVersion: 1,
-          visualChanged: true
-        })
-      ).toBe(true);
-      expect(included.mock.calls.map(([index]) => index)).toEqual([
-        ...Array.from({ length: 512 }, (_, index) => index),
-        ...Array.from({ length: 256 }, (_, index) => index + 768)
-      ]);
+      expect(buffer.capturePublication({ activeCount: count, bytes: source, ranges })).toBe(true);
+      expect(included.mock.calls.map(([block]) => block)).toEqual([0, 1, 3]);
       expect(buffer.getBounds(count)).toMatchObject({
         maximumX: 9 + UNIT_CUBE_RADIUS,
         minimumX: -4 - UNIT_CUBE_RADIUS
@@ -293,7 +283,7 @@ describe('marker instance buffer', () => {
     if (!snapshot) throw new TypeError('Expected a prepared marker snapshot.');
 
     const second = new MarkerInstanceBuffer('cube');
-    second.replacePrepared(source, snapshot);
+    second.replace(source, undefined, snapshot);
 
     expect(second.capacity).toBe(2);
     expect(second.getBounds(2)).toMatchObject({ maximumX: 3 + UNIT_CUBE_RADIUS, minimumX: 2 - UNIT_CUBE_RADIUS });
@@ -307,7 +297,7 @@ describe('marker instance buffer', () => {
     first.replace(source);
     const snapshot = required(first.createPreparedSnapshot(), 'Expected a prepared marker snapshot.');
     const second = new MarkerInstanceBuffer('cube');
-    second.replacePrepared(source, snapshot);
+    second.replace(source, undefined, snapshot);
 
     writeMarker(source, 700, { position: [100, 0, 0] });
     first.commit(700, 1);
@@ -359,7 +349,7 @@ describe('marker instance buffer', () => {
     cubes.replace(source);
     const snapshot = required(cubes.createPreparedSnapshot(), 'Expected a prepared marker snapshot.');
     const arrows = new MarkerInstanceBuffer('arrow');
-    arrows.replacePrepared(source, snapshot);
+    arrows.replace(source, undefined, snapshot);
 
     expect(arrows.getUploadBytes()).not.toBe(cubes.getUploadBytes());
     expect(arrows.getBounds(1)).toMatchObject({ maximumX: Math.sqrt(3), minimumX: -Math.sqrt(3) });
@@ -397,7 +387,7 @@ describe('marker instance buffer', () => {
     const snapshot = buffer.createPreparedSnapshot();
     if (!snapshot) throw new TypeError('Expected prepared marker bounds.');
     const sibling = new MarkerInstanceBuffer('cube');
-    sibling.replacePrepared(source, snapshot);
+    sibling.replace(source, undefined, snapshot);
     expect(sibling.getBounds(2)).toEqual(buffer.getBounds(2));
   });
 });

@@ -4,14 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { composePreciseMat4, identityPreciseMat4, multiplyPreciseMat4 } from '../../math/mat4.js';
 import { registerSceneRenderNotifications } from '../scene/notifications.js';
-import {
-  clearFrameTransform,
-  getFramePose,
-  invalidateFrameTransform,
-  isFrameStateRegistered,
-  registerFrameState,
-  setFrameTransform
-} from './local-state.js';
+import { getFramePose, isFrameStateRegistered, registerFrameState, setFrameTransform } from './local-state.js';
 import { updateFrameRegistry } from './registry.js';
 import {
   FrameEvaluation,
@@ -112,10 +105,10 @@ describe('frame transform state', () => {
     parent.append(child);
     registerFrameState(parent);
     registerFrameState(child);
-    invalidateFrameTransform(parent);
+    setFrameTransform(parent, 'invalid');
     expect(isFrameChainValid(child)).toBe(false);
     expect(() => getFrameWorldMatrix(child)).toThrow();
-    clearFrameTransform(parent);
+    setFrameTransform(parent, 'identity');
     expect(isFrameChainValid(child)).toBe(true);
     expect(() => setFrameTransform(child, { position: [NaN, 0, 0], orientation: [0, 0, 0, 1] })).toThrow();
     expect(getFramePose(child).position).toEqual([0, 0, 0]);
@@ -187,7 +180,7 @@ describe(FrameEvaluation.name, () => {
     const missing = parsed.body.firstElementChild;
     if (!(missing instanceof HTMLElement)) throw new Error('Expected an unregistered HTML frame.');
     registerFrameState(invalid);
-    invalidateFrameTransform(invalid);
+    setFrameTransform(invalid, 'invalid');
     invalid.append(child);
     scene.append(invalid, sibling, missing);
     const evaluation = new FrameEvaluation();
@@ -198,7 +191,7 @@ describe(FrameEvaluation.name, () => {
     expect(evaluation.getWorldMatrix(sibling)).toEqual(
       new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
     );
-    clearFrameTransform(invalid);
+    setFrameTransform(invalid, 'identity');
     expect(new FrameEvaluation().getWorldMatrix(child)).not.toBeNull();
   });
 
@@ -214,7 +207,7 @@ describe(FrameEvaluation.name, () => {
 
     expect(evaluation.getWorldMatrix(child)?.[12]).toBe(0);
     expect(evaluation.getWorldMatrix(outer)?.[12]).toBe(9);
-    invalidateFrameTransform(outer);
+    setFrameTransform(outer, 'invalid');
     expect(new FrameEvaluation().getWorldMatrix(child)?.[12]).toBe(0);
     expect(evaluation.getWorldMatrix(scene)?.[12]).toBe(0);
   });
@@ -241,7 +234,7 @@ describe(FrameEvaluation.name, () => {
     expect(evaluation.isVisible(first)).toBe(true);
     expect(evaluation.isVisible(second)).toBe(true);
 
-    invalidateFrameTransform(root);
+    setFrameTransform(root, 'invalid');
     root.hidden = true;
     expect(evaluation.isValid(first)).toBe(true);
     expect(evaluation.isVisible(first)).toBe(true);
@@ -250,7 +243,7 @@ describe(FrameEvaluation.name, () => {
     expect(next.isValid(second)).toBe(false);
     expect(next.isVisible(first)).toBe(false);
     expect(next.isVisible(second)).toBe(false);
-    clearFrameTransform(root);
+    setFrameTransform(root, 'identity');
     root.hidden = false;
     expect(new FrameEvaluation().isValid(first)).toBe(true);
     expect(new FrameEvaluation().isVisible(first)).toBe(true);

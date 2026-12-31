@@ -2,7 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { assertRangeInterval } from './range-interval.js';
+
+import { appendRange, assertRangeInterval } from './range-interval.js';
+
+describe(appendRange.name, () => {
+  it('keeps the existing extent for nested intervals and only bridges gaps within budget', () => {
+    const ranges = [{ offset: 0, size: 10 }];
+    appendRange(ranges, { offset: 2, size: 2 });
+    appendRange(ranges, { offset: 12, size: 1 }, 2);
+    appendRange(ranges, { offset: 15, size: 1 }, 1.5);
+    expect(ranges).toEqual([
+      { offset: 0, size: 13 },
+      { offset: 15, size: 1 }
+    ]);
+  });
+});
 
 describe(assertRangeInterval.name, () => {
   it.each([

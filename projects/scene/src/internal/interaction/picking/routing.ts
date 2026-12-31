@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Vec3 } from '../../math/types.js';
-import { mapClientToDevicePixel } from './coordinates.js';
 import type { ScenePickHit, ScenePickTarget } from './types.js';
 
 export type { SceneClick, ScenePickHit, ScenePickTarget, ScenePointerEnter, ScenePointerLeave } from './types.js';
@@ -24,22 +23,6 @@ export interface ScenePickRequest {
 export type PickScope = 'all' | 'interactive';
 
 export type ScenePickDriver = (request: ScenePickRequest, scope: PickScope) => Promise<ScenePickResult | null>;
-
-/** Converts client coordinates to the current device-pixel canvas location and requests an ID readback. */
-export function requestScenePick(options: {
-  /** Per-scene operation supplied by the Scene composition root. */
-  driver: ScenePickDriver;
-  canvas: HTMLCanvasElement;
-  clientX: number;
-  clientY: number;
-  scope?: PickScope;
-}): Promise<ScenePickResult | null> {
-  const { canvas, clientX, clientY } = options;
-  const pixel = mapClientToDevicePixel({ clientX, clientY, rect: canvas.getBoundingClientRect(), size: canvas });
-  return pixel
-    ? options.driver({ canvas, clientX, clientY, pixelX: pixel.x, pixelY: pixel.y }, options.scope ?? 'all')
-    : Promise.resolve(null);
-}
 
 export function copyPickHit(result: ScenePickResult): ScenePickHit {
   if (!Number.isInteger(result.instanceIndex) || result.instanceIndex < 0) {

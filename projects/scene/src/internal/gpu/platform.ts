@@ -80,8 +80,6 @@ export type SceneGPUComputePipelineDescriptor = ExtensibleGPUDescriptor<{
   readonly layout: GPUAutoLayoutMode;
 }>;
 
-type SceneGPUQuerySetDescriptor = Readonly<Pick<GPUQuerySetDescriptor, 'count' | 'type'>>;
-
 export type SceneGPUSamplerDescriptor = ExtensibleGPUDescriptor<Pick<GPUSamplerDescriptor, 'magFilter' | 'minFilter'>>;
 
 type SceneGPUImageExtent = Required<Pick<GPUExtent3DDict, 'width' | 'height'>>;
@@ -89,18 +87,16 @@ type SceneGPUVolumeExtent = SceneGPUImageExtent & Pick<GPUExtent3DDict, 'depthOr
 type SceneGPUTextureTarget = { texture: SceneGPUTexture };
 type SceneGPUImageLayout = Required<Pick<GPUTexelCopyBufferLayout, 'bytesPerRow'>>;
 
-export interface SceneGPUTextureDescriptor {
-  readonly format?: string;
-  readonly size?: readonly [width: number, height: number] | Readonly<SceneGPUVolumeExtent>;
-  readonly usage?: GPUTextureDescriptor['usage'];
-  readonly [property: string]: unknown;
-}
+export type SceneGPUTextureDescriptor = ExtensibleGPUDescriptor<{
+  format?: string;
+  size?: readonly [width: number, height: number] | Readonly<SceneGPUVolumeExtent>;
+  usage?: GPUTextureDescriptor['usage'];
+}>;
 
-export interface SceneGPUBindGroupDescriptor {
-  readonly entries: readonly Readonly<Pick<GPUBindGroupEntry, 'binding'> & { resource: SceneGPUBindGroupResource }>[];
-  readonly layout: SceneGPUBindGroupLayout;
-  readonly [property: string]: unknown;
-}
+export type SceneGPUBindGroupDescriptor = ExtensibleGPUDescriptor<{
+  entries: readonly Readonly<Pick<GPUBindGroupEntry, 'binding'> & { resource: SceneGPUBindGroupResource }>[];
+  layout: SceneGPUBindGroupLayout;
+}>;
 
 type SceneGPUBindGroupResource =
   | SceneGPUSampler
@@ -120,30 +116,15 @@ type SceneGPURenderPassDepthStencilAttachment = Readonly<
 export interface SceneGPURenderPassDescriptor {
   readonly colorAttachments: readonly (SceneGPURenderPassColorAttachment | null)[];
   readonly depthStencilAttachment?: SceneGPURenderPassDepthStencilAttachment;
-  readonly occlusionQuerySet?: SceneGPUQuerySet;
 }
 
 export interface SceneGPUCommandEncoder {
   beginComputePass?(): SceneGPUComputePass;
   beginRenderPass(descriptor: SceneGPURenderPassDescriptor): SceneGPURenderPass;
-  copyBufferToBuffer?(
-    source: SceneGPUBuffer,
-    sourceOffset: number,
-    destination: SceneGPUBuffer,
-    destinationOffset: number,
-    size: number
-  ): void;
   copyTextureToBuffer?(
     source: SceneGPUTextureTarget & { origin: { x: number; y: number; z?: number } },
     destination: SceneGPUImageLayout & { buffer: SceneGPUBuffer; offset?: GPUTexelCopyBufferLayout['offset'] },
     copySize: SceneGPUVolumeExtent
-  ): void;
-  resolveQuerySet?(
-    querySet: SceneGPUQuerySet,
-    firstQuery: number,
-    queryCount: number,
-    destination: SceneGPUBuffer,
-    destinationOffset: number
   ): void;
   finish(): SceneGPUCommandBuffer;
 }
@@ -153,8 +134,6 @@ export type SceneGPUSampler = SceneGPUResource<'sampler'>;
 
 export type SceneGPUBuffer = Pick<GPUBuffer, 'destroy'> &
   Partial<Pick<GPUBuffer, 'getMappedRange' | 'mapAsync' | 'unmap'>>;
-
-export type SceneGPUQuerySet = Partial<Pick<GPUQuerySet, 'destroy'>>;
 
 interface SceneGPUPipeline {
   getBindGroupLayout(index: number): SceneGPUBindGroupLayout;
@@ -179,7 +158,6 @@ export interface SceneGPUDevice extends Pick<GPUDevice, 'destroy'> {
   createCommandEncoder(): SceneGPUCommandEncoder;
   createComputePipeline?(descriptor: SceneGPUComputePipelineDescriptor): SceneGPUComputePipeline;
   createRenderPipeline?(descriptor: SceneGPURenderPipelineDescriptor): SceneGPURenderPipeline;
-  createQuerySet?(descriptor: SceneGPUQuerySetDescriptor): SceneGPUQuerySet;
   createSampler?(descriptor?: SceneGPUSamplerDescriptor): SceneGPUSampler;
   createShaderModule?(descriptor: SceneGPUShaderModuleDescriptor): SceneGPUShaderModule;
   createTexture?(descriptor: SceneGPUTextureDescriptor): SceneGPUTexture;
@@ -221,19 +199,15 @@ export type SceneGPUBufferUploadDevice = Required<Pick<SceneGPUDevice, 'createBu
 /** Required operations for creating render pipelines. */
 export type SceneGPURenderPipelineDevice = WithMethods<SceneGPUDevice, 'createRenderPipeline' | 'createShaderModule'>;
 
+const COMPUTE_METHODS = ['createBindGroup', 'createBuffer', 'createComputePipeline', 'createShaderModule'] as const;
+
 /** Required operations for compute-backed scene features. */
-export type SceneGPUComputeDevice = WithMethods<
-  SceneGPUDevice,
-  'createBindGroup' | 'createComputePipeline' | 'createShaderModule'
-> &
-  SceneGPUBufferUploadDevice;
+export type SceneGPUComputeDevice = WithMethods<SceneGPUDevice, (typeof COMPUTE_METHODS)[number]> &
+  UploadQueue<'writeBuffer'>;
 
 /** Narrows a device to the operations shared by Scene's compute-backed features. */
 export function supportsSceneGPUCompute(device: SceneGPUDevice): device is SceneGPUComputeDevice {
-  return (
-    hasMethods(device, 'createBindGroup', 'createBuffer', 'createComputePipeline', 'createShaderModule') &&
-    typeof device.queue.writeBuffer === 'function'
-  );
+  return hasMethods(device, COMPUTE_METHODS) && typeof device.queue.writeBuffer === 'function';
 }
 
 export function createComputePipeline(device: SceneGPUComputeDevice, code: string): SceneGPUComputePipeline {
@@ -254,38 +228,47 @@ export function bindComputeBuffers(
   });
 }
 
-interface PendingComputeState {
+export interface PendingComputeState {
   readonly bindGroup: SceneGPUBindGroup;
+  /** Zero when the state has no scheduled dispatch. */
   pending: number;
 }
 
+export const COMPUTE_WORKGROUP_SIZE = 64;
+const DEFAULT_MAX_WORKGROUPS = 65_535;
+
 interface ComputeBatchOptions<State> {
-  readonly workgroupSize: number;
-  readonly maxWorkgroups: number;
+  readonly maxWorkgroups?: number;
   readonly prepare?: (state: State) => number;
 }
 
 /** Encodes pending 2D dispatches in one pass, opening it only when a state has work. */
 export class PendingComputeBatch<State extends PendingComputeState> {
-  readonly pipeline: SceneGPUComputePipeline;
+  readonly #device: SceneGPUComputeDevice;
+  readonly #pipeline: SceneGPUComputePipeline;
   readonly #options: ComputeBatchOptions<State>;
 
-  constructor(device: SceneGPUComputeDevice, code: string, options: ComputeBatchOptions<State>) {
-    this.pipeline = createComputePipeline(device, code);
+  constructor(device: SceneGPUComputeDevice, code: string, options: ComputeBatchOptions<State> = {}) {
+    this.#device = device;
+    this.#pipeline = createComputePipeline(device, code);
     this.#options = options;
+  }
+
+  bindBuffers(buffers: readonly SceneGPUBuffer[]): SceneGPUBindGroup {
+    return bindComputeBuffers(this.#device, this.#pipeline.getBindGroupLayout(0), buffers);
   }
 
   encode(encoder: SceneGPUCommandEncoder, states: Iterable<State>): void {
     if (!encoder.beginComputePass) return;
-    const { maxWorkgroups, prepare, workgroupSize } = this.#options;
+    const { maxWorkgroups = DEFAULT_MAX_WORKGROUPS, prepare } = this.#options;
     let pass: SceneGPUComputePass | undefined;
     for (const state of states) {
       if (!state.pending) continue;
       const count = prepare ? prepare(state) : state.pending;
       pass ??= encoder.beginComputePass();
-      pass.setPipeline(this.pipeline);
+      pass.setPipeline(this.#pipeline);
       pass.setBindGroup(0, state.bindGroup);
-      const groups = Math.ceil(count / workgroupSize);
+      const groups = Math.ceil(count / COMPUTE_WORKGROUP_SIZE);
       const width = Math.min(Math.ceil(Math.sqrt(groups)), maxWorkgroups);
       pass.dispatchWorkgroups(width, Math.ceil(groups / width));
       state.pending = 0;
@@ -294,11 +277,18 @@ export class PendingComputeBatch<State extends PendingComputeState> {
   }
 }
 
-export type SceneRenderTargetDevice = WithMethods<SceneGPURenderPipelineDevice, 'createBindGroup' | 'createTexture'>;
+const RENDER_TARGET_METHODS = [
+  'createBindGroup',
+  'createRenderPipeline',
+  'createShaderModule',
+  'createTexture'
+] as const;
+
+export type SceneRenderTargetDevice = WithMethods<SceneGPUDevice, (typeof RENDER_TARGET_METHODS)[number]>;
 
 /** Narrows to device methods shared by texture targets and geometry rendering. */
 export function supportsSceneRenderTargets(device: SceneGPUDevice): device is SceneRenderTargetDevice {
-  return hasMethods(device, 'createBindGroup', 'createRenderPipeline', 'createShaderModule', 'createTexture');
+  return hasMethods(device, RENDER_TARGET_METHODS);
 }
 
 export type SceneGeometryDevice = SceneRenderTargetDevice & SceneGPUBufferUploadDevice;
@@ -323,36 +313,27 @@ export function supportsSceneTextureUpload(device: SceneGPUDevice): device is Sc
 
 export type SceneGPURenderPass = Pick<GPURenderPassEncoder, 'end'> &
   Partial<SceneGPUPassBindings> &
-  Partial<
-    Pick<GPURenderPassEncoder, 'draw' | 'drawIndexed' | 'beginOcclusionQuery' | 'endOcclusionQuery' | 'setScissorRect'>
-  > & {
+  Partial<Pick<GPURenderPassEncoder, 'draw' | 'drawIndexed' | 'setScissorRect'>> & {
     drawIndexedIndirect?(indirectBuffer: SceneGPUBuffer, indirectOffset: number): void;
     setIndexBuffer?(buffer: SceneGPUBuffer, indexFormat: 'uint32'): void;
     setVertexBuffer?(slot: number, buffer: SceneGPUBuffer): void;
   };
 
+const DRAW_METHODS = ['draw', 'setBindGroup', 'setPipeline'] as const;
+const INDEXED_DRAW_METHODS = [...DRAW_METHODS, 'drawIndexed', 'setIndexBuffer', 'setVertexBuffer'] as const;
+
 /** Render-pass operations shared by non-indexed Scene draw paths. */
-export type SceneGPUDrawPass = WithMethods<SceneGPURenderPass, 'draw' | 'setBindGroup' | 'setPipeline'>;
+export type SceneGPUDrawPass = WithMethods<SceneGPURenderPass, (typeof DRAW_METHODS)[number]>;
 
 /** Narrows a render pass to the operations required by non-indexed Scene draws. */
 export function supportsSceneGPUDrawPass(pass: SceneGPURenderPass): pass is SceneGPUDrawPass {
-  return (
-    typeof pass.draw === 'function' && typeof pass.setBindGroup === 'function' && typeof pass.setPipeline === 'function'
-  );
+  return hasMethods(pass, DRAW_METHODS);
 }
 
-export type SceneGPUIndexedDrawPass = WithMethods<
-  SceneGPUDrawPass,
-  'drawIndexed' | 'setIndexBuffer' | 'setVertexBuffer'
->;
+export type SceneGPUIndexedDrawPass = WithMethods<SceneGPURenderPass, (typeof INDEXED_DRAW_METHODS)[number]>;
 
 export function supportsSceneGPUIndexedDrawPass(pass: SceneGPURenderPass): pass is SceneGPUIndexedDrawPass {
-  return (
-    supportsSceneGPUDrawPass(pass) &&
-    typeof pass.drawIndexed === 'function' &&
-    typeof pass.setIndexBuffer === 'function' &&
-    typeof pass.setVertexBuffer === 'function'
-  );
+  return hasMethods(pass, INDEXED_DRAW_METHODS);
 }
 
 export interface SceneGPUTexture extends Partial<Pick<GPUTexture, 'destroy'>> {
@@ -379,7 +360,7 @@ export const scenePlatform: ScenePlatform = {
     const gpu = getNavigatorGPU();
     if (!gpu) return null;
     const adapter = await gpu.requestAdapter();
-    if (!hasMethods(adapter, 'requestDevice')) return null;
+    if (!hasMethods(adapter, ['requestDevice'])) return null;
     return {
       async requestDevice() {
         const device = await adapter.requestDevice();
@@ -448,24 +429,24 @@ export function getSrgbCanvasViewFormat(format: string): 'bgra8unorm-srgb' | 'rg
 
 function getNavigatorGPU() {
   const gpu: unknown = Reflect.get(navigator, 'gpu');
-  return hasMethods(gpu, 'requestAdapter', 'getPreferredCanvasFormat') ? gpu : undefined;
+  return hasMethods(gpu, ['requestAdapter', 'getPreferredCanvasFormat']) ? gpu : undefined;
 }
 
 function isSceneGPUCanvasContext(value: unknown): value is SceneGPUCanvasContext {
-  return hasMethods(value, 'configure', 'unconfigure', 'getCurrentTexture');
+  return hasMethods(value, ['configure', 'unconfigure', 'getCurrentTexture']);
 }
 
 function isSceneGPUDevice(value: unknown): value is SceneGPUDevice {
   return (
-    hasMethods(value, 'createCommandEncoder', 'destroy') &&
+    hasMethods(value, ['createCommandEncoder', 'destroy']) &&
     'lost' in value &&
     value.lost instanceof Promise &&
     'queue' in value &&
-    hasMethods(value.queue, 'submit')
+    hasMethods(value.queue, ['submit'])
   );
 }
 
-function hasMethods<Key extends string>(value: unknown, ...names: Key[]): value is Record<Key, () => unknown> {
+function hasMethods<Key extends string>(value: unknown, names: readonly Key[]): value is Record<Key, () => unknown> {
   return (
     typeof value === 'object' && value !== null && names.every(name => typeof Reflect.get(value, name) === 'function')
   );

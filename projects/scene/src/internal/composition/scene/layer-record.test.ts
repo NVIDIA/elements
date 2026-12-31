@@ -3,11 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  publishSceneFeatureIds,
-  registerSceneFeatureIdSource,
-  resolveSceneFeatureId
-} from '../../interaction/feature-ids.js';
+import { featureId } from '../../interaction/element-feature-id.js';
+import { resolveSceneFeatureId } from '../../interaction/feature-ids.js';
 import { bodyLayers } from '../../layers/body/layer-state.js';
 import { heightfieldLayers } from '../../layers/heightfield/layer-state.js';
 import { registerLabelLayer } from '../../layers/labels/layer-state.js';
@@ -174,27 +171,22 @@ function registerLayer(layer: HTMLElement, kind: SceneLayerKind): void {
   }
   if (kind === 'mesh') {
     markerLayers.register(layer, 'cube');
-    registerElementIdentity(layer);
+    featureId.register(layer);
     meshLayers.register(layer);
     return;
   }
   if (kind === 'body') {
     markerLayers.register(layer, 'cube');
-    registerElementIdentity(layer);
+    featureId.register(layer);
     bodyLayers.register(layer);
     return;
   }
   if (kind === 'polygon') {
     markerLayers.register(layer, 'cube');
-    registerElementIdentity(layer);
+    featureId.register(layer);
     polygonLayers.register(layer, [1, 1, 1, 1]);
     return;
   }
-  registerElementIdentity(layer);
+  featureId.register(layer);
   heightfieldLayers.register(layer, [1, 1, 1, 1]);
-}
-
-function registerElementIdentity(layer: HTMLElement): void {
-  registerSceneFeatureIdSource(layer, 1);
-  publishSceneFeatureIds(layer);
 }

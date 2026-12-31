@@ -16,7 +16,9 @@ import type { LineTopology } from '../src/internal/layers/lines/data.js';
 import { MarkerBuffer } from '../src/internal/layers/markers/buffer.js';
 import { markerLayers } from '../src/internal/layers/markers/layer-state.js';
 import { prepareMeshGeometryCapture } from '../src/internal/layers/mesh/capture.js';
+import { MESH_GEOMETRY_ATTRIBUTES } from '../src/internal/layers/mesh/geometry.js';
 import { meshLayers } from '../src/internal/layers/mesh/layer-state.js';
+import type { MeshRenderData } from '../src/internal/layers/mesh/render-data.js';
 import type { MeshRendererDevice } from '../src/internal/layers/mesh/renderer.js';
 import { registerStreamingLayer, streamingLayers } from '../src/internal/layers/streaming/layer-state.js';
 import { identityMat4 } from '../src/internal/math/mat4.js';
@@ -45,6 +47,12 @@ interface TestGpu {
     setScissorRect: Mock;
   };
   readonly textures: Array<{ destroy: Mock }>;
+}
+
+export function meshUploadRanges(data: MeshRenderData) {
+  return MESH_GEOMETRY_ATTRIBUTES.flatMap(
+    attribute => data.geometryUploads[attribute]?.ranges.map(range => ({ ...range, attribute })) ?? []
+  );
 }
 
 export function createGpu(): TestGpu {

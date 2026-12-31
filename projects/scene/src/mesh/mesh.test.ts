@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixture, elementIsStable, removeFixture } from '@internals/testing';
 import { getMock } from '../../test/mocks.js';
 import { restoreScenePlatform } from '../../test/platform.js';
+import { meshUploadRanges } from '../../test/rendering.js';
 import { createSceneLayerRenderItem, resolveSceneLayer } from '../internal/composition/scene/layer-record.js';
 import { scenePlatform } from '../internal/gpu/platform.js';
 import { resolveSceneFeatureId } from '../internal/interaction/feature-ids.js';
@@ -182,11 +183,11 @@ describe(SceneMesh.metadata.tag, () => {
 
     expect(published.positions?.slice(0, 7)).toEqual(new Float32Array([4, 0, 0, 5, 0, 0, 0]));
     expect(published.colors?.[7]).toBe(0.5);
-    expect(published.geometryUploadRanges).toEqual([
+    expect(meshUploadRanges(published)).toEqual([
       { attribute: 'positions', offset: 0, size: 24 },
       { attribute: 'colors', offset: 16, size: 16 }
     ]);
-    expect(meshLayers.take(mesh).geometryUploadRanges).toEqual([]);
+    expect(meshUploadRanges(meshLayers.take(mesh))).toEqual([]);
   });
 
   it('rejects invalid geometry publications without changing the committed snapshot', () => {
@@ -218,15 +219,15 @@ describe(SceneMesh.metadata.tag, () => {
       { attribute: 'normals', offset: 0, size: 12 }
     ];
     const snapshot = meshLayers.read(mesh);
-    expect(snapshot.geometryUploadRanges).toEqual(expected);
-    expect(meshLayers.read(mesh).geometryUploadRanges).toEqual(expected);
-    expect(meshLayers.take(mesh).geometryUploadRanges).toEqual(expected);
-    expect(meshLayers.take(mesh).geometryUploadRanges).toEqual([]);
+    expect(meshUploadRanges(snapshot)).toEqual(expected);
+    expect(meshUploadRanges(meshLayers.read(mesh))).toEqual(expected);
+    expect(meshUploadRanges(meshLayers.take(mesh))).toEqual(expected);
+    expect(meshUploadRanges(meshLayers.take(mesh))).toEqual([]);
 
     mesh.publishGeometry({ attribute: 'positions', count: 1, start: 2 });
     mesh.geometry = { normals, positions, indices: new Uint32Array([0, 1, 2]) };
-    expect(meshLayers.read(mesh).geometryUploadRanges).toEqual([]);
-    expect(snapshot.geometryUploadRanges).toEqual(expected);
+    expect(meshUploadRanges(meshLayers.read(mesh))).toEqual([]);
+    expect(meshUploadRanges(snapshot)).toEqual(expected);
   });
 
   it('treats published index edits as topology changes', () => {
@@ -282,13 +283,12 @@ describe(SceneMesh.metadata.tag, () => {
       new SceneMesh().publishGeometry({ attribute: 'indices', source: new Float32Array() } as never);
     }).toThrow(TypeError);
     expect(() => meshLayers.read(document.createElement('div'))).toThrow(TypeError);
-    expect(() => meshLayers.read(document.createElement('div')).version).toThrow(TypeError);
+    expect(() => meshLayers.read(document.createElement('div')).topologyVersion).toThrow(TypeError);
   });
 
   it('exposes registration, versions, and render snapshots for a mesh', () => {
     const mesh = new SceneMesh();
     expect(meshLayers.registered(mesh)).toBe(true);
-    expect(meshLayers.read(mesh).version).toBe(0);
     expect(meshLayers.read(mesh).topologyVersion).toBe(0);
     expect(meshLayers.take(mesh)).toMatchObject({
       ready: false,
@@ -529,12 +529,12 @@ describe(SceneMesh.metadata.tag, () => {
     await elementIsStable(connected);
     expect(meshLayers.read(connected).transparent).toBe(true);
     expect(connected.getAttribute('color')).toBe('var(--missing-color)');
-    const colorVersion = meshLayers.read(connected).version;
+    const colorVersion = meshLayers.read(connected).topologyVersion;
     connected.geometry = { positions: triangle };
-    const geometryVersion = meshLayers.read(connected).version;
+    const geometryVersion = meshLayers.read(connected).topologyVersion;
     expect(geometryVersion).toBeGreaterThan(colorVersion);
     await elementIsStable(connected);
-    expect(meshLayers.read(connected).version).toBe(geometryVersion);
+    expect(meshLayers.read(connected).topologyVersion).toBe(geometryVersion);
   });
 
   it('captures owned textures with newest-request-wins cleanup', async () => {

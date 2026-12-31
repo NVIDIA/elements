@@ -8,7 +8,7 @@ import { createFixture, elementIsStable, removeFixture, required } from '@intern
 import { requiredAt } from '../../../../test/values.js';
 import '../../../cubes/define.js';
 import '../../../frame/define.js';
-import { invalidateFrameTransform, setFrameTransform } from '../frame/local-state.js';
+import { setFrameTransform } from '../frame/local-state.js';
 import { setFrameReference } from '../frame/state.js';
 import { SceneContent } from './content.js';
 
@@ -96,7 +96,7 @@ describe('scene render snapshot compilation', () => {
         async setup() {
           ({ fixture, content } = await createContentFixture(workload));
           // An invalid shared ancestor forces every interactive layer to check its chain.
-          invalidateFrameTransform(required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.'));
+          setFrameTransform(required(fixture.querySelector('nve-scene-frame'), 'Expected nve-scene-frame.'), 'invalid');
           if (content.hasInteractiveTargets()) throw new Error('The invalid chain must suppress interaction.');
         },
         teardown() {

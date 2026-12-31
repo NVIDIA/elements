@@ -3,25 +3,19 @@
 
 import { scenePlatform } from '../gpu/platform.js';
 
+export { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../algorithms/chunk-traversal.js';
+
 /** Cancellation and scheduling boundary shared by renderer-owned preparation. */
 export interface PreparationContext {
   readonly isCurrent: () => boolean;
   readonly yield: () => Promise<void>;
 }
 
-/** Work units processed before a preparation task yields to browser work. */
-export const PREPARATION_CHUNK_SIZE = 16_384;
-
 export function createPreparationContext(isCurrent: () => boolean): PreparationContext {
   return { isCurrent, yield: () => scenePlatform.yieldForPreparation() };
 }
 
-/** Runs a bounded traversal to completion without scheduling between its steps. */
-export function runPreparationSync<Result>(steps: Iterator<void, Result, void>): Result {
-  let step = steps.next();
-  while (!step.done) step = steps.next();
-  return step.value;
-}
+const AWAITING_FIRST_CHUNK = { done: false, value: undefined } as const;
 
 /**
  * Runs a bounded traversal after an initial yield and schedules between its steps.
@@ -33,10 +27,10 @@ export async function runPreparation<Result>(
   context: PreparationContext,
   start: 'yield' | 'continue' = 'yield'
 ): Promise<Result | undefined> {
+  let step: IteratorResult<void, Result> = AWAITING_FIRST_CHUNK;
   let complete = false;
   try {
-    if (start === 'yield' && !(await yieldPreparation(context))) return undefined;
-    let step = steps.next();
+    if (start === 'continue') step = steps.next();
     while (!step.done) {
       if (!(await yieldPreparation(context))) return undefined;
       step = steps.next();

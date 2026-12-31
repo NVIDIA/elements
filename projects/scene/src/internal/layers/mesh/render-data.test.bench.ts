@@ -63,7 +63,7 @@ describe('mesh color snapshot classification', () => {
           let checksum = 0;
           for (let index = 0; index < BATCH; index += 1) {
             const data = snapshot();
-            checksum += Number(data.transparent) + data.version;
+            checksum += Number(data.transparent) + data.topologyVersion;
           }
           return checksum;
         }).run(options);

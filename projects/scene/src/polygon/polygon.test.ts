@@ -49,13 +49,12 @@ describe(ScenePolygon.metadata.tag, () => {
       ]
     } as PolygonGeometry;
     polygon.geometry = geometry;
-    const snapshot = polygonLayers.take(polygon).positions?.slice();
-    const version = polygonLayers.take(polygon).version;
+    const snapshot = polygonLayers.take(polygon).positions;
     (geometry.outer[1] as [number, number])[0] = 3;
-    expect(polygonLayers.take(polygon).positions).toEqual(snapshot);
+    expect(polygonLayers.take(polygon).positions).toBe(snapshot);
     polygon.geometry = geometry;
     expect(polygonLayers.take(polygon).positions?.slice(3, 6)).toEqual(new Float32Array([3, 0, 0]));
-    expect(polygonLayers.take(polygon).version).toBeGreaterThan(version);
+    expect(polygonLayers.take(polygon).positions).not.toBe(snapshot);
   });
 
   it('should compile indexed local xy geometry with positive z normals and unlit identity rendering', () => {

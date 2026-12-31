@@ -6,10 +6,8 @@ import { writeMarker } from '../../records/layouts/codecs.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import type { MeshRenderItem } from '../../rendering/render-items.js';
 import { mergeVersionedRangeSnapshots, type VersionedRangeSnapshot } from '../../structures/versioned-range-journal.js';
-import { MESH_GEOMETRY_ATTRIBUTES, type MeshGeometryInput } from './geometry.js';
-import type { ProcessedMeshGeometry } from './processing.js';
+import { meshAttributes, MESH_GEOMETRY_ATTRIBUTES, type MeshGeometryInput } from './geometry.js';
 import type { MeshGeometryAttribute, MeshRenderData } from './render-data.js';
-import type { MeshGeometryUpload } from './resources.js';
 
 export interface MeshGeometrySource extends MeshGeometryInput {
   readonly topologyVersion: number;
@@ -18,12 +16,8 @@ export interface MeshGeometrySource extends MeshGeometryInput {
 
 export function meshSource(item: MeshRenderItem, geometry: MeshGeometryInput = item.data): MeshGeometrySource {
   return {
-    colors: geometry.colors,
-    indices: geometry.indices,
-    normals: geometry.normals,
-    positions: geometry.positions,
+    ...meshAttributes(geometry),
     topologyVersion: item.data.topologyVersion,
-    uvs: geometry.uvs,
     geometryVersions: { ...item.data.geometryVersions }
   };
 }
@@ -54,39 +48,16 @@ function meshPreparationWork(data: MeshRenderData): number {
 
 export function retainGeometryUploadRanges(item: MeshRenderItem, previous?: MeshRenderItem): MeshRenderItem {
   if (!previous || previous.data.topologyVersion !== item.data.topologyVersion) return item;
-  const ranges: MeshRenderData['geometryUploadRanges'][number][] = [];
-  const geometryUploadBaseVersions: Partial<Record<MeshGeometryAttribute, number>> = {};
+  const geometryUploads: Partial<Record<MeshGeometryAttribute, VersionedRangeSnapshot>> = {};
   for (const attribute of MESH_GEOMETRY_ATTRIBUTES) {
     const history = mergeVersionedRangeSnapshots(
-      attributeHistory(previous.data, attribute),
-      attributeHistory(item.data, attribute),
+      previous.data.geometryUploads[attribute],
+      item.data.geometryUploads[attribute],
       item.data.geometryVersions[attribute]
     );
-    if (!history) continue;
-    geometryUploadBaseVersions[attribute] = history.baseVersion;
-    for (const { offset, size } of history.ranges) ranges.push({ offset, size, attribute });
+    if (history) geometryUploads[attribute] = history;
   }
-  return { ...item, data: { ...item.data, geometryUploadRanges: ranges, geometryUploadBaseVersions } };
-}
-
-function attributeHistory(data: MeshRenderData, attribute: MeshGeometryAttribute): VersionedRangeSnapshot | undefined {
-  const baseVersion = data.geometryUploadBaseVersions?.[attribute];
-  if (baseVersion === undefined) return undefined;
-  return {
-    baseVersion,
-    version: data.geometryVersions[attribute],
-    ranges: data.geometryUploadRanges.filter(range => range.attribute === attribute)
-  };
-}
-
-export function meshUpload(processed: ProcessedMeshGeometry): MeshGeometryUpload {
-  return {
-    colors: processed.uploadColors,
-    indices: processed.indices,
-    normals: processed.normals,
-    positions: processed.positions,
-    uvs: processed.uploadUvs
-  };
+  return { ...item, data: { ...item.data, geometryUploads } };
 }
 
 export function createIdentityMarkerBytes(): Uint8Array {

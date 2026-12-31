@@ -10,9 +10,7 @@ import { notifyOwningScene } from '../../composition/scene/notifications.js';
 import { bindCountLimit } from '../../dom/bind-accessor.js';
 import { sceneInteractive, registerInteractiveLayer } from '../../interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../../interaction/target.js';
-import type { LayoutDescriptor } from '../../records/layouts/define-layout.js';
 import type { ScenePublishOptions } from '../../records/packed-record-source.js';
-import type { LineTopology, LineWidthUnit } from '../lines/data.js';
 import type * as layers from './layer-state.js';
 import { streamingLayers, publishStreamingLayer, registerStreamingLayer } from './layer-state.js';
 
@@ -47,19 +45,10 @@ export abstract class StreamingLayerElement<Source extends layers.StreamingLayer
   @sceneLayerFrameReference()
   accessor frame!: string | null;
 
-  protected constructor(
-    kind: layers.StreamingLayerKind | 'triangles',
-    layout: LayoutDescriptor,
-    options: { topology?: LineTopology; widthUnit?: LineWidthUnit } = {}
-  ) {
+  protected constructor(options: Parameters<typeof registerStreamingLayer>[1]) {
     super();
     registerInteractiveLayer(this);
-    registerStreamingLayer(this, {
-      countDivisor: kind === 'triangles' ? 3 : undefined,
-      kind: kind === 'triangles' ? 'triangle' : kind,
-      layout,
-      ...options
-    });
+    registerStreamingLayer(this, options);
   }
 
   /**

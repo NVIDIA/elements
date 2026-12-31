@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from '../structures/dense-array.js';
+import { isSafeCount, readInBounds } from '../structures/dense-array.js';
 
 /** Allow for float32 interpolation error when classifying fragments in the renderer. */
 export const OPAQUE_ALPHA_TOLERANCE = 0.000001;
@@ -75,14 +75,7 @@ export function replaceAlphaSummary(total: AlphaSummary, before: AlphaSummary, a
 
 function assertSpan(span: AlphaSpan): void {
   const { offset, stride, count, values } = span;
-  if (
-    !Number.isSafeInteger(offset) ||
-    offset < 0 ||
-    !Number.isSafeInteger(stride) ||
-    stride < 1 ||
-    !Number.isSafeInteger(count) ||
-    count < 0
-  ) {
+  if (!isSafeCount(offset) || !isSafeCount(stride) || !stride || !isSafeCount(count)) {
     throw new RangeError('Alpha spans require a nonnegative offset and count and a positive stride.');
   }
   const last = offset + (count - 1) * stride;

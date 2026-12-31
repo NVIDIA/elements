@@ -4,6 +4,7 @@
 import { visitChunks } from '../../algorithms/chunk-traversal.js';
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
 import { decodeUnorm8 } from '../../color/rgba8.js';
+import { isFinitePoint2 } from '../../math/geometry-2d.js';
 import { readHeight, writeGridNormal, type UniformScalarGrid } from '../../math/grid-gradient.js';
 import { assertSynchronousCapture, copySnapshot } from '../../rendering/capture.js';
 import {
@@ -84,7 +85,7 @@ export function validateHeightfieldGrid(grid: HeightfieldGrid): void {
 
 /** Checks sample values after metadata validation or a bounded capture. */
 export function validateHeightfieldHeights(heights: Float32Array): void {
-  if (heights.some(height => !Number.isFinite(height))) {
+  if (!heights.every(Number.isFinite)) {
     throw new RangeError('heights must contain only finite values.');
   }
 }
@@ -98,7 +99,8 @@ function validateHeightfieldGridShape(grid: HeightfieldGrid): void {
   validateDimension(grid.columns, 'columns');
   validateAllocationCounts(grid);
   validateHeights(grid);
-  validateOrigin(grid.origin);
+  if (grid.origin !== undefined && !isFinitePoint2(grid.origin))
+    throw new RangeError('origin must contain exactly two finite numbers.');
   validateColors(grid);
 }
 
@@ -154,21 +156,11 @@ function validateDimension(value: number, name: 'rows' | 'columns'): void {
   }
 }
 
-function validateOrigin(origin: unknown): void {
-  if (origin === undefined) return;
-  if (!Array.isArray(origin) || origin.length !== 2 || !Number.isFinite(origin[0]) || !Number.isFinite(origin[1])) {
-    throw new RangeError('origin must contain exactly two finite numbers.');
-  }
-}
-
 function validateAllocationCounts(grid: HeightfieldGrid): void {
   const vertexCount = grid.rows * grid.columns;
   const cellCount = (grid.rows - 1) * (grid.columns - 1);
   const indexCount = cellCount * 6;
-  const byteLength =
-    vertexCount * 6 * Float32Array.BYTES_PER_ELEMENT +
-    indexCount * Uint32Array.BYTES_PER_ELEMENT +
-    (grid.colors === undefined ? 0 : vertexCount * 4 * Float32Array.BYTES_PER_ELEMENT);
+  const byteLength = (vertexCount * (grid.colors === undefined ? 6 : 10) + indexCount) * 4;
   // Positive dimensions and the byte limit also bound every typed array length.
   if (byteLength > MAX_GEOMETRY_BYTES) {
     throw new RangeError('Grid dimensions exceed the heightfield allocation limit.');

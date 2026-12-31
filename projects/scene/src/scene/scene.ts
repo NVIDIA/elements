@@ -26,7 +26,6 @@ import {
 } from '../internal/gpu/shared-device.service.js';
 import { PickController } from '../internal/interaction/picking/pick.controller.js';
 import type { ScenePickHit } from '../internal/interaction/picking/routing.js';
-import { SceneInteractionSource } from '../internal/interaction/source.js';
 import type { SceneBounds } from '../internal/math/bounds.js';
 import { invertPreciseMat4, transformPointMat4 } from '../internal/math/mat4.js';
 import {
@@ -113,6 +112,8 @@ export class Scene extends LitElement {
   declare _internals: ElementInternals;
 
   #canvas?: HTMLCanvasElement;
+  #clickSource?: HTMLElement;
+  #clickPosition?: Readonly<Vec3>;
   readonly #camera: CameraController;
   #connectionToken = 0;
   readonly #content: SceneContent;
@@ -120,7 +121,6 @@ export class Scene extends LitElement {
   #mutationObserver?: MutationObserver;
   #renderRequest: RenderRequest = 'geometry';
   readonly #picking: PickController;
-  readonly #interactionSource: SceneInteractionSource;
   #readyCycle: SceneSubmission = createSceneSubmission();
   readonly #renderer: SceneRenderer;
   readonly #renderWaits = new Set<SceneSubmission>();
@@ -143,15 +143,11 @@ export class Scene extends LitElement {
       error => this.#failWebGPU(error)
     );
     this.#content = new SceneContent(this);
-    this.#interactionSource = new SceneInteractionSource({
-      getContainerRect: () => this.#canvas?.getBoundingClientRect() ?? this.getBoundingClientRect(),
-      project: worldPosition => this.getClientPoint(worldPosition)
-    });
     this.#picking = new PickController({
       host: this,
       driver: this.#renderer.pick.bind(this.#renderer),
       hasInteractiveTargets: () => this.#content.hasInteractiveTargets(),
-      updateClickSource: hit => this.#interactionSource.update(hit)
+      updateClickSource: hit => this.#updateClickSource(hit)
     });
     this.#camera = new CameraController({
       host: this,
@@ -346,8 +342,8 @@ export class Scene extends LitElement {
     super.disconnectedCallback();
     this.#connectionToken += 1;
     this.#stopObservers();
-    this.#camera.unbindCanvas();
-    this.#interactionSource.unbind();
+    this.#camera.bindCanvas(undefined);
+    this.#clickSource = undefined;
     this.#canvas = undefined;
     this.#unsubscribeDevice?.();
     this.#unsubscribeDevice = undefined;
@@ -363,13 +359,8 @@ export class Scene extends LitElement {
     try {
       await this.updateComplete;
       if (!this.#isCurrentConnection(token)) return;
-      let lease: SharedDeviceLease;
-      if (recovering) {
-        lease = cycle.recoveredLease;
-      } else {
-        this.#bindShadowDOM();
-        lease = await (cycle.resumedLease ?? sharedDeviceService.acquire());
-      }
+      if (!recovering) this.#bindShadowDOM();
+      const lease = recovering ? cycle.recoveredLease : await (cycle.resumedLease ?? sharedDeviceService.acquire());
       if (this.#isCurrentConnection(token)) this.#initializeRenderer(lease);
     } catch (error) {
       if (this.#isCurrentConnection(token)) this.#failWebGPU(error);
@@ -378,24 +369,21 @@ export class Scene extends LitElement {
 
   #bindShadowDOM(): void {
     const canvas = this.renderRoot.querySelector('canvas');
-    if (canvas instanceof HTMLCanvasElement) this.#bindCanvas(canvas);
+    if (canvas instanceof HTMLCanvasElement && this.#canvas !== canvas) {
+      this.#camera.bindCanvas(undefined);
+      this.#canvas = canvas;
+      this.#picking.bindCanvas(canvas);
+      this.#camera.bindCanvas(canvas);
+    }
     const source = this.renderRoot.querySelector('[data-interaction-source]');
     if (!(source instanceof HTMLElement)) {
       throw new DOMException('The scene interaction source is unavailable.', 'NotSupportedError');
     }
-    this.#interactionSource.bind(source);
+    this.#clickSource = source;
     this.#refreshContent();
     this.#startObservers();
     this.#sampleBackground();
     this.#scheduleTick();
-  }
-
-  #bindCanvas(canvas: HTMLCanvasElement): void {
-    if (this.#canvas === canvas) return;
-    this.#camera.unbindCanvas();
-    this.#canvas = canvas;
-    this.#picking.bindCanvas(canvas);
-    this.#camera.bindCanvas(canvas);
   }
 
   #initializeRenderer(lease: SharedDeviceLease): void {
@@ -533,13 +521,43 @@ export class Scene extends LitElement {
 
   #completeSubmission(): void {
     this.#completeIdentityRequest();
-    this.#interactionSource.refresh();
+    this.#refreshClickSource();
     this.#completeReadyCycle();
     this.#camera.dispatchPendingChange();
   }
 
   #completeIdentityRequest(): void {
     if (this.#renderRequest === 'identity') this.#renderRequest = 'none';
+  }
+
+  #updateClickSource(hit: ScenePickHit | null): HTMLElement {
+    const source = this.#requireClickSource();
+    this.#clickPosition = hit?.worldPosition;
+    if (hit) this.#positionClickSource(source, hit.clientX, hit.clientY);
+    else {
+      source.hidden = true;
+      source.style.removeProperty('transform');
+    }
+    return source;
+  }
+
+  #refreshClickSource(): void {
+    if (!this.#clickPosition) return;
+    const point = this.getClientPoint(this.#clickPosition);
+    if (point?.visibility === 'visible')
+      this.#positionClickSource(this.#requireClickSource(), point.clientX, point.clientY);
+  }
+
+  #positionClickSource(source: HTMLElement, clientX: number, clientY: number): void {
+    const { left, top } = this.#canvas?.getBoundingClientRect() ?? this.getBoundingClientRect();
+    // Center the one-pixel source on the picked point.
+    source.style.transform = `translate(${clientX - left - 0.5}px, ${clientY - top - 0.5}px)`;
+    source.hidden = false;
+  }
+
+  #requireClickSource(): HTMLElement {
+    if (!this.#clickSource) throw new DOMException('The scene interaction source is unavailable.', 'InvalidStateError');
+    return this.#clickSource;
   }
 
   #completeReadyCycle(): void {

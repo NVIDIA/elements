@@ -7,15 +7,14 @@ import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
 import { CompressedAdjacencyIndex } from '../../structures/compressed-adjacency-index.js';
 import { readInBounds } from '../../structures/dense-array.js';
 import { RangeSet, type RangeInterval } from '../../structures/range-set.js';
-import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
 import { MESH_GEOMETRY_WIDTHS, type MeshGeometryInput } from './geometry.js';
-import type { ProcessedMeshGeometry } from './processing.js';
+import type { ProcessedMeshGeometry, ProcessedMeshCore } from './processing.js';
 import type { MeshGeometryUploadRange, MeshRenderData } from './render-data.js';
+import { coveredMeshUploadRanges } from './render-data.js';
 
 export interface IndexedFlatInput extends MeshGeometryInput {
   readonly geometryVersions?: MeshRenderData['geometryVersions'];
-  readonly geometryUploadRanges?: readonly MeshGeometryUploadRange[];
-  readonly geometryUploadBaseVersions?: Partial<MeshRenderData['geometryVersions']>;
+  readonly geometryUploads?: MeshRenderData['geometryUploads'];
 }
 
 export interface IndexedFlatState {
@@ -24,7 +23,6 @@ export interface IndexedFlatState {
 }
 
 type Attribute = 'positions' | 'uvs' | 'colors';
-type Core = Omit<ProcessedMeshGeometry, 'uploadColors' | 'uploadUvs'>;
 
 interface AttributeUpdate {
   readonly state: IndexedFlatState;
@@ -40,7 +38,7 @@ interface AttributeUpdate {
 export function* indexedFlatGeometry(options: {
   readonly source: IndexedFlatInput;
   readonly previous?: ProcessedMeshGeometry;
-}): Generator<void, Core> {
+}): Generator<void, ProcessedMeshCore> {
   const { source, previous } = options;
   const { indices, positions: sourcePositions } = source;
   if (!indices || !sourcePositions) throw new TypeError('Indexed flat geometry requires positions and indices.');
@@ -90,13 +88,11 @@ function reuseUnchangedAttribute(update: AttributeUpdate): Float32Array | null |
   return previous[attribute];
 }
 
-function sourceRanges(update: AttributeUpdate): readonly MeshGeometryUploadRange[] | undefined {
-  const { source } = update.state;
-  const before = update.previous?.indexedFlat?.source;
-  const base = source.geometryUploadBaseVersions?.[update.attribute];
-  const version = before?.geometryVersions?.[update.attribute];
-  if (!hasVersionedRangeCoverage(base, source.geometryVersions?.[update.attribute], version)) return undefined;
-  return source.geometryUploadRanges?.filter(range => range.attribute === update.attribute);
+function sourceRanges({ state, previous, attribute }: AttributeUpdate): readonly RangeInterval[] | undefined {
+  return coveredMeshUploadRanges(
+    state.source.geometryUploads?.[attribute],
+    previous?.indexedFlat?.source.geometryVersions?.[attribute]
+  );
 }
 
 function* updateAttribute(
@@ -147,7 +143,7 @@ function copyRecord(source: Float32Array, vertex: number, target: Float32Array, 
 
 function* patchAttribute(
   update: AttributeUpdate,
-  ranges: readonly MeshGeometryUploadRange[],
+  ranges: readonly RangeInterval[],
   { before, values }: { readonly before: Float32Array; readonly values: Float32Array }
 ): Generator<void, Float32Array> {
   const result = yield* copyValues(before);
@@ -166,7 +162,7 @@ function* patchRange(
     readonly values: Float32Array;
     work: number;
   },
-  range: MeshGeometryUploadRange
+  range: RangeInterval
 ): Generator<void> {
   const { update, result, uploads, values } = patch;
   const { adjacency } = update.state;

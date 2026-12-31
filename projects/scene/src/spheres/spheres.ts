@@ -23,7 +23,7 @@ export class SceneSpheres extends MarkerLayerElement<SphereSource, SphereInit> {
   };
 
   constructor() {
-    super('sphere', { create: records => new SphereBuffer({ records }), kind: 'sphere' });
+    super({ kind: 'sphere', Buffer: SphereBuffer });
   }
 }
 

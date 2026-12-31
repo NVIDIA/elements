@@ -46,7 +46,7 @@ export function createPerspectiveMatrix(
   near: number,
   far: number
 ): PreciseMat4 {
-  if (!Number.isFinite(verticalFieldOfView) || verticalFieldOfView <= 0 || verticalFieldOfView >= Math.PI)
+  if (!isValidFieldOfView(verticalFieldOfView))
     throw new RangeError('Perspective verticalFieldOfView must be in (0, π).');
   assertAspect(aspect);
   assertClippingDistances(near, far);
@@ -85,9 +85,17 @@ export function createOrthographicMatrix(
 }
 
 export function assertClippingDistances(near: number, far: number): void {
-  if (!Number.isFinite(near) || !Number.isFinite(far) || near <= 0 || near >= far) {
+  if (!isValidClipping(near, far)) {
     throw new RangeError('Camera clipping distances must be finite and satisfy 0 < near < far.');
   }
+}
+
+export function isValidClipping(near: number, far: number): boolean {
+  return Number.isFinite(near) && Number.isFinite(far) && near > 0 && near < far;
+}
+
+export function isValidFieldOfView(angle: number): boolean {
+  return Number.isFinite(angle) && angle > 0 && angle < Math.PI;
 }
 
 function assertAspect(aspect: number): void {

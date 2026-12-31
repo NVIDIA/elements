@@ -13,6 +13,12 @@ import type { PointShape, PointSizeUnit } from '../layers/points/data.js';
 import type { StreamingLayerRenderData as StreamLayerRenderData } from '../layers/streaming/layer-state.js';
 import type { Matrix4 } from '../math/types.js';
 
+export interface FrameViewport {
+  readonly pixelRatio: number;
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+}
+
 export interface RenderItemBase {
   /** Effective frame and layer opacity. Omission preserves the original source alpha. */
   readonly opacity?: number;
@@ -22,13 +28,14 @@ export interface RenderItemBase {
   readonly layer: HTMLElement;
 }
 
-export interface MarkerRenderItem extends RenderItemBase {
-  readonly data: MarkerLayerRenderData;
-  readonly type: 'marker';
+interface RenderItem<Kind extends string, Data> extends RenderItemBase {
+  readonly data: Data;
+  readonly type: Kind;
 }
 
-export interface PointRenderItem extends RenderItemBase {
-  readonly data: StreamLayerRenderData;
+export type MarkerRenderItem = RenderItem<'marker', MarkerLayerRenderData>;
+
+export interface PointRenderItem extends RenderItem<'point', StreamLayerRenderData> {
   /** CSS pixels or world units, as selected by sizeUnit. */
   readonly size: number;
   readonly sizeUnit: PointSizeUnit;
@@ -37,34 +44,24 @@ export interface PointRenderItem extends RenderItemBase {
   readonly minSize?: number;
   readonly maxSize?: number;
   readonly sizes?: Float32Array;
-  readonly type: 'point';
 }
 
-export interface LineRenderItem extends RenderItemBase {
+export interface LineRenderItem extends RenderItem<'line', StreamLayerRenderData> {
   /** Cell count from the origin to each edge of a procedural checkerboard. */
   readonly checkerboard?: number;
-  readonly data: StreamLayerRenderData;
   readonly topology: LineTopology;
-  readonly type: 'line';
   readonly widthUnit: LineWidthUnit;
 }
 
-export interface TriangleRenderItem extends RenderItemBase {
-  readonly data: StreamLayerRenderData;
-  readonly type: 'triangle';
-}
+export type TriangleRenderItem = RenderItem<'triangle', StreamLayerRenderData>;
 
-export interface LabelRenderItem extends RenderItemBase {
-  readonly data: LabelLayerRenderData;
+export interface LabelRenderItem extends RenderItem<'label', LabelLayerRenderData> {
   readonly scaleUnit: LabelScaleUnit;
-  readonly type: 'label';
 }
 
 /** A mesh keeps geometry planar until the lazy mesh renderer uploads it. */
-export interface MeshRenderItem extends RenderItemBase {
-  readonly data: MeshRenderData;
+export interface MeshRenderItem extends RenderItem<'mesh', MeshRenderData> {
   readonly instances: MarkerLayerRenderData | undefined;
-  readonly type: 'mesh';
 }
 
 export type StreamRenderItem = LineRenderItem | PointRenderItem | TriangleRenderItem;
@@ -133,11 +130,6 @@ export function pointPipeline(item: PointRenderItem): 'point' | 'styledPoint' | 
   return item.shape === 'circle' || item.minSize || item.maxSize ? 'styledPoint' : 'point';
 }
 
-export function getStreamSize(item: PointRenderItem | LineRenderItem | TriangleRenderItem): number {
-  if (item.type === 'point') return item.size;
-  return item.type === 'line' ? (item.checkerboard ?? 0) : 0;
-}
-
 export function getPickItemCount(item: SceneRenderItem): number {
   if (item.type === 'mesh') return item.data.identityInstance ? 1 : (item.instances?.count ?? 0);
   if (item.type === 'line') return lineSegmentCount(item.data.count, item.topology);
@@ -159,7 +151,5 @@ export function forEachPickRange(
 }
 
 export function itemRequiresGeometry(item: SceneRenderItem): boolean {
-  if (!item.data.ready) return false;
-  if (item.type === 'mesh') return item.data.identityInstance || (item.instances?.count ?? 0) > 0;
-  return item.data.count > 0;
+  return item.data.ready && (item.type === 'mesh' ? getPickItemCount(item) : item.data.count) > 0;
 }

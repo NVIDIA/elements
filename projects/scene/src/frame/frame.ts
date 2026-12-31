@@ -7,16 +7,13 @@ import { property } from 'lit/decorators/property.js';
 import {
   captureFramePose,
   trackPoseInputs,
-  clearFrameTransform,
   getFramePose,
-  invalidateFrameTransform,
-  notifyFrameStateChange,
   registerFrameState,
   setFrameTransform
 } from '../internal/composition/frame/local-state.js';
 import { sceneOpacity, opacityConverter } from '../internal/composition/frame/opacity.js';
 import { getWorldPoint, getLocalPoint } from '../internal/composition/frame/points.js';
-import { validateFrameName } from '../internal/composition/frame/registry.js';
+import { updateFrameName } from '../internal/composition/frame/registry.js';
 import { getFrameReference, setFrameReference, getFrameWorldMatrix } from '../internal/composition/frame/state.js';
 import { reportError } from '../internal/diagnostics/reporter.service.js';
 import { createSceneHostStyles } from '../internal/dom/host-styles.js';
@@ -139,22 +136,17 @@ export class SceneFrame extends LitElement {
   }
 
   protected override updated(changedProperties: PropertyValues<this>): void {
-    if (changedProperties.has('name')) {
-      validateFrameName(this);
-      notifyFrameStateChange(this);
-    }
+    if (changedProperties.has('name')) updateFrameName(this);
   }
 
   #applyTransform(): void {
-    const unauthored = this.position === null && this.orientation === null;
-    const pose = captureFramePose(this.position, this.orientation);
-    if (unauthored) clearFrameTransform(this);
-    else if (pose) setFrameTransform(this, pose);
-    else invalidateFrameTransform(this);
+    const { position, orientation } = this;
+    const pose = position === null && orientation === null ? undefined : captureFramePose(position, orientation);
+    setFrameTransform(this, pose === undefined ? 'identity' : (pose ?? 'invalid'));
     reportError(
       this,
       'frame-transform',
-      !pose && 'Scene frame position and orientation must contain finite values and a nonzero quaternion.'
+      pose === null && 'Scene frame position and orientation must contain finite values and a nonzero quaternion.'
     );
   }
 }

@@ -15,17 +15,18 @@ import './define.js';
 import { MarkerLayerElement } from '../internal/layers/markers/layer-element.js';
 import { markerLayers } from '../internal/layers/markers/layer-state.js';
 import { SphereBuffer } from '../internal/layers/markers/semantic-buffer.js';
-import { CubeBuffer, SceneCubes } from './cubes.js';
+import { CubeBuffer, SceneCubes, type CubeInit } from './cubes.js';
 
-class ThrowingMarkerLayer extends MarkerLayerElement<CubeBuffer, object> {
+const ThrowingBuffer = new Proxy(CubeBuffer, {
+  construct() {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- Verifies defensive handling of foreign adapters.
+    throw 'non-error failure';
+  }
+});
+
+class ThrowingMarkerLayer extends MarkerLayerElement<CubeBuffer, CubeInit> {
   constructor() {
-    super('cube', {
-      create: () => {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- Verifies defensive handling of foreign adapters.
-        throw 'non-error failure';
-      },
-      kind: 'cube'
-    });
+    super({ kind: 'cube', Buffer: ThrowingBuffer });
   }
 }
 

@@ -9,19 +9,18 @@ import { reportError } from '../../diagnostics/reporter.service.js';
 import type { PreparedGridSampler } from '../../math/grid-sampling.js';
 import { tryCaptureSnapshot } from '../../rendering/capture.js';
 import { Registration } from '../../structures/registration.js';
-import { createConstructedMeshRenderData, type MeshRenderData } from '../mesh/render-data.js';
+import { createConstructedMeshRenderData, type HeightfieldMeshData, type MeshRenderData } from '../mesh/render-data.js';
 import { surfaceColor, type SurfaceColorState, surfaceControls, type SurfaceState } from '../surface.js';
 import { captureHeightfieldGrid, type CapturedHeightfieldGrid } from './compile.js';
-import { mergeRegions, publishSamples, type HeightfieldChange } from './publication.js';
+import { mergeRegions, publishSamples } from './publication.js';
 import { prepareHeightfieldSampler } from './query.js';
 import { hasSameHeightfieldTopology } from './topology.js';
 import type { HeightfieldGrid, HeightfieldRegion } from './types.js';
 
 interface GridSnapshot extends CapturedHeightfieldGrid {
   alphaSummary: AlphaSummary;
-  change?: HeightfieldChange;
+  grid: HeightfieldMeshData & { readonly sampleVersion: number };
   readonly sampler: PreparedGridSampler;
-  sampleVersion: number;
 }
 
 interface HeightfieldState extends SurfaceState, SurfaceColorState {
@@ -43,8 +42,7 @@ export const heightfieldLayers = {
       color,
       grid: null,
       shading: 'lit',
-      topologyVersion: 0,
-      version: 0
+      topologyVersion: 0
     });
   },
 
@@ -69,11 +67,15 @@ export const heightfieldLayers = {
       throw new DOMException('Assign a valid grid and await loadComplete first.', 'InvalidStateError');
     const published = publishSamples(snapshot, producer, selection);
     snapshot.alphaSummary = published.alphaSummary;
-    snapshot.change = {
-      baseVersion: snapshot.change?.baseVersion ?? snapshot.sampleVersion,
-      region: mergeRegions(snapshot.change?.region, published.region)
+    const { grid } = snapshot;
+    snapshot.grid = {
+      ...grid,
+      change: {
+        baseVersion: grid.change?.baseVersion ?? grid.sampleVersion,
+        region: mergeRegions(grid.change?.region, published.region)
+      },
+      sampleVersion: grid.sampleVersion + 1
     };
-    snapshot.sampleVersion += 1;
     publishGridChange(layer, state);
   },
 
@@ -94,7 +96,7 @@ function installGrid(
   if (capture && capture !== 'invalid') {
     const sampler = prepareHeightfieldSampler(capture.grid);
     if (!hasSameHeightfieldTopology(acceptedGrid(state)?.grid, capture.grid)) state.topologyVersion += 1;
-    state.grid = { ...capture, sampleVersion: 0, sampler };
+    state.grid = { ...capture, grid: { ...capture.grid, sampleVersion: 0 }, sampler };
   } else state.grid = capture;
   publishGridChange(layer, state);
 }
@@ -104,7 +106,6 @@ function acceptedGrid(state: HeightfieldState): GridSnapshot | null {
 }
 
 function publishGridChange(layer: HTMLElement, state: HeightfieldState): void {
-  state.version += 1;
   reportError(layer, 'heightfield-grid', state.grid === 'invalid' && 'Heightfield grid is invalid.');
   notifyOwningScene(layer);
 }
@@ -117,27 +118,17 @@ function createHeightfieldRenderData(layer: HTMLElement, mode: 'read' | 'take'):
     color: state.color,
     shading: state.shading,
     geometryError: state.grid === 'invalid' || state.childError,
-    heightfield: snapshot
-      ? {
-          ...snapshot.grid,
-          sampleVersion: snapshot.sampleVersion,
-          change: snapshot.change
-        }
-      : undefined,
+    heightfield: snapshot?.grid,
     identityInstance: true,
-    topologyVersion: state.topologyVersion,
-    version: state.version
+    topologyVersion: state.topologyVersion
   });
-  if (snapshot && mode === 'take') snapshot.change = undefined;
+  if (mode === 'take' && snapshot?.grid.change) snapshot.grid = { ...snapshot.grid, change: undefined };
   return data;
 }
 
 function validateChildren(layer: HTMLElement, state: HeightfieldState): void {
   const childError = layer.children.length > 0;
-  if (state.childError !== childError) {
-    state.version += 1;
-    notifyOwningScene(layer);
-  }
+  if (state.childError !== childError) notifyOwningScene(layer);
   state.childError = childError;
   reportError(layer, 'layer-child', childError && 'Heightfield layers do not allow element children.');
 }

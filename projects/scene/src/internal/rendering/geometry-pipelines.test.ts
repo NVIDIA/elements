@@ -13,14 +13,15 @@ describe(createGeometryPipeline.name, () => {
     const createPipeline = vi.spyOn(device, 'createRenderPipeline');
     const module = device.createShaderModule({ code: '' });
     const settings = {
-      module,
+      shader: module,
       buffers: MARKER_VERTEX_LAYOUTS,
       depthCompare: 'less-equal',
       depthBias: 3000,
       primitive: CULLED_TRIANGLES
     } as const;
 
-    createColorPipelines(device, settings, {
+    createColorPipelines(device, {
+      ...settings,
       format: 'bgra8unorm-srgb',
       opaqueEntry: 'fragmentUnlit',
       transparentEntry: 'fragmentUnlitOit'

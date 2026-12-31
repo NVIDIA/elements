@@ -3,88 +3,60 @@
 
 import {
   createDistanceTransformWorkspace,
-  type DistanceTransformWorkspace,
   squaredEuclideanDistanceTransform
 } from '../../../math/distance-transform.js';
 
 const DISTANCE_INFINITY = 1e20;
 
-interface GlyphSDFRasterizerOptions {
-  readonly buffer: number;
-  readonly cutoff: number;
-  readonly fontFamily: string;
-  readonly fontSize: number;
-  readonly radius: number;
-}
+const FONT_SIZE = 48;
+export const FONT_BUFFER = Math.ceil(FONT_SIZE / 16);
 
-interface RasterizedGlyphSDF {
-  readonly advance: number;
-  readonly data: Uint8ClampedArray;
-  readonly height: number;
-  readonly top: number;
-  readonly width: number;
-}
-
-interface SignedDistanceFieldWorkspace {
-  readonly inner: Float64Array;
-  readonly outer: Float64Array;
-  readonly transform: DistanceTransformWorkspace;
-}
-
-/** Rasterizes browser font glyphs into signed-distance fields for GPU sampling. */
-export class GlyphSDFRasterizer {
-  readonly #options: GlyphSDFRasterizerOptions;
-  readonly #context: CanvasRenderingContext2D;
-  readonly #size: number;
-  readonly #workspace: SignedDistanceFieldWorkspace;
-
-  constructor(options: GlyphSDFRasterizerOptions) {
-    this.#options = { ...options };
-    this.#size = Math.ceil(options.fontSize + options.buffer * 4);
-    this.#context = createRasterContext(this.#size);
-    this.#context.font = `${options.fontSize}px ${options.fontFamily}`;
-    this.#context.textAlign = 'left';
-    this.#context.textBaseline = 'alphabetic';
-    this.#context.fillStyle = 'black';
-    const maximumFieldSize = this.#size + options.buffer;
-    this.#workspace = createWorkspace(maximumFieldSize);
-  }
-
-  rasterize(character: string): RasterizedGlyphSDF {
-    const { buffer } = this.#options;
-    const metrics = this.#context.measureText(character);
+/** Reuses the atlas font, canvas and distance grids across glyphs. */
+export function createGlyphRasterizer({ buffer = FONT_BUFFER, radius = Math.ceil(FONT_SIZE / 4), cutoff = 0.25 } = {}) {
+  const size = FONT_SIZE + buffer * 4;
+  const context = createRasterContext(size);
+  const maximumFieldSize = size + buffer;
+  const inner = new Float64Array(maximumFieldSize ** 2);
+  const outer = new Float64Array(maximumFieldSize ** 2);
+  const workspace = createDistanceTransformWorkspace(maximumFieldSize);
+  return function rasterize(character: string) {
+    const metrics = context.measureText(character);
     const top = Math.ceil(metrics.actualBoundingBoxAscent);
     const glyphWidth = Math.max(
       0,
-      Math.min(this.#size - buffer, Math.ceil(metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft))
+      Math.min(size - buffer, Math.ceil(metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft))
     );
-    const glyphHeight = Math.max(0, Math.min(this.#size - buffer, top + Math.ceil(metrics.actualBoundingBoxDescent)));
+    const glyphHeight = Math.max(0, Math.min(size - buffer, top + Math.ceil(metrics.actualBoundingBoxDescent)));
     const width = glyphWidth + buffer * 2;
     const height = glyphHeight + buffer * 2;
     const data = new Uint8ClampedArray(width * height);
-
-    if (glyphWidth > 0 && glyphHeight > 0) {
-      this.#rasterizeAlpha(character, data, { glyphHeight, glyphWidth, top, width });
-      encodeSignedDistanceField({ data, width, height }, this.#options, this.#workspace);
+    if (glyphWidth && glyphHeight) {
+      context.clearRect(0, 0, size, size);
+      context.fillText(character, buffer, buffer + top);
+      const pixels = context.getImageData(buffer, buffer, glyphWidth, glyphHeight).data;
+      encode(data, width, pixels);
     }
-
     return { advance: metrics.width, data, height, top, width };
-  }
+  };
 
-  #rasterizeAlpha(
-    character: string,
-    data: Uint8ClampedArray,
-    metrics: { readonly glyphHeight: number; readonly glyphWidth: number; readonly top: number; readonly width: number }
-  ): void {
-    const { buffer } = this.#options;
-    const { glyphHeight, glyphWidth, top, width } = metrics;
-    this.#context.clearRect(0, 0, this.#size, this.#size);
-    this.#context.fillText(character, buffer, buffer + top);
-    const pixels = this.#context.getImageData(buffer, buffer, glyphWidth, glyphHeight).data;
-    for (let y = 0; y < glyphHeight; y += 1) {
-      for (let x = 0; x < glyphWidth; x += 1) {
-        data[(y + buffer) * width + x + buffer] = Number(pixels[(y * glyphWidth + x) * 4 + 3]);
+  function encode(data: Uint8ClampedArray, width: number, pixels: Uint8ClampedArray): void {
+    const height = data.length / width;
+    outer.fill(DISTANCE_INFINITY, 0, data.length);
+    inner.fill(0, 0, data.length);
+
+    let alpha = 3;
+    for (let y = buffer; y < height - buffer; y++) {
+      for (let index = y * width + buffer; index < (y + 1) * width - buffer; index++, alpha += 4) {
+        const coverage = Number(pixels[alpha]) / 255;
+        const edge = 0.5 - coverage;
+        if (coverage > 0) outer[index] = edge > 0 ? edge * edge : 0;
+        inner[index] = coverage === 1 ? DISTANCE_INFINITY : edge < 0 ? edge * edge : 0;
       }
+    }
+    for (const distances of [outer, inner]) squaredEuclideanDistanceTransform({ distances, height, width, workspace });
+    for (let index = 0; index < data.length; index++) {
+      const signed = Math.sqrt(Number(outer[index])) - Math.sqrt(Number(inner[index]));
+      data[index] = Math.round(255 - 255 * (signed / radius + cutoff));
     }
   }
 }
@@ -99,51 +71,9 @@ function createRasterContext(size: number): CanvasRenderingContext2D {
   canvas.height = size;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('Canvas 2D is required to build the label font atlas.');
+  context.font = `${FONT_SIZE}px monospace`;
+  context.textAlign = 'left';
+  context.textBaseline = 'alphabetic';
+  context.fillStyle = 'black';
   return context;
-}
-
-function createWorkspace(maximumFieldSize: number): SignedDistanceFieldWorkspace {
-  const area = maximumFieldSize * maximumFieldSize;
-  return {
-    inner: new Float64Array(area),
-    outer: new Float64Array(area),
-    transform: createDistanceTransformWorkspace(maximumFieldSize)
-  };
-}
-
-function encodeSignedDistanceField(
-  { data: alpha, width, height }: Pick<RasterizedGlyphSDF, 'data' | 'width' | 'height'>,
-  { cutoff, radius }: GlyphSDFRasterizerOptions,
-  workspace: SignedDistanceFieldWorkspace
-): void {
-  const length = width * height;
-  initializeDistanceGrids(alpha, length, workspace);
-  for (const distances of [workspace.outer, workspace.inner]) {
-    squaredEuclideanDistanceTransform({ distances, height, width, workspace: workspace.transform });
-  }
-  for (let index = 0; index < length; index += 1) {
-    const signedDistance = Math.sqrt(Number(workspace.outer[index])) - Math.sqrt(Number(workspace.inner[index]));
-    alpha[index] = Math.round(255 - 255 * (signedDistance / radius + cutoff));
-  }
-}
-
-function initializeDistanceGrids(
-  alpha: Uint8ClampedArray,
-  length: number,
-  workspace: SignedDistanceFieldWorkspace
-): void {
-  workspace.outer.fill(DISTANCE_INFINITY, 0, length);
-  workspace.inner.fill(0, 0, length);
-  for (let index = 0; index < length; index += 1) {
-    const coverage = Number(alpha[index]) / 255;
-    if (coverage === 0) continue;
-    if (coverage === 1) {
-      workspace.outer[index] = 0;
-      workspace.inner[index] = DISTANCE_INFINITY;
-      continue;
-    }
-    const edgeDistance = 0.5 - coverage;
-    workspace.outer[index] = edgeDistance > 0 ? edgeDistance * edgeDistance : 0;
-    workspace.inner[index] = edgeDistance < 0 ? edgeDistance * edgeDistance : 0;
-  }
 }

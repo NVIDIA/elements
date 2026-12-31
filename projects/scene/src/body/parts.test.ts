@@ -166,7 +166,7 @@ describe(`${SceneBody.metadata.tag} mesh parts`, () => {
     const after = bodyLayers.take(body);
     expect(after.shading).toBe('unlit');
     expect(after.positions).toBe(before.positions);
-    expect(after.version).toBe(before.version);
+    expect(after.topologyVersion).toBe(before.topologyVersion);
   });
 
   it('warns when properties do not apply to where the mesh is', async () => {

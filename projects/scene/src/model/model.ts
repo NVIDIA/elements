@@ -6,10 +6,9 @@ import { property } from 'lit/decorators/property.js';
 
 import type { SceneBody } from '../body/body.js';
 import { SceneFrame } from '../frame/frame.js';
-import { setFrameConstraint } from '../internal/composition/frame/local-state.js';
+import { reportFrameConstraint } from '../internal/composition/frame/local-state.js';
 import { addScopedName } from '../internal/composition/frame/registry.js';
 import { normalizeTint, setModelTint } from '../internal/composition/model/tint.js';
-import { reportError } from '../internal/diagnostics/reporter.service.js';
 import { bodyLayers } from '../internal/layers/body/layer-state.js';
 import type { SceneJoint } from '../joint/joint.js';
 
@@ -169,7 +168,6 @@ export class SceneModel extends SceneFrame {
   }
 
   #jointDiagnostic(active: boolean): void {
-    setFrameConstraint(this, 'model-joint', !active);
-    reportError(this, 'model-joint', active && 'The joint name must identify one joint in this model scope.');
+    reportFrameConstraint(this, 'model-joint', active && 'The joint name must identify one joint in this model scope.');
   }
 }

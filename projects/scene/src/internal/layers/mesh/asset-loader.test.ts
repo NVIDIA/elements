@@ -22,7 +22,7 @@ describe(MeshAssetLoader.name, () => {
   let fixture: HTMLElement | undefined;
   let current: MeshAssetLoader | undefined;
   afterEach(() => {
-    current?.disconnect();
+    current?.cancel();
     current = undefined;
     if (fixture) removeFixture(fixture);
     fixture = undefined;
@@ -52,7 +52,7 @@ describe(MeshAssetLoader.name, () => {
     expect(apply.mock.calls.at(-1)?.[0]?.positions[0]).toBe(1);
     const complete = loader.loadComplete;
     loader.src = loader.src;
-    loader.disconnect();
+    loader.cancel();
     loader.connect();
     expect(loader.loadComplete).toBe(complete);
     expect(fetchFile).toHaveBeenCalledOnce();
@@ -99,7 +99,7 @@ describe(MeshAssetLoader.name, () => {
     container.append(host);
     loader.src = '/arm.testmeshasset';
     const first = loader.loadComplete;
-    loader.disconnect();
+    loader.cancel();
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
     loader.connect();
     requests[1]?.(new Response(new Uint8Array([0])));

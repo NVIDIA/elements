@@ -1,10 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { visitChunks } from '../algorithms/chunk-traversal.js';
+import { PREPARATION_CHUNK_SIZE, runPreparationSync, visitChunks } from '../algorithms/chunk-traversal.js';
 import type { PreparedRGBAModulation } from '../color/modulation.js';
-import { PREPARATION_CHUNK_SIZE, runPreparationSync } from '../rendering/preparation.js';
-import { readInBounds } from '../structures/dense-array.js';
+import { isSafeCount, readInBounds } from '../structures/dense-array.js';
 import { PreparedAffineGeometryTransform } from './affine-transform.js';
 import type { Matrix4 } from './types.js';
 
@@ -87,12 +86,11 @@ export class MeshAssembly {
     options: { readonly onPositionOverflow?: () => never } = {},
     requestedChunkSize = PREPARATION_CHUNK_SIZE
   ): Generator<void, AssembledMesh> {
-    const target = this.#allocate(),
-      chunkSize = Math.min(requestedChunkSize, Number.MAX_SAFE_INTEGER),
-      indexChunkSize = Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(chunkSize / 3) * 3),
-      schedule = { chunkSize, indexChunkSize, work: 0 };
+    const target = this.#allocate();
+    const { chunkSize, indexChunkSize } = assemblyChunks(requestedChunkSize);
     let vertexOffset = 0,
-      indexOffset = 0;
+      indexOffset = 0,
+      pending = 0;
     for (const part of this.#parts) {
       const write = {
         part,
@@ -103,10 +101,16 @@ export class MeshAssembly {
         onPositionOverflow: options.onPositionOverflow
       };
       const indexCount = part.indices?.length ?? part.vertexCount;
-      if (chunkSize === Number.MAX_SAFE_INTEGER) {
-        if (part.vertexCount > 0) writePartVertices(write, 0, part.vertexCount);
-        if (indexCount > 0) writeIndices(write, 0, indexCount);
-      } else yield* writePartChunks(write, indexCount, schedule);
+      if (part.vertexCount < chunkSize) writePartVertices(write, 0, part.vertexCount);
+      else yield* visitChunks(part.vertexCount, chunkSize, (start, end) => writePartVertices(write, start, end));
+      if (indexCount < indexChunkSize) writeIndices(write, 0, indexCount);
+      else yield* visitChunks(indexCount, indexChunkSize, (start, end) => writeIndices(write, start, end));
+      // Accumulate partial chunks across small parts so they also yield bounded work.
+      pending += (part.vertexCount % chunkSize) + (indexCount % indexChunkSize);
+      if (pending >= chunkSize) {
+        pending = 0;
+        yield;
+      }
       vertexOffset += part.vertexCount;
       indexOffset += indexCount;
     }
@@ -130,33 +134,13 @@ export class MeshAssembly {
   }
 }
 
-function* writePartChunks(
-  write: MeshAssemblyWrite,
-  indexCount: number,
-  schedule: { chunkSize: number; indexChunkSize: number; work: number }
-): Generator<void> {
-  const { chunkSize, indexChunkSize } = schedule;
-  const { vertexCount } = write.part;
-  yield* visitChunks(vertexCount, chunkSize, (start, end) => writePartVertices(write, start, end));
-  yield* visitChunks(indexCount, indexChunkSize, (start, end) => writeIndices(write, start, end));
-  schedule.work += (vertexCount % chunkSize) + (indexCount % indexChunkSize);
-  if (schedule.work >= chunkSize) {
-    schedule.work = 0;
-    yield;
-  }
-}
-
-function writePartVertices(write: MeshAssemblyWrite, start: number, end: number): void {
-  const { part, target, vertexOffset } = write;
-  writeVectors(write, start, end);
-  writeColors(write, start, end);
-  if (target.uvs && part.uvs) {
-    copyAttribute(target.uvs, part.uvs, { start, end, width: 2, offset: vertexOffset * 2 });
-  }
+function assemblyChunks(requested: number) {
+  const chunkSize = Math.min(requested, Number.MAX_SAFE_INTEGER);
+  return { chunkSize, indexChunkSize: Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(chunkSize / 3) * 3) };
 }
 
 function validatePart(part: MeshAssemblyPart): void {
-  if (!Number.isSafeInteger(part.vertexCount) || part.vertexCount < 0) {
+  if (!isSafeCount(part.vertexCount)) {
     throw new RangeError('Mesh assembly vertex counts must be nonnegative safe integers.');
   }
   if ((part.indices?.length ?? part.vertexCount) % 3 !== 0) {
@@ -169,12 +153,7 @@ function validatePart(part: MeshAssemblyPart): void {
 }
 
 function validateSpan(span: MeshAttributeSpan, width: number, count: number): void {
-  if (
-    !Number.isSafeInteger(span.offset) ||
-    span.offset < 0 ||
-    !Number.isSafeInteger(span.stride) ||
-    (span.stride !== 0 && span.stride < width)
-  ) {
+  if (!isSafeCount(span.offset) || !Number.isSafeInteger(span.stride) || (span.stride !== 0 && span.stride < width)) {
     throw new RangeError('Mesh attribute spans require a nonnegative offset and a zero or complete-record stride.');
   }
   const end = count === 0 ? span.offset : span.offset + (count - 1) * span.stride + width;
@@ -183,54 +162,30 @@ function validateSpan(span: MeshAttributeSpan, width: number, count: number): vo
   }
 }
 
-function writeVectors(write: MeshAssemblyWrite, start: number, end: number): void {
+function writePartVertices(write: MeshAssemblyWrite, start: number, end: number): void {
   const { part, target, transform, vertexOffset, onPositionOverflow } = write;
-  const { positions, normals } = part;
+  const { positions, normals, colors, uvs, modulation } = part;
   for (let vertex = start; vertex < end; vertex += 1) {
-    const offset = (vertexOffset + vertex) * 3;
+    const destination = vertexOffset + vertex;
+    const offset = destination * 3;
     transform.writePosition(positions.values, positions.offset + vertex * positions.stride, target.positions, offset);
-    if (
-      onPositionOverflow &&
-      (!Number.isFinite(target.positions[offset]) ||
-        !Number.isFinite(target.positions[offset + 1]) ||
-        !Number.isFinite(target.positions[offset + 2]))
-    ) {
-      onPositionOverflow();
-    }
+    if (onPositionOverflow && !finitePosition(target.positions, offset)) onPositionOverflow();
     transform.writeNormal(normals.values, normals.offset + vertex * normals.stride, target.normals, offset);
-  }
-}
-
-function writeColors({ part, target, vertexOffset }: MeshAssemblyWrite, start: number, end: number): void {
-  const { colors, modulation } = part;
-  if (!modulation) {
-    copyAttribute(target.colors, colors, { start, end, width: 4, offset: vertexOffset * 4 });
-    return;
-  }
-  for (let vertex = start; vertex < end; vertex += 1) {
-    modulation.writeColor(
-      colors.values,
-      colors.offset + vertex * colors.stride,
-      target.colors,
-      (vertexOffset + vertex) * 4
-    );
-  }
-}
-
-function copyAttribute(
-  target: Float32Array,
-  source: MeshAttributeSpan,
-  options: { readonly start: number; readonly end: number; readonly width: number; readonly offset: number }
-): void {
-  const { start, end, width, offset } = options;
-  for (let vertex = start; vertex < end; vertex += 1) {
-    for (let component = 0; component < width; component += 1) {
-      target[offset + vertex * width + component] = readInBounds(
-        source.values,
-        source.offset + vertex * source.stride + component
-      );
+    const from = colors.offset + vertex * colors.stride;
+    if (modulation) modulation.writeColor(colors.values, from, target.colors, destination * 4);
+    else
+      for (let channel = 0; channel < 4; channel++)
+        target.colors[destination * 4 + channel] = readInBounds(colors.values, from + channel);
+    if (target.uvs && uvs) {
+      const uv = uvs.offset + vertex * uvs.stride;
+      target.uvs[destination * 2] = readInBounds(uvs.values, uv);
+      target.uvs[destination * 2 + 1] = readInBounds(uvs.values, uv + 1);
     }
   }
+}
+
+function finitePosition(values: Float32Array, offset: number): boolean {
+  return Number.isFinite(values[offset]) && Number.isFinite(values[offset + 1]) && Number.isFinite(values[offset + 2]);
 }
 
 function writeIndices(

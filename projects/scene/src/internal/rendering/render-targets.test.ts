@@ -7,15 +7,15 @@ import { required } from '@internals/testing';
 import { getMock } from '../../../test/mocks.js';
 import type {
   SceneGPUBindGroup,
+  SceneGPUCommandEncoder,
   SceneGPUDevice,
   SceneGPUDeviceLostInfo,
-  SceneGPUQuerySet,
   SceneGPURenderPass,
   SceneGPURenderPipeline,
   SceneGPUTexture,
   SceneGPUTextureView
 } from '../gpu/platform.js';
-import { RenderTargets, type OitResources } from './render-targets.js';
+import { RenderTargets, type ColorFrame, type OitResources } from './render-targets.js';
 
 describe(RenderTargets.name, () => {
   it('returns no resources before initialization and ignores unsupported draw passes', () => {
@@ -23,7 +23,8 @@ describe(RenderTargets.name, () => {
 
     expect(targets.getDepthView()).toBeNull();
     expect(targets.getOitResources()).toBeUndefined();
-    expect(() => targets.drawComposite({ end: () => undefined }, createOitResources())).not.toThrow();
+    const frame = createColorFrame(null);
+    expect(() => targets.encodeTransparency(frame, { drawItems: vi.fn() }, createOitResources())).not.toThrow();
   });
 
   it('creates, reuses, invalidates, and draws with initialized resources', () => {
@@ -65,7 +66,10 @@ describe(RenderTargets.name, () => {
       setBindGroup: vi.fn(),
       setPipeline: vi.fn()
     };
-    targets.drawComposite(pass, required(oit, 'Expected oit.'));
+    const frame = createColorFrame(depthView, pass);
+    const geometry = { drawItems: vi.fn() };
+    targets.encodeTransparency(frame, geometry, required(oit, 'Expected oit.'));
+    expect(geometry.drawItems).toHaveBeenCalledExactlyOnceWith(pass, frame.items, true);
     expect(getMock(pass, 'setPipeline')).toHaveBeenCalledWith(pipeline);
     expect(getMock(pass, 'setBindGroup')).toHaveBeenCalledWith(0, bindGroup);
     expect(getMock(pass, 'draw')).toHaveBeenCalledWith(3);
@@ -81,29 +85,57 @@ describe(RenderTargets.name, () => {
     expect(targets.getOitResources()).toBeUndefined();
   });
 
-  it('includes optional depth and query attachments only when supplied', () => {
-    const targets = new RenderTargets();
-    const colorView: SceneGPUTextureView = {};
-    const depthView: SceneGPUTextureView = {};
-    const occlusionQuerySet: SceneGPUQuerySet = {};
+  it('clears accumulation and revealage before compositing color with no depth view', () => {
+    const frame = createColorFrame(null);
     const oit = createOitResources();
+    new RenderTargets().encodeTransparency(frame, { drawItems: vi.fn() }, oit);
 
-    expect(targets.createOitPassDescriptor(oit, null)).not.toHaveProperty('depthStencilAttachment');
-    expect(targets.createOitPassDescriptor(oit, depthView)).toMatchObject({
-      depthStencilAttachment: { view: depthView }
-    });
+    const passes = getMock(frame.encoder, 'beginRenderPass').mock.calls.map(([descriptor]) => descriptor);
+    expect(passes).toHaveLength(2);
+    expect(passes[0]?.colorAttachments).toEqual([
+      { view: oit.attachments[0]?.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+      { view: oit.attachments[1]?.view, loadOp: 'clear', storeOp: 'store', clearValue: { r: 1, g: 0, b: 0, a: 0 } }
+    ]);
+    expect(passes[1]?.colorAttachments).toEqual([{ view: frame.colorView, loadOp: 'load', storeOp: 'store' }]);
+    for (const pass of passes) expect(pass).not.toHaveProperty('depthStencilAttachment');
+  });
 
-    expect(targets.createCompositePassDescriptor({ colorView, depthView: null })).not.toHaveProperty(
-      'depthStencilAttachment'
-    );
-    expect(targets.createCompositePassDescriptor({ colorView, depthView, occlusionQuerySet })).toMatchObject({
-      depthStencilAttachment: { view: depthView },
-      occlusionQuerySet
-    });
+  it('loads and retains the depth view in both transparency passes when available', () => {
+    const depthView = {};
+    const frame = createColorFrame(depthView);
+    new RenderTargets().encodeTransparency(frame, { drawItems: vi.fn() }, createOitResources());
+
+    const descriptors = getMock(frame.encoder, 'beginRenderPass').mock.calls.map(([descriptor]) => descriptor);
+    expect(descriptors).toHaveLength(2);
+    for (const descriptor of descriptors)
+      expect(descriptor.depthStencilAttachment).toEqual({
+        view: depthView,
+        depthLoadOp: 'load',
+        depthStoreOp: 'store'
+      });
   });
 });
 
+function createColorFrame(
+  depthView: SceneGPUTextureView | null,
+  pass: SceneGPURenderPass = { end: () => undefined }
+): ColorFrame {
+  return {
+    colorView: {},
+    depthView,
+    encoder: { beginRenderPass: vi.fn<SceneGPUCommandEncoder['beginRenderPass']>(() => pass), finish: () => ({}) },
+    items: []
+  };
+}
+
 function createOitResources(): OitResources {
   const texture: SceneGPUTexture = { createView: () => ({}) };
-  return { accumulation: texture, accumulationView: {}, bindGroup: {}, revealage: texture, revealageView: {} };
+  return {
+    textures: [texture, texture],
+    bindGroup: {},
+    attachments: [
+      { view: {}, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+      { view: {}, loadOp: 'clear', storeOp: 'store', clearValue: { r: 1, g: 0, b: 0, a: 0 } }
+    ]
+  };
 }

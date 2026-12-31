@@ -3,7 +3,7 @@
 
 import { EMPTY_ALPHA_SUMMARY, mergeAlphaSummaries, summarizeRGBAAlpha, type AlphaSummary } from '../../color/alpha.js';
 import { assertSynchronousCapture, copySnapshot, tryCaptureSnapshot } from '../../rendering/capture.js';
-import { runPreparation, type PreparationContext } from '../../rendering/preparation.js';
+import { runPreparation, runPreparationSync, type PreparationContext } from '../../rendering/preparation.js';
 import { MAX_GEOMETRY_BYTES } from '../body/limits.js';
 import {
   EMPTY_MESH_GEOMETRY,
@@ -33,15 +33,7 @@ export function captureMeshGeometryReplacement(input: unknown): {
 function copyMeshGeometry(input: unknown): MeshGeometryInput {
   const geometry = readMeshGeometry(input);
   assertSynchronousCapture(meshGeometryScalarCount(geometry), 'geometry');
-  const captured = { ...geometry };
-  for (const field of MESH_GEOMETRY_ATTRIBUTES) {
-    const values = geometry[field];
-    if (values !== null) {
-      const ArrayType = meshGeometryArrayType(field);
-      Reflect.set(captured, field, new ArrayType(values));
-    }
-  }
-  return captured;
+  return runPreparationSync(captureGeometry(geometry)).geometry;
 }
 
 function readMeshGeometry(input: unknown): MeshGeometryInput {
@@ -67,7 +59,7 @@ function validateAllocation(geometry: MeshGeometryInput): void {
   }
 }
 
-export function meshGeometryScalarCount(geometry: MeshGeometryInput): number {
+function meshGeometryScalarCount(geometry: MeshGeometryInput): number {
   let count = 0;
   for (const field of MESH_GEOMETRY_ATTRIBUTES) count += geometry[field]?.length ?? 0;
   return count;
@@ -79,25 +71,27 @@ export function prepareMeshGeometryCapture(
 ): Promise<CapturedMeshGeometry | undefined> {
   const geometry = readMeshGeometry(input);
   validateAllocation(geometry);
-  validateMeshGeometryShape(geometry);
-  return runPreparation(captureGeometry(geometry), context);
+  return runPreparation(captureGeometry(geometry, validateMeshGeometryShape(geometry)), context);
 }
 
-function* captureGeometry(input: MeshGeometryInput): Generator<void, CapturedMeshGeometry> {
-  const vertexCount = (input.positions?.length ?? 0) / 3;
+function* captureGeometry(geometry: MeshGeometryInput, vertexCount?: number): Generator<void, CapturedMeshGeometry> {
   let alphaSummary = EMPTY_ALPHA_SUMMARY;
-  const captured = { ...input };
   for (const field of MESH_GEOMETRY_ATTRIBUTES) {
-    const source = input[field];
+    const source = geometry[field];
     if (!source) continue;
     const ArrayType = meshGeometryArrayType(field);
+    // Synchronous replacements keep the complete typed capture even if validation fails afterward.
+    if (vertexCount === undefined) {
+      Reflect.set(geometry, field, new ArrayType(source));
+      continue;
+    }
     const snapshot = yield* copySnapshot(source, new ArrayType(source.length), values => {
       validateMeshGeometryRange(field, values, vertexCount);
       if (field === 'colors' && values instanceof Float32Array)
         alphaSummary = mergeAlphaSummaries(alphaSummary, summarizeRGBAAlpha(values));
     });
-    Reflect.set(captured, field, snapshot);
+    Reflect.set(geometry, field, snapshot);
     if (field !== 'indices') yield;
   }
-  return { geometry: captured, alphaSummary };
+  return { geometry, alphaSummary };
 }

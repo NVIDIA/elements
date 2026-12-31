@@ -6,6 +6,7 @@ import { getMock } from '../../../../test/mocks.js';
 import { configureSceneTesting, resetSceneTesting } from '../../../../test/platform.js';
 import { createGpu, createLabelItem } from '../../../../test/rendering.js';
 import { requiredAt } from '../../../../test/values.js';
+import { supportsSceneTextureUpload } from '../../gpu/platform.js';
 import { identityMat4 } from '../../math/mat4.js';
 import { LABEL } from '../../records/layouts/built-ins.js';
 import type { LabelRenderItem } from '../../rendering/render-items.js';
@@ -14,7 +15,7 @@ import { getLabelFontAtlas } from './font/atlas.js';
 import { createLabelGlyphRun, LABEL_GLYPH_STRIDE } from './glyph-run.js';
 import { publishLabelLayer, labelLayers } from './layer-state.js';
 import { MAX_LABEL_TEXT_UNITS } from './limits.js';
-import { LabelRenderer, supportsLabelRenderer } from './renderer.js';
+import { LabelRenderer } from './renderer.js';
 
 const frame = { pixelRatio: 1, viewportHeight: 100, viewportWidth: 200 };
 
@@ -356,8 +357,8 @@ describe('LabelRenderer', () => {
     renderer.draw(gpu.pass, item, 1);
     expect(gpu.pass.draw).not.toHaveBeenCalled();
     expect(writes).not.toHaveBeenCalled();
-    expect(supportsLabelRenderer(gpu.device)).toBe(true);
-    expect(supportsLabelRenderer({ ...gpu.device, queue: { submit: vi.fn() } })).toBe(false);
+    expect(supportsSceneTextureUpload(gpu.device)).toBe(true);
+    expect(supportsSceneTextureUpload({ ...gpu.device, queue: { submit: vi.fn() } })).toBe(false);
   });
 
   it('reuses ragged glyph prefixes for count changes including empty and whitespace labels', () => {

@@ -56,21 +56,18 @@ export function createAlphaFragments({
 
 export function oitTargetStates(): readonly gpu.SceneGPUColorTargetState[] {
   return [
-    {
-      format: OIT_ACCUMULATION_FORMAT,
-      blend: {
-        color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
-        alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }
-      }
-    },
-    {
-      format: OIT_REVEALAGE_FORMAT,
-      blend: {
-        color: { srcFactor: 'zero', dstFactor: 'one-minus-src', operation: 'add' },
-        alpha: { srcFactor: 'zero', dstFactor: 'one-minus-src', operation: 'add' }
-      }
-    }
+    blendedTarget(OIT_ACCUMULATION_FORMAT, 'one', 'one'),
+    blendedTarget(OIT_REVEALAGE_FORMAT, 'zero', 'one-minus-src')
   ];
+}
+
+function blendedTarget(
+  format: string,
+  srcFactor: GPUBlendFactor,
+  dstFactor: GPUBlendFactor
+): gpu.SceneGPUColorTargetState {
+  const color: GPUBlendComponent = { srcFactor, dstFactor, operation: 'add' };
+  return { format, blend: { color, alpha: { ...color } } };
 }
 
 /** Creates the full-screen pass that composites weighted transparent fragments over the opaque canvas. */
@@ -85,15 +82,7 @@ export function createOitCompositePipeline(
     fragment: {
       module,
       entryPoint: 'fragmentMain',
-      targets: [
-        {
-          format,
-          blend: {
-            color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-            alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
-          }
-        }
-      ]
+      targets: [blendedTarget(format, 'one', 'one-minus-src-alpha')]
     },
     primitive: { topology: 'triangle-list' },
     depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'always' }

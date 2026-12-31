@@ -99,6 +99,11 @@ describe(planBufferUploads.name, () => {
 
   it('supports safe integer endpoints without bitwise truncation', () => {
     const byteLength = Number.MAX_SAFE_INTEGER - 3;
+    const aligned = [{ offset: 2 ** 32, size: 2 ** 32 }];
+    expect(planBufferUploads({ byteLength, ranges: aligned })).toBe(aligned);
+    expect(planBufferUploads({ byteLength, ranges: [{ offset: 2 ** 32 + 1, size: 2 ** 32 }] })).toEqual([
+      { offset: 2 ** 32, size: 2 ** 32 + 4 }
+    ]);
     expect(planBufferUploads({ byteLength, ranges: [{ offset: byteLength - 1, size: 1 }] })).toEqual([
       { offset: byteLength - 4, size: 4 }
     ]);

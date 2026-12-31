@@ -35,19 +35,16 @@ export interface SceneBoundsQueryOptions {
   readonly includeHidden?: boolean;
 }
 
-interface LayerBoundsParameters {
+interface LayerBoundsKey {
   readonly sizes?: Float32Array;
   readonly divisor?: number;
   readonly frame: PreciseMat4;
   readonly radius: number;
-}
-
-interface LayerBoundsCacheEntry extends LayerBoundsParameters {
-  readonly bounds: BoundsAccumulator;
+  readonly count: number;
   readonly version: number;
 }
 
-const layerBoundsCache = new WeakMap<HTMLElement, LayerBoundsCacheEntry>();
+const layerBoundsCache = new WeakMap<HTMLElement, LayerBoundsKey & { bounds: BoundsAccumulator }>();
 const STREAM_STRIDES = { point: POINT.stride, line: LINE_VERTEX.stride, triangle: TRIANGLE_VERTEX.stride };
 
 /** Queries published captures without taking a renderer snapshot or draining uploads. */
@@ -82,12 +79,10 @@ function includeLayer(bounds: BoundsAccumulator, record: SceneLayerRecord, frame
   const { layer, kind } = record;
   if (kind === 'marker') {
     const data = markerLayers.read(layer);
-    includeCachedLayerBounds(bounds, layer, {
-      data,
-      frame,
-      radius: 0,
-      scan: target => includeInstances(target, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] })
-    });
+    const { count, version } = data;
+    includeCachedLayerBounds(bounds, { layer, frame, radius: 0, count, version }, target =>
+      includeInstances(target, { data, frame, geometry: PRIMITIVE_BOUNDS[data.kind] })
+    );
   } else if (kind === 'label') {
     const data = labelLayers.read(layer);
     if (data.ready && data.bytes) {
@@ -117,49 +112,37 @@ function includeStream(
   }
   const divisor = Reflect.get(layer, 'shape') === 'circle' ? 2 : Math.SQRT2;
   if (layerUnit(layer, 'sizeUnit') === 'world') positions.radius = layerNumber(layer, 'size', 3) / divisor;
-  const sizes = pointSizes(layer, positions.radius);
-  includeCachedLayerBounds(bounds, layer, {
-    data,
-    frame,
-    radius: positions.radius,
-    sizes,
-    divisor,
-    scan: target =>
-      sizes ? includeSizedPoints(target, { ...positions, sizes, divisor }) : includePositions(target, positions)
-  });
-}
-
-function pointSizes(layer: HTMLElement, radius: number) {
-  return radius > 0 ? getPointSizes(layer) : undefined;
+  const sizes = positions.radius > 0 ? getPointSizes(layer) : undefined;
+  const { count, version } = data;
+  includeCachedLayerBounds(bounds, { layer, frame, radius: positions.radius, sizes, divisor, count, version }, target =>
+    includePositions(target, positions, sizes && { values: sizes, divisor })
+  );
 }
 
 function includeCachedLayerBounds(
   bounds: BoundsAccumulator,
-  layer: HTMLElement,
-  options: LayerBoundsParameters & {
-    readonly data: MarkerLayerRenderData | StreamingLayerRenderData;
-    readonly scan: (target: BoundsAccumulator) => void;
-  }
-): void {
-  const { data, frame, radius, sizes, divisor, scan } = options;
-  if (!data.ready || !data.bytes || data.count === 0) return;
+  key: LayerBoundsKey & { layer: HTMLElement },
+  scan: (target: BoundsAccumulator) => void
+) {
+  if (!key.count) return;
+  const { layer } = key;
   const cached = layerBoundsCache.get(layer);
   if (
     cached &&
-    cached.version === data.version &&
-    cached.radius === radius &&
-    cached.sizes === sizes &&
-    cached.divisor === divisor &&
-    frame.every((value, index) => Object.is(value, cached.frame[index]))
+    cached.version === key.version &&
+    cached.count === key.count &&
+    cached.radius === key.radius &&
+    cached.sizes === key.sizes &&
+    cached.divisor === key.divisor &&
+    key.frame.every((value, index) => Object.is(value, cached.frame[index]))
   ) {
     bounds.merge(cached.bounds);
     return;
   }
-  const layerBounds = new BoundsAccumulator();
-  scan(layerBounds);
-  // Published versions cover source replacements and count changes without retaining captured bytes.
-  layerBoundsCache.set(layer, { bounds: layerBounds, frame, radius, sizes, divisor, version: data.version });
-  bounds.merge(layerBounds);
+  const next = new BoundsAccumulator();
+  scan(next);
+  layerBoundsCache.set(layer, { ...key, bounds: next });
+  bounds.merge(next);
 }
 
 function lineRadius(data: StreamingLayerRenderData): number {
@@ -180,31 +163,29 @@ interface PackedPositions {
   readonly radius: number;
 }
 
-function includeSizedPoints(
+function includePositions(
   bounds: BoundsAccumulator,
-  options: PackedPositions & { readonly sizes: Float32Array; readonly divisor: number }
+  positions: PackedPositions,
+  sizes?: { readonly values: Float32Array; readonly divisor: number }
 ): void {
-  const { bytes, sizes, stride, count, frame, divisor, radius } = options;
+  const { bytes, count, frame, radius, stride } = positions;
+  if (!count) return;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const transform = new PreparedAffineTransform(frame);
-  const position: Vec3 = [0, 0, 0];
-  for (let index = 0; index < count; index++) {
-    readFloats(view, index * stride, position);
-    transform.writePosition(position, 0, position, 0);
-    const size = sizes[index];
-    bounds.include(position, size === undefined ? radius : size / divisor);
+  if (sizes) {
+    const position: Vec3 = [0, 0, 0];
+    for (let index = 0; index < count; index++) {
+      readFloats(view, index * stride, position);
+      transform.writePosition(position, 0, position, 0);
+      const size = sizes.values[index];
+      bounds.include(position, size === undefined ? radius : size / sizes.divisor);
+    }
+    return;
   }
-}
-
-function includePositions(bounds: BoundsAccumulator, options: PackedPositions): void {
-  const { bytes } = options;
-  if (!options.count) return;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const transform = new PreparedAffineTransform(options.frame);
   // Transform each vertex for tight rotated bounds. The common radius only needs to expand the extrema.
-  const { minimum, maximum } = scanPositions(view, transform, options);
-  bounds.include(minimum, options.radius);
-  bounds.include(maximum, options.radius);
+  const { minimum, maximum } = scanPositions(view, transform, positions);
+  bounds.include(minimum, radius);
+  bounds.include(maximum, radius);
 }
 
 function scanPositions(

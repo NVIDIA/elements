@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { restoreScenePlatform } from '../../../../test/platform.js';
-import { captureTestMeshGeometry } from '../../../../test/rendering.js';
+import { captureTestMeshGeometry, meshUploadRanges } from '../../../../test/rendering.js';
 import { requiredAt } from '../../../../test/values.js';
 import { scenePlatform } from '../../gpu/platform.js';
 import { PREPARATION_CHUNK_SIZE } from '../../rendering/preparation.js';
@@ -54,7 +54,6 @@ describe('mesh layer state', () => {
     expect(after.geometryVersions.colors).toBe(before.geometryVersions.colors + 3);
     expect(after.geometryVersions.indices).toBe(before.geometryVersions.indices + 2);
     expect(after.topologyVersion).toBe(before.topologyVersion + 2);
-    expect(after.version).toBe(before.version + 5);
   });
 
   it('retains ready geometry and reports a local error if deferred copying fails', async () => {
@@ -123,7 +122,7 @@ describe('mesh layer state', () => {
     expect(after.positions?.[last * 3]).toBe(3);
     expect(before.positions).toEqual(new Float32Array(positions.length));
     expect(after.geometryVersions.positions).toBe(before.geometryVersions.positions + 3);
-    expect(after.geometryUploadRanges).toEqual([
+    expect(meshUploadRanges(after)).toEqual([
       { attribute: 'positions', offset: 0, size: 24 },
       { attribute: 'positions', offset: last * 12, size: 12 }
     ]);
@@ -378,17 +377,17 @@ describe('mesh layer state', () => {
     meshLayers.publishGeometry(mesh, { attribute: 'positions', source: positions, start: 0, count: 1 });
     meshLayers.publishGeometry(mesh, { attribute: 'positions', source: positions, start: 1, count: 1 });
     const data = meshLayers.take(mesh);
-    expect(data.geometryUploadRanges).toEqual([{ attribute: 'positions', offset: 0, size: 24 }]);
-    expect(data.geometryUploadBaseVersions).toEqual({ positions: before.geometryVersions.positions });
-    expect(meshLayers.take(mesh).geometryUploadBaseVersions).toEqual({});
+    expect(meshUploadRanges(data)).toEqual([{ attribute: 'positions', offset: 0, size: 24 }]);
+    expect(data.geometryUploads.positions?.baseVersion).toBe(before.geometryVersions.positions);
+    expect(meshLayers.take(mesh).geometryUploads).toEqual({});
     meshLayers.publishGeometry(mesh, { attribute: 'positions', source: positions, start: 2, count: 1 });
     indices.reverse();
     meshLayers.publishGeometry(mesh, { attribute: 'indices', source: indices });
     const replacement = meshLayers.take(mesh);
     expect(replacement.topologyVersion).toBeGreaterThan(data.topologyVersion);
-    expect(replacement.geometryUploadRanges).toEqual([]);
-    expect(replacement.geometryUploadBaseVersions).toEqual({});
-    expect(data.geometryUploadBaseVersions).toEqual({ positions: before.geometryVersions.positions });
+    expect(meshUploadRanges(replacement)).toEqual([]);
+    expect(replacement.geometryUploads).toEqual({});
+    expect(data.geometryUploads.positions?.baseVersion).toBe(before.geometryVersions.positions);
   });
 
   it('captures geometry, publishes only selected producer records, and drains upload ranges once', () => {
@@ -405,9 +404,9 @@ describe('mesh layer state', () => {
     expect(meshLayers.read(mesh).positions?.[0]).toBe(0);
     expect(meshLayers.read(mesh).positions?.[3]).toBe(2);
     expect(meshLayers.read(mesh).topologyVersion).toBe(topology);
-    expect(meshLayers.read(mesh).geometryUploadRanges).toEqual([{ attribute: 'positions', offset: 12, size: 12 }]);
-    expect(meshLayers.take(mesh).geometryUploadRanges).toHaveLength(1);
-    expect(meshLayers.take(mesh).geometryUploadRanges).toEqual([]);
+    expect(meshUploadRanges(meshLayers.read(mesh))).toEqual([{ attribute: 'positions', offset: 12, size: 12 }]);
+    expect(meshUploadRanges(meshLayers.take(mesh))).toHaveLength(1);
+    expect(meshUploadRanges(meshLayers.take(mesh))).toEqual([]);
   });
 
   it('preserves empty publications in the covered version window without publishing producer changes', () => {
@@ -420,14 +419,14 @@ describe('mesh layer state', () => {
     const empty = meshLayers.read(mesh);
     expect(empty.positions).toBe(before.positions);
     expect(empty.geometryVersions.positions).toBe(before.geometryVersions.positions + 1);
-    expect(empty.geometryUploadBaseVersions).toEqual({ positions: before.geometryVersions.positions });
-    expect(empty.geometryUploadRanges).toEqual([]);
+    expect(empty.geometryUploads.positions?.baseVersion).toBe(before.geometryVersions.positions);
+    expect(meshUploadRanges(empty)).toEqual([]);
     meshLayers.publishGeometry(mesh, { attribute: 'positions', source: positions, start: 1, count: 1 });
     const data = meshLayers.take(mesh);
-    expect(data.geometryUploadBaseVersions).toEqual(empty.geometryUploadBaseVersions);
-    expect(data.geometryUploadRanges).toEqual([{ attribute: 'positions', offset: 12, size: 12 }]);
-    expect(empty.geometryUploadRanges).toEqual([]);
-    expect(meshLayers.take(mesh).geometryUploadBaseVersions).toEqual({});
+    expect(data.geometryUploads.positions?.baseVersion).toBe(empty.geometryUploads.positions?.baseVersion);
+    expect(meshUploadRanges(data)).toEqual([{ attribute: 'positions', offset: 12, size: 12 }]);
+    expect(meshUploadRanges(empty)).toEqual([]);
+    expect(meshLayers.take(mesh).geometryUploads).toEqual({});
   });
 
   it('rejects invalid publication atomically and recovers invalid replacements', () => {

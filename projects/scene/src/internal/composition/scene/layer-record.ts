@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { getElementFeatureId, updateElementFeatureIdInactive } from '../../interaction/element-feature-id.js';
+import { getElementFeatureIdSnapshot, updateElementFeatureIdInactive } from '../../interaction/element-feature-id.js';
 import { takeSceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import type { SceneFeatureIdSnapshot } from '../../interaction/feature-ids.js';
 import { isInteractiveLayer } from '../../interaction/target.js';
@@ -67,34 +67,30 @@ export function createSceneLayerRenderItem(
     frameMatrix: resolvedFrameMatrix ?? getFrameWorldMatrixPrecise(layer),
     interactive: isInteractiveLayer(layer)
   };
-  if (kind === 'marker') {
-    const item = { ...base, data: markerLayers.take(layer), type: 'marker' } as const;
-    return withFeatureIds(item, markerLayers.takeFeatureIds(layer, getPickItemCount(item)));
+  const item = assembleLayerRenderItem(kind, base);
+  if (item) {
+    const featureIds = captureLayerFeatureIds(kind, item);
+    if (featureIds) item.featureIds = featureIds;
   }
-  if (kind === 'label') {
-    const item = {
-      data: labelLayers.take(layer),
-      ...base,
-      scaleUnit: layerUnit(layer, 'scaleUnit'),
-      type: 'label'
-    } as const;
-    return withFeatureIds(
-      item,
-      takeSceneFeatureIdSnapshot(labelLayers.getSource(layer), getPickItemCount(item), layer)
-    );
-  }
-  return kind === 'point' || kind === 'line' || kind === 'triangle'
-    ? createStreamLayerRenderItem(kind, base)
-    : createMeshLayerRenderItem(kind, base);
+  return item;
+}
+
+type LayerRenderDraft = SceneRenderItem & { featureIds?: SceneFeatureIdSnapshot };
+
+function assembleLayerRenderItem(kind: registry.SceneLayerKind, base: RenderItemBase): LayerRenderDraft | undefined {
+  const { layer } = base;
+  if (kind === 'marker') return { ...base, data: markerLayers.take(layer), type: 'marker' };
+  if (kind === 'label')
+    return { data: labelLayers.take(layer), ...base, scaleUnit: layerUnit(layer, 'scaleUnit'), type: 'label' };
+  return isStreamSceneLayerKind(kind) ? createStreamLayerRenderItem(kind, base) : createMeshLayerRenderItem(kind, base);
 }
 
 function createStreamLayerRenderItem(kind: registry.StreamSceneLayerKind, base: RenderItemBase): SceneRenderItem {
   const { layer } = base;
   const data = streamingLayers.take(layer);
-  let item: SceneRenderItem;
   if (kind === 'point') {
     const shape = normalizePointShape(Reflect.get(layer, 'shape'));
-    item = {
+    return {
       shape,
       softness: shape === 'circle' ? Math.min(1, layerNumber(layer, 'softness', 0)) : 0,
       minSize: layerNumber(layer, 'minSize', 0),
@@ -106,9 +102,10 @@ function createStreamLayerRenderItem(kind: registry.StreamSceneLayerKind, base: 
       sizeUnit: layerUnit(layer, 'sizeUnit'),
       type: 'point'
     };
-  } else if (kind === 'line') {
+  }
+  if (kind === 'line') {
     const checkerboard = getGridlinesCheckerboard(layer);
-    item = {
+    return {
       checkerboard: checkerboard?.count,
       data: checkerboard
         ? { ...data, opaque: data.ready && checkerboard.opaque, transparent: data.ready && checkerboard.transparent }
@@ -118,39 +115,36 @@ function createStreamLayerRenderItem(kind: registry.StreamSceneLayerKind, base: 
       type: 'line',
       widthUnit: data.widthUnit
     };
-  } else {
-    item = { ...base, data, type: 'triangle' };
   }
-  return withFeatureIds(
-    item,
-    takeSceneFeatureIdSnapshot(streamingLayers.getSource(layer), getPickItemCount(item), layer)
-  );
+  return { ...base, data, type: 'triangle' };
 }
 
 function createMeshLayerRenderItem(kind: MeshLayerKind, base: RenderItemBase): MeshRenderItem | undefined {
   const { layer } = base;
   const data = layers[kind].take(layer);
   if (kind === 'body' && !data.ready) return undefined;
-  const item: MeshRenderItem = {
+  return {
     data,
     ...base,
     instances: kind !== 'heightfield' && markerLayers.registered(layer) ? markerLayers.take(layer) : undefined,
     type: 'mesh'
   };
-  if (kind === 'heightfield') return withFeatureIds(item, takeSceneFeatureIdSnapshot(layer, getPickItemCount(item)));
-  const identityInstance = item.data.identityInstance;
-  updateElementFeatureIdInactive(layer, !identityInstance && getElementFeatureId(layer) !== undefined);
-  const featureIds = identityInstance
-    ? takeSceneFeatureIdSnapshot(layer, 1)
-    : markerLayers.takeFeatureIds(layer, getPickItemCount(item));
-  return withFeatureIds(item, featureIds);
 }
 
-function withFeatureIds<Item extends SceneRenderItem>(
-  item: Item,
-  featureIds: SceneFeatureIdSnapshot | undefined
-): Item {
-  return featureIds ? { ...item, featureIds } : item;
+function captureLayerFeatureIds(
+  kind: registry.SceneLayerKind,
+  item: SceneRenderItem
+): SceneFeatureIdSnapshot | undefined {
+  const { layer } = item;
+  if (item.type === 'marker') return markerLayers.takeFeatureIds(layer, getPickItemCount(item));
+  if (item.type === 'mesh') {
+    const featureId = getElementFeatureIdSnapshot(layer);
+    if (kind === 'heightfield') return featureId;
+    updateElementFeatureIdInactive(layer, !item.data.identityInstance && featureId !== undefined);
+    return item.data.identityInstance ? featureId : markerLayers.takeFeatureIds(layer, getPickItemCount(item));
+  }
+  const source = item.type === 'label' ? labelLayers.getSource(layer) : streamingLayers.getSource(layer);
+  return takeSceneFeatureIdSnapshot(source, getPickItemCount(item), layer);
 }
 
 export function layerNumber(

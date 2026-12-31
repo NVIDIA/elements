@@ -1,118 +1,94 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-/** Shares a pending module import and ignores activations for disconnected owners. */
-export class DeferredModuleLoad<Value = void> {
-  #pending?: Promise<Value | undefined>;
-
-  start<Module>(
-    load: () => Promise<Module>,
-    activate: (module: Module) => Value,
-    onFailure?: (error: unknown) => void
-  ): Promise<Value | undefined> {
-    if (this.#pending) return this.#pending;
-    const activated = load().then(module => (this.#pending === pending ? activate(module) : undefined));
-    const settled = onFailure
-      ? activated.catch((error: unknown) => {
-          if (this.#pending === pending) onFailure(error);
-          return undefined;
-        })
-      : activated;
-    const pending: Promise<Value | undefined> = settled.finally(() => {
-      if (this.#pending === pending) this.#pending = undefined;
-    });
-    return (this.#pending = pending);
-  }
-
-  reset(): void {
-    this.#pending = undefined;
-  }
-}
-
-/** A resource whose installation belongs to one renderer/device generation. */
-export interface DeferredResource<Value = never> {
-  readonly value?: Value;
-  activate(): void;
-  dispose(): void;
-}
-
-interface DeferredResourceOptions<Value> {
-  /** Returns false as soon as the owning renderer has changed generation. */
-  readonly isCurrent: () => boolean;
-  readonly load: () => Promise<DeferredResource<Value>>;
-  readonly onFailure: (error: unknown) => void;
-  readonly onReady: () => void;
-}
-
-/** Creates a resource that allocates only when its current attempt activates. */
-export function createDeferredResource<Value>(
-  create: () => Value,
-  release?: (value: Value) => void
-): DeferredResource<Value> {
-  let value: Value | undefined;
-  return {
-    get value() {
-      return value;
-    },
-    activate: () => {
-      value = create();
-    },
-    dispose: () => {
-      if (value !== undefined) release?.(value);
-    }
-  };
+interface DeferredResourceOptions<Module, Value> {
+  readonly load: () => Promise<Module>;
+  readonly create: (module: Module) => Value;
+  readonly onReady?: (value: Value) => void;
+  readonly onFailure?: (error: unknown) => void;
+  readonly retry?: 'after-failure';
 }
 
 interface ResourceAttempt<Value> {
-  resource?: DeferredResource<Value>;
-  pending?: Promise<void>;
+  value?: Value;
+  pending?: Promise<Value | undefined>;
 }
 
-/** Owns a single pending or settled resource until the renderer changes generation. */
-export class DeferredResourceTask<Value = never> {
+/** Allocates a deferred resource only for the current attempt and owns it until reset. */
+export class DeferredResourceTask<Value> {
   #attempt?: ResourceAttempt<Value>;
+  readonly #release?: (value: Value) => void;
+
+  constructor(release?: (value: Value) => void) {
+    this.#release = release;
+  }
 
   get value(): Value | undefined {
-    return this.#attempt?.resource?.value;
+    return this.#attempt?.value;
   }
 
   get needsLoad(): boolean {
     return !this.#attempt;
   }
 
-  start(options: DeferredResourceOptions<Value>): Promise<void> {
-    if (this.#attempt) return this.#attempt.pending ?? Promise.resolve();
+  start<Module>(options: DeferredResourceOptions<Module, Value>): Promise<Value | undefined> {
+    if (this.#attempt) return this.#attempt.pending ?? Promise.resolve(this.#attempt.value);
     const attempt: ResourceAttempt<Value> = {};
     this.#attempt = attempt;
     return (attempt.pending = this.#load(attempt, options));
   }
 
   reset(): void {
-    const attempt = this.#attempt;
+    const value = this.value;
     this.#attempt = undefined;
-    attempt?.resource?.dispose();
+    this.#dispose(value);
   }
 
-  async #load(
+  async #load<Module>(
     attempt: ResourceAttempt<Value>,
-    { load, isCurrent, onReady, onFailure }: DeferredResourceOptions<Value>
-  ): Promise<void> {
-    const current = () => this.#attempt === attempt && isCurrent();
+    options: DeferredResourceOptions<Module, Value>
+  ): Promise<Value | undefined> {
+    const { create, load, onReady } = options;
     try {
-      const resource = await load();
-      if (!current()) return resource.dispose();
-      attempt.resource = resource;
-      resource.activate();
-      if (current()) onReady();
+      const module = await load();
+      if (this.#attempt !== attempt) return undefined;
+      const value = create(module);
+      if (this.#attempt !== attempt) {
+        this.#dispose(value);
+        return undefined;
+      }
+      attempt.value = value;
+      onReady?.(value);
+      return this.#attempt === attempt ? value : undefined;
     } catch (error) {
-      if (this.#attempt !== attempt) return;
-      const resource = attempt.resource;
-      attempt.resource = undefined;
-      resource?.dispose();
-      if (current()) onFailure(error);
+      this.#reject(attempt, error, options);
+      return undefined;
     } finally {
       attempt.pending = undefined;
-      if (this.#attempt === attempt && !isCurrent()) this.reset();
     }
+  }
+
+  #reject(
+    attempt: ResourceAttempt<Value>,
+    error: unknown,
+    { onFailure, retry }: Pick<DeferredResourceOptions<unknown, Value>, 'onFailure' | 'retry'>
+  ): void {
+    if (this.#attempt !== attempt) return;
+    if (!retry) {
+      const value = attempt.value;
+      attempt.value = undefined;
+      this.#dispose(value);
+    }
+    try {
+      if (this.#attempt !== attempt) return;
+      if (!onFailure) throw error;
+      onFailure(error);
+    } finally {
+      if (retry && attempt.value === undefined && this.#attempt === attempt) this.reset();
+    }
+  }
+
+  #dispose(value: Value | undefined): void {
+    if (value !== undefined) this.#release?.(value);
   }
 }

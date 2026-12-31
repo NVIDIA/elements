@@ -33,10 +33,6 @@ import {
   processMeshGeometry
 } from './internal/layers/mesh/processing.js';
 import { PointBuffer } from './internal/layers/points/buffer.js';
-import {
-  replacePreparedMarkerSource,
-  replacePreparedVertexSource
-} from './internal/layers/sources/prepared-record-source.js';
 import { VertexStreamBuffer } from './internal/layers/streaming/vertex-stream.js';
 import { TriangleVertexBuffer } from './internal/layers/triangles/buffer.js';
 import { LINE_VERTEX, MARKER, POINT } from './internal/records/layouts/built-ins.js';
@@ -208,14 +204,14 @@ describe('prepared replacement fan-out', () => {
     const markerBuffers = Array.from({ length: layerCount }, () => new MarkerInstanceBuffer('cube'));
     test(`10K prepared markers to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, async ({ bench }) => {
       await bench(`10K prepared markers to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, () => {
-        for (const buffer of markerBuffers) replacePreparedMarkerSource(buffer, markerSource);
+        for (const buffer of markerBuffers) buffer.replaceSource(markerSource);
       }).run(runOptions);
     });
 
     const vertexBuffers = Array.from({ length: layerCount }, () => new VertexStreamBuffer(POINT));
     test(`10K prepared points to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, async ({ bench }) => {
       await bench(`10K prepared points to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, () => {
-        for (const buffer of vertexBuffers) replacePreparedVertexSource(buffer, pointSource, pointSource.count);
+        for (const buffer of vertexBuffers) buffer.replaceSource(pointSource, pointSource.count);
       }).run(runOptions);
     });
   }
@@ -229,14 +225,14 @@ describe('large prepared replacement fan-out', () => {
     const markerBuffers = Array.from({ length: layerCount }, () => new MarkerInstanceBuffer('cube'));
     test(`100K prepared markers to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, async ({ bench }) => {
       await bench(`100K prepared markers to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, () => {
-        for (const buffer of markerBuffers) replacePreparedMarkerSource(buffer, markerSource);
+        for (const buffer of markerBuffers) buffer.replaceSource(markerSource);
       }).run(runOptions);
     });
 
     const vertexBuffers = Array.from({ length: layerCount }, () => new VertexStreamBuffer(POINT));
     test(`100K prepared points to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, async ({ bench }) => {
       await bench(`100K prepared points to ${layerCount} layer${layerCount === 1 ? '' : 's'}`, () => {
-        for (const buffer of vertexBuffers) replacePreparedVertexSource(buffer, pointSource, pointSource.count);
+        for (const buffer of vertexBuffers) buffer.replaceSource(pointSource, pointSource.count);
       }).run(runOptions);
     });
   }
@@ -320,7 +316,7 @@ describe('vertex stream buffer', () => {
   stream.takeUploadRanges();
   test('cached stream transparency classification', async ({ bench }) => {
     await bench('cached stream transparency classification', () => {
-      return stream.toRenderData({ consumeUploadRanges: false }).transparent;
+      return stream.toRenderData('read').transparent;
     }).run(runOptions);
   });
 });
@@ -445,7 +441,7 @@ describe('record publication contracts', () => {
     const source = createMarkerBuffer(VERTEX_COUNT);
     const buffers = Array.from({ length: 6 }, () => new MarkerInstanceBuffer('cube'));
     await bench('100K prepared sharing across six consumers', () => {
-      for (const buffer of buffers) replacePreparedMarkerSource(buffer, source);
+      for (const buffer of buffers) buffer.replaceSource(source);
     }).run(runOptions);
   });
 });

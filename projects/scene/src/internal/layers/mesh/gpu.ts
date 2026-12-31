@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { maximumStoragePartitionByteLength } from '../../gpu/partition.js';
-import { BUFFER_USAGE, bindComputeBuffers, PendingComputeBatch } from '../../gpu/platform.js';
+import { BUFFER_USAGE, COMPUTE_WORKGROUP_SIZE, PendingComputeBatch } from '../../gpu/platform.js';
 import type * as gpu from '../../gpu/platform.js';
 import { withResourceRollback } from '../../gpu/uploaded-buffer.js';
 import type { MeshRenderData } from './render-data.js';
 import { allocateMeshVertexStreams, uploadMeshAttribute, type MeshGeometryResources } from './resources.js';
 
-const WORKGROUP_SIZE = 64;
 const POSITIONS = 1;
 const UVS = 2;
 const COLORS = 4;
@@ -18,14 +17,14 @@ const INPUT_ATTRIBUTES = [...ATTRIBUTES, 'indices'] as const;
 const ATTRIBUTE_MASKS = { positions: POSITIONS, uvs: UVS, colors: COLORS };
 const coordinateSafety = new WeakMap<Float32Array, { readonly version: number; readonly safe: boolean }>();
 
-export interface MeshGPUState {
+type MeshInputAttribute = (typeof INPUT_ATTRIBUTES)[number];
+
+export interface MeshGPUState extends gpu.PendingComputeState {
   readonly kind: 'compute';
-  readonly bindGroup: gpu.SceneGPUBindGroup;
   readonly geometry: MeshGeometryResources;
-  readonly inputs: Readonly<Record<'positions' | 'indices' | 'uvs' | 'colors', gpu.SceneGPUBuffer>>;
+  readonly inputs: Readonly<Record<MeshInputAttribute, gpu.SceneGPUBuffer>>;
   readonly parameters: gpu.SceneGPUBuffer;
   source: MeshRenderData;
-  pending: number;
 }
 
 /** Keeps small meshes and buffers that exceed storage binding limits on the CPU path. */
@@ -58,7 +57,7 @@ export function sameMeshGPUTopology(state: MeshGPUState, source: MeshRenderData)
   );
 }
 
-function inputByteLength(source: MeshRenderData, attribute: (typeof INPUT_ATTRIBUTES)[number]): number {
+function inputByteLength(source: MeshRenderData, attribute: MeshInputAttribute): number {
   return source[attribute]?.byteLength ?? 4;
 }
 
@@ -77,8 +76,7 @@ export class MeshGPUCompiler {
   constructor(device: gpu.SceneGPUComputeDevice) {
     this.#device = device;
     this.batch = new PendingComputeBatch(device, MESH_COMPUTE_SHADER, {
-      workgroupSize: WORKGROUP_SIZE,
-      maxWorkgroups: device.limits?.maxComputeWorkgroupsPerDimension ?? 65_535,
+      maxWorkgroups: device.limits?.maxComputeWorkgroupsPerDimension,
       prepare: state => this.#prepareDispatch(state)
     });
   }
@@ -88,11 +86,13 @@ export class MeshGPUCompiler {
     return withResourceRollback(track => {
       const allocate = (size: number, usage: number) =>
         track(this.#device.createBuffer({ size: Math.max(4, size), usage }));
+      const input = (attribute: MeshInputAttribute) =>
+        allocate(inputByteLength(source, attribute), BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST);
       const inputs = {
-        positions: allocate(inputByteLength(source, 'positions'), BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST),
-        indices: allocate(inputByteLength(source, 'indices'), BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST),
-        uvs: allocate(inputByteLength(source, 'uvs'), BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST),
-        colors: allocate(inputByteLength(source, 'colors'), BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST)
+        positions: input('positions'),
+        indices: input('indices'),
+        uvs: input('uvs'),
+        colors: input('colors')
       };
       const geometry = {
         ...allocateMeshVertexStreams((_, width) =>
@@ -100,7 +100,7 @@ export class MeshGPUCompiler {
         ),
         vertexCount: count
       };
-      const parameters = allocate(32, BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST);
+      const parameters = allocate(this.#parameters.byteLength, BUFFER_USAGE.UNIFORM | BUFFER_USAGE.COPY_DST);
       const bindings = [
         inputs.positions,
         inputs.indices,
@@ -112,7 +112,7 @@ export class MeshGPUCompiler {
         geometry.colors,
         parameters
       ];
-      const bindGroup = bindComputeBuffers(this.#device, this.batch.pipeline.getBindGroupLayout(0), bindings);
+      const bindGroup = this.batch.bindBuffers(bindings);
       for (const attribute of INPUT_ATTRIBUTES) {
         const values = source[attribute];
         // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- Each source attribute has one retained buffer and one initial upload.
@@ -124,11 +124,6 @@ export class MeshGPUCompiler {
 
   update(state: MeshGPUState, source: MeshRenderData): void {
     for (const attribute of ATTRIBUTES) {
-      if (
-        state.source[attribute] === source[attribute] &&
-        state.source.geometryVersions[attribute] === source.geometryVersions[attribute]
-      )
-        continue;
       const values = source[attribute];
       if (!values) continue;
       const uploaded = uploadMeshAttribute({
@@ -136,7 +131,7 @@ export class MeshGPUCompiler {
         buffer: state.inputs[attribute],
         data: source,
         device: this.#device,
-        previousVersion: state.source.geometryVersions[attribute],
+        previous: state.source,
         values,
         maxWrites: 64
       });
@@ -191,13 +186,13 @@ fn flatNormal(a: vec3f, b: vec3f, c: vec3f) -> vec3f {
   if (scale == 0.0) { return vec3f(0.0, 0.0, 1.0); }
   return normalize(value / scale);
 }
-@compute @workgroup_size(${WORKGROUP_SIZE})
+@compute @workgroup_size(${COMPUTE_WORKGROUP_SIZE})
 fn main(
   @builtin(workgroup_id) group: vec3u,
   @builtin(num_workgroups) groupCount: vec3u,
   @builtin(local_invocation_index) local: u32
 ) {
-  let triangle = (group.y * groupCount.x + group.x) * ${WORKGROUP_SIZE}u + local;
+  let triangle = (group.y * groupCount.x + group.x) * ${COMPUTE_WORKGROUP_SIZE}u + local;
   if (triangle >= parameters.triangles) { return; }
   let start = triangle * 3u;
   var vertices = vec3u(start, start + 1u, start + 2u);

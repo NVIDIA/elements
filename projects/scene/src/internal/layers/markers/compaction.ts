@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { BUFFER_USAGE, bindComputeBuffers, createComputePipeline } from '../../gpu/platform.js';
+import { BUFFER_USAGE, COMPUTE_WORKGROUP_SIZE, bindComputeBuffers, createComputePipeline } from '../../gpu/platform.js';
 import type * as gpu from '../../gpu/platform.js';
+import { destroyGPUResources, withResourceRollback } from '../../gpu/uploaded-buffer.js';
 import { SCALED_ENCLOSING_RADIUS_WGSL } from '../../math/bounds.js';
 import { FRUSTUM_WGSL } from '../../math/frustum.js';
 import { PRIMITIVE_ENCLOSING_RADII } from '../../math/primitive-bounds.js';
@@ -12,7 +13,6 @@ import { MARKER_UNIFORMS_WGSL } from '../../records/layouts/wgsl.js';
 
 const MARKER_WORDS = MARKER.stride / Uint32Array.BYTES_PER_ELEMENT;
 const MARKER_BYTES = MARKER.stride;
-const WORKGROUP_SIZE = 64;
 const MARKER_COMPACTION_THRESHOLD = 25_000;
 /** Float index of `unitEnclosingRadius` in the marker uniform record, after the record count and marker pick ID. */
 const UNIT_ENCLOSING_RADIUS_UNIFORM_INDEX = 34;
@@ -45,16 +45,15 @@ export class MarkerCompactor {
     byteLength: number
   ): MarkerCompactionResources {
     const indexByteLength = (byteLength / MARKER_BYTES) * Uint32Array.BYTES_PER_ELEMENT;
-    let opaque: gpu.SceneGPUBuffer | undefined;
-    let transparent: gpu.SceneGPUBuffer | undefined;
-    let argumentsBuffer: gpu.SceneGPUBuffer | undefined;
-    try {
-      opaque = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE });
-      transparent = this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE });
-      argumentsBuffer = this.#device.createBuffer({
-        size: this.#argumentsScratch.byteLength,
-        usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE | BUFFER_USAGE.INDIRECT
-      });
+    return withResourceRollback(track => {
+      const opaque = track(this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE }));
+      const transparent = track(this.#device.createBuffer({ size: indexByteLength, usage: BUFFER_USAGE.STORAGE }));
+      const argumentsBuffer = track(
+        this.#device.createBuffer({
+          size: this.#argumentsScratch.byteLength,
+          usage: BUFFER_USAGE.COPY_DST | BUFFER_USAGE.STORAGE | BUFFER_USAGE.INDIRECT
+        })
+      );
       const bindGroup = bindComputeBuffers(this.#device, this.#pipeline.getBindGroupLayout(1), [
         source,
         opaque,
@@ -63,12 +62,7 @@ export class MarkerCompactor {
       ]);
       const sceneBindGroup = bindComputeBuffers(this.#device, this.#pipeline.getBindGroupLayout(0), [uniform]);
       return { arguments: argumentsBuffer, bindGroup, opaque, sceneBindGroup, transparent };
-    } catch (error) {
-      argumentsBuffer?.destroy();
-      opaque?.destroy();
-      transparent?.destroy();
-      throw error;
-    }
+    });
   }
 
   encode(options: {
@@ -86,7 +80,7 @@ export class MarkerCompactor {
     pass.setPipeline(this.#pipeline);
     pass.setBindGroup(0, options.resources.sceneBindGroup);
     pass.setBindGroup(1, options.resources.bindGroup);
-    pass.dispatchWorkgroups(Math.ceil(options.count / WORKGROUP_SIZE));
+    pass.dispatchWorkgroups(Math.ceil(options.count / COMPUTE_WORKGROUP_SIZE));
     pass.end();
     return true;
   }
@@ -99,9 +93,7 @@ export function writeMarkerCompactionUniforms(uniforms: Float32Array, kind: Prim
 }
 
 export function destroyMarkerCompactionResources(resources: MarkerCompactionResources | undefined): void {
-  resources?.arguments.destroy();
-  resources?.opaque.destroy();
-  resources?.transparent.destroy();
+  if (resources) destroyGPUResources(resources.arguments, resources.opaque, resources.transparent);
 }
 
 export const MARKER_COMPACTION_SHADER = /* wgsl */ `
@@ -122,7 +114,7 @@ fn isVisible(base: u32) -> bool {
   return nve_frustum_intersects_sphere(transform, position, radius);
 }
 
-@compute @workgroup_size(${WORKGROUP_SIZE})
+@compute @workgroup_size(${COMPUTE_WORKGROUP_SIZE})
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let index = id.x;
   if (index >= u32(scene.count)) { return; }

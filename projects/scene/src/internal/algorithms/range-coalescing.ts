@@ -3,7 +3,7 @@
 
 import { BoundedHeap } from '../structures/bounded-heap.js';
 import { readInBounds } from '../structures/dense-array.js';
-import { assertRangeInterval, type RangeInterval } from '../structures/range-interval.js';
+import { assertRangeInterval, mergeSortedRanges, type RangeInterval } from '../structures/range-interval.js';
 
 type Ranges = readonly Readonly<RangeInterval>[];
 type GapSelection = 'merge' | 'keep';
@@ -28,12 +28,12 @@ interface RangeCoalescingOptions {
  */
 export function coalesceRanges(options: RangeCoalescingOptions): Ranges {
   const { ranges, rangeOverhead = 0, maxRanges = Number.MAX_SAFE_INTEGER } = options;
-  validateOptions(rangeOverhead, maxRanges);
+  validateRangeBudget(rangeOverhead, maxRanges);
   const count = countCoalescedRanges(ranges, rangeOverhead);
-  return limitRangeCount(count === ranges.length ? ranges : mergeGaps(ranges, rangeOverhead), maxRanges);
+  return limitRangeCount(count === ranges.length ? ranges : mergeSortedRanges(ranges, rangeOverhead), maxRanges);
 }
 
-function validateOptions(overhead: number, maxRanges: number): void {
+function validateRangeBudget(overhead: number, maxRanges: number): void {
   if (!Number.isFinite(overhead) || overhead < 0) {
     throw new RangeError('Range overhead must be finite and nonnegative.');
   }
@@ -54,19 +54,6 @@ function countCoalescedRanges(ranges: Ranges, overhead: number): number {
     previousEnd = offset + size;
   }
   return count;
-}
-
-function mergeGaps(ranges: Ranges, overhead: number): RangeInterval[] {
-  const merged: RangeInterval[] = [];
-  for (const range of ranges) {
-    const previous = merged[merged.length - 1];
-    if (previous && range.offset - previous.offset - previous.size <= overhead) {
-      previous.size = range.offset + range.size - previous.offset;
-    } else {
-      merged.push({ offset: range.offset, size: range.size });
-    }
-  }
-  return merged;
 }
 
 /** Applies a positive write budget to validated ranges after merging gaps within the cost limit. */

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from './dense-array.js';
+import { isSafeCount, readInBounds } from './dense-array.js';
 
 /**
  * Retains the smallest values under a caller-defined order in a bounded max heap.
@@ -16,7 +16,7 @@ export class BoundedHeap<T> {
   #values: T[] = [];
 
   constructor(capacity: number, compare: (left: T, right: T) => number) {
-    if (!Number.isSafeInteger(capacity) || capacity < 0) {
+    if (!isSafeCount(capacity)) {
       throw new RangeError('Bounded heap capacity must be a nonnegative safe integer.');
     }
     this.capacity = capacity;

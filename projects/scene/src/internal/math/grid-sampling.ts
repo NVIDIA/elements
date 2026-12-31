@@ -66,11 +66,10 @@ export class PreparedGridSampler {
 
   /** Returns the analytic upward surface normal, distinct from finite-difference sample shading normals. */
   normalAt(x: number, y: number, interpolation: GridInterpolation = 'bilinear'): Vec3 | undefined {
-    if (!this.#locate(x, y)) return undefined;
-    this.#slopes(interpolation);
+    const inverseLength = this.#normalZ(x, y, interpolation);
+    if (inverseLength === undefined) return undefined;
     const xSlope = this.#xSlope;
     const ySlope = this.#ySlope;
-    const inverseLength = 1 / Math.hypot(xSlope, ySlope, 1);
     return [
       interpolation === 'triangle' && xSlope === 0 ? 0 : -xSlope * inverseLength,
       interpolation === 'triangle' && ySlope === 0 ? 0 : -ySlope * inverseLength,
@@ -80,9 +79,8 @@ export class PreparedGridSampler {
 
   /** Returns inclination in radians from horizontal without allocating a normal vector. */
   slopeAt(x: number, y: number, interpolation: GridInterpolation = 'bilinear'): number | undefined {
-    if (!this.#locate(x, y)) return undefined;
-    this.#slopes(interpolation);
-    const inverseLength = 1 / Math.hypot(this.#xSlope, this.#ySlope, 1);
+    const inverseLength = this.#normalZ(x, y, interpolation);
+    if (inverseLength === undefined) return undefined;
     return Math.acos(Math.max(-1, Math.min(1, inverseLength)));
   }
 
@@ -116,29 +114,26 @@ export class PreparedGridSampler {
     return true;
   }
 
-  #slopes(interpolation: GridInterpolation): void {
+  #normalZ(x: number, y: number, interpolation: GridInterpolation): number | undefined {
+    if (!this.#locate(x, y)) return undefined;
     const values = this.#values;
     const index = this.#index;
     const topLeft = readInBounds(values, index);
     const topRight = readInBounds(values, index + 1);
     const bottomLeft = readInBounds(values, index + this.#columns);
     const bottomRight = readInBounds(values, index + this.#columns + 1);
-    const columnFraction = this.#columnFraction,
-      rowFraction = this.#rowFraction;
+    const dx = this.#columnFraction,
+      dy = this.#rowFraction,
+      spacing = this.#spacing;
     if (interpolation === 'triangle') {
-      if (isGridTopLeftTriangle(columnFraction, rowFraction)) {
-        this.#xSlope = (topRight - topLeft) / this.#spacing;
-        this.#ySlope = (bottomLeft - topLeft) / this.#spacing;
-      } else {
-        this.#xSlope = (bottomRight - bottomLeft) / this.#spacing;
-        this.#ySlope = (bottomRight - topRight) / this.#spacing;
-      }
+      const first = isGridTopLeftTriangle(dx, dy);
+      this.#xSlope = (first ? topRight - topLeft : bottomRight - bottomLeft) / spacing;
+      this.#ySlope = (first ? bottomLeft - topLeft : bottomRight - topRight) / spacing;
     } else {
-      this.#xSlope =
-        ((topRight - topLeft) * (1 - rowFraction) + (bottomRight - bottomLeft) * rowFraction) / this.#spacing;
-      this.#ySlope =
-        ((bottomLeft - topLeft) * (1 - columnFraction) + (bottomRight - topRight) * columnFraction) / this.#spacing;
+      this.#xSlope = ((topRight - topLeft) * (1 - dy) + (bottomRight - bottomLeft) * dy) / spacing;
+      this.#ySlope = ((bottomLeft - topLeft) * (1 - dx) + (bottomRight - topRight) * dx) / spacing;
     }
+    return 1 / Math.hypot(this.#xSlope, this.#ySlope, 1);
   }
 }
 

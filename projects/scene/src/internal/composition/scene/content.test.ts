@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { requiredAt } from '../../../../test/values.js';
-import { invalidateFrameTransform, setFrameTransform } from '../frame/local-state.js';
+import { setFrameTransform } from '../frame/local-state.js';
 import { SceneContent } from './content.js';
 import '@nvidia-elements/scene/cubes/define.js';
 import '@nvidia-elements/scene/frame/define.js';
@@ -137,7 +137,7 @@ describe(SceneContent.name, () => {
     content.refresh();
 
     expect(content.compileRenderItems()[0]?.frameMatrix[12]).toBe(0);
-    invalidateFrameTransform(surrounding);
+    setFrameTransform(surrounding, 'invalid');
     expect(content.compileRenderItems()[0]?.frameMatrix[12]).toBe(0);
   });
 
@@ -277,7 +277,7 @@ describe(SceneContent.name, () => {
 
     expect(content.compileRenderItems().map(item => item.layer)).toEqual([firstLayer, secondLayer]);
 
-    invalidateFrameTransform(first);
+    setFrameTransform(first, 'invalid');
 
     expect(content.compileRenderItems().map(item => item.layer)).toEqual([secondLayer]);
   });

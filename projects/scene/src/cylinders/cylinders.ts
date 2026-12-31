@@ -23,7 +23,7 @@ export class SceneCylinders extends MarkerLayerElement<CylinderSource, CylinderI
   };
 
   constructor() {
-    super('cylinder', { create: records => new CylinderBuffer({ records }), kind: 'cylinder' });
+    super({ kind: 'cylinder', Buffer: CylinderBuffer });
   }
 }
 

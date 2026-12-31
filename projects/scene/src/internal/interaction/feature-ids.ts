@@ -3,6 +3,7 @@
 
 import { reportWarning } from '../diagnostics/reporter.service.js';
 import { BitArray } from '../structures/bit-array.js';
+import { isSafeCount } from '../structures/dense-array.js';
 import { Registration } from '../structures/registration.js';
 
 /** Maps logical source records to stable, application-owned uint32 identities. */
@@ -50,7 +51,7 @@ const states = new Registration<object, FeatureIdSourceState>('Object is not a r
 
 /** Registers a record source and indexes its identities by logical record. */
 export function registerSceneFeatureIdSource(source: object, capacity: number): void {
-  if (!Number.isSafeInteger(capacity) || capacity < 0) {
+  if (!isSafeCount(capacity)) {
     throw new RangeError('Feature ID source capacity must be a nonnegative safe integer.');
   }
   states.set(source, { capacity, dirty: false });
@@ -108,7 +109,15 @@ export function takeSceneFeatureIdSnapshot(
   diagnosticElement?: HTMLElement
 ): SceneFeatureIdSnapshot | undefined {
   const snapshot = source ? states.get(source)?.publishedSnapshot : undefined;
-  updateCoverageDiagnostic(snapshot, targetCount, diagnosticElement);
+  if (diagnosticElement)
+    reportWarning(
+      diagnosticElement,
+      'feature-id-map-invalid',
+      snapshot !== undefined &&
+        !snapshotCoversTargets(snapshot, targetCount) &&
+        'Feature IDs do not cover every logical target in the source.'
+    );
+
   return snapshot;
 }
 
@@ -120,13 +129,11 @@ export function resolveSceneFeatureId(
   if (!snapshot || !Number.isInteger(targetIndex) || targetIndex < 0) return undefined;
   if (snapshot.kind === 'scalar') return snapshot.value;
   const valueIndex = snapshot.kind === 'map' ? mappedValueIndex(snapshot, targetIndex) : targetIndex;
-  if (valueIndex >= snapshot.values.length || (snapshot.validity && !snapshot.validity.get(valueIndex)))
-    return undefined;
-  return snapshot.values[valueIndex];
+  return snapshot.validity && !snapshot.validity.get(valueIndex) ? undefined : snapshot.values[valueIndex];
 }
 
 export function assertSceneFeatureId(value: number): void {
-  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+  if (!isSafeCount(value) || value > 0xffffffff) {
     throw new RangeError('Feature ID must be an unsigned 32-bit integer.');
   }
 }
@@ -194,12 +201,13 @@ function copySnapshotAsFeatureIds(snapshot: WorkingFeatureIds): SceneFeatureIds 
 function materializeDenseState(state: FeatureIdSourceState): EditableFeatureIds {
   const values = new Uint32Array(state.capacity);
   const validity = new BitArray(state.capacity);
-  for (let index = 0; index < state.capacity; index += 1) {
-    const featureId = resolveSceneFeatureId(state.workingSnapshot, index);
-    if (featureId === undefined) continue;
-    values[index] = featureId;
-    validity.set(index, true);
-  }
+  if (state.workingSnapshot)
+    for (let index = 0; index < state.capacity; index += 1) {
+      const featureId = resolveSceneFeatureId(state.workingSnapshot, index);
+      if (featureId === undefined) continue;
+      values[index] = featureId;
+      validity.set(index, true);
+    }
   return (state.workingSnapshot = { kind: 'editable', values, validity });
 }
 
@@ -221,27 +229,11 @@ function mappedValueIndex(
 function snapshotCoversTargets(snapshot: SceneFeatureIdSnapshot, targetCount: number): boolean {
   if (snapshot.kind === 'scalar' || targetCount === 0) return true;
   if (snapshot.kind === 'direct') return targetCount <= snapshot.values.length;
-  const lastIndex = mappedValueIndex(snapshot, targetCount - 1);
-  return Number.isSafeInteger(lastIndex) && lastIndex < snapshot.values.length;
-}
-
-function updateCoverageDiagnostic(
-  snapshot: SceneFeatureIdSnapshot | undefined,
-  targetCount: number,
-  element: HTMLElement | undefined
-): void {
-  if (!element) return;
-  reportWarning(
-    element,
-    'feature-id-map-invalid',
-    snapshot !== undefined &&
-      !snapshotCoversTargets(snapshot, targetCount) &&
-      'Feature IDs do not cover every logical target in the source.'
-  );
+  return mappedValueIndex(snapshot, targetCount - 1) < snapshot.values.length;
 }
 
 function assertFeatureIndex(index: number, capacity: number): void {
-  if (!Number.isInteger(index) || index < 0 || index >= capacity) {
+  if (!isSafeCount(index) || index >= capacity) {
     throw new RangeError('Feature ID index must identify a record within capacity.');
   }
 }

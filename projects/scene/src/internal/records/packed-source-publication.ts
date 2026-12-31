@@ -7,31 +7,28 @@ import { publishSceneFeatureIds } from '../interaction/feature-ids.js';
 import { Registration } from '../structures/registration.js';
 import type * as sources from './packed-record-source.js';
 import { getPackedRecordState, resolvePublishOptions } from './packed-record-source.js';
+import type { RecordStorage } from './storage.js';
 
-export interface PackedSourcePublication {
-  readonly geometryChanged: boolean;
-  readonly resolved: ReturnType<typeof resolvePublishOptions>;
-  readonly sourceVersion: number;
-  readonly visualChanged: boolean;
+export interface PackedSourcePublication extends sources.ResolvedRecordPublication {
+  readonly bytes: Uint8Array;
 }
 
-export const EMPTY_PUBLICATION = { source: null, publicationError: false, sourceCount: 0, sourceVersion: -1 };
+export const EMPTY_PUBLICATION = { source: null, publicationError: false, sourceVersion: -1 };
 
 /** Per-consumer state for a captured packed source. */
 export interface PackedPublicationState {
   source: sources.AnyPackedRecordSource | null;
-  sourceCount: number;
   sourceVersion: number;
   publicationError: boolean;
-  readonly buffer: {
-    capturePublication(bytes: Uint8Array, publication: PackedSourcePublication): boolean;
-    getIssues(): ReadonlySet<string>;
-    setSourceCount(count: number): void;
-  };
+  readonly buffer: Pick<
+    RecordStorage,
+    'capturePublication' | 'replaceSource' | 'getIssues' | 'setSourceCount' | 'sourceCount'
+  >;
 }
 
 interface ResolvedPackedPublication extends PackedSourcePublication {
-  readonly bytes: Uint8Array;
+  readonly sourceVersion: number;
+  readonly visualChanged: boolean;
 }
 
 interface PackedLayerOptions<State extends PackedPublicationState, CaptureInput> {
@@ -39,14 +36,13 @@ interface PackedLayerOptions<State extends PackedPublicationState, CaptureInput>
   strideError: string;
   valueError: string;
   beforePublish?: (state: State, source: NonNullable<State['source']>) => void;
-  capture?: (state: State, publication: ResolvedPackedPublication, input?: CaptureInput) => boolean;
+  capture?: (state: State, publication: PackedSourcePublication, input?: CaptureInput) => boolean;
   commitRanges?(
     state: State,
     source: NonNullable<State['source']>,
     ranges: readonly sources.RecordPublicationRange[]
   ): void;
   diagnose?: (layer: HTMLElement, state: State) => void;
-  published?: (state: State) => void;
 }
 
 /** Keep diagnostics, identity-only notifications and source generations in lockstep. */
@@ -57,9 +53,15 @@ export function packedLayers<State extends PackedPublicationState, CaptureInput 
   const label = options.kind === 'streaming' ? 'vertex' : options.kind;
   const unavailableStateMessage = `Packed ${label} source state is unavailable.`;
   const capture: NonNullable<PackedLayerOptions<State, CaptureInput>['capture']> =
-    options.capture ?? ((state, publication) => state.buffer.capturePublication(publication.bytes, publication));
+    options.capture ?? ((state, publication) => state.buffer.capturePublication(publication));
   function diagnose(layer: HTMLElement, state: State): void {
-    diagnosePublication(layer, state, options);
+    const issues = state.buffer.getIssues();
+    reportError(layer, 'layout-stride-mismatch', issues.has('layout-stride-mismatch') && options.strideError);
+    reportError(
+      layer,
+      'layout-value-invalid',
+      (issues.has('layout-value-invalid') || state.publicationError) && options.valueError
+    );
     options.diagnose?.(layer, state);
   }
   function changed(layer: HTMLElement, state: State): void {
@@ -75,37 +77,16 @@ export function packedLayers<State extends PackedPublicationState, CaptureInput 
     const publication = resolvePublication(state, source, requested, unavailableStateMessage);
     state.publicationError = !capture(state, publication, input);
     if (!state.publicationError) {
-      if (publication.geometryChanged) options.commitRanges?.(state, source, publication.resolved.ranges);
-      commitPackedSourceCount(state, publication.resolved.activeCount);
-      state.sourceVersion = publishPackedSourceGeneration(source, publication.sourceVersion);
+      if (publication.ranges.length) options.commitRanges?.(state, source, publication.ranges);
+      state.buffer.setSourceCount(publication.activeCount);
+      publishPackedSourceGeneration(state, publication.sourceVersion);
     }
     diagnose(layer, state);
-    options.published?.(state);
     const visual = state.publicationError ? !previousError : previousError || publication.visualChanged;
     notifyOwningScene(layer, visual ? 'render' : 'identity');
   }
 
   return { states, diagnose, changed, publish };
-}
-
-function diagnosePublication(
-  layer: HTMLElement,
-  state: PackedPublicationState,
-  messages: { strideError: string; valueError: string }
-): void {
-  const issues = state.buffer.getIssues();
-  reportError(layer, 'layout-stride-mismatch', issues.has('layout-stride-mismatch') && messages.strideError);
-  reportError(
-    layer,
-    'layout-value-invalid',
-    (issues.has('layout-value-invalid') || state.publicationError) && messages.valueError
-  );
-}
-
-/** Updates the active prefix after the layer accepts the captured records. */
-export function commitPackedSourceCount(state: PackedPublicationState, count: number): void {
-  state.sourceCount = count;
-  state.buffer.setSourceCount(count);
 }
 
 /** Resolves one packed source generation without committing layer-specific state. */
@@ -116,8 +97,8 @@ function resolvePublication(
   requested: sources.SceneMarkerPublishOptions | undefined,
   unavailableStateMessage: string
 ): ResolvedPackedPublication {
-  const { sourceCount, sourceVersion } = state;
-  const resolved = resolvePublishOptions({
+  const { sourceCount } = state.buffer;
+  const { activeCount, ranges: requestedRanges } = resolvePublishOptions({
     capacity: source.capacity,
     currentActiveCount: sourceCount,
     requested,
@@ -126,32 +107,33 @@ function resolvePublication(
   });
   const sourceState = getPackedRecordState(source);
   if (!sourceState) throw new TypeError(unavailableStateMessage);
-  const geometryChanged = requested !== undefined || !sourceState.cacheable || sourceState.version !== sourceVersion;
+  const captureRanges =
+    requested !== undefined || !sourceState.cacheable || sourceState.version !== state.sourceVersion;
+  const ranges = captureRanges ? requestedRanges : [];
   return {
+    activeCount,
     bytes: sourceState.bytes,
-    geometryChanged,
-    resolved,
+    ranges,
     sourceVersion: sourceState.version,
-    visualChanged: sourceCount !== resolved.activeCount || (geometryChanged && resolved.ranges.length > 0)
+    visualChanged: sourceCount !== activeCount || ranges.length > 0
   };
 }
 
-/** Adapts a layout-specific record check to a contiguous record interval. */
-export function createRecordRangeValidator(stride: number, recordIsValid: (view: DataView, offset: number) => boolean) {
-  return (records: DataView, start: number, end: number): boolean => {
-    for (let index = start; index < end; index += 1) {
-      if (!recordIsValid(records, index * stride)) return false;
-    }
-    return true;
-  };
+/** Clear a rejected generation before installing the replacement. */
+export function captureLayerSource<State extends PackedPublicationState>(
+  state: State,
+  source: State['source'],
+  replaced?: (state: State) => void
+): void {
+  state.source = source;
+  state.publicationError = false;
+  const version = state.buffer.replaceSource(source);
+  replaced?.(state);
+  publishPackedSourceGeneration(state, version);
 }
 
-/** Publishes source identities and returns the matching packed geometry version. */
-export function publishPackedSourceGeneration(
-  source: sources.AnyPackedRecordSource | null,
-  sourceVersion?: number
-): number {
-  if (source === null) return -1;
-  publishSceneFeatureIds(source);
-  return sourceVersion ?? getPackedRecordState(source)?.version ?? -1;
+/** Publishes source identities and records the matching packed geometry version. */
+export function publishPackedSourceGeneration(state: PackedPublicationState, sourceVersion: number): void {
+  if (state.source) publishSceneFeatureIds(state.source);
+  state.sourceVersion = sourceVersion;
 }

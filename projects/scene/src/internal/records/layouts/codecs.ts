@@ -34,9 +34,19 @@ const DEFAULT_OUTLINE_COLOR: RGBA = [0, 0, 0, 0];
 const DEFAULT_SCALE: Vec3 = [1, 1, 1];
 const dataViews = new WeakMap<ArrayBufferView, DataView>();
 
-export function writeMarker(view: ArrayBufferView, index: number, fields: MarkerFields): void {
-  const offset = getRecordOffset(view, index, MARKER);
-  encodeMarker(getDataView(view), offset, fields);
+export const writeMarker = recordWriter(MARKER, encodeMarker);
+export const writePoint = recordWriter(POINT, encodeVertexPrefix);
+export const writeTriangleVertex = recordWriter(TRIANGLE_VERTEX, encodeVertexPrefix);
+export const writeLineVertex = recordWriter(LINE_VERTEX, encodeLineVertex);
+
+function recordWriter<Fields>(
+  layout: LayoutDescriptor,
+  encode: (records: DataView, offset: number, fields: Fields) => void
+) {
+  return (view: ArrayBufferView, index: number, fields: Fields): void => {
+    const offset = getRecordOffset(view, index, layout);
+    encode(getDataView(view), offset, fields);
+  };
 }
 
 /** Encodes a marker into a record slot whose bounds the caller already checked. */
@@ -46,14 +56,6 @@ export function encodeMarker(records: DataView, offset: number, fields: MarkerFi
   writeFloat3(records, offset + markerOffset.scale, fields.scale ?? DEFAULT_SCALE);
   writeColor(records, offset + markerOffset.color, fields.color ?? DEFAULT_COLOR);
   writeColor(records, offset + markerOffset['outline-color'], fields.outlineColor ?? DEFAULT_OUTLINE_COLOR);
-}
-
-export function writePoint(view: ArrayBufferView, index: number, fields: PointFields): void {
-  encodeVertexPrefix(getRecordView(view, index, POINT), 0, fields);
-}
-
-export function writeLineVertex(view: ArrayBufferView, index: number, fields: LineVertexFields): void {
-  encodeLineVertex(getRecordView(view, index, LINE_VERTEX), 0, fields);
 }
 
 export function encodeLineVertex(record: DataView, offset: number, fields: LineVertexFields): void {
@@ -75,18 +77,9 @@ export function encodeLineStyle(record: DataView, offset: number, style: Require
   record.setFloat32(offset + lineOffset.gap, style.gap, true);
 }
 
-export function writeTriangleVertex(view: ArrayBufferView, index: number, fields: PointFields): void {
-  encodeVertexPrefix(getRecordView(view, index, TRIANGLE_VERTEX), 0, fields);
-}
-
 export function encodeVertexPrefix(record: DataView, offset: number, fields: PointFields): void {
   writeFloatTuple(record, offset + vertexOffset.position, fields.position);
   writeColor(record, offset + vertexOffset.color, fields.color ?? DEFAULT_COLOR);
-}
-
-function getRecordView(view: ArrayBufferView, index: number, layout: LayoutDescriptor): DataView {
-  const byteOffset = getRecordOffset(view, index, layout);
-  return new DataView(view.buffer, view.byteOffset + byteOffset, layout.stride);
 }
 
 function getRecordOffset(view: ArrayBufferView, index: number, layout: LayoutDescriptor): number {
@@ -119,14 +112,15 @@ function bufferCanResize(buffer: ArrayBufferLike): boolean {
   return Reflect.get(buffer, 'resizable') === true || Reflect.get(buffer, 'growable') === true;
 }
 
-function writeFloatTuple(record: DataView, offset: number, values: readonly number[]): void {
-  values.forEach((value, index) => {
+function writeFloatTuple(record: DataView, offset: number, values: Readonly<Vec3>): void {
+  for (let index = 0; index < 3; index++) {
+    const value = values[index];
     assertFinite(value);
     record.setFloat32(offset + index * 4, value, true);
-  });
+  }
 }
 
-function writeFloat3(record: DataView, offset: number, values: readonly number[]): void {
+function writeFloat3(record: DataView, offset: number, values: Readonly<Vec3>): void {
   const x = values[0];
   const y = values[1];
   const z = values[2];

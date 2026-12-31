@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isSafeCount } from './dense-array.js';
+
 export interface RangeMapEntry<T> {
   readonly start: number;
   readonly end: number;
@@ -14,7 +16,7 @@ export class RangeMap<T> {
   constructor(entries: readonly RangeMapEntry<T>[]) {
     let previousEnd = 0;
     this.#entries = entries.map(({ start, end, value }) => {
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start) {
+      if (!isSafeCount(start) || !isSafeCount(end) || end <= start) {
         throw new RangeError('Range map boundaries must be nonnegative safe integers with start less than end.');
       }
       if (start < previousEnd) {
@@ -35,16 +37,12 @@ export class RangeMap<T> {
     let low = 0;
     let high = this.#entries.length;
     while (low < high) {
-      const middle = Math.floor((low + high) / 2);
+      const middle = low + ((high - low) >>> 1);
       const entry = this.#entries[middle];
       if (!entry) throw new TypeError('Range map entries must be dense.');
-      if (point < entry.start) {
-        high = middle;
-      } else if (point >= entry.end) {
-        low = middle + 1;
-      } else {
-        return entry;
-      }
+      if (point < entry.start) high = middle;
+      else if (point >= entry.end) low = middle + 1;
+      else return entry;
     }
     return undefined;
   }

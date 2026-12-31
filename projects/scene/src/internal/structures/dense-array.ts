@@ -11,3 +11,8 @@ export function readInBounds<Value>(values: ArrayLike<Value>, index: number): Va
 export function readFloat64(values: Float64Array, index: number): number {
   return values[index] ?? 0;
 }
+
+/** Counts, offsets, and strides must address storage without integer rounding. */
+export function isSafeCount(value: number | undefined): value is number {
+  return value !== undefined && Number.isSafeInteger(value) && value >= 0;
+}

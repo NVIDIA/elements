@@ -6,7 +6,8 @@ import {
   assertClippingDistances,
   createCameraViewMatrix,
   createOrthographicMatrix,
-  createPerspectiveMatrix
+  createPerspectiveMatrix,
+  isValidFieldOfView
 } from '../../math/projection.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import { isFiniteVec3 } from '../../math/tuples.js';
@@ -156,7 +157,7 @@ function assertProjection(projection: SceneCameraProjection): void {
   switch (projection.mode) {
     case 'perspective':
       assertFinite(projection.verticalFieldOfView, 'projection.verticalFieldOfView');
-      if (projection.verticalFieldOfView <= 0 || projection.verticalFieldOfView >= Math.PI) {
+      if (!isValidFieldOfView(projection.verticalFieldOfView)) {
         throw new RangeError('Perspective verticalFieldOfView must be in (0, π).');
       }
       return;

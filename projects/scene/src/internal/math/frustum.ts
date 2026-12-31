@@ -48,10 +48,7 @@ fn nve_frustum_sphere_outside_plane(plane: vec4f, point: vec4f, radius: f32) -> 
 
 fn nve_frustum_intersects_sphere(transform: mat4x4f, center: vec3f, radius: f32) -> bool {
   let point = vec4f(center, 1.0);
-  let row0 = vec4f(transform[0].x, transform[1].x, transform[2].x, transform[3].x);
-  let row1 = vec4f(transform[0].y, transform[1].y, transform[2].y, transform[3].y);
-  let row2 = vec4f(transform[0].z, transform[1].z, transform[2].z, transform[3].z);
-  let row3 = vec4f(transform[0].w, transform[1].w, transform[2].w, transform[3].w);
+  let rows = transpose(transform);
   return !(
     ${FRUSTUM_PLANES.map(rows => `nve_frustum_sphere_outside_plane(${planeExpression(rows)}, point, radius)`).join(' ||\n    ')}
   );
@@ -59,7 +56,7 @@ fn nve_frustum_intersects_sphere(transform: mat4x4f, center: vec3f, radius: f32)
 `;
 
 function planeExpression(plane: FrustumPlane): string {
-  return plane.sign === 0 ? 'row2' : `row3 ${plane.sign === 1 ? '+' : '-'} row${plane.row}`;
+  return plane.sign === 0 ? 'rows[2]' : `rows[3] ${plane.sign === 1 ? '+' : '-'} rows[${plane.row}]`;
 }
 
 /**

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { required } from '@internals/testing';
 import { LABEL } from '../../records/layouts/built-ins.js';
-import { hasVisibleLabelText, labelRecordIsValid, normalizeLabelScaleUnit } from './data.js';
+import { INVALID_RECORD } from '../../records/storage.js';
+import { hasVisibleLabelText, labelRecordFlags, normalizeLabelScaleUnit } from './data.js';
 
 describe('label data validation', () => {
   it('validates the selected record and rejects nonpositive scale and invalid color modes', () => {
@@ -16,11 +17,11 @@ describe('label data validation', () => {
       1,
       true
     );
-    expect(labelRecordIsValid(view, LABEL.stride)).toBe(true);
-    expect(labelRecordIsValid(view, 0)).toBe(false);
+    expect(labelRecordFlags(view, LABEL.stride)).toBe(0);
+    expect(labelRecordFlags(view, 0)).toBe(INVALID_RECORD);
     for (const scale of [0, -1, Infinity, NaN]) {
       view.setFloat32(LABEL.stride + required(LABEL.fields.scale, 'Expected scale.').offset, scale, true);
-      expect(labelRecordIsValid(view, LABEL.stride)).toBe(false);
+      expect(labelRecordFlags(view, LABEL.stride)).toBe(INVALID_RECORD);
     }
     view.setFloat32(LABEL.stride + required(LABEL.fields.scale, 'Expected scale.').offset, 1, true);
     view.setUint32(
@@ -28,7 +29,7 @@ describe('label data validation', () => {
       2,
       true
     );
-    expect(labelRecordIsValid(view, LABEL.stride)).toBe(false);
+    expect(labelRecordFlags(view, LABEL.stride)).toBe(INVALID_RECORD);
   });
 
   it('hides empty ASCII whitespace while preserving visible Unicode text', () => {

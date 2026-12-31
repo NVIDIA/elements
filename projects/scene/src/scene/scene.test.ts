@@ -4,7 +4,7 @@
 import { html } from 'lit';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
-import { createFixture, elementIsStable, removeFixture, required } from '@internals/testing';
+import { createFixture, elementIsStable, removeFixture, required, untilEvent } from '@internals/testing';
 import { configureSceneTesting, resetSceneTesting } from '../../test/platform.js';
 import { createExternalRecordFixture, readMarker } from '../../test/records.js';
 import { SceneBody } from '../body/body.js';
@@ -42,7 +42,7 @@ import './define.js';
 import { writeLineVertex, writeMarker, writePoint, writeTriangleVertex } from '../internal/records/layouts/codecs.js';
 import { SceneRenderer, type SceneRenderItem } from '../internal/rendering/renderer.js';
 import type { SceneMesh } from '../mesh/mesh.js';
-import { Scene, type SceneErrorDetail } from './scene.js';
+import { Scene, type SceneClick, type SceneErrorDetail } from './scene.js';
 
 const meshTriangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
 
@@ -95,6 +95,65 @@ describe(Scene.metadata.tag, () => {
     const idleSubmissions = gpu.devices[0]?.submissions.length;
     await waitForAnimationFrames(3);
     expect(gpu.devices[0]?.submissions).toHaveLength(idleSubmissions ?? 0);
+  });
+
+  it('reprojects the click source after submission, keeps its clipped position, and clears it on a miss', async () => {
+    const gpu = configureFakeWebGPU();
+    const pick = vi.spyOn(SceneRenderer.prototype, 'pick');
+    const { element } = await createScene(html`
+      <nve-scene style="width: 120px; height: 100px" aria-label="Pick source">
+        <nve-scene-camera></nve-scene-camera>
+        <nve-scene-cubes interactive source="[{}]"></nve-scene-cubes>
+      </nve-scene>
+    `);
+    const layer = required(element.querySelector('nve-scene-cubes'), 'Expected the interactive cube.');
+    const camera = required(element.querySelector('nve-scene-camera'), 'Expected the camera.');
+    const canvas = required(element.renderRoot.querySelector('canvas'), 'Expected the canvas.');
+    gpu.resolveNextDevice();
+    await element.ready;
+
+    const { left, top } = canvas.getBoundingClientRect();
+    const clientX = left + 20;
+    const clientY = top + 30;
+    const position = [0, 0, 1] as const;
+    const click = () => canvas.dispatchEvent(new PointerEvent('click', { bubbles: true, clientX, clientY }));
+    pick.mockResolvedValueOnce({
+      clientX,
+      clientY,
+      layer,
+      instanceIndex: 0,
+      target: { kind: 'instance', index: 0 },
+      worldPosition: position
+    });
+    const hit = new Promise<SceneClick>(resolve => {
+      element.addEventListener('nve-scene-click', event => resolve(event.detail), { once: true });
+    });
+    click();
+    const { source } = await hit;
+    expect(source.hidden).toBe(false);
+    expect(source.style.transform).toBe('translate(19.5px, 29.5px)');
+
+    camera.position = [0.25, 0, 0];
+    expect(source.style.transform).toBe('translate(19.5px, 29.5px)');
+    await element.renderComplete;
+    const projected = required(element.getClientPoint(position), 'Expected a submitted projection.');
+    expect(projected.visibility).toBe('visible');
+    const transform = source.style.transform;
+    const translation = new DOMMatrixReadOnly(transform);
+    expect(translation.m41).toBeCloseTo(projected.clientX - left - 0.5, 3);
+    expect(translation.m42).toBeCloseTo(projected.clientY - top - 0.5, 3);
+
+    camera.position = [10, 0, 0];
+    await element.renderComplete;
+    expect(element.getClientPoint(position)?.visibility).toBe('clipped');
+    expect(source.style.transform).toBe(transform);
+
+    pick.mockResolvedValueOnce(null);
+    const miss = untilEvent(element, 'click');
+    click();
+    await miss;
+    expect(source.hidden).toBe(true);
+    expect(source.style.transform).toBe('');
   });
 
   it('draws a grid that upgrades after readiness and samples subsequent inherited style changes', async () => {

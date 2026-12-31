@@ -137,7 +137,7 @@ class ArrowRecord extends FeatureRecord<RGBA> implements Arrow {
     super(options, MARKER_COLOR);
     this.#record = options;
     this.origin = new MutableVector3View(options, markerOffset.position);
-    this.vector = new ArrowVectorView(options);
+    this.vector = new MutableVector3View(options, ARROW_VECTOR);
   }
 
   get shaftDiameter(): number {
@@ -153,43 +153,7 @@ class ArrowRecord extends FeatureRecord<RGBA> implements Arrow {
   }
 }
 
-class ArrowVectorView implements records.MutableVector3 {
-  readonly #record: records.RecordHandleOptions;
-
-  constructor(options: records.RecordHandleOptions) {
-    this.#record = options;
-  }
-
-  get x(): number {
-    return this.toArray()[0];
-  }
-  set x(value: number) {
-    const [, y, z] = this.toArray();
-    this.set(value, y, z);
-  }
-  get y(): number {
-    return this.toArray()[1];
-  }
-  set y(value: number) {
-    const [x, , z] = this.toArray();
-    this.set(x, value, z);
-  }
-  get z(): number {
-    return this.toArray()[2];
-  }
-  set z(value: number) {
-    const [x, y] = this.toArray();
-    this.set(x, y, value);
-  }
-  set(x: number, y: number, z: number): this {
-    writeArrowDirection(this.#record.view, this.#record.offset, [x, y, z]);
-    this.#record.notifyMutation();
-    return this;
-  }
-  toArray(): Vec3 {
-    return readArrowVector(this.#record.view, this.#record.offset);
-  }
-}
+const ARROW_VECTOR = { read: readArrowVector, write: writeArrowDirection };
 
 function writeCenteredRecord(view: DataView, offset: number, init: CenteredPrimitiveInit): void {
   assertRecord(init);
@@ -231,7 +195,6 @@ function writeArrowRecord(view: DataView, offset: number, init: ArrowInit): void
 }
 
 function writeArrowDirection(view: DataView, recordOffset: number, vector: Readonly<Vec3>): void {
-  vector.forEach(assertFinite);
   const length = Math.hypot(...vector);
   writeMarkerQuaternion(view, recordOffset + markerOffset.orientation, arrowOrientation(vector, length));
   view.setFloat32(recordOffset + markerOffset.scale + 8, length, true);

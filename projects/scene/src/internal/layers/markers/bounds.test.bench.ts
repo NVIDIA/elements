@@ -76,11 +76,11 @@ describe('marker bounds aggregation', () => {
       floats[offset + 9] = 3;
       bytes[index * 48 + 43] = 255;
     }
-    const source = { bytes, floats, view: null };
+    const source = { view: new DataView(bytes.buffer) };
     const index = new MarkerBoundsIndex(PRIMITIVE_ENCLOSING_RADII.cube);
     index.reset(count);
-    index.updateBlocks({ ...source, count, recordCount: count, start: 0 });
-    index.getBounds(count, source);
+    index.updateRanges(source.view, [{ start: 0, count }], count);
+    index.getBounds(count, source.view);
     let step = 0;
 
     test(`queries ${QUERY_BATCH} prefixes of ${count} markers`, async ({ bench }) => {
@@ -89,7 +89,7 @@ describe('marker bounds aggregation', () => {
         for (let query = 0; query < QUERY_BATCH; query += 1) {
           // Aligned and unaligned prefixes across the upper half of the source.
           const prefix = count / 2 + ((query * 257) % (count / 2 + 1));
-          checksum += index.getBounds(prefix, source)?.maximumX ?? 0;
+          checksum += index.getBounds(prefix, source.view)?.maximumX ?? 0;
         }
         return checksum;
       }).run(runOptions);
@@ -101,8 +101,8 @@ describe('marker bounds aggregation', () => {
         for (let update = 0; update < UPDATE_BATCH; update += 1) {
           const record = (step++ * 257) % count;
           floats[record * 12] = step % 2 === 0 ? 2_000 : -2_000;
-          index.updateBlocks({ ...source, count: 1, recordCount: count, start: record });
-          checksum += index.getBounds(count, source)?.maximumX ?? 0;
+          index.updateRanges(source.view, [{ start: record, count: 1 }], count);
+          checksum += index.getBounds(count, source.view)?.maximumX ?? 0;
         }
         return checksum;
       }).run(runOptions);
@@ -113,8 +113,8 @@ describe('marker bounds aggregation', () => {
         let checksum = 0;
         for (let replacement = 0; replacement < replacementBatch; replacement += 1) {
           index.reset(count);
-          index.updateBlocks({ ...source, count, recordCount: count, start: 0 });
-          checksum += index.getBounds(count, source)?.maximumX ?? 0;
+          index.updateRanges(source.view, [{ start: 0, count }], count);
+          checksum += index.getBounds(count, source.view)?.maximumX ?? 0;
         }
         return checksum;
       }).run(runOptions);
@@ -124,7 +124,7 @@ describe('marker bounds aggregation', () => {
       await bench('snapshot cloning', () => {
         let checksum = 0;
         for (let snapshot = 0; snapshot < cloneBatch; snapshot += 1) {
-          checksum += index.clone().getBounds(count, source)?.maximumX ?? 0;
+          checksum += index.clone().getBounds(count, source.view)?.maximumX ?? 0;
         }
         return checksum;
       }).run(runOptions);

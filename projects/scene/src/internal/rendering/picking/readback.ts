@@ -25,15 +25,18 @@ interface PickPixelResult<T> {
 
 type PickReadbackDevice = gpu.SceneGPUDevice & Pick<gpu.SceneGPUBufferUploadDevice, 'createBuffer'>;
 
-export interface PickTextures {
+export interface PickAttachments {
   readonly depth: gpu.SceneGPUTexture;
   readonly id: gpu.SceneGPUTexture;
+  readonly height: number;
+  readonly width: number;
 }
 
 interface PickReadbackRequest<T> {
+  readonly encoder: gpu.SceneGPUCommandEncoder;
   readonly frame: PickFrame<T>;
   readonly pixel: { readonly x: number; readonly y: number };
-  readonly size: { readonly height: number; readonly width: number };
+  readonly targets: PickAttachments;
 }
 
 const MAP_READ = 0x01;
@@ -49,7 +52,7 @@ const READBACK_POOL_CAPACITY = 4;
  * render path or allowing concurrent maps to share a buffer.
  */
 export class PickReadback<T> {
-  #available: gpu.SceneGPUBuffer[] = [];
+  readonly #available: gpu.SceneGPUBuffer[] = [];
   readonly #device: PickReadbackDevice;
   #disposed = false;
 
@@ -61,26 +64,20 @@ export class PickReadback<T> {
     if (this.#disposed) return;
     this.#disposed = true;
     for (const buffer of this.#available) buffer.destroy();
-    this.#available = [];
+    this.#available.length = 0;
   }
 
-  copy(
-    options: PickReadbackRequest<T> & {
-      readonly encoder: gpu.SceneGPUCommandEncoder;
-      readonly textures: PickTextures;
-    }
-  ): Promise<PickPixelResult<T> | null> {
-    const { encoder, pixel, textures } = options;
+  copy(options: PickReadbackRequest<T>): Promise<PickPixelResult<T> | null> {
+    const { encoder, pixel: origin, targets } = options;
     if (!encoder.copyTextureToBuffer) return Promise.resolve(null);
     const buffer = this.#acquireBuffer();
     try {
       const extent = { width: 1, height: 1 };
-      const origin = { x: pixel.x, y: pixel.y };
       const layout = { buffer, bytesPerRow: PIXEL_ROW_BYTES };
-      encoder.copyTextureToBuffer({ texture: textures.id, origin }, layout, extent);
-      encoder.copyTextureToBuffer({ texture: textures.depth, origin }, { ...layout, offset: PIXEL_ROW_BYTES }, extent);
+      encoder.copyTextureToBuffer({ texture: targets.id, origin }, layout, extent);
+      encoder.copyTextureToBuffer({ texture: targets.depth, origin }, { ...layout, offset: PIXEL_ROW_BYTES }, extent);
     } catch (error) {
-      this.#releaseBuffer(buffer, false);
+      buffer.destroy();
       throw error;
     }
     // Mapping before the caller submits the encoder leaves the buffer mapped
@@ -91,7 +88,7 @@ export class PickReadback<T> {
 
   async #map(
     buffer: gpu.SceneGPUBuffer,
-    { frame, pixel, size }: PickReadbackRequest<T>
+    { frame, pixel, targets }: PickReadbackRequest<T>
   ): Promise<PickPixelResult<T> | null> {
     let reusable = false;
     try {
@@ -108,7 +105,7 @@ export class PickReadback<T> {
         inverseViewProjection: frame.inverseViewProjection,
         pixel,
         depth: sample.depth,
-        size
+        size: targets
       });
       reusable = true;
       return { target, worldPosition };

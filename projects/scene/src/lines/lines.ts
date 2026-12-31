@@ -47,6 +47,6 @@ export class SceneLines extends StreamingLayerElement<LineVertexSource> {
   accessor widthUnit!: LineWidthUnit;
 
   constructor() {
-    super('line', LINE_VERTEX);
+    super({ kind: 'line', layout: LINE_VERTEX });
   }
 }

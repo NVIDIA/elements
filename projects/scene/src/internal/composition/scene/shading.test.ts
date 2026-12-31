@@ -15,6 +15,8 @@ import '@nvidia-elements/scene/polygon/define.js';
 import '@nvidia-elements/scene/pyramids/define.js';
 import '@nvidia-elements/scene/spheres/define.js';
 
+import type { MarkerLayerRenderData } from '../../layers/markers/layer-state.js';
+import type { MeshRenderData } from '../../layers/mesh/render-data.js';
 import { SceneContent } from './content.js';
 import { registerSceneRenderNotifications } from './notifications.js';
 
@@ -91,20 +93,29 @@ describe('surface shading', () => {
       const after = snapshot();
       expect(before.map(data => data.shading)).toEqual(['lit', 'lit', 'lit', 'lit', 'unlit']);
       expect(after.map(data => data.shading)).toEqual(['unlit', 'unlit', 'unlit', 'unlit', 'lit']);
-      expect(after.map(data => data.version)).toEqual(before.map(data => data.version));
       for (const [index, data] of after.entries()) {
-        const previous = before[index];
         expect(data.ready).toBe(true);
-        expect(data.uploadRanges).toEqual([]);
-        expect(data.bytes).toBe(previous?.bytes);
-        if ('positions' in data && previous && 'positions' in previous) {
-          expect(data.positions).toBe(previous.positions);
-          expect(data.heightfield?.heights).toBe(previous.heightfield?.heights);
-          expect(data.geometryUploadRanges).toEqual([]);
-        }
+        expectRetainedGeometry(data, before[index]);
       }
     } finally {
       release();
     }
   });
 });
+
+type SurfaceSnapshot = MarkerLayerRenderData | MeshRenderData;
+
+function expectRetainedGeometry(data: SurfaceSnapshot, previous: SurfaceSnapshot | undefined): void {
+  if (!previous) throw new Error('Expected a previous surface snapshot.');
+  if ('positions' in data && 'positions' in previous) {
+    expect(data.positions).toBe(previous.positions);
+    expect(data.heightfield?.heights).toBe(previous.heightfield?.heights);
+    expect(data.geometryUploads).toEqual({});
+    expect(data.geometryVersions).toEqual(previous.geometryVersions);
+    expect(data.topologyVersion).toBe(previous.topologyVersion);
+  } else if ('bytes' in data && 'bytes' in previous) {
+    expect(data.uploadRanges).toEqual([]);
+    expect(data.bytes).toBe(previous.bytes);
+    expect(data.version).toBe(previous.version);
+  } else throw new Error('Expected the same type of surface.');
+}

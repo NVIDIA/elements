@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
 import { SRGB_TO_LINEAR_WGSL } from '../color/transfer.js';
 import { LINE_WGSL } from '../records/layouts/wgsl.js';
-import { CHECKERBOARD_SHADER } from './checkerboard-shader.js';
+import { CHECKERBOARD_SHADER } from './stream-pipelines.js';
 import { OIT_WGSL } from './transparency.js';
 
 describe('checkerboard shader', () => {

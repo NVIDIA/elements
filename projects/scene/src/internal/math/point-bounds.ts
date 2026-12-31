@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isSafeCount } from '../structures/dense-array.js';
 import { BoundsAccumulator, type SceneBounds } from './bounds.js';
 import type { Vec3 } from './types.js';
 
@@ -49,18 +50,17 @@ export function scalarBounds(values: ArrayLike<number>): readonly [minimum: numb
   return Object.freeze([minimum, maximum]);
 }
 
+function assertPointSpan(span: { length: number; count: number; offset: number; stride: number }): void {
+  const { count, stride, offset, length } = span;
+  if (!isSafeCount(count) || !isSafeCount(offset) || !isSafeCount(stride))
+    throw new RangeError('Bounds count, offset, and stride must be nonnegative safe integers.');
+  const end = count ? offset + (count - 1) * stride + 3 : offset;
+  if (!isSafeCount(end) || end > length) throw new RangeError('Bounds points must fit their storage.');
+}
+
 function assertPointIndex(index: number | undefined, count: number): number {
-  if (index === undefined || !Number.isSafeInteger(index) || index < 0 || index >= count) {
+  if (!isSafeCount(index) || index >= count) {
     throw new RangeError('Bounds indices must select available points.');
   }
   return index;
-}
-
-function assertPointSpan(span: { length: number; count: number; offset: number; stride: number }): void {
-  const { length, count, offset, stride } = span;
-  if (![count, offset, stride].every(value => Number.isSafeInteger(value) && value >= 0)) {
-    throw new RangeError('Bounds count, offset, and stride must be nonnegative safe integers.');
-  }
-  const end = offset + (count === 0 ? 0 : (count - 1) * stride + 3);
-  if (!Number.isSafeInteger(end) || end > length) throw new RangeError('Bounds points must fit their storage.');
 }

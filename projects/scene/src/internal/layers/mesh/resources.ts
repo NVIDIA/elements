@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { planBufferUploads } from '../../gpu/buffer-upload-plan.js';
-import type { SceneGPUBuffer, SceneGPUBufferUploadDevice, SceneGPUTexture } from '../../gpu/platform.js';
+import type * as gpu from '../../gpu/platform.js';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/platform.js';
-import { createUploadedBuffer, withResourceRollback } from '../../gpu/uploaded-buffer.js';
-import { hasVersionedRangeCoverage } from '../../structures/versioned-range-journal.js';
+import { createUploadedBuffer, withResourceRollback, writeBufferRange } from '../../gpu/uploaded-buffer.js';
 import { MESH_FLOAT_ATTRIBUTES } from './geometry.js';
-import type { MeshRenderData, MeshGeometryAttribute } from './render-data.js';
+import type { MeshGeometrySource } from './preparation.js';
+import type { ProcessedMeshGeometry } from './processing.js';
+import { coveredMeshUploadRanges, type MeshGeometryUploadRange, type MeshRenderData } from './render-data.js';
 import type { MeshRendererDevice } from './renderer.js';
 
 const WHITE_TEXTURE_PIXEL = new Uint8Array([255, 255, 255, 255]);
@@ -18,18 +19,25 @@ type VertexAttribute = (typeof MESH_FLOAT_ATTRIBUTES)[number];
 type MeshVertexStreams<Value> = Readonly<Record<VertexAttribute, Value>>;
 
 /** Planar, already validated geometry. Mesh-core owns validation and normal generation. */
-export type MeshGeometryUpload = MeshVertexStreams<Float32Array> & {
-  readonly indices: Uint32Array | null;
-};
+type MeshGeometryUpload = Pick<
+  ProcessedMeshGeometry,
+  'indices' | 'positions' | 'normals' | 'uploadColors' | 'uploadUvs'
+>;
 
-export type MeshGeometryResources = MeshVertexStreams<SceneGPUBuffer> & {
-  readonly indices?: { readonly buffer: SceneGPUBuffer; readonly count: number };
+export function meshUploadValues(geometry: MeshGeometryUpload, attribute: VertexAttribute): Float32Array {
+  if (attribute === 'colors') return geometry.uploadColors;
+  if (attribute === 'uvs') return geometry.uploadUvs;
+  return geometry[attribute];
+}
+
+export type MeshGeometryResources = MeshVertexStreams<gpu.SceneGPUBuffer> & {
+  readonly indices?: { readonly buffer: gpu.SceneGPUBuffer; readonly count: number };
   readonly vertexCount: number;
 };
 
 export function allocateMeshVertexStreams(
-  allocate: (attribute: VertexAttribute, width: number) => SceneGPUBuffer
-): MeshVertexStreams<SceneGPUBuffer> {
+  allocate: (attribute: VertexAttribute, width: number) => gpu.SceneGPUBuffer
+): MeshVertexStreams<gpu.SceneGPUBuffer> {
   return {
     positions: allocate('positions', 3),
     normals: allocate('normals', 3),
@@ -38,21 +46,14 @@ export function allocateMeshVertexStreams(
   };
 }
 
-interface UploadMeshGeometryBufferOptions {
-  readonly buffer: SceneGPUBuffer;
-  readonly device: SceneGPUBufferUploadDevice;
-  readonly range?: { readonly offset: number; readonly size: number };
-  readonly values: Float32Array | Uint32Array;
-}
-
 /** Owns GPU buffers only; it deliberately does not validate or transform mesh arrays. */
 export function createMeshGeometryResources(
-  device: SceneGPUBufferUploadDevice,
+  device: gpu.SceneGPUBufferUploadDevice,
   geometry: MeshGeometryUpload
 ): MeshGeometryResources {
   return withResourceRollback(track => {
     const attributes = allocateMeshVertexStreams(attribute =>
-      track(createUploadedBuffer(device, geometry[attribute], BUFFER_USAGE.VERTEX))
+      track(createUploadedBuffer(device, meshUploadValues(geometry, attribute), BUFFER_USAGE.VERTEX))
     );
     const indices = geometry.indices
       ? {
@@ -64,67 +65,42 @@ export function createMeshGeometryResources(
   });
 }
 
-/** Allocates mesh attributes that a compute pass will populate before drawing. */
-export function createGeneratedMeshGeometryResources(
-  device: SceneGPUBufferUploadDevice,
-  vertexCount: number,
-  indices: Uint32Array
-): MeshGeometryResources {
-  return withResourceRollback(track => {
-    const colors = track(createGeneratedVertexBuffer(device, vertexCount * 4));
-    const index = { buffer: track(createUploadedBuffer(device, indices, BUFFER_USAGE.INDEX)), count: indices.length };
-    const normals = track(createGeneratedVertexBuffer(device, vertexCount * 3));
-    const positions = track(createGeneratedVertexBuffer(device, vertexCount * 3));
-    const uvs = track(
-      device.createBuffer({ size: vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT, usage: BUFFER_USAGE.VERTEX })
-    );
-    return { colors, indices: index, normals, positions, uvs, vertexCount };
-  });
-}
-
 /** Refreshes one mesh attribute from retained changes, or from the full snapshot if history is incomplete. */
-export function uploadMeshAttribute(
-  options: Omit<UploadMeshGeometryBufferOptions, 'range' | 'values'> & {
-    readonly attribute: Exclude<MeshGeometryAttribute, 'indices'>;
-    readonly data: MeshRenderData;
-    readonly values: Float32Array;
-    readonly previousVersion: number;
-    readonly maxWrites?: number;
-    readonly generatedRanges?: MeshRenderData['geometryUploadRanges'];
-  }
-): boolean {
-  const { attribute, data, generatedRanges, maxWrites, previousVersion, values } = options;
+export function uploadMeshAttribute(options: {
+  readonly attribute: VertexAttribute;
+  readonly buffer: gpu.SceneGPUBuffer;
+  readonly data: MeshRenderData;
+  readonly device: gpu.SceneGPUBufferUploadDevice;
+  readonly values: Float32Array;
+  readonly previous: MeshGeometrySource;
+  readonly regenerated?: boolean;
+  readonly maxWrites?: number;
+  readonly generatedRanges?: readonly MeshGeometryUploadRange[];
+}): boolean {
+  const { attribute, buffer, data, device, generatedRanges, maxWrites, previous, values } = options;
+  const version = previous.geometryVersions[attribute];
   if (
     !generatedRanges &&
-    !hasVersionedRangeCoverage(
-      data.geometryUploadBaseVersions?.[attribute],
-      data.geometryVersions[attribute],
-      previousVersion
-    )
-  ) {
+    !options.regenerated &&
+    previous[attribute] === data[attribute] &&
+    version === data.geometryVersions[attribute]
+  )
+    return false;
+  const changes =
+    generatedRanges?.filter(range => range.attribute === attribute) ??
+    coveredMeshUploadRanges(data.geometryUploads[attribute], version);
+  if (!changes) {
     if (values.byteLength === 0) return false;
-    uploadMeshGeometryBuffer(options);
+    device.queue.writeBuffer(buffer, 0, values);
     return true;
   }
   const ranges = planBufferUploads({
     byteLength: values.byteLength,
     maxWrites,
-    ranges: (generatedRanges ?? data.geometryUploadRanges).filter(range => range.attribute === attribute)
+    ranges: changes
   });
-  for (const range of ranges)
-    uploadMeshGeometryBuffer({ buffer: options.buffer, device: options.device, range, values });
+  for (const range of ranges) writeBufferRange(device.queue, buffer, values, range);
   return ranges.length > 0;
-}
-
-/** Updates only the supplied planar GPU buffer; the renderer replaces topology. */
-export function uploadMeshGeometryBuffer(options: UploadMeshGeometryBufferOptions): void {
-  const { buffer, device, values } = options;
-  const range = options.range ?? { offset: 0, size: values.byteLength };
-  const data =
-    range.offset === 0 && range.size === values.byteLength
-      ? values
-      : new Uint8Array(values.buffer, values.byteOffset + range.offset, range.size);
-  device.queue.writeBuffer(buffer, range.offset, data);
 }
 
 export function destroyMeshGeometryResources(resources: MeshGeometryResources): void {
@@ -134,7 +110,8 @@ export function destroyMeshGeometryResources(resources: MeshGeometryResources): 
 
 export interface MeshTextureResource {
   readonly source: ImageBitmap;
-  readonly texture: SceneGPUTexture;
+  readonly texture: gpu.SceneGPUTexture;
+  bindGroups?: WeakMap<gpu.SceneGPURenderPipeline, gpu.SceneGPUBindGroup>;
 }
 
 /** Uploads an sRGB base-color image. Callers own replacement/lifetime decisions. */
@@ -153,7 +130,7 @@ export function destroyMeshTextureResource(resource: MeshTextureResource | undef
 }
 
 /** Creates the fallback for untextured meshes while retaining one shader layout. */
-export function createMeshWhiteTexture(device: MeshTextureDevice): SceneGPUTexture {
+export function createMeshWhiteTexture(device: MeshTextureDevice): gpu.SceneGPUTexture {
   const texture = device.createTexture({
     format: 'rgba8unorm-srgb',
     size: { width: 1, height: 1 },
@@ -161,11 +138,4 @@ export function createMeshWhiteTexture(device: MeshTextureDevice): SceneGPUTextu
   });
   device.queue.writeTexture({ texture }, WHITE_TEXTURE_PIXEL, { bytesPerRow: 4 }, { width: 1, height: 1 });
   return texture;
-}
-
-function createGeneratedVertexBuffer(device: SceneGPUBufferUploadDevice, floatCount: number): SceneGPUBuffer {
-  return device.createBuffer({
-    size: floatCount * Float32Array.BYTES_PER_ELEMENT,
-    usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.VERTEX
-  });
 }

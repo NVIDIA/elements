@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readInBounds } from '../structures/dense-array.js';
+import { isSafeCount, readInBounds } from '../structures/dense-array.js';
 
 export interface DistanceTransformWorkspace {
   readonly boundaries: Float64Array;
@@ -18,7 +18,7 @@ interface DistanceGridOptions {
 
 /** Allocates independent scratch arrays for reuse across grids with axes up to maximumLength. */
 export function createDistanceTransformWorkspace(maximumLength: number): DistanceTransformWorkspace {
-  if (!Number.isSafeInteger(maximumLength) || maximumLength < 0 || maximumLength > 0xffff_ffff) {
+  if (!isSafeCount(maximumLength) || maximumLength > 0xffff_ffff) {
     throw new RangeError('Distance transform capacity must be a nonnegative Uint32 integer.');
   }
   return {
@@ -50,7 +50,9 @@ export function squaredEuclideanDistanceTransform(options: DistanceGridOptions):
 
 function assertDistanceGrid(options: DistanceGridOptions): number {
   const { distances, height, width, workspace } = options;
-  const length = assertGridDimensions(width, height, distances.length);
+  const length = width * height;
+  if (![width, height, length].every(isSafeCount) || length > distances.length)
+    throw new RangeError('Distance grid dimensions must fit the supplied array.');
   const maximumLength = length === 0 ? 0 : Math.max(width, height);
   if (
     workspace.line.length < maximumLength ||
@@ -62,21 +64,6 @@ function assertDistanceGrid(options: DistanceGridOptions): number {
   for (let index = 0; index < length; index += 1) {
     const cost = readInBounds(distances, index);
     if (Number.isNaN(cost) || cost < 0) throw new RangeError('Distance costs must be nonnegative numbers.');
-  }
-  return length;
-}
-
-function assertGridDimensions(width: number, height: number, capacity: number): number {
-  const length = width * height;
-  if (
-    !Number.isSafeInteger(width) ||
-    !Number.isSafeInteger(height) ||
-    width < 0 ||
-    height < 0 ||
-    !Number.isSafeInteger(length) ||
-    length > capacity
-  ) {
-    throw new RangeError('Distance grid dimensions must fit the supplied array.');
   }
   return length;
 }

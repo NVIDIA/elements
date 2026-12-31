@@ -9,17 +9,21 @@ import {
   isCollinearBetween,
   orient2D,
   pointInCounterclockwiseTriangle,
-  pointInPolygon,
   pointOnSegment,
   pointStrictlyOnSegment,
   samePoint,
-  ringSelfIntersects,
-  ringsIntersect,
   segmentsConflict,
   segmentsIntersect,
   signedDoubleArea,
   type Point2
 } from './geometry-2d.js';
+import { PolygonFillQuery, RingQuery } from './ring-query.js';
+
+const ringSelfIntersects = (ring: readonly Point2[]) => new RingQuery(ring).selfIntersects();
+const ringsIntersect = (left: readonly Point2[], right: readonly Point2[]) =>
+  new RingQuery(left).intersects(new RingQuery(right));
+const pointInPolygon = (point: Point2, ...rings: ConstructorParameters<typeof PolygonFillQuery>) =>
+  new PolygonFillQuery(...rings).contains(point);
 
 describe('2D geometric predicates', () => {
   it('distinguishes clockwise, counterclockwise, collinear, and small nonzero turns', () => {

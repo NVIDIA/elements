@@ -8,6 +8,7 @@ import { multiplyMat4Into, writeMat4ToFloat32 } from '../../math/mat4.js';
 import type { Matrix4 } from '../../math/types.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import { getActivePartitionRecordCount, getMarkerInstanceByteLength } from '../../rendering/instance-partitions.js';
+import { pruneLayerResources } from '../../rendering/layer-resources.js';
 import { writeFrameNormalTransform } from '../../rendering/lighting.js';
 import type * as bindings from '../../rendering/partition-resources.js';
 import {
@@ -15,10 +16,9 @@ import {
   bindStorageGroups,
   DEFAULT_LAYER_UNIFORM_LENGTH,
   destroyPartitionUniformResources,
-  getStorageBindGroups,
   writeChangedPartitionUniforms
 } from '../../rendering/partition-resources.js';
-import { PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
+import { createPickIdWriter, PICK_UNIFORM_OFFSETS } from '../../rendering/picking/uniform-offsets.js';
 import {
   createPreparationContext,
   PREPARATION_CHUNK_SIZE,
@@ -26,7 +26,7 @@ import {
   runPreparationSync
 } from '../../rendering/preparation.js';
 import { getPickItemCount, type MeshRenderItem } from '../../rendering/render-items.js';
-import { GenerationTasks, type GenerationTask } from '../../structures/generation-tasks.js';
+import { startGenerationTask, type GenerationOwner, type GenerationTask } from '../../structures/generation-tasks.js';
 import { compileValidatedHeightfield, prepareHeightfield } from '../heightfield/compile.js';
 import { refreshHeightfield, uploadHeightfieldRefresh, type HeightfieldRefresh } from '../heightfield/fallback.js';
 import {
@@ -43,7 +43,6 @@ import { createMeshPipelines, type MeshPipelines } from './pipelines.js';
 import {
   createIdentityMarkerBytes,
   meshSource,
-  meshUpload,
   requiresMeshPreparation,
   retainGeometryUploadRanges,
   sameMeshSources,
@@ -62,6 +61,7 @@ import {
   createMeshWhiteTexture,
   destroyMeshGeometryResources,
   destroyMeshTextureResource,
+  meshUploadValues,
   uploadMeshAttribute,
   type MeshGeometryResources,
   type MeshTextureResource
@@ -97,7 +97,7 @@ type PreparedGeometry =
   | HeightfieldGPUState
   | (HeightfieldRefresh & { readonly kind: 'refresh' });
 
-interface MeshLayer {
+interface MeshLayer extends GenerationOwner<PendingGeometry> {
   geometry?: RenderableMeshResources;
   instances?: bindings.PartitionedStorage;
   prepared?: PreparedGeometry;
@@ -113,20 +113,15 @@ export class MeshRenderer {
   readonly #device: MeshRendererDevice;
   #meshCompiler?: MeshGPUCompiler | null;
   readonly #meshStates = new Set<MeshGPUState>();
-  readonly #heightfieldCompiler?: HeightfieldGPUCompiler;
+  readonly #heightfieldCompiler?: HeightfieldGPUCompiler | null;
   readonly #heightfieldStates = new Set<HeightfieldGPUState>();
   readonly #layers = new Map<HTMLElement, MeshLayer>();
-  readonly #pending = new GenerationTasks<MeshLayer, PendingGeometry>();
-  #pickIdScratch = new Uint32Array(1);
+  readonly #writePickId = createPickIdWriter();
   readonly #pipelines: MeshPipelines;
   readonly #sampler: gpu.SceneGPUSampler;
   readonly #uniformScratch = new Float32Array(DEFAULT_LAYER_UNIFORM_LENGTH);
   readonly #matrixScratch = new Float64Array(16);
-  readonly #whiteTexture: gpu.SceneGPUTexture;
-  readonly #textureGroups = new WeakMap<
-    gpu.SceneGPUTexture,
-    WeakMap<gpu.SceneGPURenderPipeline, gpu.SceneGPUBindGroup>
-  >();
+  readonly #whiteTexture: Pick<MeshTextureResource, 'texture' | 'bindGroups'>;
   readonly #onFailure: (error: unknown) => void;
   readonly #requestRender: () => void;
 
@@ -140,15 +135,8 @@ export class MeshRenderer {
     this.#requestRender = callbacks.requestRender ?? (() => undefined);
     this.#pipelines = createMeshPipelines(device, format);
     this.#sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
-    this.#whiteTexture = createMeshWhiteTexture(device);
-    if (supportsSceneGPUCompute(device)) {
-      try {
-        this.#heightfieldCompiler = new HeightfieldGPUCompiler(device);
-      } catch {
-        // Heightfield compute is an optional optimization; regular meshes still render without it.
-        this.#heightfieldCompiler = undefined;
-      }
-    }
+    this.#whiteTexture = { texture: createMeshWhiteTexture(device) };
+    if (supportsSceneGPUCompute(device)) this.#heightfieldCompiler = tryCompile(HeightfieldGPUCompiler, device);
   }
 
   prepare(item: MeshRenderItem, projection: Matrix4): void {
@@ -165,24 +153,22 @@ export class MeshRenderer {
       this.#layers.set(item.layer, layer);
     }
     this.#installPrepared(layer, item);
-    if (this.#prepareGeometry(layer, item)) {
-      const instances = this.#ensureInstanceResources(layer, item);
-      if (instances) this.#writeUniforms(instances, item, projection);
-    }
+    const geometry = this.#prepareGeometry(layer, item);
+    if (geometry === 'absent') return;
+    const instances = this.#ensureInstanceResources(layer, item);
+    if (instances && geometry === 'drawable') this.#writeUniforms(instances, item, projection);
   }
 
-  #prepareGeometry(layer: MeshLayer, item: MeshRenderItem): boolean {
+  #prepareGeometry(layer: MeshLayer, item: MeshRenderItem): 'absent' | 'pending' | 'drawable' {
     const { heightfield, texture } = item.data;
-    if (heightfield && this.#heightfieldCompiler) {
-      if (this.#prepareHeightfield(layer, heightfield, this.#heightfieldCompiler)) return true;
-      this.#ensureInstanceResources(layer, item);
-      return false;
-    }
+    if (heightfield && this.#heightfieldCompiler)
+      return this.#prepareHeightfield(layer, heightfield, this.#heightfieldCompiler) ? 'drawable' : 'pending';
     const drawable = heightfield
       ? this.#prepareHeightfieldFallback(layer, item, heightfield)
       : this.#prepareMesh(layer, item);
-    if (drawable) this.#synchronizeTexture(layer, texture);
-    return drawable;
+    if (!drawable) return 'absent';
+    this.#synchronizeTexture(layer, texture);
+    return 'drawable';
   }
 
   #prepareMesh(layer: MeshLayer, item: MeshRenderItem): boolean {
@@ -190,12 +176,12 @@ export class MeshRenderer {
     const existing = getMeshResources(layer);
     const retained = canUpdateMesh(existing, item.data.topologyVersion) ? existing : undefined;
     if (retained && sameMeshSources(retained.source, item.data)) {
-      this.#pending.cancel(layer);
+      layer.pending?.complete();
       return true;
     }
     if (requiresMeshPreparation(item.data)) this.#scheduleMeshPreparation(layer, item, retained);
     else {
-      this.#pending.cancel(layer);
+      layer.pending?.complete();
       const processed = processMeshGeometry(item.data, retained?.processed);
       if (processed) {
         this.#applyPreparedMesh(layer, item, processed, retained);
@@ -213,10 +199,10 @@ export class MeshRenderer {
   }
 
   #scheduleMeshPreparation(layer: MeshLayer, item: MeshRenderItem, retained: CPUMeshLayerResources | undefined): void {
-    const current = this.#pending.get(layer);
+    const current = layer.pending?.value;
     if (current?.kind === 'mesh' && sameMeshSources(current.item.data, item.data)) return;
     const preparationItem = retainGeometryUploadRanges(item, current?.kind === 'mesh' ? current.item : undefined);
-    const task = this.#pending.start(layer, { kind: 'mesh', item: preparationItem });
+    const task = startGenerationTask(layer, { kind: 'mesh', item: preparationItem });
     const context = createPreparationContext(task.isCurrent);
     const work = prepareMeshGeometry(preparationItem.data, context, retained?.processed);
     this.#observePreparation(task, work, processed => {
@@ -257,7 +243,7 @@ export class MeshRenderer {
         if (task.isCurrent()) publish(result);
       })
       .catch((error: unknown) => {
-        if (task.fail()) this.#onFailure(error);
+        if (task.complete()) this.#onFailure(error);
       });
   }
 
@@ -276,15 +262,12 @@ export class MeshRenderer {
     layer.prepared = undefined;
     if (!matchesGeometrySource(prepared, item.data, 'prepared')) return this.#destroyPrepared(prepared);
     if (prepared.kind === 'refresh') return uploadHeightfieldRefresh(this.#device, prepared);
-    if (prepared.kind === 'cpu' && prepared.heightfieldSource) {
-      prepared.source = meshSource(item, prepared.processed);
-      prepared.heightfieldSource = item.data.heightfield;
-    }
+    if (prepared.kind === 'cpu' && prepared.heightfieldSource) prepared.heightfieldSource = item.data.heightfield;
     this.#installGeometry(layer, prepared);
   }
 
   #cancelLayerPreparations(layer: MeshLayer): void {
-    this.#pending.cancel(layer);
+    layer.pending?.complete();
     if (layer.prepared) this.#destroyPrepared(layer.prepared);
     layer.prepared = undefined;
   }
@@ -295,7 +278,7 @@ export class MeshRenderer {
     return {
       ...resource,
       kind: 'cpu',
-      geometry: createMeshGeometryResources(this.#device, meshUpload(resource.processed))
+      geometry: createMeshGeometryResources(this.#device, resource.processed)
     };
   }
 
@@ -324,9 +307,9 @@ export class MeshRenderer {
   #prepareComputedMesh(layer: MeshLayer, item: MeshRenderItem): boolean {
     if (this.#meshCompiler === null || !supportsSceneGPUCompute(this.#device)) return false;
     if (!meshGPUIsEligible(item.data, this.#device)) return false;
-    const compiler = this.#getMeshCompiler(this.#device);
+    const compiler = (this.#meshCompiler ??= tryCompile(MeshGPUCompiler, this.#device));
     if (!compiler) return false;
-    this.#pending.cancel(layer);
+    layer.pending?.complete();
     const resources = layer.geometry;
     if (resources?.kind === 'compute' && sameMeshGPUTopology(resources, item.data))
       compiler.update(resources, item.data);
@@ -334,46 +317,30 @@ export class MeshRenderer {
     return true;
   }
 
-  #getMeshCompiler(device: gpu.SceneGPUComputeDevice): MeshGPUCompiler | null {
-    if (this.#meshCompiler === undefined) {
-      try {
-        this.#meshCompiler = new MeshGPUCompiler(device);
-      } catch {
-        this.#meshCompiler = null;
-      }
-    }
-    return this.#meshCompiler;
-  }
-
-  #prepareHeightfield(
-    layer: MeshLayer,
-    source: HeightfieldMeshData,
-    compiler: HeightfieldGPUCompiler
-  ): HeightfieldGPUState | undefined {
+  #prepareHeightfield(layer: MeshLayer, source: HeightfieldMeshData, compiler: HeightfieldGPUCompiler): boolean {
     const resources = layer.geometry;
     const retained = resources?.kind === 'heightfield' ? resources : undefined;
     if (retained && sameHeightfieldTopology(retained.source, source)) {
-      this.#pending.cancel(layer);
+      layer.pending?.complete();
       if (!sameHeightfieldSource(retained.source, source)) compiler.update(retained, source);
-      return retained;
+      return true;
     }
     if ((source.rows - 1) * (source.columns - 1) > PREPARATION_CHUNK_SIZE) {
       this.#scheduleHeightfieldIndices(layer, source, compiler);
-      return retained;
+      return retained !== undefined;
     }
-    this.#pending.cancel(layer);
-    const state = compiler.create(source);
-    this.#installGeometry(layer, state);
-    return state;
+    layer.pending?.complete();
+    this.#installGeometry(layer, compiler.create(source));
+    return true;
   }
 
   #scheduleHeightfieldIndices(layer: MeshLayer, source: HeightfieldMeshData, compiler: HeightfieldGPUCompiler): void {
-    const current = this.#pending.get(layer);
+    const current = layer.pending?.value;
     if (current?.kind === 'topology' && sameHeightfieldTopology(current.source, source)) {
       current.source = source;
       return;
     }
-    const task = this.#pending.start(layer, { kind: 'topology', source });
+    const task = startGenerationTask(layer, { kind: 'topology', source } satisfies PendingGeometry);
     const work = prepareHeightfieldIndices(source.rows, source.columns, createPreparationContext(task.isCurrent));
     this.#observePreparation(task, work, indices => {
       if (!indices) return;
@@ -382,17 +349,17 @@ export class MeshRenderer {
   }
 
   #refreshHeightfield(layer: MeshLayer, resources: CPUMeshLayerResources, source: HeightfieldMeshData): void {
-    const current = this.#pending.get(layer);
+    const current = layer.pending?.value;
     if (current?.kind === 'fallback' && sameHeightfieldSource(current.source, source)) return;
     const work = normalRegion(source, changedRegion(resources.heightfieldSource, source));
     const steps = refreshHeightfield(source, resources.processed, work);
     if (work.width * work.height <= PREPARATION_CHUNK_SIZE) {
-      this.#pending.cancel(layer);
+      layer.pending?.complete();
       runPreparationSync(steps);
       uploadHeightfieldRefresh(this.#device, { resources, source, work });
       return;
     }
-    const task = this.#pending.start(layer, { kind: 'fallback', source });
+    const task = startGenerationTask(layer, { kind: 'fallback', source });
     const preparation = runPreparation(steps, createPreparationContext(task.isCurrent));
     this.#observePreparation(task, preparation, region => {
       if (region) this.#stageGeometry(layer, task, { kind: 'refresh', source, resources, work: region });
@@ -402,7 +369,7 @@ export class MeshRenderer {
   #prepareHeightfieldFallback(layer: MeshLayer, item: MeshRenderItem, source: HeightfieldMeshData): boolean {
     const existing = getMeshResources(layer);
     if (existing?.kind === 'cpu' && existing.heightfieldSource?.heights === source.heights) {
-      if (sameHeightfieldSource(existing.heightfieldSource, source)) this.#pending.cancel(layer);
+      if (sameHeightfieldSource(existing.heightfieldSource, source)) layer.pending?.complete();
       else this.#refreshHeightfield(layer, existing, source);
       return true;
     }
@@ -410,36 +377,27 @@ export class MeshRenderer {
       this.#scheduleHeightfieldFallback(layer, item, source);
       return existing !== undefined;
     }
-    this.#pending.cancel(layer);
+    layer.pending?.complete();
     const processed = processMeshGeometry({ ...compileValidatedHeightfield(source), uvs: null });
     if (!processed) return false;
-    this.#installGeometry(
-      layer,
-      this.#allocateCPUMesh({ processed, source: meshSource(item, processed), heightfieldSource: source })
-    );
+    const resources = this.#allocateCPUMesh({ processed, source: meshSource(item), heightfieldSource: source });
+    this.#installGeometry(layer, resources);
     return true;
   }
 
   #scheduleHeightfieldFallback(layer: MeshLayer, item: MeshRenderItem, source: HeightfieldMeshData): void {
-    const current = this.#pending.get(layer);
+    const current = layer.pending?.value;
     if (current?.kind === 'fallback' && sameHeightfieldSource(current.source, source)) return;
     const geometrySource = meshSource(item);
-    const task = this.#pending.start(layer, { kind: 'fallback', source });
+    const task = startGenerationTask(layer, { kind: 'fallback', source });
     const context = createPreparationContext(task.isCurrent);
     const work = prepareHeightfield(source, context).then(compiled =>
       compiled ? continueMeshGeometryPreparation({ ...compiled, uvs: null }, context) : undefined
     );
     this.#observePreparation(task, work, processed => {
-      if (processed)
-        this.#stageGeometry(
-          layer,
-          task,
-          this.#allocateCPUMesh({
-            processed,
-            source: geometrySource,
-            heightfieldSource: source
-          })
-        );
+      if (!processed) return;
+      const resources = this.#allocateCPUMesh({ processed, source: geometrySource, heightfieldSource: source });
+      this.#stageGeometry(layer, task, resources);
     });
   }
 
@@ -449,20 +407,18 @@ export class MeshRenderer {
     item: MeshRenderItem
   ): void {
     if (resources.processed === processed) return;
-    const upload = meshUpload(processed);
-    const change = { resources, processed, data: item.data };
     const maxWrites =
       item.data.indices !== null && item.data.normals === null ? MAX_INDEXED_FLAT_UPLOAD_RANGES : undefined;
     for (const attribute of MESH_FLOAT_ATTRIBUTES) {
-      if (!meshAttributeChanged(change, attribute)) continue;
       uploadMeshAttribute({
         attribute,
         buffer: resources.geometry[attribute],
         data: item.data,
         device: this.#device,
         generatedRanges: processed.geometryUploadRanges,
-        previousVersion: resources.source.geometryVersions[attribute],
-        values: upload[attribute],
+        previous: resources.source,
+        regenerated: attribute === 'normals' && resources.processed.normals !== processed.normals,
+        values: meshUploadValues(processed, attribute),
         maxWrites
       });
     }
@@ -489,49 +445,46 @@ export class MeshRenderer {
     instances.partitions.forEach(partition => {
       const recordCount = getActivePartitionRecordCount(count, partition);
       if (recordCount === 0) return;
-      if (pickId !== undefined) {
-        this.#pickIdScratch[0] = pickId + partition.firstRecord;
-        // eslint-disable-next-line local-performance/no-gpu-upload-in-loop -- @hotpath Each partition retains an independent ID base.
-        this.#device.queue.writeBuffer(partition.uniform, PICK_UNIFORM_OFFSETS.mesh, this.#pickIdScratch);
-      }
-      bindStorageGroups(pass, getStorageBindGroups(this.#device, pipeline, partition));
+      if (pickId !== undefined)
+        this.#writePickId(
+          this.#device.queue,
+          partition.uniform,
+          PICK_UNIFORM_OFFSETS.mesh,
+          pickId + partition.firstRecord
+        );
+      bindStorageGroups(pass, this.#device, pipeline, partition);
       pass.setBindGroup(2, (textureBindGroup ??= this.#getTextureBindGroup(layer.texture, pipeline)));
       if (indices) pass.drawIndexed(indices.count, recordCount);
       else pass.draw(vertexCount, recordCount);
     });
   }
 
-  prune(liveLayers: ReadonlySet<HTMLElement>): void {
-    for (const [host, layer] of this.#layers) {
-      if (liveLayers.has(host)) continue;
-      if (layer.geometry) this.#destroyGeometry(layer.geometry);
-      destroyMeshTextureResource(layer.texture);
-      this.#retireInstanceResources(layer);
-      this.#cancelLayerPreparations(layer);
-      this.#layers.delete(host);
-    }
+  prune(liveLayers?: ReadonlySet<HTMLElement>): void {
+    pruneLayerResources(this.#layers, this.#retireLayer, liveLayers);
   }
 
   disconnect(): void {
-    this.prune(new Set());
-    this.#whiteTexture.destroy?.();
+    this.prune();
+    this.#whiteTexture.texture.destroy?.();
   }
+
+  readonly #retireLayer = (layer: MeshLayer): void => {
+    if (layer.geometry) this.#destroyGeometry(layer.geometry);
+    destroyMeshTextureResource(layer.texture);
+    this.#retireInstanceResources(layer);
+    this.#cancelLayerPreparations(layer);
+  };
 
   #ensureInstanceResources(layer: MeshLayer, item: MeshRenderItem): bindings.PartitionedStorage | undefined {
     const source = meshInstanceSource(item);
     const existing = layer.instances;
     if (!source || source.count === 0) {
-      // Hidden edits and source swaps can consume upload ranges before the mesh returns.
-      if (shouldRetireHiddenInstances(existing, source)) this.#retireInstanceResources(layer);
+      this.#retireInstanceResources(layer, source);
       return undefined;
     }
     const { bytes, ranges } = source;
     const byteLength = getMarkerInstanceByteLength(source, existing?.instance);
-    if (
-      !existing ||
-      existing.instance.byteLength !== byteLength ||
-      (existing.instance.bytes !== bytes && !existing.instance.tryReassign(bytes))
-    ) {
+    if (!existing || existing.instance.byteLength !== byteLength || !existing.instance.tryReassign(bytes)) {
       const resources = acquirePartitionedStorage(this.#device, bytes, {
         byteLength,
         onValidationError: this.#onFailure,
@@ -546,8 +499,10 @@ export class MeshRenderer {
     return existing;
   }
 
-  #retireInstanceResources(layer: MeshLayer): void {
+  #retireInstanceResources(layer: MeshLayer, hidden?: MeshInstanceSource): void {
     if (!layer.instances) return;
+    // Hidden layers can reuse storage until the source changes or a publication dirties it.
+    if (hidden?.bytes === layer.instances.instance.bytes && !hidden.ranges.length) return;
     destroyPartitionUniformResources(layer.instances);
     layer.instances = undefined;
   }
@@ -555,7 +510,6 @@ export class MeshRenderer {
   #writeUniforms(resources: bindings.PartitionedStorage, item: MeshRenderItem, projection: Matrix4): void {
     const count = getPickItemCount(item);
     const uniforms = this.#uniformScratch;
-    uniforms.fill(0);
     writeMat4ToFloat32(uniforms, multiplyMat4Into(projection, item.frameMatrix, this.#matrixScratch));
     writeFrameNormalTransform(uniforms, item.frameMatrix);
     uniforms.set(item.data.color, 32);
@@ -570,19 +524,15 @@ export class MeshRenderer {
     resource: MeshTextureResource | undefined,
     pipeline: gpu.SceneGPURenderPipeline
   ): gpu.SceneGPUBindGroup {
-    const texture = resource?.texture ?? this.#whiteTexture;
-    let groups = this.#textureGroups.get(texture);
-    if (!groups) {
-      groups = new WeakMap();
-      this.#textureGroups.set(texture, groups);
-    }
+    const binding = resource ?? this.#whiteTexture;
+    const groups = (binding.bindGroups ??= new WeakMap());
     const cached = groups.get(pipeline);
     if (cached) return cached;
     const bindGroup = this.#device.createBindGroup({
       layout: pipeline.getBindGroupLayout(2),
       entries: [
         { binding: 0, resource: this.#sampler },
-        { binding: 1, resource: texture.createView() }
+        { binding: 1, resource: binding.texture.createView() }
       ]
     });
     groups.set(pipeline, bindGroup);
@@ -605,29 +555,20 @@ export class MeshRenderer {
   }
 }
 
-function getMeshResources(layer: MeshLayer): MeshLayerResources | undefined {
-  return layer.geometry?.kind === 'heightfield' ? undefined : layer.geometry;
+/** Compute is optional. A failed pipeline leaves the CPU path available for the device lifetime. */
+function tryCompile<T>(
+  Compiler: new (device: gpu.SceneGPUComputeDevice) => T,
+  device: gpu.SceneGPUComputeDevice
+): T | null {
+  try {
+    return new Compiler(device);
+  } catch {
+    return null;
+  }
 }
 
-function meshAttributeChanged(
-  {
-    resources,
-    processed,
-    data
-  }: {
-    readonly data: MeshRenderData;
-    readonly processed: ProcessedMeshGeometry;
-    readonly resources: CPUMeshLayerResources;
-  },
-  attribute: (typeof MESH_FLOAT_ATTRIBUTES)[number]
-): boolean {
-  if (processed.geometryUploadRanges)
-    return processed.geometryUploadRanges.some(range => range.attribute === attribute);
-  return (
-    resources.source.geometryVersions[attribute] !== data.geometryVersions[attribute] ||
-    resources.source[attribute] !== data[attribute] ||
-    (attribute === 'normals' && resources.processed.normals !== processed.normals)
-  );
+function getMeshResources(layer: MeshLayer): MeshLayerResources | undefined {
+  return layer.geometry?.kind === 'heightfield' ? undefined : layer.geometry;
 }
 
 function canUpdateMesh(
@@ -659,24 +600,15 @@ function matchesGeometrySource(
   return !heightfield && sameMeshSources(resources.source, data);
 }
 
-function shouldRetireHiddenInstances(
-  existing: bindings.PartitionedStorage | undefined,
-  source: MeshInstanceSource | undefined
-): boolean {
-  return existing !== undefined && (source?.bytes !== existing.instance.bytes || source.ranges.length > 0);
+function meshInstanceSource(item: MeshRenderItem): MeshInstanceSource | undefined {
+  if (item.data.identityInstance) return IDENTITY_INSTANCES;
+  const source = item.instances;
+  if (!source?.ready || !source.bytes?.byteLength) return undefined;
+  return { bytes: source.bytes, count: source.count, ranges: source.uploadRanges };
 }
 
 function isReadyMesh(item: MeshRenderItem): boolean {
   return item.data.ready && !item.data.geometryError;
-}
-
-function meshInstanceSource(item: MeshRenderItem): MeshInstanceSource | undefined {
-  if (item.data.identityInstance) return IDENTITY_INSTANCES;
-  const instances = item.instances;
-  const bytes = instances?.bytes;
-  return instances?.ready && bytes && bytes.byteLength > 0
-    ? { bytes, count: instances.count, ranges: instances.uploadRanges }
-    : undefined;
 }
 
 function bindMeshGeometry(pass: gpu.SceneGPUIndexedDrawPass, geometry: RenderableMeshResources['geometry']): void {

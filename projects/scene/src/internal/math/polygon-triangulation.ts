@@ -3,7 +3,6 @@
 
 import { ArrayBackedLinkedList } from '../structures/array-backed-linked-list.js';
 import { readInBounds } from '../structures/dense-array.js';
-import type { RectangleIndex } from '../structures/rectangle-index.js';
 import {
   advancesBetween,
   orient2D,
@@ -14,7 +13,7 @@ import {
   segmentsConflict,
   signedDoubleArea
 } from './geometry-2d.js';
-import { indexRingBoundary, PolygonFillQuery, segmentBounds } from './ring-query.js';
+import { indexRingBoundary, type PolygonFillQuery, segmentBounds } from './ring-query.js';
 
 type Ring = readonly Point[];
 
@@ -30,35 +29,34 @@ interface TriangulatedPolygon {
  * Triangle indices refer to that boundary, which can include additional bridge vertices.
  * Verifies positive triangle areas, fill membership, and total fill area before returning.
  */
-export function triangulatePolygon(outer: Ring, holes: readonly Ring[] = []): TriangulatedPolygon {
-  const boundary = bridgeHoles(outer, holes);
-  const fill = new PolygonFillQuery(outer, holes);
-  const triangles = clipEars(boundary, fill);
+export function triangulatePolygon(fill: PolygonFillQuery): TriangulatedPolygon {
+  const boundary = bridgeHoles(
+    fill.outer.ring,
+    fill.holes.map(hole => hole.ring)
+  );
+  const triangles = new ActiveRing(boundary, fill).clipEars();
   verifyTriangulation({ boundary, fill, triangles });
   return { boundary, triangles };
 }
 
 function bridgeHoles(outer: Ring, holes: readonly Ring[]): Ring {
   let boundary: Ring = outer.map(([x, y]) => [x, y]);
-  const sorted = holes
-    .map((hole, sourceIndex) => ({ hole, sourceIndex, vertexIndex: rightmostVertex(hole) }))
-    .sort((left, right) => {
-      const leftPoint = readInBounds(left.hole, left.vertexIndex);
-      const rightPoint = readInBounds(right.hole, right.vertexIndex);
-      return rightPoint[0] - leftPoint[0] || leftPoint[1] - rightPoint[1] || left.sourceIndex - right.sourceIndex;
-    });
-  for (const entry of sorted) boundary = bridgeHole(boundary, entry.hole, entry.vertexIndex);
+  const sorted = holes.map(rightmostVertex).sort((a, b) => compareVertices(a.point, b.point));
+  for (const { hole, index } of sorted) boundary = bridgeHole(boundary, hole, index);
   return boundary;
 }
 
-function rightmostVertex(ring: Ring): number {
-  let selected = 0;
-  for (let index = 1; index < ring.length; index += 1) {
-    const point = readInBounds(ring, index);
-    const current = readInBounds(ring, selected);
-    if (point[0] > current[0] || (point[0] === current[0] && point[1] < current[1])) selected = index;
-  }
-  return selected;
+// Stable sort preserves source order for equal bridge points.
+function compareVertices(a: Point, b: Point): number {
+  return b[0] - a[0] || a[1] - b[1];
+}
+
+function rightmostVertex(hole: Ring) {
+  const index = hole.reduce(
+    (best, point, slot) => (compareVertices(point, readInBounds(hole, best)) < 0 ? slot : best),
+    0
+  );
+  return { hole, index, point: readInBounds(hole, index) };
 }
 
 function bridgeHole(boundary: Ring, hole: Ring, holeIndex: number): Ring {
@@ -91,138 +89,131 @@ function findRayHit(boundary: Ring, origin: Point): { edge: number; point: Point
     const end = readInBounds(boundary, (edge + 1) % boundary.length);
     const x = rayIntersectionX(origin, start, end);
     if (x === undefined || x <= origin[0]) continue;
-    if (!nearest || x < nearest.point[0] || (x === nearest.point[0] && edge < nearest.edge)) {
+    if (!nearest || x < nearest.point[0]) {
       nearest = { edge, point: [x, origin[1]] };
     }
   }
   return nearest;
 }
 
-// eslint-disable-next-line complexity, max-statements -- @hotpath Ear clipping keeps stable indices and allocates no candidate wrappers.
-function clipEars(boundary: Ring, fill: PolygonFillQuery): Array<[number, number, number]> {
-  const remaining = new ArrayBackedLinkedList(boundary.length);
-  const points = indexRingBoundary(boundary, 'points');
-  const edges = indexRingBoundary(boundary, 'edges');
-  const triangles: Array<[number, number, number]> = [];
-  let current = remaining.first;
-  let stalled = 0;
-  // With no removal in one full rotation, every remaining candidate has failed.
-  while (remaining.size > 3 && stalled < remaining.size) {
-    const previous = remaining.previous(current);
-    const next = remaining.next(current);
-    const previousPoint = readInBounds(boundary, previous);
-    const currentPoint = readInBounds(boundary, current);
-    const nextPoint = readInBounds(boundary, next);
-    const turn = orient2D(previousPoint, currentPoint, nextPoint);
-    const degenerate =
-      samePoint(previousPoint, currentPoint) ||
-      samePoint(currentPoint, nextPoint) ||
-      (turn === 0 && advancesBetween(previousPoint, currentPoint, nextPoint));
-    const ear =
-      !degenerate &&
-      turn > 0 &&
-      diagonalIsValid(previous, next, remaining, boundary, fill, edges) &&
-      !triangleContainsActiveVertex(remaining, boundary, previous, current, next, points);
-    if (degenerate || ear) {
-      if (ear) triangles.push([previous, current, next]);
-      const wasFirst = current === remaining.first;
-      remaining.remove(current);
-      points?.remove(current);
-      edges?.remove(current);
-      edges?.set(previous, ...segmentBounds(previousPoint, nextPoint));
-      // Removing the first active vertex continues at the new first vertex.
-      current = wasFirst ? remaining.first : previous;
-      stalled = 0;
-      continue;
-    }
-    current = next;
-    stalled += 1;
-  }
-  triangles.push(finalTriangle(remaining, boundary));
-  return triangles;
-}
+class ActiveRing {
+  readonly #remaining: ArrayBackedLinkedList;
+  readonly #points;
+  readonly #edges;
 
-function finalTriangle(remaining: ArrayBackedLinkedList, boundary: Ring): [number, number, number] {
-  if (remaining.size !== 3) throw new RangeError('Polygon triangulation stalled.');
-  const first = remaining.first;
-  const second = remaining.next(first);
-  const third = remaining.next(second);
-  if (
-    first < 0 ||
-    second < 0 ||
-    third < 0 ||
-    orient2D(readInBounds(boundary, first), readInBounds(boundary, second), readInBounds(boundary, third)) <= 0
+  constructor(
+    readonly boundary: Ring,
+    readonly fill: PolygonFillQuery
   ) {
-    throw new RangeError('Polygon triangulation produced previousPoint degenerate final triangle.');
+    this.#remaining = new ArrayBackedLinkedList(boundary.length);
+    this.#points = indexRingBoundary(boundary, 'points');
+    this.#edges = indexRingBoundary(boundary, 'edges');
   }
-  return [first, second, third];
-}
 
-// eslint-disable-next-line max-params -- @hotpath Stable scalar indices avoid allocating one triangle wrapper per candidate.
-function triangleContainsActiveVertex(
-  remaining: ArrayBackedLinkedList,
-  boundary: Ring,
-  first: number,
-  second: number,
-  third: number,
-  points: RectangleIndex | undefined
-): boolean {
-  const firstPoint = readInBounds(boundary, first);
-  const secondPoint = readInBounds(boundary, second);
-  const thirdPoint = readInBounds(boundary, third);
-  // A triangle's own vertices cannot be in its strict interior.
-  const inside = (index: number) =>
-    pointInCounterclockwiseTriangle(readInBounds(boundary, index), firstPoint, secondPoint, thirdPoint);
-  if (points)
-    return points.some(
-      Math.min(firstPoint[0], secondPoint[0], thirdPoint[0]),
-      Math.min(firstPoint[1], secondPoint[1], thirdPoint[1]),
-      Math.max(firstPoint[0], secondPoint[0], thirdPoint[0]),
-      Math.max(firstPoint[1], secondPoint[1], thirdPoint[1]),
-      inside
-    );
-  for (let index = remaining.next(third); index !== first; index = remaining.next(index)) {
-    if (inside(index)) return true;
-  }
-  return false;
-}
-
-// eslint-disable-next-line max-params -- @hotpath Direct small-ring checks avoid allocating an index or an options object per diagonal candidate.
-function diagonalIsValid(
-  startIndex: number,
-  endIndex: number,
-  remaining: ArrayBackedLinkedList,
-  boundary: Ring,
-  fill: PolygonFillQuery,
-  edges: RectangleIndex | undefined
-): boolean {
-  const start = readInBounds(boundary, startIndex);
-  const end = readInBounds(boundary, endIndex);
-  if (samePoint(start, end) || !fill.contains(midpoint(start, end))) return false;
-  const conflicts = (first: number) => {
+  // eslint-disable-next-line complexity, max-statements -- @hotpath Ear clipping keeps stable indices and allocates no candidate wrappers.
+  clipEars(): Array<[number, number, number]> {
+    const remaining = this.#remaining;
+    const triangles: Array<[number, number, number]> = [];
+    let current = remaining.first;
+    let stalled = 0;
+    // With no removal in one full rotation, every remaining candidate has failed.
+    while (remaining.size > 3 && stalled < remaining.size) {
+      const previous = remaining.previous(current);
+      const next = remaining.next(current);
+      const previousPoint = this.#point(previous);
+      const currentPoint = this.#point(current);
+      const nextPoint = this.#point(next);
+      const turn = orient2D(previousPoint, currentPoint, nextPoint);
+      const degenerate =
+        samePoint(previousPoint, currentPoint) ||
+        samePoint(currentPoint, nextPoint) ||
+        (turn === 0 && advancesBetween(previousPoint, currentPoint, nextPoint));
+      const ear =
+        !degenerate &&
+        turn > 0 &&
+        this.#diagonalIsValid(previous, next) &&
+        !this.#triangleContainsActiveVertex(previous, current, next);
+      if (degenerate || ear) {
+        if (ear) triangles.push([previous, current, next]);
+        const wasFirst = current === remaining.first;
+        remaining.remove(current);
+        this.#points?.remove(current);
+        this.#edges?.remove(current);
+        this.#edges?.set(previous, ...segmentBounds(previousPoint, nextPoint));
+        // Removing the first active vertex continues at the new first vertex.
+        current = wasFirst ? remaining.first : previous;
+        stalled = 0;
+        continue;
+      }
+      current = next;
+      stalled += 1;
+    }
+    if (remaining.size !== 3) throw new RangeError('Polygon triangulation stalled.');
+    const first = remaining.first;
     const second = remaining.next(first);
-    return (
-      first !== startIndex &&
-      second !== startIndex &&
-      first !== endIndex &&
-      second !== endIndex &&
-      segmentsConflict(start, end, readInBounds(boundary, first), readInBounds(boundary, second))
-    );
-  };
-  if (edges) return !edges.some(...segmentBounds(start, end), conflicts);
-  // Adjacent edges share an endpoint with the diagonal.
-  const stop = remaining.previous(startIndex);
-  for (let index = remaining.next(endIndex); index !== stop; index = remaining.next(index)) {
-    if (conflicts(index)) return false;
+    const third = remaining.next(second);
+    if (orient2D(this.#point(first), this.#point(second), this.#point(third)) <= 0) {
+      throw new RangeError('Polygon triangulation produced a degenerate final triangle.');
+    }
+    triangles.push([first, second, third]);
+    return triangles;
   }
-  return true;
+
+  #point(index: number) {
+    return readInBounds(this.boundary, index);
+  }
+
+  #triangleContainsActiveVertex(first: number, second: number, third: number): boolean {
+    const remaining = this.#remaining;
+    const a = this.#point(first),
+      b = this.#point(second),
+      last = this.#point(third);
+    // A triangle's own vertices cannot be in its strict interior.
+    const inside = (index: number) => pointInCounterclockwiseTriangle(this.#point(index), a, b, last);
+    if (this.#points)
+      return this.#points.some(
+        Math.min(a[0], b[0], last[0]),
+        Math.min(a[1], b[1], last[1]),
+        Math.max(a[0], b[0], last[0]),
+        Math.max(a[1], b[1], last[1]),
+        inside
+      );
+    for (let index = remaining.next(third); index !== first; index = remaining.next(index)) {
+      if (inside(index)) return true;
+    }
+    return false;
+  }
+
+  #diagonalIsValid(startIndex: number, endIndex: number): boolean {
+    const remaining = this.#remaining;
+    const start = this.#point(startIndex);
+    const end = this.#point(endIndex);
+    if (samePoint(start, end) || !this.fill.contains(midpoint(start, end))) return false;
+    if (this.#edges)
+      return !this.#edges.some(...segmentBounds(start, end), first => {
+        const second = remaining.next(first);
+        return (
+          first !== startIndex &&
+          second !== startIndex &&
+          first !== endIndex &&
+          second !== endIndex &&
+          segmentsConflict(start, end, this.#point(first), this.#point(second))
+        );
+      });
+    // Adjacent edges share an endpoint with the diagonal.
+    const stop = remaining.previous(startIndex);
+    for (let index = remaining.next(endIndex); index !== stop; index = remaining.next(index)) {
+      if (segmentsConflict(start, end, this.#point(index), this.#point(remaining.next(index)))) return false;
+    }
+    return true;
+  }
 }
 
 function verifyTriangulation({ boundary, triangles, fill }: TriangulatedPolygon & { fill: PolygonFillQuery }): void {
   const { outer, holes } = fill;
   const expectedArea =
-    Math.abs(signedDoubleArea(outer)) / 2 -
-    holes.reduce((area, hole) => area + Math.abs(signedDoubleArea(hole)) / 2, 0);
+    Math.abs(signedDoubleArea(outer.ring)) / 2 -
+    holes.reduce((area, hole) => area + Math.abs(signedDoubleArea(hole.ring)) / 2, 0);
   let triangleArea = 0;
   for (const [first, second, third] of triangles) {
     const firstPoint = readInBounds(boundary, first);

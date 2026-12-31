@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFixture, removeFixture, required } from '@internals/testing';
 import { requiredAt } from '../../../../test/values.js';
 import { setFrameConstraint } from './local-state.js';
-import { invalidateFrameTransform, registerFrameState, setFrameTransform } from './local-state.js';
+import { registerFrameState, setFrameTransform } from './local-state.js';
 import { getLocalPoint, getWorldPoint } from './points.js';
 import { updateFrameRegistry } from './registry.js';
 import { resolveSceneFrameReferences } from './state.js';
@@ -40,7 +40,7 @@ describe('frame point conversion', () => {
     expect(Object.isFrozen(world)).toBe(true);
     expect(Object.isFrozen(local)).toBe(true);
     expect(input).toEqual([3, 0, 0]);
-    invalidateFrameTransform(parent);
+    setFrameTransform(parent, 'invalid');
     expect(getWorldPoint(frame, input)).toBeNull();
     expect(getLocalPoint(frame, world)).toBeNull();
   });

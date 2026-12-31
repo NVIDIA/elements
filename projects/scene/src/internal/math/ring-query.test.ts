@@ -4,8 +4,24 @@
 import { describe, expect, it } from 'vitest';
 
 import { requiredAt } from '../../../test/values.js';
-import { classifyPointInRing, pointInPolygon, ringsIntersect, ringSelfIntersects, type Point2 } from './geometry-2d.js';
+import { classifyPointInRing, segmentsIntersect, type Point2 } from './geometry-2d.js';
 import { PolygonFillQuery, RingQuery, RING_INDEX_THRESHOLD } from './ring-query.js';
+
+// An exhaustive edge-pair oracle independent of the query's candidate selection.
+function ringsIntersect(left: readonly Point2[], right: readonly Point2[], self = false) {
+  return left.some((a, first) =>
+    right.some((b, second) => {
+      const next = (first + 1) % left.length;
+      const other = (second + 1) % right.length;
+      if (self && (first === second || next === second || other === first)) return false;
+      return segmentsIntersect(a, requiredAt(left, next), b, requiredAt(right, other));
+    })
+  );
+}
+
+function ringSelfIntersects(points: readonly Point2[]) {
+  return ringsIntersect(points, points, true);
+}
 
 function ring(count: number, radius = 100, offset: Point2 = [0, 0]): Point2[] {
   return Array.from({ length: count }, (_, index) => {
@@ -17,7 +33,7 @@ function ring(count: number, radius = 100, offset: Point2 = [0, 0]): Point2[] {
 
 describe(RingQuery.name, () => {
   it.each([0, 3, RING_INDEX_THRESHOLD - 1, RING_INDEX_THRESHOLD, RING_INDEX_THRESHOLD + 1, 257])(
-    'matches direct classification and intersection predicates with %i vertices',
+    'matches direct classification and intersection predicates with %first vertices',
     count => {
       const original = ring(count);
       const crossed = [...original];
@@ -84,6 +100,10 @@ describe(PolygonFillQuery.name, () => {
     const holes = [ring(129, 10, [-30, 0]), ring(129, 15, [30, 0])];
     const query = new PolygonFillQuery(outer, holes);
     const samples: Point2[] = [[0, 0], [-30, 0], [30, 0], [150, 0], ...outer, ...holes.flat()];
-    for (const point of samples) expect(query.contains(point)).toBe(pointInPolygon(point, outer, holes));
+    for (const point of samples)
+      expect(query.contains(point)).toBe(
+        classifyPointInRing(point, outer) === 'inside' &&
+          holes.every(hole => classifyPointInRing(point, hole) === 'outside')
+      );
   });
 });

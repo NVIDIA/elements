@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isSafeCount } from './dense-array.js';
+
 /** Owns a fixed-length array of bits in LSB-first byte order. */
 export class BitArray {
   readonly length: number;
@@ -8,7 +10,7 @@ export class BitArray {
 
   /** Copies imported bytes, retaining padding bits in the final byte. */
   constructor(length: number, bytes?: Uint8Array) {
-    if (!Number.isSafeInteger(length) || length < 0) {
+    if (!isSafeCount(length)) {
       throw new RangeError('Bit array length must be a nonnegative safe integer.');
     }
     const byteLength = Math.ceil(length / 8);
@@ -21,12 +23,12 @@ export class BitArray {
 
   /** Returns false for an index outside the logical bit length. */
   get(index: number): boolean {
-    if (!Number.isInteger(index) || index < 0 || index >= this.length) return false;
+    if (!isSafeCount(index) || index >= this.length) return false;
     return ((this.#bytes[Math.floor(index / 8)] ?? 0) & (1 << (index & 7))) !== 0;
   }
 
   set(index: number, value: boolean): void {
-    if (!Number.isInteger(index) || index < 0 || index >= this.length) {
+    if (!isSafeCount(index) || index >= this.length) {
       throw new RangeError('Bit array index must identify an entry within length.');
     }
     const byteIndex = Math.floor(index / 8);

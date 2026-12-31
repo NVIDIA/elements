@@ -77,11 +77,6 @@ interface ColorField<Color> {
   write(view: DataView, offset: number, value: SceneColor): void;
 }
 
-interface ResolvedRecordBufferOptions<Init> {
-  readonly capacity: number;
-  readonly records: readonly Init[];
-}
-
 export interface MutableVector3 {
   x: number;
   y: number;
@@ -129,22 +124,9 @@ export interface RecordFormat<Kind, Init, Handle> {
 
 /**
  * Fixed-capacity packed storage shared by primitive, vertex, and label buffers.
- * Construct with capacity, initial records, or both; omitted capacity uses records.length.
- * Construction validates and packs every initial record before returning. Zero capacity
- * is valid but cannot grow. Unused capacity stays initialized and inactive; count selects
- * the contiguous active prefix. Empty sources remain valid for scene readiness and skip
- * GPU allocation and uploads without blocking populated layers.
- *
- * set() replaces a record or appends at count; add() appends and returns a stable handle;
- * at() returns a handle for an active slot. Handles identify storage slots rather than
- * entities, and writing an inactive slot never reactivates it. setCount() changes the
- * active prefix without resizing or publishing; regrowth requires valid initialized records.
- * Publish separately on each consuming layer to capture mutations.
- *
- * Record APIs advance version, allowing consumers to reuse a prepared generation.
- * mutableBytes exposes the canonical layout's field offsets, stride, and little-endian
- * values. Access permanently disables prepared-source caching because later direct writes
- * cannot advance version. Prefer record APIs when consumers share infrequently changing data.
+ * Unused slots stay initialized. Each layer publishes its own active prefix and can reuse
+ * prepared records until a mutation advances version or mutableBytes escapes.
+ * Empty sources remain ready and skip GPU allocation and uploads.
  */
 export class PackedRecordBuffer<
   Kind extends sources.PackedRecordKind,
@@ -156,8 +138,7 @@ export class PackedRecordBuffer<
   readonly [PACKED_RECORD_SOURCE]: Kind;
 
   readonly #bytes: Uint8Array;
-  #mutableStateEscaped = false;
-  #cacheable = true;
+  #access: 'tracked' | 'bulk' | 'exposed' = 'tracked';
   #deferredRecords?: DeferredRecords;
   #count = 0;
   readonly #format: RecordFormat<Kind, Init, RecordHandle>;
@@ -191,8 +172,7 @@ export class PackedRecordBuffer<
    */
   get mutableBytes(): Uint8Array {
     this.#materialize();
-    this.#mutableStateEscaped = true;
-    this.#cacheable = false;
+    this.#access = 'exposed';
     return this.#bytes;
   }
 
@@ -228,7 +208,7 @@ export class PackedRecordBuffer<
    * handle can write an inactive slot without reactivating it. Throws for inactive indices.
    */
   at(index: number): RecordHandle {
-    this.#assertActiveIndex(index);
+    if (!isRecordCount(index, this.#count - 1)) throw new RangeError('Record index must identify an active record.');
     const existing = this.#handles.get(index);
     if (existing) return existing;
     this.#materialize();
@@ -273,7 +253,7 @@ export class PackedRecordBuffer<
   /** A replacement of the active prefix can stay in its captured layout until packed access. */
   [DEFER_PACKED_RECORDS](capture: () => WriteDeferredRecords | undefined): boolean {
     // Bulk producer writes bypass the per-record version counter, even on the packed path.
-    this.#cacheable = false;
+    if (this.#access === 'tracked') this.#access = 'bulk';
     if (!this[CAN_DEFER_PACKED_RECORDS]) return false;
     const write = capture();
     if (!write) return false;
@@ -284,27 +264,25 @@ export class PackedRecordBuffer<
 
   get [CAN_DEFER_PACKED_RECORDS](): boolean {
     // Existing handles and byte views must see edits without another call to the buffer.
-    return !this.#mutableStateEscaped && this.#handles.size === 0 && this.#count > 0;
+    return this.#access !== 'exposed' && this.#handles.size === 0 && this.#count > 0;
   }
 
   /** Keep deferred records that the next active-prefix replacement would leave inactive. */
   [PRESERVE_DEFERRED_RECORD_TAIL](): void {
-    const deferred = this.#deferredRecords;
-    if (!deferred || deferred.count <= this.#count) return;
-    deferred.write(this.#bytes, { start: this.#count, count: deferred.count - this.#count });
-    deferred.count = this.#count;
+    this.#materialize(this.#count);
   }
 
-  #materialize(): void {
+  #materialize(start = 0): void {
     const deferred = this.#deferredRecords;
-    if (!deferred) return;
-    deferred.write(this.#bytes, { start: 0, count: deferred.count });
-    this.#deferredRecords = undefined;
+    if (!deferred || start >= deferred.count) return;
+    deferred.write(this.#bytes, { start, count: deferred.count - start });
+    if (start) deferred.count = start;
+    else this.#deferredRecords = undefined;
   }
 
   [PACKED_RECORD_STATE](): sources.PackedRecordState {
     this.#materialize();
-    return { bytes: this.#bytes, cacheable: this.#cacheable, version: this.#version };
+    return { bytes: this.#bytes, cacheable: this.#access === 'tracked', version: this.#version };
   }
 
   readonly #notifyMutation = (): void => {
@@ -318,18 +296,12 @@ export class PackedRecordBuffer<
     this.#format.writeRecord(this.#view, index * this.#format.stride, init);
     if (this.#format.readFeatureId) setSceneFeatureId(this, index, featureId);
   }
-
-  #assertActiveIndex(index: number): void {
-    if (!isRecordCount(index, this.#count - 1)) {
-      throw new RangeError('Record index must identify an active record.');
-    }
-  }
 }
 
 export function resolveRecordBufferOptions<Init>(
   options: RecordBufferOptions<Init>,
   stride: number
-): ResolvedRecordBufferOptions<Init> {
+): { capacity: number; records: readonly Init[] } {
   const input: unknown = options;
   if (typeof input !== 'object' || input === null) {
     throw new TypeError('Record buffer options must be an object.');
@@ -337,7 +309,7 @@ export function resolveRecordBufferOptions<Init>(
   const { records: initialRecords = [] } = options;
   if (!Array.isArray(initialRecords)) throw new TypeError('Record buffer records must be an array.');
   const { capacity = initialRecords.length } = options;
-  if (!validRecordCapacity(capacity, stride)) {
+  if (!isRecordCount(capacity) || !Number.isSafeInteger(capacity * stride)) {
     throw new RangeError('Record capacity must be a nonnegative integer with a safe byte length.');
   }
   if (capacity < initialRecords.length) {
@@ -346,29 +318,32 @@ export function resolveRecordBufferOptions<Init>(
   return { capacity, records: initialRecords };
 }
 
-function validRecordCapacity(value: unknown, stride: number): value is number {
-  return isRecordCount(value) && Number.isSafeInteger(value * stride);
-}
-
 export function copyVec3(value: Readonly<Vec3>): Vec3 {
   return [value[0], value[1], value[2]];
 }
 
 export type RecordView = Pick<RecordHandleOptions, 'view' | 'offset' | 'notifyMutation'>;
 
+interface VectorCodec {
+  read(view: DataView, offset: number): Vec3;
+  write(view: DataView, offset: number, vector: Vec3): void;
+}
+
 export class MutableVector3View implements MutableVector3 {
   readonly #record: RecordView;
   readonly #offset: number;
+  readonly #codec?: VectorCodec;
   readonly #validate?: (value: Readonly<Vec3>) => void;
 
-  constructor(record: RecordView, field: number, validate?: (value: Readonly<Vec3>) => void) {
+  constructor(record: RecordView, field: number | VectorCodec, validate?: (value: Readonly<Vec3>) => void) {
     this.#record = record;
-    this.#offset = record.offset + field;
+    if (typeof field !== 'number') this.#codec = field;
+    this.#offset = record.offset + (typeof field === 'number' ? field : 0);
     this.#validate = validate;
   }
 
   get x(): number {
-    return this.#record.view.getFloat32(this.#offset, true);
+    return this.#codec ? this.toArray()[0] : this.#record.view.getFloat32(this.#offset, true);
   }
 
   set x(value: number) {
@@ -376,7 +351,7 @@ export class MutableVector3View implements MutableVector3 {
   }
 
   get y(): number {
-    return this.#record.view.getFloat32(this.#offset + 4, true);
+    return this.#codec ? this.toArray()[1] : this.#record.view.getFloat32(this.#offset + 4, true);
   }
 
   set y(value: number) {
@@ -384,7 +359,7 @@ export class MutableVector3View implements MutableVector3 {
   }
 
   get z(): number {
-    return this.#record.view.getFloat32(this.#offset + 8, true);
+    return this.#codec ? this.toArray()[2] : this.#record.view.getFloat32(this.#offset + 8, true);
   }
 
   set z(value: number) {
@@ -395,21 +370,26 @@ export class MutableVector3View implements MutableVector3 {
     const next: Vec3 = [x, y, z];
     next.forEach(assertFinite);
     this.#validate?.(next);
-    next.forEach((value, index) => this.#record.view.setFloat32(this.#offset + index * 4, value, true));
+    if (this.#codec) this.#codec.write(this.#record.view, this.#offset, next);
+    else next.forEach((value, index) => this.#record.view.setFloat32(this.#offset + index * 4, value, true));
     this.#record.notifyMutation();
     return this;
   }
 
   toArray(): Vec3 {
-    return [this.x, this.y, this.z];
+    return this.#codec?.read(this.#record.view, this.#offset) ?? [this.x, this.y, this.z];
   }
 
   #setComponent(component: number, value: number): void {
     assertFinite(value);
-    if (this.#validate) {
+    if (this.#validate || this.#codec) {
       const next = this.toArray();
       next[component] = value;
-      this.#validate(next);
+      if (this.#codec) {
+        this.set(...next);
+        return;
+      }
+      this.#validate?.(next);
     }
     this.#record.view.setFloat32(this.#offset + component * 4, value, true);
     this.#record.notifyMutation();

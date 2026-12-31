@@ -19,15 +19,22 @@ export function assertRangeInterval(offset: number, size: number): void {
   }
 }
 
-/** Merges overlap and adjacency as intervals arrive in offset order. */
-export function appendRange(ranges: RangeInterval[], range: Readonly<RangeInterval>): void {
+/** Merges sorted intervals separated by at most the allowed gap, including overlaps. */
+export function appendRange(ranges: RangeInterval[], range: Readonly<RangeInterval>, maxGap = 0): void {
   const previous = ranges[ranges.length - 1];
   const end = range.offset + range.size;
-  if (previous && range.offset <= previous.offset + previous.size) {
+  if (previous && range.offset - (previous.offset + previous.size) <= maxGap) {
     previous.size = Math.max(previous.offset + previous.size, end) - previous.offset;
   } else {
     ranges.push({ offset: range.offset, size: range.size });
   }
+}
+
+/** Returns an independent union of ranges already sorted by offset. */
+export function mergeSortedRanges(ranges: readonly Readonly<RangeInterval>[], maxGap = 0): RangeInterval[] {
+  const merged: RangeInterval[] = [];
+  for (const range of ranges) appendRange(merged, range, maxGap);
+  return merged;
 }
 
 export function areRangesNormalized(ranges: readonly Readonly<RangeInterval>[]): boolean {

@@ -9,7 +9,7 @@ import {
   supportsSceneGPUIndexedDrawPass
 } from '../gpu/platform.js';
 import { writeSharedInstanceBufferRanges } from '../gpu/shared-instance-buffer.js';
-import { createUploadedBuffer, withResourceRollback } from '../gpu/uploaded-buffer.js';
+import { createUploadedBuffer, destroyGPUResources, withResourceRollback } from '../gpu/uploaded-buffer.js';
 import { MarkerBoundsClassifier } from '../layers/markers/bounds.js';
 import {
   destroyMarkerCompactionResources,
@@ -26,29 +26,32 @@ import type { PrimitiveKind } from '../math/primitive-geometry.js';
 import { createPerspectiveMatrix } from '../math/projection.js';
 import type { Matrix4 } from '../math/types.js';
 import { readInBounds } from '../structures/dense-array.js';
-import { createDeferredResource, DeferredResourceTask, type DeferredResource } from './deferred-resource.js';
+import { DeferredResourceTask } from './deferred-resource.js';
 import type { PipelinePair } from './geometry-pipelines.js';
 import {
+  canRetainEmptyLine,
   getActivePartitionRecordCount,
+  getInitializedLineBytes,
   getInstanceAllocation,
   getPartitionPickId,
   getPickUniformOffset,
   partitionHasActiveRecords,
   writeInstancePartitionUniforms,
-  type ConnectedLineDrawPartition
+  writeLineInstance,
+  type LineInstanceResources
 } from './instance-partitions.js';
+import { pruneLayerResources } from './layer-resources.js';
 import { writeFrameNormalTransform } from './lighting.js';
-import { canRetainEmptyLine, getInitializedLineBytes, writeLineInstance } from './line-resources.js';
 import type * as bindings from './partition-resources.js';
 import {
   acquirePartitionedStorage,
   bindStorageGroups,
   DEFAULT_LAYER_UNIFORM_LENGTH,
   destroyPartitionUniformResources,
-  getStorageBindGroups,
   writeChangedPartitionUniforms
 } from './partition-resources.js';
 import type { PickPipelines } from './picking/pipelines.js';
+import { createPickIdWriter } from './picking/uniform-offsets.js';
 import {
   forEachPickRange,
   isOpaqueItem,
@@ -57,6 +60,7 @@ import {
   itemRequiresGeometry,
   markerOutlinePassIsVisible,
   pointPipeline,
+  type FrameViewport,
   type MarkerRenderItem,
   type SceneRenderItem,
   type StreamRenderItem
@@ -84,13 +88,14 @@ interface OutlineDraw {
 type DrawMode = keyof PipelinePair | PickDraw | OutlineDraw;
 
 interface InstanceDraw extends bindings.StorageBindings {
-  readonly indirect?: { readonly buffer: gpu.SceneGPUBuffer; readonly offset: number };
+  readonly argumentBuffer: gpu.SceneGPUBuffer;
+  readonly argumentOffset: number;
 }
 
 interface StorageDraw {
   readonly compacted?: InstanceDraw;
   readonly geometry?: IndexedGeometryResources;
-  readonly pick?: { readonly id: number; readonly offset: number };
+  readonly pickId?: number;
   readonly pipeline: gpu.SceneGPURenderPipeline;
 }
 
@@ -104,7 +109,7 @@ interface IndexedGeometryResources {
   readonly vertex: gpu.SceneGPUBuffer;
 }
 
-interface LayerResources extends bindings.PartitionedStorage, PointSizeResources {
+interface LayerResources extends bindings.PartitionedStorage, PointSizeResources, LineInstanceResources {
   readonly allocationKey: string;
   compaction?: {
     readonly resources: MarkerCompactionResources;
@@ -112,21 +117,24 @@ interface LayerResources extends bindings.PartitionedStorage, PointSizeResources
     ready: boolean;
   };
   frustumRelation: FrustumRelation;
-  linePartitions?: readonly ConnectedLineDrawPartition[];
-  lineUploadedByteLength?: number;
+}
+
+interface StorageDrawLayer {
+  readonly device: GeometryDevice;
+  readonly item: StorageRenderItem;
+  readonly resources: LayerResources;
 }
 
 interface GeometryContext {
+  readonly onFailure: (error: unknown) => void;
   readonly canvas: HTMLCanvasElement;
   readonly device: GeometryDevice;
   readonly format: string;
 }
 
-interface GeometryFrame extends GeometryContext {
+interface GeometryFrame extends FrameViewport {
+  readonly device: GeometryDevice;
   readonly projection: Matrix4;
-  readonly pixelRatio: number;
-  readonly viewportWidth: number;
-  readonly viewportHeight: number;
 }
 
 export class GeometryRenderer {
@@ -137,44 +145,42 @@ export class GeometryRenderer {
   #markerCompactor?: MarkerCompactor;
   #markerCompactionDisabled = false;
   readonly #markerBoundsClassifier = new MarkerBoundsClassifier();
-  #pickIdScratch = new Uint32Array(1);
+  readonly #writePickId = createPickIdWriter();
+  readonly #tasks: {
+    reset(): void;
+    loadIfNeeded(context: GeometryContext, items: readonly SceneRenderItem[]): void;
+  }[] = [];
   readonly #labelTask = this.#createGeometryTask(
     item => item.type === 'label',
     async ({ device, onFailure }) => {
-      const { LabelRenderer, supportsLabelRenderer } = await import('../layers/labels/renderer.js');
-      if (!supportsLabelRenderer(device))
+      const { LabelRenderer } = await import('../layers/labels/renderer.js');
+      if (!supportsSceneTextureUpload(device))
         throw new DOMException('Scene label rendering is unavailable.', 'NotSupportedError');
-      return createDeferredResource(
-        () => new LabelRenderer(device, () => this.#requestRender(), onFailure),
-        renderer => renderer.disconnect()
-      );
-    }
+      return () => new LabelRenderer(device, this.#requestRender, onFailure);
+    },
+    renderer => renderer.disconnect()
   );
   readonly #markerTask = this.#createGeometryTask(
     item => item.type === 'marker',
     async ({ device, format }) => {
       const { createMarkerGeometry, createMarkerPipelines } = await import('../layers/markers/pipelines.js');
-      return createDeferredResource(() => ({ createMarkerGeometry, pipelines: createMarkerPipelines(device, format) }));
+      return () => ({ createMarkerGeometry, pipelines: createMarkerPipelines(device, format) });
     }
   );
   readonly #streamTask = this.#createGeometryTask(isStreamRenderItem, async ({ device, format }) => {
     const { createStreamPipelines } = await import('./stream-pipelines.js');
-    return createDeferredResource(() => createStreamPipelines(device, format));
+    return () => createStreamPipelines(device, format);
   });
   readonly #meshTask = this.#createGeometryTask(
     item => item.type === 'mesh',
-    ({ device, format, onFailure }) => {
+    async ({ device, format, onFailure }) => {
       if (!supportsMeshRendererDevice(device))
         throw new DOMException('Scene mesh rendering is unavailable.', 'NotSupportedError');
-      return import('../layers/mesh/renderer.js').then(({ MeshRenderer }) =>
-        createDeferredResource(
-          () => new MeshRenderer(device, format, { onFailure, requestRender: () => this.#requestRender() }),
-          renderer => renderer.disconnect()
-        )
-      );
-    }
+      const { MeshRenderer } = await import('../layers/mesh/renderer.js');
+      return () => new MeshRenderer(device, format, { onFailure, requestRender: this.#requestRender });
+    },
+    renderer => renderer.disconnect()
   );
-  readonly #tasks = [this.#labelTask, this.#markerTask, this.#streamTask, this.#meshTask];
   readonly #lineUniformScratch = new Float32Array(48);
   readonly #uniformScratch = new Float32Array(DEFAULT_LAYER_UNIFORM_LENGTH);
   readonly #matrixScratch = new Float64Array(16);
@@ -194,7 +200,15 @@ export class GeometryRenderer {
   initialize(canvas: HTMLCanvasElement, device: gpu.SceneGPUDevice, format: string): void {
     this.disconnect();
     if (!supportsSceneGeometryRendering(device)) return;
-    this.#context = { canvas, device, format };
+    const context: GeometryContext = {
+      canvas,
+      device,
+      format,
+      onFailure: error => {
+        if (context === this.#context) this.#reportFailure(error);
+      }
+    };
+    this.#context = context;
   }
 
   disconnect(): void {
@@ -210,7 +224,7 @@ export class GeometryRenderer {
   prepare(items: readonly SceneRenderItem[], viewProjection?: Matrix4): Matrix4 | undefined {
     const context = this.#context;
     if (!context) return undefined;
-    const { canvas } = context;
+    const { canvas, device } = context;
     this.#pruneLayerResources(items);
     const projection = viewProjection ?? createDefaultViewProjection(canvas.width / canvas.height);
     const viewport = items.some(item => item.type !== 'marker' && item.type !== 'mesh')
@@ -219,7 +233,7 @@ export class GeometryRenderer {
     this.#cssViewport = viewport;
     const pixelRatio = viewport && viewport.width > 0 ? canvas.width / viewport.width : 1;
     const frame: GeometryFrame = {
-      ...context,
+      device,
       projection,
       pixelRatio,
       viewportHeight: canvas.height,
@@ -288,12 +302,7 @@ export class GeometryRenderer {
 
   #pruneLayerResources(items: readonly SceneRenderItem[]): void {
     const liveLayers = new Set(items.map(item => item.layer));
-    for (const [layer, resources] of this.#layers) {
-      if (!liveLayers.has(layer)) {
-        destroyLayerResources(resources);
-        this.#layers.delete(layer);
-      }
-    }
+    pruneLayerResources(this.#layers, destroyLayerResources, liveLayers);
     this.#meshTask.value?.prune(liveLayers);
     this.#labelTask.value?.prune(liveLayers);
   }
@@ -379,7 +388,7 @@ export class GeometryRenderer {
     if (!bytes) return undefined;
     const resources = this.#layers.get(item.layer);
     const allocation = getInstanceAllocation(item, device, resources?.instance);
-    if (resources?.allocationKey === allocation.key && canReuseInstance(resources.instance, bytes)) {
+    if (resources?.allocationKey === allocation.key && resources.instance.tryReassign(bytes)) {
       if (item.type === 'line') writeLineInstance({ bytes, device, draws: allocation.linePartitions, item, resources });
       else
         writeSharedInstanceBufferRanges({ bytes, device, lease: resources.instance, ranges: item.data.uploadRanges });
@@ -420,8 +429,9 @@ export class GeometryRenderer {
     const device = this.#context?.device;
     const resources = this.#layers.get(item.layer);
     if (!device || !resources || isOutsideMarker(item, resources)) return;
-    const draw = this.#getStorageDraw(pass, { item, resources, mode });
-    if (draw) this.#encodeStorageDraw(pass, { device, item, resources, draw });
+    const layer = { device, item, resources };
+    const draw = this.#getStorageDraw(pass, layer, mode);
+    if (draw) this.#encodeStorageDraw(pass, layer, draw);
     if (typeof mode !== 'string' && 'pipelines' in mode && item.type === 'marker' && item.data.outlineVisible) {
       this.#drawStorage(pass, item, { outlinePipeline: mode.pipelines.outline, pickId: mode.pickId });
     }
@@ -429,15 +439,11 @@ export class GeometryRenderer {
 
   #encodeStorageDraw(
     pass: gpu.SceneGPUIndexedDrawPass,
-    {
-      device,
-      item,
-      resources,
-      draw
-    }: { device: GeometryDevice; item: StorageRenderItem; resources: LayerResources; draw: StorageDraw }
+    { device, item, resources }: StorageDrawLayer,
+    draw: StorageDraw
   ): void {
-    const { compacted, geometry, pick, pipeline } = draw;
-    const stream = item.type === 'marker' ? undefined : { item, resources };
+    const { compacted, geometry, pickId, pipeline } = draw;
+    const pickOffset = pickId === undefined ? 0 : getPickUniformOffset(item);
     pass.setPipeline(pipeline);
     if (geometry) {
       pass.setVertexBuffer(0, geometry.vertex);
@@ -446,17 +452,24 @@ export class GeometryRenderer {
     for (let index = 0; index < resources.partitions.length; index += 1) {
       const partition = readInBounds(resources.partitions, index);
       if (!partitionHasActiveRecords(item, partition)) continue;
-      if (pick)
-        this.#writePickId(partition.uniform, pick.offset, getPartitionPickId(item, partition.firstRecord, pick.id));
-      bindStorageGroups(pass, getStorageBindGroups(device, pipeline, compacted ?? partition));
-      if (stream) drawStreamPartition(pass, stream, index);
-      else drawIndexedPartition(pass, draw, getActivePartitionRecordCount(item.data.count, partition));
+      if (pickId !== undefined && this.#context)
+        this.#writePickId(
+          this.#context.device.queue,
+          partition.uniform,
+          pickOffset,
+          getPartitionPickId(item, partition.firstRecord, pickId)
+        );
+      bindStorageGroups(pass, device, pipeline, compacted ?? partition);
+      if (item.type === 'marker')
+        drawIndexedPartition(pass, draw, getActivePartitionRecordCount(item.data.count, partition));
+      else drawStreamPartition(pass, item, resources, index);
     }
   }
 
   #getStorageDraw(
     pass: gpu.SceneGPUIndexedDrawPass,
-    { item, resources, mode }: { item: StorageRenderItem; resources: LayerResources; mode: DrawMode }
+    { item, resources }: StorageDrawLayer,
+    mode: DrawMode
   ): StorageDraw | undefined {
     const geometry = item.type === 'marker' ? this.#geometries.get(item.data.kind) : undefined;
     if (typeof mode !== 'string') return getPickOrOutlineDraw(mode, item, geometry);
@@ -537,47 +550,31 @@ export class GeometryRenderer {
 
   #createGeometryTask<Value>(
     matches: (item: SceneRenderItem) => boolean,
-    load: (
-      context: GeometryContext & { readonly onFailure: (error: unknown) => void }
-    ) => Promise<DeferredResource<Value>>
+    load: (context: GeometryContext) => Promise<() => Value>,
+    release?: (value: Value) => void
   ) {
-    const task = new DeferredResourceTask<Value>();
-    return {
-      get value() {
-        return task.value;
-      },
+    const task = new DeferredResourceTask(release);
+    this.#tasks.push({
       reset: () => task.reset(),
       loadIfNeeded: (context: GeometryContext, items: readonly SceneRenderItem[]) => {
         if (!task.needsLoad || !items.some(matches)) return;
-        const isCurrent = () => context === this.#context;
-        const onFailure = (error: unknown) => {
-          if (isCurrent()) this.#reportFailure(error);
-        };
         void task.start({
-          isCurrent,
-          load: () => load({ ...context, onFailure }),
-          onFailure,
-          onReady: () => this.#requestRender()
+          load: () => load(context),
+          create: create => create(),
+          onFailure: context.onFailure,
+          onReady: this.#requestRender
         });
       }
-    };
-  }
-
-  #writePickId(buffer: gpu.SceneGPUBuffer, offset: number, pickId: number): void {
-    this.#pickIdScratch[0] = pickId;
-    this.#context?.device.queue.writeBuffer(buffer, offset, this.#pickIdScratch);
+    });
+    return task;
   }
 
   #destroyResources(): void {
     this.#geometries.forEach(resources => {
-      resources.vertex.destroy();
-      resources.index.destroy();
-      resources.outline?.vertex.destroy();
-      resources.outline?.index.destroy();
+      destroyGPUResources(resources.vertex, resources.index, resources.outline?.vertex, resources.outline?.index);
     });
     this.#geometries.clear();
-    this.#layers.forEach(destroyLayerResources);
-    this.#layers.clear();
+    pruneLayerResources(this.#layers, destroyLayerResources);
   }
 
   #reportFailure(error: unknown): void {
@@ -585,10 +582,6 @@ export class GeometryRenderer {
     this.#failure = error;
     this.#onFailure(error);
   }
-}
-
-function canReuseInstance(instance: bindings.PartitionedStorage['instance'], bytes: Uint8Array): boolean {
-  return instance.bytes === bytes || instance.tryReassign(bytes);
 }
 
 function createCompactedDraws(
@@ -602,7 +595,8 @@ function createCompactedDraws(
     buffer,
     uniform,
     indexBuffer,
-    indirect: { buffer: resources.arguments, offset },
+    argumentBuffer: resources.arguments,
+    argumentOffset: offset,
     bindGroups: new WeakMap()
   });
   return {
@@ -617,13 +611,13 @@ function getPickOrOutlineDraw(
   item: StorageRenderItem,
   geometry: GeometryResources | undefined
 ): StorageDraw | undefined {
-  const pick = mode.pickId === undefined ? undefined : { id: mode.pickId, offset: getPickUniformOffset(item) };
+  const { pickId } = mode;
   if ('outlinePipeline' in mode) {
-    return geometry?.outline ? { geometry: geometry.outline, pick, pipeline: mode.outlinePipeline } : undefined;
+    return geometry?.outline ? { geometry: geometry.outline, pickId, pipeline: mode.outlinePipeline } : undefined;
   }
   return {
     geometry,
-    pick,
+    pickId,
     pipeline: item.type === 'point' ? mode.pipelines.point(pointPipeline(item)) : mode.pipelines[item.type]
   };
 }
@@ -631,8 +625,8 @@ function getPickOrOutlineDraw(
 function drawIndexedPartition(pass: gpu.SceneGPUIndexedDrawPass, draw: StorageDraw, count: number): void {
   const { geometry, compacted } = draw;
   if (!geometry) return;
-  const indirect = compacted?.indirect;
-  if (indirect && pass.drawIndexedIndirect) pass.drawIndexedIndirect(indirect.buffer, indirect.offset);
+  if (compacted && pass.drawIndexedIndirect)
+    pass.drawIndexedIndirect(compacted.argumentBuffer, compacted.argumentOffset);
   else pass.drawIndexed(geometry.indexCount, count);
 }
 

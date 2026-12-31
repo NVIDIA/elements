@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+
+import { runPreparationSync } from '../algorithms/chunk-traversal.js';
 import { CompressedAdjacencyIndex } from './compressed-adjacency-index.js';
 
 function targets(index: CompressedAdjacencyIndex, vertex: number): number[] {
@@ -34,6 +36,21 @@ describe(CompressedAdjacencyIndex.name, () => {
       expect(targets(index, vertex)).toEqual(
         Array.from(source, (value, offset) => (value === vertex ? offset : -1)).filter(offset => offset >= 0)
       );
+    }
+  });
+
+  it('preserves occurrence order across uneven chunks of different sizes', () => {
+    for (const chunkSize of [1, 3, 7, 19]) {
+      const vertices = new Uint32Array([4, 0, 4, 1, 4, 4, 0, 2, 1, 4]);
+      const result = runPreparationSync(CompressedAdjacencyIndex.build(6, vertices, chunkSize));
+      expect(Array.from({ length: 6 }, (_, vertex) => targets(result, vertex))).toEqual([
+        [1, 6],
+        [3, 8],
+        [7],
+        [],
+        [0, 2, 4, 5, 9],
+        []
+      ]);
     }
   });
 

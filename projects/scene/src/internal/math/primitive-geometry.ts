@@ -17,27 +17,16 @@ export interface PrimitiveGeometry {
 
 const RADIAL_SEGMENTS = 32;
 
-const ICOSAHEDRON_FACES: ReadonlyArray<readonly [number, number, number]> = [
-  [0, 11, 5],
-  [0, 5, 1],
-  [0, 1, 7],
-  [0, 7, 10],
-  [0, 10, 11],
-  [1, 5, 9],
-  [5, 11, 4],
-  [11, 10, 2],
-  [10, 7, 6],
-  [7, 1, 8],
-  [3, 9, 4],
-  [3, 4, 2],
-  [3, 2, 6],
-  [3, 6, 8],
-  [3, 8, 9],
-  [4, 9, 5],
-  [2, 4, 11],
-  [6, 2, 10],
-  [8, 6, 7],
-  [9, 8, 1]
+// The belt visits the upper ring in reverse, starting at the vertex across from lower[0].
+const upper = [11, 5, 1, 7, 10];
+const belt = [1, 5, 11, 10, 7];
+const lower = [9, 4, 2, 6, 8];
+const nextVertex = (ring: number[], index: number) => readInBounds(ring, (index + 1) % ring.length);
+const ICOSAHEDRON_FACES: readonly Vec3[] = [
+  ...upper.map((vertex, index): Vec3 => [0, vertex, nextVertex(upper, index)]),
+  ...lower.map((vertex, index): Vec3 => [readInBounds(belt, index), nextVertex(belt, index), vertex]),
+  ...lower.map((vertex, index): Vec3 => [3, vertex, nextVertex(lower, index)]),
+  ...lower.map((vertex, index): Vec3 => [nextVertex(lower, index), vertex, nextVertex(belt, index)])
 ];
 
 const BASE: readonly [Vec3, Vec3, Vec3, Vec3] = [
@@ -46,14 +35,8 @@ const BASE: readonly [Vec3, Vec3, Vec3, Vec3] = [
   [0.5, 0.5, -0.5],
   [-0.5, 0.5, -0.5]
 ];
-const CUBE_CORNERS: readonly [Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3, Vec3] = [
-  ...BASE,
-  [-0.5, -0.5, 0.5],
-  [0.5, -0.5, 0.5],
-  [0.5, 0.5, 0.5],
-  [-0.5, 0.5, 0.5]
-];
-const CUBE_FACES: readonly { normal: Vec3; corners: (0 | 1 | 2 | 3 | 4 | 5 | 6 | 7)[] }[] = [
+export const CUBE_CORNERS = [...BASE, ...BASE.map(([x, y]): Vec3 => [x, y, 0.5])];
+const CUBE_FACES: readonly { normal: Vec3; corners: number[] }[] = [
   { normal: [1, 0, 0], corners: [1, 2, 6, 5] },
   { normal: [-1, 0, 0], corners: [3, 0, 4, 7] },
   { normal: [0, 1, 0], corners: [2, 3, 7, 6] },
@@ -86,7 +69,7 @@ export function createPrimitiveGeometry(kind: PrimitiveKind): PrimitiveGeometry 
     case 'cube':
       for (const { corners, normal } of CUBE_FACES)
         builder.face(
-          corners.map(index => CUBE_CORNERS[index]),
+          corners.map(index => readInBounds(CUBE_CORNERS, index)),
           normal
         );
       break;
@@ -107,21 +90,12 @@ export function createPrimitiveGeometry(kind: PrimitiveKind): PrimitiveGeometry 
 
 function appendSphere(builder: GeometryBuilder): void {
   const ratio = (1 + Math.sqrt(5)) / 2;
-  const seedPositions: Vec3[] = [
-    [-1, ratio, 0],
-    [1, ratio, 0],
-    [-1, -ratio, 0],
-    [1, -ratio, 0],
-    [0, -1, ratio],
-    [0, 1, ratio],
-    [0, -1, -ratio],
-    [0, 1, -ratio],
-    [ratio, 0, -1],
-    [ratio, 0, 1],
-    [-ratio, 0, -1],
-    [-ratio, 0, 1]
-  ];
-  const positions = seedPositions.map(position => scaleToRadius(position, 0.5));
+  // Cyclic coordinate permutations of the golden rectangles preserve vertex order.
+  const rectangle: Vec3[] = [];
+  for (const y of [ratio, -ratio]) for (const x of [-1, 1]) rectangle.push(scaleToRadius([x, y, 0], 0.5));
+  const positions = [...rectangle];
+  for (const [x, y] of rectangle) positions.push([0, x, y]);
+  for (const [x, y] of rectangle) positions.push([y, 0, x]);
   let faces = ICOSAHEDRON_FACES;
   for (let subdivision = 0; subdivision < 2; subdivision++) faces = subdivideFaces(positions, faces);
   positions.forEach(position => builder.vertex(position, scaleToRadius(position, 1)));

@@ -13,7 +13,7 @@ import type { RecordRenderData } from '../../records/storage.js';
 import { vertexLayerControls } from '../sources/prepared-record-source.js';
 import { VertexStreamBuffer } from '../streaming/vertex-stream.js';
 import type { LabelSource } from './buffer.js';
-import { labelSourceTexts, hasVisibleLabelText, labelRecordIsValid } from './data.js';
+import { labelSourceTexts, hasVisibleLabelText, labelRecordFlags } from './data.js';
 import { MAX_LABEL_COUNT, MAX_LABEL_TEXT_UNITS } from './limits.js';
 
 export interface LabelLayerRenderData extends RecordRenderData {
@@ -47,11 +47,11 @@ const { states } = layers;
 export function registerLabelLayer(layer: HTMLElement): void {
   const state: LabelLayerState = {
     ...EMPTY_PUBLICATION,
-    buffer: new VertexStreamBuffer(LABEL, { validateRecord: labelRecordIsValid }),
+    buffer: new VertexStreamBuffer(LABEL, { classify: labelRecordFlags }),
     isCurrentText: capture =>
       !state.publicationError &&
       state.textVersion === capture.textVersion &&
-      state.sourceCount === capture.sourceCount &&
+      state.buffer.sourceCount === capture.sourceCount &&
       state.buffer.effectiveCount === capture.count,
     texts: [],
     textVersion: 0
@@ -78,25 +78,21 @@ export const publishLabelLayer: (layer: HTMLElement, options?: ScenePublishOptio
 
 function captureRenderData(layer: HTMLElement, mode: 'read' | 'take'): LabelLayerRenderData {
   const state = states.require(layer);
-  const data = state.buffer.toRenderData({
-    consumeUploadRanges: mode === 'take' && !state.publicationError
-  });
-  const ready = !state.publicationError && data.ready;
-  const count = ready ? data.count : 0;
+  const { bytes, count, ready, uploadRanges } = state.buffer.toRenderData(state.publicationError ? 'suppressed' : mode);
   const hasVisibleText = activeTextsHaveVisibleContent(state.texts, count);
   return {
-    bytes: ready ? data.bytes : null,
+    bytes,
     count,
     hasVisibleText,
     isCurrentText: state.isCurrentText,
     opaque: false,
     pickable: hasVisibleText,
     ready,
-    sourceCount: state.sourceCount,
+    sourceCount: state.buffer.sourceCount,
     texts: state.texts,
     textVersion: state.textVersion,
     transparent: hasVisibleText,
-    uploadRanges: ready ? data.uploadRanges : []
+    uploadRanges
   };
 }
 

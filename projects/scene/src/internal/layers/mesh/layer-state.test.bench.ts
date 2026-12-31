@@ -25,7 +25,7 @@ describe('mesh publication history snapshots', () => {
         let checksum = 0;
         for (let index = 0; index < batch; index += 1) {
           const data = meshLayers.read(layer);
-          checksum += data.geometryUploadRanges.length + data.geometryVersions.positions;
+          checksum += (data.geometryUploads.positions?.ranges.length ?? 0) + data.geometryVersions.positions;
         }
         return checksum;
       }).run(options);

@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readInBounds as ringPoint } from '../structures/dense-array.js';
+
 /** An xy pair. Callers validate finite coordinates before using the geometric predicates. */
 export type Point2 = readonly [number, number];
 
-function ringPoint(ring: readonly Point2[], index: number): Point2 {
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- @hotpath Ring traversal visits only populated point slots.
-  return ring[index]!;
+export function isFinitePoint2(value: unknown): value is Point2 {
+  return Array.isArray(value) && value.length === 2 && Number.isFinite(value[0]) && Number.isFinite(value[1]);
 }
 
 // These predicates use JavaScript arithmetic and exact zero comparisons.
@@ -63,16 +64,18 @@ export function pointStrictlyOnSegment(point: Point2, start: Point2, end: Point2
   return pointOnSegment(point, start, end) && !samePoint(point, start) && !samePoint(point, end);
 }
 
+function oppositeSigns(a: number, b: number) {
+  return (a > 0 && b < 0) || (a < 0 && b > 0);
+}
+
 /** Tests closed-segment intersection, including touching endpoints and collinear overlap. */
-// eslint-disable-next-line complexity, max-params -- @hotpath Scalar endpoints avoid allocating segment wrappers.
+// eslint-disable-next-line max-params -- @hotpath Scalar endpoints avoid allocating segment wrappers.
 export function segmentsIntersect(first: Point2, second: Point2, third: Point2, fourth: Point2): boolean {
   const abC = orient2D(first, second, third);
   const abD = orient2D(first, second, fourth);
   const cdA = orient2D(third, fourth, first);
   const cdB = orient2D(third, fourth, second);
-  if (((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0))) {
-    return true;
-  }
+  if (oppositeSigns(abC, abD) && oppositeSigns(cdA, cdB)) return true;
   return (
     (abC === 0 && pointWithinSegmentBounds(third, first, second)) ||
     (abD === 0 && pointWithinSegmentBounds(fourth, first, second)) ||
@@ -131,40 +134,4 @@ export function segmentsConflict(first: Point2, second: Point2, third: Point2, f
     );
   }
   return true;
-}
-
-/** Tests intersections of nonadjacent ring edges; callers handle ring size and consecutive duplicates. */
-export function ringSelfIntersects(ring: readonly Point2[]): boolean {
-  return intersectEdges(ring, ring, true);
-}
-
-/** Tests closed-edge intersection between two rings, including touching or overlapping boundaries. */
-export function ringsIntersect(left: readonly Point2[], right: readonly Point2[]): boolean {
-  return intersectEdges(left, right, false);
-}
-
-function intersectEdges(left: readonly Point2[], right: readonly Point2[], self: boolean): boolean {
-  for (let first = 0; first < left.length; first++) {
-    const start = ringPoint(left, first);
-    const end = ringPoint(left, (first + 1) % left.length);
-    // Adjacent edges in the same ring always share a vertex, including the seam.
-    const limit = self && first === 0 ? right.length - 1 : right.length;
-    for (let second = self ? first + 2 : 0; second < limit; second++) {
-      const next = second + 1 === right.length ? 0 : second + 1;
-      if (segmentsIntersect(start, end, ringPoint(right, second), ringPoint(right, next))) return true;
-    }
-  }
-  return false;
-}
-
-/** Tests strict polygon fill membership, excluding outer boundaries, holes, and hole boundaries. */
-export function pointInPolygon(
-  point: Point2,
-  outer: readonly Point2[],
-  holes: readonly (readonly Point2[])[] = []
-): boolean {
-  return (
-    classifyPointInRing(point, outer) === 'inside' &&
-    holes.every(hole => classifyPointInRing(point, hole) === 'outside')
-  );
 }

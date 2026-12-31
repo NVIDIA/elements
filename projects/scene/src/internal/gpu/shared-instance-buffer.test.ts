@@ -141,9 +141,11 @@ describe('shared instance buffers', () => {
     expect(exclusive.tryReassign(secondBytes)).toBe(true);
     expect(exclusive.bytes).toBe(secondBytes);
     const sibling = acquireSharedInstanceBuffer(device, secondBytes);
+    expect(exclusive.tryReassign(secondBytes)).toBe(true);
     expect(exclusive.tryReassign(firstBytes)).toBe(false);
     expect(sibling.buffer).toBe(exclusive.buffer);
     exclusive.release();
+    expect(exclusive.tryReassign(secondBytes)).toBe(false);
     sibling.release();
   });
 

@@ -2,44 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { reportError, reportWarning } from '../../diagnostics/reporter.service.js';
+import { isValidClipping, isValidFieldOfView } from '../../math/projection.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
 import { isFiniteQuaternion, toFiniteVec3 } from '../../math/tuples.js';
 import type { ScenePose } from '../../math/types.js';
 import type * as config from './configuration.js';
 import { cameraInput } from './input.js';
-import type { SceneCameraProjection, CameraTarget, OrbitCameraState } from './math.js';
+import type { SceneCameraProjection, CameraTarget, OrbitCameraState, SceneCameraState } from './math.js';
 
-interface OrbitCameraContribution extends Readonly<OrbitCameraState> {
-  readonly kind: 'orbit';
-  readonly maxDistance: number;
-  readonly minDistance: number;
-}
-
-interface FollowCameraContribution {
-  readonly frame: string;
-  readonly kind: 'follow';
-  readonly followMode: config.SceneCameraFollowMode;
-}
-
-interface TopCameraContribution extends Readonly<OrbitCameraState> {
-  readonly kind: 'top';
-}
-
-interface PoseCameraContribution {
-  readonly frame: string;
-  readonly kind: 'pose';
-  readonly pose: ScenePose;
-  readonly projection: SceneCameraProjection;
-}
+type NavigationContribution = Readonly<OrbitCameraState> &
+  ({ readonly kind: 'top' } | { readonly kind: 'orbit'; readonly maxDistance: number; readonly minDistance: number });
 
 export type CameraBehaviorContribution =
-  | OrbitCameraContribution
-  | FollowCameraContribution
-  | TopCameraContribution
-  | PoseCameraContribution;
+  | NavigationContribution
+  | { readonly kind: 'follow'; readonly frame: string; readonly followMode: config.SceneCameraFollowMode }
+  | (Readonly<SceneCameraState> & { readonly kind: 'pose'; readonly frame: string });
 
 /** Authoritative behavior compatibility for public camera configuration. */
-export const SCENE_CAMERA_PROPERTY_BEHAVIORS = freezeBehaviorTable({
+export const SCENE_CAMERA_PROPERTY_BEHAVIORS = Object.freeze({
   altitude: ['top'],
   behavior: ['pose', 'orbit', 'follow', 'top'],
   disabled: ['pose', 'orbit', 'follow', 'top'],
@@ -64,12 +44,7 @@ const cameraPropertyBehaviors: [string, readonly config.SceneCameraBehavior[]][]
   SCENE_CAMERA_PROPERTY_BEHAVIORS
 );
 
-function freezeBehaviorTable<Table extends Readonly<Record<string, readonly config.SceneCameraBehavior[]>>>(
-  table: Table
-): Table {
-  Object.values(table).forEach(Object.freeze);
-  return Object.freeze(table);
-}
+for (const [, behaviors] of cameraPropertyBehaviors) Object.freeze(behaviors);
 
 /** Applies camera navigation state without treating it as a new authored override. */
 export function setCameraRuntimeProperties(
@@ -142,10 +117,7 @@ export function reportCameraError(
   reportError(camera, code, active && message);
 }
 
-function getNavigationContribution(
-  camera: config.CameraElement,
-  kind: 'orbit' | 'top'
-): OrbitCameraContribution | TopCameraContribution | null {
+function getNavigationContribution(camera: config.CameraElement, kind: 'orbit' | 'top'): NavigationContribution | null {
   reportCameraError(camera, 'frame', false);
   const target = getCameraTarget(camera);
   const projection = getCameraProjection(camera, kind === 'top' ? 'orthographic' : camera.projection);
@@ -184,7 +156,9 @@ function isValidOrbit({ distance, polarAngle, azimuth, minDistance, maxDistance 
   );
 }
 
-function getFollowContribution(camera: config.CameraElement): FollowCameraContribution | null {
+function getFollowContribution(
+  camera: config.CameraElement
+): Extract<CameraBehaviorContribution, { kind: 'follow' }> | null {
   reportCameraError(camera, 'orbit', false);
   const frame = camera.frame?.trim() ?? '';
   const followMode = camera.followMode === 'pose' ? 'pose' : 'position';
@@ -193,7 +167,9 @@ function getFollowContribution(camera: config.CameraElement): FollowCameraContri
   return valid ? { frame, kind: 'follow', followMode } : null;
 }
 
-function getPoseContribution(camera: config.CameraElement): PoseCameraContribution | null {
+function getPoseContribution(
+  camera: config.CameraElement
+): Extract<CameraBehaviorContribution, { kind: 'pose' }> | null {
   const pose = getCameraPose(camera);
   const projection = getCameraProjection(camera);
   const valid = pose !== null && projection !== null;
@@ -207,17 +183,14 @@ function getCameraTarget(camera: config.CameraElement): CameraTarget | null {
 }
 
 function getCameraProjection(camera: config.CameraElement, mode = camera.projection): SceneCameraProjection | null {
-  if (!isValidClipping(camera.near, camera.far)) return null;
+  const { near, far } = camera;
+  if (!isValidClipping(near, far)) return null;
   if (mode === 'orthographic') {
-    return Number.isFinite(camera.frustumHeight) && camera.frustumHeight > 0
-      ? { mode: 'orthographic', frustumHeight: camera.frustumHeight, near: camera.near, far: camera.far }
-      : null;
+    const { frustumHeight } = camera;
+    return Number.isFinite(frustumHeight) && frustumHeight > 0 ? { mode, frustumHeight, near, far } : null;
   }
-  return Number.isFinite(camera.verticalFieldOfView) &&
-    camera.verticalFieldOfView > 0 &&
-    camera.verticalFieldOfView < Math.PI
-    ? { mode: 'perspective', verticalFieldOfView: camera.verticalFieldOfView, near: camera.near, far: camera.far }
-    : null;
+  const { verticalFieldOfView } = camera;
+  return isValidFieldOfView(verticalFieldOfView) ? { mode: 'perspective', verticalFieldOfView, near, far } : null;
 }
 
 function updateCompatibilityDiagnostics(camera: config.CameraElement): void {
@@ -245,8 +218,4 @@ function getCameraPose(camera: config.CameraElement): ScenePose | null {
   } catch {
     return null;
   }
-}
-
-function isValidClipping(near: number, far: number): boolean {
-  return Number.isFinite(near) && Number.isFinite(far) && near > 0 && near < far;
 }

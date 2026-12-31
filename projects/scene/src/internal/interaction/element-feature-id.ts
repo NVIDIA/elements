@@ -4,15 +4,14 @@
 import { notifyOwningScene } from '../composition/scene/notifications.js';
 import { reportWarning } from '../diagnostics/reporter.service.js';
 import { bindSceneAccessor, type ScenePropertyHost } from '../dom/bind-accessor.js';
-import {
-  assertSceneFeatureId,
-  getSceneFeatureId,
-  publishSceneFeatureIds,
-  registerSceneFeatureIdSource,
-  setSceneFeatureIds
-} from './feature-ids.js';
+import { Registration } from '../structures/registration.js';
+import { assertSceneFeatureId, type SceneFeatureIdSnapshot } from './feature-ids.js';
 
 const INVALID_FEATURE_ID = Symbol('invalid-feature-id');
+type ScalarFeatureId = Extract<SceneFeatureIdSnapshot, { kind: 'scalar' }>;
+const states = new Registration<object, { snapshot?: ScalarFeatureId }>(
+  'Object is not a registered feature ID source.'
+);
 
 const converter = {
   fromAttribute(value: string | null): number | undefined {
@@ -24,11 +23,16 @@ const converter = {
 };
 
 export function getElementFeatureId(element: object): number | undefined {
-  return getSceneFeatureId(element, 0);
+  return states.require(element).snapshot?.value;
+}
+
+export function getElementFeatureIdSnapshot(element: HTMLElement): ScalarFeatureId | undefined {
+  return states.get(element)?.snapshot;
 }
 
 export function setElementFeatureId(element: ScenePropertyHost, value: number | undefined): void {
-  const previous = getSceneFeatureId(element, 0);
+  const state = states.require(element);
+  const previous = state.snapshot?.value;
   const invalidAttribute = (value as unknown) === INVALID_FEATURE_ID;
   if (!invalidAttribute && value !== undefined) assertSceneFeatureId(value);
   const next = invalidAttribute ? undefined : value;
@@ -38,8 +42,7 @@ export function setElementFeatureId(element: ScenePropertyHost, value: number | 
     invalidAttribute && 'Feature ID attributes must contain an unsigned 32-bit integer.'
   );
   if (next === previous) return;
-  setSceneFeatureIds(element, next ?? null);
-  publishSceneFeatureIds(element);
+  state.snapshot = next === undefined ? undefined : Object.freeze({ kind: 'scalar', value: next });
   notifyOwningScene(element, 'identity');
   element.requestUpdate('featureId', previous);
 }
@@ -54,6 +57,6 @@ export function updateElementFeatureIdInactive(element: HTMLElement, inactive: b
 
 export const featureId = {
   converter,
-  register: (element: ScenePropertyHost) => registerSceneFeatureIdSource(element, 1),
+  register: (element: HTMLElement) => states.set(element, {}),
   accessor: bindSceneAccessor<'featureId', number | undefined>(getElementFeatureId, setElementFeatureId)
 };

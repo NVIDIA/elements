@@ -52,7 +52,7 @@ describe('body layer state', () => {
     expect(after.positions).toBe(before.positions);
     expect(after.positions?.[0]).toBe(0);
     expect(after.color).toEqual([1, 0, 0, 1]);
-    expect(after.version).toBeGreaterThan(before.version);
+    expect(before.color).toEqual([1, 1, 1, 1]);
     expect(bodyLayers.take(body).topologyVersion).toBe(topology);
     markerLayers.setSource(body, new MarkerBuffer({ records: [{}] }));
     expect(bodyLayers.take(body).identityInstance).toBe(false);

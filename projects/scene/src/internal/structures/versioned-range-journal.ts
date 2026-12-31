@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isSafeCount } from './dense-array.js';
 import { appendRange, areRangesNormalized, type RangeInterval } from './range-interval.js';
 import { RangeSet } from './range-set.js';
 
@@ -67,13 +68,9 @@ export function hasVersionedRangeCoverage(
   consumerVersion: number | undefined
 ): boolean {
   return (
-    baseVersion !== undefined &&
-    version !== undefined &&
-    consumerVersion !== undefined &&
-    Number.isSafeInteger(baseVersion) &&
-    Number.isSafeInteger(version) &&
-    Number.isSafeInteger(consumerVersion) &&
-    baseVersion >= 0 &&
+    isSafeCount(baseVersion) &&
+    isSafeCount(version) &&
+    isSafeCount(consumerVersion) &&
     baseVersion <= consumerVersion &&
     consumerVersion <= version
   );
@@ -136,6 +133,5 @@ function validateWindow(window: VersionedRangeSnapshot): void {
 }
 
 function validateVersion(version: number): void {
-  if (!Number.isSafeInteger(version) || version < 0)
-    throw new RangeError('Range journal versions must be nonnegative safe integers.');
+  if (!isSafeCount(version)) throw new RangeError('Range journal versions must be nonnegative safe integers.');
 }

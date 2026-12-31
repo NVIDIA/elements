@@ -20,7 +20,6 @@ import {
 import type * as sources from '../../records/packed-record-source.js';
 import { getPackedRecordKind, isPackedRecordSource } from '../../records/packed-record-source.js';
 import {
-  commitPackedSourceCount,
   EMPTY_PUBLICATION,
   type PackedPublicationState,
   packedLayers,
@@ -33,20 +32,15 @@ import { VertexStreamBuffer, type PlanarPoints, type VertexStreamRenderData } fr
 
 export type StreamingLayerKind = 'point' | 'line' | 'triangle';
 
-interface StreamingLayerOptions {
+interface StreamingLayerOptions extends Partial<StreamProperties> {
   readonly kind: StreamingLayerKind;
   readonly layout: LayoutDescriptor;
   readonly countDivisor?: number;
-  readonly topology?: LineTopology;
-  readonly widthUnit?: LineWidthUnit;
-  /** Internal ID-pass participation. It deliberately has no element API. */
-  readonly pickable?: boolean;
-  /** Internal color-pass depth bias. It deliberately has no element API. */
-  readonly depthBias?: boolean;
 }
 
 interface StreamProperties {
   readonly kind: StreamingLayerKind;
+  /** Internal pass settings with no element API. */
   readonly depthBias: boolean;
   readonly pickable: boolean;
   topology: LineTopology;
@@ -76,9 +70,9 @@ const layers = packedLayers<StreamingLayerState, PlanarPoints>({
   valueError: 'Streamed vertex fields contain invalid values.',
   beforePublish: markSourcePublication,
   capture: (state, publication, planar) => {
-    const { bytes, resolved } = publication;
-    if (planar) return state.buffer.capturePlanar(bytes, planar, resolved.activeCount);
-    return lineCountIsValidForState(state, resolved.activeCount) && state.buffer.capturePublication(bytes, publication);
+    const { bytes, activeCount } = publication;
+    if (planar) return state.buffer.capturePlanar(bytes, planar, activeCount);
+    return lineCountIsValidForState(state, activeCount) && state.buffer.capturePublication(publication);
   },
   diagnose: updateDataDiagnostics
 });
@@ -187,8 +181,8 @@ function finishPlanarPublication(layer: HTMLElement, state: StreamingLayerState,
   markSourcePublication(state, source);
   const count = source.count;
   state.publicationError = false;
-  commitPackedSourceCount(state, count);
-  state.sourceVersion = publishPackedSourceGeneration(source, source.version);
+  state.buffer.setSourceCount(count);
+  publishPackedSourceGeneration(state, source.version);
   changed(layer, state);
 }
 
@@ -224,23 +218,16 @@ export const getStreamingLayerKind = states.select('kind');
 
 function captureRenderData(layer: HTMLElement, mode: 'read' | 'take'): StreamingLayerRenderData {
   const state = states.require(layer);
-  const countValid = lineCountIsValidForState(state);
-  // Keep pending uploads until the layer can render the accepted snapshot.
-  const data = state.buffer.toRenderData({
-    consumeUploadRanges: mode === 'take' && countValid && !state.publicationError
-  });
+  const suppressed = state.publicationError || !lineCountIsValidForState(state);
+  const data = state.buffer.toRenderData(suppressed ? 'suppressed' : mode);
   if (mode === 'take') diagnose(layer, state);
-  const ready = !state.publicationError && countValid && data.ready;
-  const passes = getStreamPasses(state, data, ready);
+  const passes = getStreamPasses(state, data);
   return {
     ...data,
-    count: ready ? data.count : 0,
     depthBias: state.depthBias,
-    issues: new Set(data.issues),
     kind: state.kind,
     opaque: passes.opaque,
     pickable: state.pickable,
-    ready,
     topology: state.topology,
     transparent: passes.transparent,
     widthUnit: state.widthUnit
@@ -249,9 +236,8 @@ function captureRenderData(layer: HTMLElement, mode: 'read' | 'take'): Streaming
 
 type StreamPasses = Pick<VertexStreamRenderData, 'opaque' | 'transparent'>;
 
-function getStreamPasses(state: StreamingLayerState, data: VertexStreamRenderData, ready: boolean): StreamPasses {
-  if (!ready) return { opaque: false, transparent: false };
-  if (state.kind !== 'line') return data;
+function getStreamPasses(state: StreamingLayerState, data: VertexStreamRenderData): StreamPasses {
+  if (!data.ready || state.kind !== 'line') return data;
   const segments = lineSegmentCount(data.count, state.topology);
   const count = segments === 0 ? 0 : lineSegmentStart(segments - 1, state.topology) + 1;
   const evenOnly = state.topology === 'segments';

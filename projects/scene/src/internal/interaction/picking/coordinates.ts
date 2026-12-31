@@ -3,15 +3,15 @@
 
 import { unprojectPoint, viewportToNdc } from '../../math/projection.js';
 import type { Matrix4, Vec3 } from '../../math/types.js';
+import type { ScenePickRequest } from './routing.js';
 
 /** Maps a client point to the device pixel, returning a miss outside the canvas. */
-export function mapClientToDevicePixel(options: {
-  readonly clientX: number;
-  readonly clientY: number;
-  readonly rect: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom' | 'width' | 'height'>;
-  readonly size: { readonly width: number; readonly height: number };
-}): { readonly x: number; readonly y: number } | undefined {
-  const { clientX, clientY, rect, size } = options;
+export function createScenePickRequest(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number
+): ScenePickRequest | undefined {
+  const rect = canvas.getBoundingClientRect();
   if (
     rect.width <= 0 ||
     rect.height <= 0 ||
@@ -23,8 +23,11 @@ export function mapClientToDevicePixel(options: {
     return undefined;
   }
   return {
-    x: Math.floor(((clientX - rect.left) / rect.width) * size.width),
-    y: Math.floor(((clientY - rect.top) / rect.height) * size.height)
+    canvas,
+    clientX,
+    clientY,
+    pixelX: Math.floor(((clientX - rect.left) / rect.width) * canvas.width),
+    pixelY: Math.floor(((clientY - rect.top) / rect.height) * canvas.height)
   };
 }
 

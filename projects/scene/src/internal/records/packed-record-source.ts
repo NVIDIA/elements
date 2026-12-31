@@ -115,16 +115,11 @@ export function isPackedRecordSource(value: unknown): value is AnyPackedRecordSo
 }
 
 export function getPackedRecordKind(source: AnyPackedRecordSource): PackedRecordKind {
-  const external = externalSources.get(source);
-  return external?.kind ?? sourceKind(source);
+  return externalSources.get(source)?.kind ?? (Reflect.get(source, PACKED_RECORD_SOURCE) as PackedRecordKind);
 }
 
 export function isExternalPackedRecordSource(value: unknown): value is ExternalPackedRecordSource {
   return typeof value === 'object' && value !== null && externalSources.has(value);
-}
-
-function sourceKind(source: AnyPackedRecordSource): PackedRecordKind {
-  return Reflect.get(source, PACKED_RECORD_SOURCE) as PackedRecordKind;
 }
 
 export function isRecordCount(value: unknown, capacity = Infinity): value is number {

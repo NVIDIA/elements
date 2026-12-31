@@ -28,15 +28,19 @@ describe(createLabelGlyphRun.name, () => {
       })
     ).rejects.toThrow('glyph byte limit');
     expect(scheduled).toBe(false);
-    expect(() => validateLabelTextBudget(['A'.repeat(MAX_LABEL_TEXT_UNITS), 'A'], 2)).toThrow('glyph byte limit');
-    expect(() => validateLabelTextBudget([], MAX_LABEL_COUNT + 1)).toThrow('count');
-    expect(() => validateLabelTextBudget([' '.repeat(MAX_LABEL_TEXT_UNITS + 1)], 1)).toThrow('glyph byte limit');
-    expect(() => validateLabelTextBudget(['A'.repeat(MAX_LABEL_TEXT_UNITS)], 1)).not.toThrow();
+    expect(() => validateLabelTextBudget({ texts: ['A'.repeat(MAX_LABEL_TEXT_UNITS), 'A'], count: 2 })).toThrow(
+      'glyph byte limit'
+    );
+    expect(() => validateLabelTextBudget({ texts: [], count: MAX_LABEL_COUNT + 1 })).toThrow('count');
+    expect(() => validateLabelTextBudget({ texts: [' '.repeat(MAX_LABEL_TEXT_UNITS + 1)], count: 1 })).toThrow(
+      'glyph byte limit'
+    );
+    expect(() => validateLabelTextBudget({ texts: ['A'.repeat(MAX_LABEL_TEXT_UNITS)], count: 1 })).not.toThrow();
   });
 
   it('honors a smaller device budget and ignores text outside the requested prefix', async () => {
     expect(createLabelGlyphRun(['AA', 'A'.repeat(MAX_LABEL_TEXT_UNITS + 1)], 1, createAtlas()).bytes).toHaveLength(72);
-    expect(() => validateLabelTextBudget(['AAA'], 1, 72)).toThrow('glyph byte limit');
+    expect(() => validateLabelTextBudget({ texts: ['AAA'], count: 1 }, 72)).toThrow('glyph byte limit');
     await expect(
       prepareLabelGlyphRun({
         atlas: createAtlas(),

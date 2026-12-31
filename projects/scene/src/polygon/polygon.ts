@@ -56,7 +56,7 @@ export class ScenePolygon extends MarkerLayerElement<PolygonInstanceSource, Mark
   accessor color!: string;
 
   constructor() {
-    super('cube', { create: records => new MarkerBuffer({ records }), kind: 'marker', defaultShading: 'unlit' });
+    super({ kind: 'marker', Buffer: MarkerBuffer, defaultShading: 'unlit' });
     featureId.register(this);
     polygonLayers.register(this);
   }

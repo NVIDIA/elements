@@ -95,13 +95,13 @@ describe(SceneHeightfield.metadata.tag, () => {
     const grid = validGrid();
     heightfield.grid = grid;
     const topologyVersion = heightfieldLayers.take(heightfield).topologyVersion;
-    const version = heightfieldLayers.take(heightfield).version;
+    const first = heightfieldLayers.take(heightfield).heightfield;
     grid.heights[0] = 7;
     expect(heightfield.heightAt(0, 0)).toBe(0);
     heightfield.grid = grid;
     expect(heightfield.heightAt(0, 0)).toBe(7);
     expect(heightfieldLayers.take(heightfield).topologyVersion).toBe(topologyVersion);
-    expect(heightfieldLayers.take(heightfield).version).toBeGreaterThan(version);
+    expect(heightfieldLayers.take(heightfield).heightfield?.heights).not.toBe(first?.heights);
     heightfield.grid = validGrid({ spacing: 2 });
     expect(heightfieldLayers.take(heightfield).topologyVersion).toBeGreaterThan(topologyVersion);
   });
@@ -109,9 +109,9 @@ describe(SceneHeightfield.metadata.tag, () => {
   it('multiplies parsed base color with samples and treats alpha as transparent', () => {
     const heightfield = new SceneHeightfield();
     heightfield.color = '#123456';
-    const version = heightfieldLayers.take(heightfield).version;
+    const color = heightfieldLayers.take(heightfield).color;
     heightfield.color = '#123456';
-    expect(heightfieldLayers.take(heightfield).version).toBe(version);
+    expect(heightfieldLayers.take(heightfield).color).toEqual(color);
     heightfield.grid = validGrid({
       colors: new Uint8Array([255, 255, 255, 128, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255])
     });
@@ -194,7 +194,7 @@ describe(SceneHeightfield.metadata.tag, () => {
     const pending = terrain.loadComplete;
     expect(() => terrain.publish(region)).toThrow(RangeError);
     expect(terrain.heightAt(0, 0)).toBe(0);
-    expect(heightfieldLayers.take(terrain)).toMatchObject({ version: before.version, transparent: false });
+    expect(heightfieldLayers.take(terrain)).toMatchObject({ heightfield: before.heightfield, transparent: false });
     expect(terrain.loadComplete).toBe(pending);
     grid.heights[2] = 1;
     terrain.publish(region);

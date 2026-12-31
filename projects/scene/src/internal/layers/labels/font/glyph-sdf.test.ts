@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GlyphSDFRasterizer } from './glyph-sdf.js';
+
+import { createGlyphRasterizer } from './glyph-sdf.js';
 
 describe('glyph signed-distance fields', () => {
   afterEach(() => {
@@ -37,10 +38,10 @@ describe('glyph signed-distance fields', () => {
   });
 
   it('rasterizes visible glyphs deterministically and retains whitespace advance', () => {
-    const rasterizer = createRasterizer();
-    const first = rasterizer.rasterize('A');
-    const second = rasterizer.rasterize('A');
-    const space = rasterizer.rasterize(' ');
+    const rasterizer = createGlyphRasterizer();
+    const first = rasterizer('A');
+    const second = rasterizer('A');
+    const space = rasterizer(' ');
 
     expect(first.advance).toBeGreaterThan(0);
     expect(first.top).toBeGreaterThan(0);
@@ -57,19 +58,9 @@ describe('glyph signed-distance fields', () => {
   it('reports unavailable Canvas 2D support clearly', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
-    expect(() => createRasterizer()).toThrow('Canvas 2D is required to build the label font atlas.');
+    expect(() => createGlyphRasterizer()).toThrow('Canvas 2D is required to build the label font atlas.');
   });
 });
-
-function createRasterizer(): GlyphSDFRasterizer {
-  return new GlyphSDFRasterizer({
-    buffer: 3,
-    cutoff: 0.25,
-    fontFamily: 'monospace',
-    fontSize: 48,
-    radius: 12
-  });
-}
 
 function fieldOptions() {
   return { cutoff: 0.25, height: 1, radius: 2, width: 1 };
@@ -95,11 +86,5 @@ function rasterizeAlpha(
   vi.spyOn(context, 'measureText').mockReturnValue(metrics);
   vi.spyOn(context, 'getImageData').mockReturnValue(pixels);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
-  return new GlyphSDFRasterizer({
-    buffer: 0,
-    cutoff,
-    fontFamily: 'monospace',
-    fontSize: Math.max(width, height),
-    radius
-  }).rasterize('A').data;
+  return createGlyphRasterizer({ buffer: 0, cutoff, radius })('A').data;
 }

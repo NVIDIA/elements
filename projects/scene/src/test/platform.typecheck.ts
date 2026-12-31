@@ -32,8 +32,6 @@ void device.createBindGroup?.({
 
 void device.createComputePipeline?.({ layout: 'auto', compute: { entryPoint: 'main', module: shader } });
 
-void device.createQuerySet?.({ count: 1, type: 'occlusion' });
-
 void device.createSampler?.({ magFilter: 'linear', minFilter: 'nearest' });
 
 void device.createCommandEncoder().beginRenderPass({
@@ -88,11 +86,6 @@ const _malformedCompute = {
   // @ts-expect-error Compute pipelines require an explicit entry point.
   compute: { module: shader }
 } satisfies SceneGPUComputePipelineDescriptor;
-
-// @ts-expect-error Query sets require a count.
-void device.createQuerySet?.({
-  type: 'occlusion'
-});
 
 void device.createSampler?.({
   // @ts-expect-error Scene only accepts known sampler filter values.

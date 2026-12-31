@@ -30,20 +30,18 @@ import type { SceneBodyGeometry, SceneBodyMeshNode } from './types.js';
 
 interface BodyLayerState {
   readonly capture: SnapshotCapture;
-  pendingInput?: 'children' | 'geometry';
-  compiled: MeshGeometryInput & { readonly alphaSummary: AlphaSummary };
+  pendingGeometry?: object;
+  compiled: (MeshGeometryInput & { readonly alphaSummary: AlphaSummary }) | null;
   geometry: SceneBodyGeometry | null;
   input: 'children' | 'geometry';
   tint: RGBA;
   ownTint: RGBA;
-  geometryError: boolean;
   aggregateErrorPart?: HTMLElement;
   parts: ReadonlySet<HTMLElement>;
   topologyVersion: number;
-  version: number;
 }
 
-const EMPTY_COMPILED_BODY = compileShapes([]);
+const EMPTY_COMPILED_BODY = { ...compileShapes([]), uvs: null, alphaSummary: EMPTY_ALPHA_SUMMARY };
 const BODY_PREPARATION_CANCELLED = 'Body preparation cancelled.';
 const states = new Registration<HTMLElement, BodyLayerState>('Element is not a registered scene body.');
 
@@ -51,15 +49,13 @@ export const bodyLayers = {
   register(layer: HTMLElement): void {
     states.set(layer, {
       capture: new SnapshotCapture(() => updatePreparationError(layer, true), BODY_PREPARATION_CANCELLED),
-      compiled: { ...EMPTY_COMPILED_BODY, uvs: null, alphaSummary: EMPTY_ALPHA_SUMMARY },
-      geometryError: false,
+      compiled: EMPTY_COMPILED_BODY,
       geometry: [],
       input: 'children',
       parts: new Set(),
       tint: [1, 1, 1, 1],
       ownTint: [1, 1, 1, 1],
-      topologyVersion: 0,
-      version: 0
+      topologyVersion: 0
     });
     observeBodyParts(layer, () => recompileDeclarative(layer, states.require(layer)));
   },
@@ -76,11 +72,14 @@ export const bodyLayers = {
   /** Captures geometry before replacing its input authority. */
   setGeometry(layer: HTMLElement, geometry: SceneBodyGeometry | null): 'applied' | 'pending' {
     const state = states.require(layer);
-    if (geometry === null) {
-      restoreDeclarativeGeometry(layer, state);
-      return 'applied';
-    }
-    return compileBodyInput(layer, state, { input: 'geometry', geometry });
+    if (geometry !== null) return compileBodyInput(layer, state, { input: 'geometry', geometry });
+    cancelBodyPreparation(state);
+    updatePreparationError(layer, false);
+    state.input = 'children';
+    state.geometry = null;
+    recompileDeclarative(layer, state);
+    notifyOwningScene(layer);
+    return 'applied';
   },
 
   getLoadComplete(layer: HTMLElement): Promise<void> {
@@ -101,25 +100,15 @@ export const bodyLayers = {
   refreshTint(layer: HTMLElement): void {
     const state = states.require(layer);
     state.tint = composeModelTint(layer, state.ownTint);
-    state.version += 1;
     notifyOwningScene(layer);
   },
 
   ...states.readers(captureRenderData)
 };
 
-function restoreDeclarativeGeometry(layer: HTMLElement, state: BodyLayerState): void {
-  cancelBodyPreparation(state);
-  updatePreparationError(layer, false);
-  state.input = 'children';
-  state.geometry = null;
-  recompileDeclarative(layer, state);
-  notifyOwningScene(layer);
-}
-
 function cancelBodyPreparation(state: BodyLayerState): void {
   state.capture.cancel();
-  state.pendingInput = undefined;
+  state.pendingGeometry = undefined;
 }
 
 interface PreparedBody {
@@ -127,23 +116,25 @@ interface PreparedBody {
   readonly compiled: CompiledBodyGeometry;
 }
 
-type BodyPreparation =
-  | { readonly input: 'children'; readonly geometry?: SceneBodyGeometry }
-  | {
-      readonly input: 'geometry';
-      readonly geometry: SceneBodyGeometry;
-    };
+interface BodyPreparation {
+  readonly input: BodyLayerState['input'];
+  readonly geometry: SceneBodyGeometry;
+  readonly normalizedShapes?: readonly NormalizedBodyShape[];
+}
 
-function scheduleBodyPreparation(layer: HTMLElement, { input, geometry }: BodyPreparation): void {
+function scheduleBodyPreparation(
+  layer: HTMLElement,
+  { input, geometry }: BodyPreparation | { input: 'children'; geometry?: never }
+): void {
   const state = states.require(layer);
-  state.pendingInput = input;
+  const request = input === 'geometry' ? {} : undefined;
+  state.pendingGeometry = request;
   const pending = state.capture.run(
     async context => {
       const source =
         geometry ?? (await runPreparation(readDeclarativeParts(deferredBodyParts(layer), state), context))?.geometry;
-      if (!source) return undefined;
-      const compiled = await prepareBodyGeometry(source, context);
-      return compiled ? { geometry: source, compiled } : undefined;
+      const compiled = source && (await prepareBodyGeometry(source, context));
+      return source && compiled ? { geometry: source, compiled } : undefined;
     },
     {
       publish(prepared) {
@@ -152,10 +143,11 @@ function scheduleBodyPreparation(layer: HTMLElement, { input, geometry }: BodyPr
       }
     }
   );
-  const clearPendingInput = () => {
-    if (state.capture.complete === pending) state.pendingInput = undefined;
+  if (!request) return;
+  const clear = () => {
+    if (state.pendingGeometry === request) state.pendingGeometry = undefined;
   };
-  void pending.then(clearPendingInput, clearPendingInput);
+  void pending.then(clear, clear);
 }
 
 function* deferredBodyParts(layer: HTMLElement): Generator<HTMLElement | null> {
@@ -195,7 +187,6 @@ function publishCompiledGeometry(layer: HTMLElement, prepared: PreparedBody, inp
   const state = states.require(layer);
   state.input = input;
   state.geometry = prepared.geometry;
-  state.geometryError = false;
   setAggregateError(state, undefined);
   replaceCompiled(state, prepared.compiled);
   updatePreparationError(layer, false);
@@ -210,20 +201,19 @@ function captureRenderData(layer: HTMLElement): MeshRenderData {
   const state = states.require(layer);
   const appearance = markerLayers.getAppearance(layer);
   return createConstructedMeshRenderData({
-    geometry: state.compiled,
-    alphaSummary: state.compiled.alphaSummary,
+    geometry: state.compiled ?? EMPTY_COMPILED_BODY,
+    alphaSummary: state.compiled?.alphaSummary,
     color: state.tint,
     geometryError:
-      state.geometryError || (state.input === 'children' && [...layer.children].some(child => !isPartElement(child))),
+      !state.compiled || (state.input === 'children' && [...layer.children].some(child => !isPartElement(child))),
     identityInstance: appearance.source === null,
     shading: appearance.shading,
-    topologyVersion: state.topologyVersion,
-    version: state.version
+    topologyVersion: state.topologyVersion
   });
 }
 
 function recompileDeclarative(layer: HTMLElement, state: BodyLayerState): void {
-  if (state.input !== 'children' || state.pendingInput === 'geometry') return;
+  if (state.input !== 'children' || state.pendingGeometry) return;
   if (layer.children.length > 64) {
     scheduleBodyPreparation(layer, { input: 'children' });
     return;
@@ -231,14 +221,14 @@ function recompileDeclarative(layer: HTMLElement, state: BodyLayerState): void {
   const children = [...layer.children].filter(isPartElement);
   const { geometry, lastValidPart } = runPreparationSync(readDeclarativeParts(children, state));
   try {
-    const normalizedShapes = children.every(isShapeElement) && geometry.every(isNormalizedShape) ? geometry : undefined;
+    const normalizedShapes =
+      children.every(isShapeElement) && geometry.every(node => node.type !== undefined) ? geometry : undefined;
     compileBodyInput(layer, state, { input: 'children', geometry, normalizedShapes });
   } catch {
     cancelBodyPreparation(state);
     setAggregateError(state, lastValidPart);
-    state.geometryError = true;
     state.geometry = null;
-    replaceCompiled(state, EMPTY_COMPILED_BODY);
+    replaceCompiled(state, null);
   }
   notifyOwningScene(layer);
 }
@@ -246,15 +236,7 @@ function recompileDeclarative(layer: HTMLElement, state: BodyLayerState): void {
 function compileBodyInput(
   layer: HTMLElement,
   state: BodyLayerState,
-  {
-    input,
-    geometry,
-    normalizedShapes
-  }: {
-    readonly input: BodyLayerState['input'];
-    readonly geometry: SceneBodyGeometry;
-    readonly normalizedShapes?: readonly NormalizedBodyShape[];
-  }
+  { input, geometry, normalizedShapes }: BodyPreparation
 ): 'applied' | 'pending' {
   if (!bodyGeometryWorkIsBounded(geometry)) {
     scheduleBodyPreparation(layer, { input, geometry });
@@ -285,31 +267,22 @@ function setAggregateError(state: BodyLayerState, part: HTMLElement | undefined)
   state.aggregateErrorPart = part;
 }
 
-function replaceCompiled(state: BodyLayerState, compiled: CompiledBodyGeometry): void {
-  state.compiled = {
+function replaceCompiled(state: BodyLayerState, compiled: CompiledBodyGeometry | null): void {
+  state.compiled = compiled && {
     ...compiled,
     uvs: compiled.uvs ?? null,
     alphaSummary: compiled.alphaSummary ?? summarizeRGBAAlpha(compiled.colors)
   };
   state.topologyVersion += 1;
-  state.version += 1;
-}
-
-function isNormalizedShape(node: PartGeometry): node is NormalizedBodyShape {
-  return node.type !== undefined;
 }
 
 function readPart(part: HTMLElement): PartGeometry | null | undefined {
   try {
     if (!isShapeElement(part)) return readMesh(part);
-    const shape = normalizeBodyShape(
-      {
-        ...readPartTransform(part),
-        color: readString(part, 'color', '#ffffff'),
-        type: readString(part, 'type', 'cube')
-      },
-      'shape'
-    );
+    const transform = readPartTransform(part);
+    const color = readString(part, 'color', '#ffffff');
+    const type = readString(part, 'type', 'cube');
+    const shape = normalizeBodyShape({ ...transform, color, type }, 'shape');
     setPartError(part, invalidParts, false);
     return shape;
   } catch {
@@ -322,7 +295,7 @@ function readPart(part: HTMLElement): PartGeometry | null | undefined {
 function readMesh(mesh: HTMLElement): SceneBodyMeshNode | undefined {
   const transform = normalizeBodyTransform(readPartTransform(mesh), 'mesh');
   setPartError(mesh, invalidParts, false);
-  const geometry = meshLayers.registered(mesh) ? meshLayers.getPartGeometry(mesh) : null;
+  const geometry = meshLayers.getPartGeometry(mesh);
   if (!geometry) return undefined;
   // Matches standalone meshes, where unsupported CSS colors fall back to white.
   const [r, g, b, a] = parseCSSColor(readString(mesh, 'color', '#ffffff')) ?? DEFAULT_PART_COLOR;

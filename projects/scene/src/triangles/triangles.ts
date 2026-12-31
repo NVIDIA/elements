@@ -25,6 +25,6 @@ export class SceneTriangles extends StreamingLayerElement<TriangleVertexSource> 
   };
 
   constructor() {
-    super('triangles', TRIANGLE_VERTEX);
+    super({ kind: 'triangle', layout: TRIANGLE_VERTEX, countDivisor: 3 });
   }
 }

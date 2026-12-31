@@ -3,6 +3,8 @@
 
 import type { LitElement } from 'lit';
 
+import type { SceneErrorCode } from '../../diagnostics/errors.js';
+import { reportError } from '../../diagnostics/reporter.service.js';
 import { trackSceneInputs } from '../../dom/track-inputs.js';
 import { composePreciseMat4 } from '../../math/mat4.js';
 import { normalizeQuaternion } from '../../math/quaternion.js';
@@ -74,6 +76,12 @@ export function setFrameConstraint(element: HTMLElement, code: string, valid: bo
   notifyOwningScene(element, Boolean(previous) === Boolean(next) ? 'render' : 'frame-validity');
 }
 
+/** Updates frame validity before dispatching its diagnostic event. */
+export function reportFrameConstraint(element: HTMLElement, code: SceneErrorCode, message: string | false): void {
+  setFrameConstraint(element, code, message === false);
+  reportError(element, code, message);
+}
+
 export function notifyFrameStateChange(frame: HTMLElement): void {
   frameStates.require(frame);
   notifyOwningScene(frame, 'composition');
@@ -87,30 +95,14 @@ export function captureFramePose(position: Vec3 | null, orientation: Quaternion 
     : null;
 }
 
-export function setFrameTransform(frame: HTMLElement, transform: ScenePose): void {
+export function setFrameTransform(frame: HTMLElement, pose: ScenePose | 'invalid' | 'identity'): void {
+  const transform = pose === 'invalid' ? undefined : pose === 'identity' ? null : normalizeFrameTransform(pose);
   const state = frameStates.require(frame);
-  applyFrameTransform(frame, state, normalizeFrameTransform(transform));
-}
-
-export function clearFrameTransform(frame: HTMLElement): void {
-  const state = frameStates.require(frame);
-  if (state.transform !== null) applyFrameTransform(frame, state, null);
-}
-
-function applyFrameTransform(
-  frame: HTMLElement,
-  state: LocalFrameState,
-  transform: LocalFrameState['transform']
-): void {
+  if (state.transform === transform) return;
   const validityChanged = (state.transform === undefined) !== (transform === undefined);
   state.transform = transform;
   invalidatePointCache(frame);
   notifyOwningScene(frame, validityChanged ? 'frame-validity' : 'render');
-}
-
-export function invalidateFrameTransform(frame: HTMLElement): void {
-  const state = frameStates.require(frame);
-  if (state.transform !== undefined) applyFrameTransform(frame, state, undefined);
 }
 
 export function getFramePose(frame: HTMLElement): ScenePose {
@@ -130,20 +122,10 @@ function normalizeFrameTransform(value: unknown): FrameTransform {
   }
   const position: unknown = Reflect.get(value, 'position');
   const orientation: unknown = Reflect.get(value, 'orientation');
-  assertNumberTuple(position, 3, 'Position');
-  assertNumberTuple(orientation, 4, 'Orientation');
+  if (!isFiniteVec3(position) || !isFiniteQuaternion(orientation)) {
+    throw new RangeError('Frame transforms require finite position and orientation components.');
+  }
   const translation: Vec3 = [...position];
   const rotation = normalizeQuaternion(orientation);
   return { position: translation, orientation: rotation, localMatrix: composePreciseMat4(translation, rotation) };
-}
-
-function assertNumberTuple(value: unknown, length: 3, label: string): asserts value is Vec3;
-function assertNumberTuple(value: unknown, length: 4, label: string): asserts value is Quaternion;
-function assertNumberTuple(value: unknown, length: 3 | 4, label: string): void {
-  if (!Array.isArray(value) || value.length !== length || value.some(item => typeof item !== 'number')) {
-    throw new TypeError(`${label} must contain exactly ${length} numbers.`);
-  }
-  if (value.findIndex(item => !Number.isFinite(item)) >= 0) {
-    throw new RangeError(`${label} components must be finite.`);
-  }
 }

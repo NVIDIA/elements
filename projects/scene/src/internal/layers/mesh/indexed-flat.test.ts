@@ -220,8 +220,13 @@ describe('indexed flat mesh updates', () => {
         ...bigSource,
         positions: changed,
         geometryVersions: { ...data.geometryVersions, positions: data.geometryVersions.positions + 1 },
-        geometryUploadBaseVersions: { positions: data.geometryVersions.positions },
-        geometryUploadRanges: [{ attribute: 'positions' as const, offset: 12, size: 12 }]
+        geometryUploads: {
+          positions: {
+            baseVersion: data.geometryVersions.positions,
+            version: data.geometryVersions.positions + 1,
+            ranges: [{ offset: 12, size: 12 }]
+          }
+        }
       };
       let checks = 0;
       await expect(

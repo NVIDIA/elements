@@ -50,7 +50,6 @@ export function surfaceControls<State extends SurfaceState>(
 export interface SurfaceColorState {
   color: RGBA;
   colorSource?: string;
-  version: number;
 }
 
 /** Keep the authored CSS spelling when two colors share the same RGBA value. */
@@ -62,7 +61,6 @@ export function surfaceColor<State extends SurfaceColorState>(
     const state = states.require(layer);
     if (sameRGBA(state.color, color)) return;
     state.color = color;
-    state.version += 1;
     notifyOwningScene(layer);
   }
   return {

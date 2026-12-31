@@ -23,7 +23,7 @@ export class ScenePyramids extends MarkerLayerElement<PyramidSource, PyramidInit
   };
 
   constructor() {
-    super('pyramid', { create: records => new PyramidBuffer({ records }), kind: 'pyramid' });
+    super({ kind: 'pyramid', Buffer: PyramidBuffer });
   }
 }
 

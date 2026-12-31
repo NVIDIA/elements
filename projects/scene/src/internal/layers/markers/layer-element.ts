@@ -10,7 +10,6 @@ import { reportError } from '../../diagnostics/reporter.service.js';
 import { bindCountLimit } from '../../dom/bind-accessor.js';
 import { sceneInteractive, registerInteractiveLayer } from '../../interaction/layer-state.js';
 import type { SceneInteractionTarget } from '../../interaction/target.js';
-import type { PrimitiveKind } from '../../math/primitive-geometry.js';
 import { MARKER } from '../../records/layouts/built-ins.js';
 import type * as sources from '../../records/packed-record-source.js';
 import type { SceneMarkerPublishOptions } from '../../records/packed-record-source.js';
@@ -19,7 +18,7 @@ import { markerLayers } from './layer-state.js';
 import type { SemanticMarkerKind } from './record-format.js';
 
 interface MarkerLayerSourceConfig<Source extends sources.AnyPackedRecordSource<'marker'>, Init> {
-  readonly create: (records: readonly Init[]) => Source;
+  readonly Buffer: new (options: { readonly records: readonly Init[] }) => Source;
   readonly kind: SemanticMarkerKind;
   readonly defaultShading?: SceneShading;
 }
@@ -75,8 +74,9 @@ export abstract class MarkerLayerElement<Source extends sources.AnyPackedRecordS
 
   readonly #sourceConfig: MarkerLayerSourceConfig<Source, Init>;
 
-  protected constructor(kind: PrimitiveKind, sourceConfig: MarkerLayerSourceConfig<Source, Init>) {
+  protected constructor(sourceConfig: MarkerLayerSourceConfig<Source, Init>) {
     super();
+    const kind = sourceConfig.kind === 'marker' ? 'cube' : sourceConfig.kind;
     this.#sourceConfig = sourceConfig;
     registerInteractiveLayer(this);
     markerLayers.register(this, kind, sourceConfig.defaultShading);
@@ -156,7 +156,7 @@ export abstract class MarkerLayerElement<Source extends sources.AnyPackedRecordS
     try {
       const records: unknown = JSON.parse(value);
       if (!Array.isArray(records)) throw new TypeError('The source attribute must contain a JSON array.');
-      this.source = this.#sourceConfig.create(records as readonly Init[]);
+      this.source = new this.#sourceConfig.Buffer({ records: records as readonly Init[] });
     } catch (error) {
       const previous = this.source;
       markerLayers.setSource(this, null);
