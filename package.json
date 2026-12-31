@@ -55,7 +55,7 @@
     "glob": "catalog:",
     "husky": "9.1.7",
     "knip": "6.53.0",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "oxfmt": "catalog:",
     "playwright": "catalog:",
     "proper-lockfile": "4.1.2",
