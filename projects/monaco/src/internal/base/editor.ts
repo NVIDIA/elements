@@ -57,18 +57,18 @@ export abstract class BaseMonacoEditor<T extends monaco.editor.IEditor> extends 
 
   protected abstract _createEditor(container: HTMLElement, monaco: Monaco): T;
 
-  async connectedCallback() {
+  connectedCallback() {
     super.connectedCallback();
     attachInternals(this);
 
-    await this.updateComplete;
+    void this.updateComplete.then(() => {
+      this.#initialize(); // eslint-disable-line @typescript-eslint/no-floating-promises
 
-    this.#initialize(); // eslint-disable-line @typescript-eslint/no-floating-promises
+      this.#colorSchemeProbe?.addEventListener('transitionrun', this.#updateThemeForColorScheme);
 
-    this.#colorSchemeProbe?.addEventListener('transitionrun', this.#updateThemeForColorScheme);
-
-    this.#editorContainer?.addEventListener('input', this.#stopPropagation);
-    this.#editorContainer?.addEventListener('change', this.#stopPropagation);
+      this.#editorContainer?.addEventListener('input', this.#stopPropagation);
+      this.#editorContainer?.addEventListener('change', this.#stopPropagation);
+    });
   }
 
   disconnectedCallback() {

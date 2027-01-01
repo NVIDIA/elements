@@ -251,16 +251,16 @@ export abstract class BaseMonacoInput<
   }
   #noValidate = false;
 
-  async connectedCallback() {
+  connectedCallback() {
     super.connectedCallback();
 
     this.tabIndex = 0;
     this.#updateValidationState();
 
-    await this.updateComplete;
-
-    this._editor?.addEventListener('ready', this.#editorReady);
-    this._editor?.addEventListener('canceled', this.#editorCanceled);
+    void this.updateComplete.then(() => {
+      this._editor?.addEventListener('ready', this.#editorReady);
+      this._editor?.addEventListener('canceled', this.#editorCanceled);
+    });
   }
 
   disconnectedCallback() {
