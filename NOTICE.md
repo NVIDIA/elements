@@ -55,7 +55,7 @@ This product includes the following bundled third-party software:
 - @lezer/xml v1.0.7 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/yaml v1.0.4 [MIT] (used by: @nvidia-elements/code)
+- @lezer/yaml v1.1.0 [MIT] (used by: @nvidia-elements/code)
   Copyright: Marijn Haverbeke <marijnh@gmail.com>
 
 - @modelcontextprotocol/ext-apps v2.1.0 [MIT] (used by: @nvidia-elements/cli)
@@ -374,7 +374,7 @@ The following bundled components are provided under the MIT license:
 @lezer/markdown v1.8.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/python v1.1.22 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
+@lezer/yaml v1.1.0 - Copyright Marijn Haverbeke <marijnh@gmail.com>
 @modelcontextprotocol/ext-apps v2.1.0 - Copyright Olivier Chafik
 @pnpm/catalogs.config v0.1.2 - Copyright Unknown
 @pnpm/exportable-manifest v7.0.7 - Copyright Unknown
