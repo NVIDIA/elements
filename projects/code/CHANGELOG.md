@@ -1,3 +1,13 @@
+## [2.5.5](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.4...@nvidia-elements/code-v2.5.5) (2027-01-01)
+
+### Bug Fixes
+
+* **cli:** update yargs to 18.2.1 ([584a313](https://github.com/NVIDIA/elements/commit/584a313da9364e8950aecde9105cc7c90793f03a))
+* **code:** update @lezer/yaml to 1.1.0 ([c0d4274](https://github.com/NVIDIA/elements/commit/c0d42746ade202f388d1a99cc24b3e98c3a70de1))
+* **pi:** update typebox to 1.4.10 ([4974f95](https://github.com/NVIDIA/elements/commit/4974f952f49ccd78fab0bdc5271bdb0384a6b04c))
+* **pi:** update typebox to 1.4.12 ([9b60b3e](https://github.com/NVIDIA/elements/commit/9b60b3efeb51f1bb8f725980900e8c507469d466))
+* **pi:** update typebox to 1.4.13 ([010aed4](https://github.com/NVIDIA/elements/commit/010aed495ae4ee1ea271b977ac79b9b54d83b56a))
+
 ## [2.5.4](https://github.com/NVIDIA/elements/compare/@nvidia-elements/code-v2.5.3...@nvidia-elements/code-v2.5.4) (2026-12-18)
 
 ### Features
