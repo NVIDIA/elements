@@ -43,7 +43,11 @@ describe('nve-monaco-diff-input', () => {
     await untilEvent(element, 'ready');
     await elementIsStable(element);
 
-    diffEditor = element.shadowRoot?.querySelector<MonacoDiffEditor>(MonacoDiffEditor.metadata.tag)!.editor;
+    const diffEditorEl = element.shadowRoot?.querySelector<MonacoDiffEditor>(MonacoDiffEditor.metadata.tag);
+    if (!diffEditorEl?.editor) {
+      throw new Error('Expected diff editor element');
+    }
+    diffEditor = diffEditorEl.editor;
     originalEditor = diffEditor.getOriginalEditor();
     originalModel = diffEditor.getModel().original;
 

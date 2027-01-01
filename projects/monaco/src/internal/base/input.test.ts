@@ -27,7 +27,7 @@ async function simulateUserTyping(
   content: string
 ) {
   element.focus();
-  model?.setValue(content);
+  model.setValue(content);
 
   await elementIsStable(element);
 }
@@ -247,13 +247,8 @@ describe.each<InputTestConfig>([
       element.minimap = true;
 
       expect(element.minimap).toBe(true);
-      expect(updateEditorOptionsSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          minimap: expect.objectContaining({
-            enabled: true
-          })
-        })
-      );
+      expect(updateEditorOptionsSpy).toHaveBeenCalled();
+      expect(updateEditorOptionsSpy.mock.lastCall?.[0]?.minimap).toMatchObject({ enabled: true });
     });
 
     it('should update editor options when readOnly changes', async () => {

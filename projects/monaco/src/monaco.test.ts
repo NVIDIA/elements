@@ -46,7 +46,7 @@ describe('Monaco Module', () => {
 
     it('should not replace MonacoEnvironment if already specified', async () => {
       const defaultEnv = createMonacoEnvironment();
-      function getWorker(_, label: string) {
+      function getWorker(_: string, label: string) {
         return defaultEnv.getWorker(_, label);
       }
       const existingEnv = { getWorker };
@@ -142,7 +142,7 @@ describe('Monaco Module', () => {
       try {
         editor.focus();
         expect(editor.hasTextFocus()).toBe(true);
-        await editor.trigger('test', 'editor.action.clipboardPasteAction', null);
+        editor.trigger('test', 'editor.action.clipboardPasteAction', null);
         await vi.waitFor(() => expect(model.getValue()).toBe('clipboard text'));
         expect(clipboard).toHaveBeenCalled();
       } finally {

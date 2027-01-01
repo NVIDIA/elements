@@ -260,7 +260,10 @@ describe('nve-monaco-problems', () => {
     await elementIsStable(element);
 
     editorEl = element.shadowRoot.querySelector<MonacoEditor>(MonacoEditor.metadata.tag);
-    editor = editorEl.editor!;
+    if (!editorEl.editor) {
+      throw new Error('Expected editor element');
+    }
+    editor = editorEl.editor;
     model = editor.getModel();
 
     openSpy = vi.spyOn(globalThis, 'open');
