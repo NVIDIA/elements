@@ -35,7 +35,7 @@ This project includes the following bundled third-party software:
 - @lezer/xml v1.0.7 [MIT]
   Copyright: Marijn Haverbeke <marijn@haverbeke.berlin>
 
-- @lezer/yaml v1.0.4 [MIT]
+- @lezer/yaml v1.1.0 [MIT]
   Copyright: Marijn Haverbeke <marijnh@gmail.com>
 
 - lit v3.3.3 [BSD-3-Clause]
@@ -94,7 +94,7 @@ The following bundled components are provided under the MIT license:
 @lezer/markdown v1.8.3 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/python v1.1.22 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
 @lezer/xml v1.0.7 - Copyright Marijn Haverbeke <marijn@haverbeke.berlin>
-@lezer/yaml v1.0.4 - Copyright Marijn Haverbeke <marijnh@gmail.com>
+@lezer/yaml v1.1.0 - Copyright Marijn Haverbeke <marijnh@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
