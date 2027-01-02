@@ -4,10 +4,12 @@
 import { html } from 'lit';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 
-import { Icon } from '@nvidia-elements/core/icon';
+import { Icon, mergeIcons } from '@nvidia-elements/core/icon';
 
 import { createFixture, removeFixture, elementIsStable, untilEvent } from '@internals/testing';
 import '@nvidia-elements/core/icon/define.js';
+
+import { IconRegistry } from './registry.js';
 
 describe(Icon.metadata.tag, () => {
   let fixture: HTMLElement;
@@ -180,6 +182,8 @@ describe(Icon.metadata.tag, () => {
     await elementIsStable(element);
 
     expect(element.shadowRoot.querySelector('svg')?.id).toBe('test-svg');
+    // Legacy registries read the provider directly.
+    expect(await Icon._icons['test:svg'].svg()).toBe('<svg id="test-svg"><path d=""/></svg>');
   });
 
   it('should render the solid icon appearance when available', async () => {
@@ -419,5 +423,55 @@ describe(Icon.metadata.tag, () => {
     await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('should register icons when custom elements are unavailable', async () => {
+    vi.stubGlobal('customElements', undefined);
+    try {
+      await Icon.add({ 'test:no-custom-elements': '<svg id="no-custom-elements"></svg>' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    element.name = 'test:no-custom-elements';
+    await elementIsStable(element);
+
+    expect(element.shadowRoot?.querySelector('svg')?.id).toBe('no-custom-elements');
+  });
+
+  it('should skip aliases and merges when custom elements are unavailable', async () => {
+    class Registered extends Icon {
+      static override _registry = new IconRegistry();
+    }
+    const merge = vi.spyOn(Registered._registry, 'merge');
+    const alias = vi.spyOn(Icon._registry, 'alias');
+
+    vi.stubGlobal('customElements', undefined);
+    try {
+      Icon.alias({ 'test:no-custom-elements-alias': 'book' });
+      mergeIcons(Registered);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    await customElements.whenDefined(Icon.metadata.tag);
+
+    expect(alias).not.toHaveBeenCalled();
+    expect(merge).not.toHaveBeenCalled();
+  });
+
+  it('should keep registered icons when the catalog fails to load during a merge', async () => {
+    class Registered extends Icon {
+      static override _registry = new IconRegistry();
+    }
+    Registered._registry.add('book', { svg: () => '<svg id="old-book"></svg>' });
+    const add = vi.spyOn(Registered, 'add');
+    const loadCatalog = vi.spyOn(Icon._registry, 'loadCatalog').mockRejectedValue(new Error('Network error'));
+
+    mergeIcons(Registered);
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(loadCatalog).toHaveBeenCalledOnce();
+    expect(add).not.toHaveBeenCalled();
+    expect(await Registered._registry.resolve('book')).toContain('old-book');
   });
 });
