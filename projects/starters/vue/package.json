@@ -20,7 +20,7 @@
     "@nvidia-elements/monaco": "workspace:*",
     "@nvidia-elements/styles": "workspace:*",
     "@nvidia-elements/themes": "workspace:*",
-    "vue": "3.5.48"
+    "vue": "3.5.49"
   },
   "devDependencies": {
     "@nvidia-elements/lint": "workspace:*",
